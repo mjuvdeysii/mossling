@@ -188,13 +188,18 @@ enum FirstVoiceStore {
 
     static func prune(keeping validIDs: Set<UUID>, in dir: URL = folder) {
         guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
+        var removedAny = false
         for f in files {
             let ext = f.pathExtension.lowercased()
             guard ext == "m4a" || ext == "json" else { continue }
             let stem = f.deletingPathExtension().lastPathComponent
             if let uid = UUID(uuidString: stem), !validIDs.contains(uid) {
                 try? FileManager.default.removeItem(at: f)
+                removedAny = true
             }
+        }
+        if removedAny && dir == folder {
+            Task { @MainActor in FirstVoiceVersion.shared.bump() }
         }
     }
 
@@ -248,15 +253,31 @@ final class FirstVoiceController {
     private var recordingGeneration = 0
     private var interruptionObserver: NSObjectProtocol?
     private var routeChangeObserver: NSObjectProtocol?
+    private var backgroundObserver: NSObjectProtocol?
     private let delegateProxy = FirstVoiceAudioDelegate()
 
     private init() {
-        delegateProxy.onRecordFinish = { [weak self] ok in
-            self?.handleRecordingStopped(successfully: ok)
+        delegateProxy.onRecordFinish = { [weak self] rec, ok in
+            guard let self, self.recorder === rec else { return }
+            self.handleRecordingStopped(successfully: ok)
         }
-        delegateProxy.onPlayFinish = { [weak self] _ in
-            guard let self, self.player != nil else { return }
+        delegateProxy.onPlayFinish = { [weak self] p, _ in
+            guard let self, self.player === p else { return }
             self.stopPlayback()
+        }
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if self.isRecording {
+                    self.handleRecordingStopped(successfully: false)
+                } else if self.playingID != nil {
+                    self.stopPlayback()
+                }
+            }
         }
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification,
@@ -313,6 +334,7 @@ final class FirstVoiceController {
         stopAll()
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
         ToyboxAudioEngine.shared.stop()
+        SpeechReader.activeReader?.stop()
         errorMessage = nil
         do {
             let session = AVAudioSession.sharedInstance()
@@ -359,6 +381,7 @@ final class FirstVoiceController {
 
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
         ToyboxAudioEngine.shared.stop()
+        SpeechReader.activeReader?.stop()
         discardTemp(activeTempURL)
 
         let tempURL = FileManager.default.temporaryDirectory
@@ -544,16 +567,16 @@ final class FirstVoiceController {
 }
 
 private final class FirstVoiceAudioDelegate: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDelegate, @unchecked Sendable {
-    var onRecordFinish: (@MainActor @Sendable (Bool) -> Void)?
-    var onPlayFinish: (@MainActor @Sendable (Bool) -> Void)?
+    var onRecordFinish: (@MainActor @Sendable (AVAudioRecorder, Bool) -> Void)?
+    var onPlayFinish: (@MainActor @Sendable (AVAudioPlayer, Bool) -> Void)?
 
     func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
         let cb = onRecordFinish
-        Task { @MainActor in cb?(flag) }
+        Task { @MainActor in cb?(recorder, flag) }
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         let cb = onPlayFinish
-        Task { @MainActor in cb?(flag) }
+        Task { @MainActor in cb?(player, flag) }
     }
 }

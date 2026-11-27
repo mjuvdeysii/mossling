@@ -26,12 +26,12 @@ enum Crayon {
     static let pebble = dyn(0x9A9289, 0xA9A29A)
     /// The order of the rainbow, for things that cycle.
     static let rainbow = [teal, pink, sunflower, cherry, sky, tangerine, mint, lilac]
-    /// The glyph on a crayon: dark amber-ink on luminous yellow/amber/gold tokens, white on rich saturated fills.
+    /// The glyph on a crayon: deep espresso ink on luminous crayon tokens, white on rich dark/saturated fills (all >= 4.5:1).
     static func glyph(on c: Color) -> Color {
         Color(UIColor { traits in
             let rgba = rgbComponents(of: c, traits: traits)
-            return relativeLuminance(rgba.r, rgba.g, rgba.b) > 0.18
-                ? UIColor(red: 0.29, green: 0.20, blue: 0, alpha: 1)
+            return relativeLuminance(rgba.r, rgba.g, rgba.b) > 0.195
+                ? UIColor(red: 0x18 / 255.0, green: 0x11 / 255.0, blue: 0x04 / 255.0, alpha: 1)
                 : .white
         })
     }

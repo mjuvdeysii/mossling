@@ -95,7 +95,7 @@ struct TodayWidget: Widget {
             TodayWidgetView(e: e).fontDesign(.rounded).containerBackground(for: .widget) { WidgetPaperBackground() }
         }
         .configurationDisplayName("摸索台灯 · 今日")
-        .description("月龄、今日活动与 24 小时串珠节奏；点击各区块直达活动与手帐。")
+        .description("月龄、今日活动与 24 小时串珠节奏；点击各区块直达活动与台灯记录。")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -123,7 +123,7 @@ struct StoryWindowWidget: Widget {
             StoryWindowWidgetView(e: e).fontDesign(.rounded).containerBackground(for: .widget) { WidgetPaperBackground() }
         }
         .configurationDisplayName("成长故事窗")
-        .description("37 颗成长珠进度与当下成长章节，轻点直达成长册与本月主页。")
+        .description("37 颗成长珠进度与当下成长章节，轻点直达成长绘本与旅程。")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -164,8 +164,8 @@ struct BedsideLampWidget: Widget {
                 BedsideLampContainerBackground()
             }
         }
-        .configurationDisplayName("床头台灯")
-        .description("专为床头待机（StandBy）与夜间照护设计：暖琥珀微光，轻点直达计时或夜间手帐。")
+        .configurationDisplayName("床头夜灯")
+        .description("专为床头息屏待机与夜间照护设计：暖琥珀微光，轻点直达计时或夜间记录。")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

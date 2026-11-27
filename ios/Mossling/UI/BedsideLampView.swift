@@ -332,8 +332,8 @@ struct BedsideLampView: View {
     @State private var pulse = false
     @State private var volumeMonitor: EarSafeVolumeMonitor
     @State private var countedPresentation = false
-    @State private var savedScreenBrightness: CGFloat? = nil
     @State private var emberResting = false
+    @State private var awakeOwnerID = "bedside-lamp-\(UUID().uuidString)"
     @State private var quickCareMode: MidnightQuickCareMode?
     @State private var bottleMilkKind: String = "formula"
     private let previewClock: Date?
@@ -537,9 +537,9 @@ struct BedsideLampView: View {
                 soundscape.clearAutoFadeNotice()
             }
             emberResting = false
-            UIApplication.shared.isIdleTimerDisabled = true
-            volumeMonitor.start()
+            ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active, owner: awakeOwnerID)
             if scenePhase == .active {
+                volumeMonitor.start()
                 applyScreenDimmerIfAllowed()
             }
             if !reduce {
@@ -554,8 +554,11 @@ struct BedsideLampView: View {
             withAnimation(reduce ? nil : .easeOut(duration: 0.9)) {
                 emberResting = true
             }
-            UIApplication.shared.isIdleTimerDisabled = false
-            applyScreenDimmerIfAllowed()
+            ScreenAwakeCoordinator.shared.setWake(active: false, owner: awakeOwnerID)
+            motion.stop()
+            if scenePhase == .active {
+                applyScreenDimmerIfAllowed()
+            }
         }
         .onChange(of: soundscape.isPlaying) { _, playing in
             if playing {
@@ -570,11 +573,13 @@ struct BedsideLampView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                UIApplication.shared.isIdleTimerDisabled = !emberResting
+                ScreenAwakeCoordinator.shared.setWake(active: !emberResting, owner: awakeOwnerID)
+                volumeMonitor.start()
                 applyScreenDimmerIfAllowed()
-                if !reduce { motion.start() }
+                if !reduce && !emberResting { motion.start() }
             } else {
-                UIApplication.shared.isIdleTimerDisabled = false
+                ScreenAwakeCoordinator.shared.setWake(active: false, owner: awakeOwnerID)
+                volumeMonitor.stop()
                 restoreScreenBrightness()
                 motion.stop()
             }
@@ -584,9 +589,9 @@ struct BedsideLampView: View {
                 countedPresentation = false
                 app.bedsideLampPresentedCount = max(0, app.bedsideLampPresentedCount - 1)
             }
+            ScreenAwakeCoordinator.shared.setWake(active: false, owner: awakeOwnerID)
             if app.bedsideLampPresentedCount == 0 {
                 restoreScreenBrightness()
-                UIApplication.shared.isIdleTimerDisabled = false
             }
             soundscape.clearAutoFadeNotice()
             volumeMonitor.stop()
@@ -619,7 +624,8 @@ struct BedsideLampView: View {
         withAnimation(reduce ? nil : .easeOut(duration: 0.35)) {
             emberResting = false
         }
-        UIApplication.shared.isIdleTimerDisabled = true
+        ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active, owner: awakeOwnerID)
+        if !reduce { motion.start() }
         applyScreenDimmerIfAllowed()
     }
 
@@ -629,30 +635,14 @@ struct BedsideLampView: View {
             && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
     }
 
-    private var activeScreen: UIScreen? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first(where: { $0.activationState == .foregroundActive })?.screen
-            ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen
-    }
-
     private func applyScreenDimmerIfAllowed() {
-        guard canAdjustHardwareScreen, let screen = activeScreen else { return }
-        if savedScreenBrightness == nil {
-            savedScreenBrightness = screen.brightness
-        }
-        let baseline = Double(savedScreenBrightness ?? screen.brightness)
-        let target = CGFloat(Self.targetScreenBrightness(lampBrightness: displayedBrightness, savedSystemBrightness: baseline))
-        if abs(screen.brightness - target) > 0.01 {
-            screen.brightness = target
+        ScreenAwakeCoordinator.shared.applyScreenDimmer(canAdjust: canAdjustHardwareScreen) { baseline in
+            Self.targetScreenBrightness(lampBrightness: displayedBrightness, savedSystemBrightness: baseline)
         }
     }
 
     private func restoreScreenBrightness() {
-        guard let saved = savedScreenBrightness else { return }
-        savedScreenBrightness = nil
-        guard canAdjustHardwareScreen, let screen = activeScreen else { return }
-        screen.brightness = saved
+        ScreenAwakeCoordinator.shared.restoreBrightnessIfAllowed(canAdjust: canAdjustHardwareScreen)
     }
 
     private func commitLampPreferences() {
@@ -2060,7 +2050,7 @@ private struct LampDustCanvas: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduce || Perf.still || scenePhase != .active || brightness < 0.08)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduce || Perf.still || scenePhase != .active || brightness <= 0.105)) { tl in
             Canvas(rendersAsynchronously: true) { ctx, size in
                 let t = tl.date.timeIntervalSinceReferenceDate
                 for i in 0..<18 {

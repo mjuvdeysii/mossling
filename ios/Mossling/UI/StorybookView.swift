@@ -221,6 +221,7 @@ struct StorybookView: View {
                 ) {
                     Label(L10n.t("导出完整成长年鉴（多页 PDF）", "Export 3-Year Yearbook (PDF)"), systemImage: "book.closed.fill")
                 }
+                .disabled(FoodAtlasStore.shared.loadFailed || CapsuleStore.shared.loadFailed)
             } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.subheadline.weight(.bold))
@@ -383,7 +384,7 @@ private struct StorybookCoverSpread: View {
                                 .foregroundStyle(.primary)
                                 .multilineTextAlignment(.center)
                             if let age = app.age {
-                                Text(L10n.ageText(age) + " · " + L10n.livedDays(age.lived))
+                                Text(app.isPreEDD ? app.displayAgeText() : (L10n.ageText(age) + " · " + L10n.livedDays(age.lived)))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(Palette.accent)
                             }
@@ -805,6 +806,15 @@ private struct StorybookEpilogueSpread: View {
                             .background(Capsule().fill(Palette.accentFill))
                     }
                     .buttonStyle(.toy)
+                    .disabled(FoodAtlasStore.shared.loadFailed || CapsuleStore.shared.loadFailed)
+
+                    if FoodAtlasStore.shared.loadFailed || CapsuleStore.shared.loadFailed {
+                        Text(L10n.t("辅食或时光胶囊记录暂未完整读取，年鉴 PDF 导出已暂停以免遗漏内容。", "First Foods or Time Capsules did not finish loading — Yearbook PDF export is paused to protect completeness."))
+                            .font(.caption2)
+                            .foregroundStyle(Palette.secondaryText)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     HStack(spacing: 6) {
                         GoldBead(size: 7)

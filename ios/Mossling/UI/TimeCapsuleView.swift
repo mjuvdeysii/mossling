@@ -693,6 +693,7 @@ struct CapsuleComposeSheet: View {
                                         .overlay(Capsule().strokeBorder(Palette.outline.opacity(picked ? 0 : 0.35), lineWidth: 0.75))
                                 }
                                 .buttonStyle(.plain)
+                                .pillHitTarget()
                             }
                         }
                         if unlockOption == .custom {

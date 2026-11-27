@@ -320,7 +320,7 @@ struct ExploreGreetingStrip: View {
             layout {
                 MonthPostcardArt(
                     month: month,
-                    festive: month == baby && app.age?.days == 0 && app.age != nil,
+                    festive: month == baby && !app.isPreEDD && app.age?.days == 0 && app.age != nil,
                     night: isNight,
                     width: type.isAccessibilitySize ? 58 : 48
                 )
@@ -335,13 +335,12 @@ struct ExploreGreetingStrip: View {
                             .background(Capsule().fill(land.crayon.opacity(dark ? 0.22 : 0.16)))
                             .fixedSize(horizontal: true, vertical: false)
 
-                        if let a = app.age {
-                            Text(L10n.ageText(a))
+                        if app.age != nil {
+                            Text(app.displayAgeText(includeActualWhenCorrected: true))
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(.primary)
                                 .monospacedDigit()
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
+                                .fixedSize(horizontal: false, vertical: true)
                         } else {
                             Text(L10n.t("0–3 岁旅程", "0–3y Journey"))
                                 .font(.footnote)

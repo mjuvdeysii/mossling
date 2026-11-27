@@ -50,6 +50,7 @@ struct YouView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
+    @Environment(\.dynamicTypeSize) private var type
     @Binding var path: NavigationPath
     @State private var editing = false
     @State private var editingFocusBirth = false
@@ -131,7 +132,7 @@ struct YouView: View {
 
     @ViewBuilder
     private func atelierDoorwayCard(dark: Bool) -> some View {
-        HStack(spacing: 10) {
+        let buttons = Group {
             Button {
                 TactileEngine.shared.beadClick()
                 showingWallpapers = true
@@ -141,10 +142,10 @@ struct YouView: View {
                     Text(L10n.t("藏画壁纸", "Wallpapers"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.84)
                 }
-                .frame(maxWidth: .infinity, minHeight: 38)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.horizontal, 10)
                 .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Crayon.caramel.opacity(dark ? 0.16 : 0.10)))
             }
@@ -159,14 +160,22 @@ struct YouView: View {
                     Text(L10n.t("我们的故事", "Our Story"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.84)
                 }
-                .frame(maxWidth: .infinity, minHeight: 38)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.horizontal, 10)
                 .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Crayon.lilac.opacity(dark ? 0.16 : 0.10)))
             }
             .buttonStyle(.toy)
+        }
+
+        Group {
+            if type.isAccessibilitySize {
+                VStack(spacing: 8) { buttons }
+            } else {
+                HStack(spacing: 10) { buttons }
+            }
         }
         .padding(10)
         .printCard(radius: Radius.card)
@@ -202,13 +211,12 @@ private struct FamilyCard: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.84)
 
-                        if let a = app.age {
-                            Text(L10n.ageText(a))
+                        if app.age != nil {
+                            Text(app.displayAgeText(includeActualWhenCorrected: true))
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(Palette.accent)
                                 .monospacedDigit()
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
@@ -795,19 +803,36 @@ private struct StudioPortalGrid: View {
         HStack(spacing: LayoutSpec.iconTextGap) {
             StudioBadge(symbol: symbol, color: color, active: true, dark: dark, size: 28)
 
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(ax ? nil : 1)
-                .fixedSize(horizontal: false, vertical: true)
+            if ax {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !badge.isEmpty {
+                        Text(badge)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.secondaryText)
+                            .monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 4)
+            } else {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 4)
+                Spacer(minLength: 4)
 
-            Text(badge)
-                .font(.footnote)
-                .foregroundStyle(Palette.secondaryText)
-                .monospacedDigit()
-                .lineLimit(1)
+                Text(badge)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondaryText)
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
 
             Image(systemName: "chevron.right")
                 .font(.caption2.weight(.bold))
@@ -1341,6 +1366,7 @@ struct StoryView: View {
                 }
             }
             .buttonStyle(.plain)
+            .pillHitTarget()
             .accessibilityAddTraits(on ? .isSelected : [])
         }
 
@@ -1898,7 +1924,8 @@ enum Biometry {
         guard !evaluating else { return }
         let ctx = LAContext()
         var err: NSError?
-        if !on && !ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) {
+        if !on && !ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err),
+           (err as? LAError)?.code == .passcodeNotSet {
             set(false)
             return
         }

@@ -74,9 +74,15 @@ enum FoodStickerStore {
         }
     }
 
-    static func restoreRaw(_ data: Data, for foodId: String, in dir: URL = folder) {
-        guard let target = url(for: foodId, in: dir) else { return }
-        try? data.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    @discardableResult
+    static func restoreRaw(_ data: Data, for foodId: String, in dir: URL = folder) -> Bool {
+        guard let target = url(for: foodId, in: dir) else { return false }
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try data.write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            return false
+        }
         if dir == folder {
             if let img = UIImage(data: data) {
                 cache.setObject(img, forKey: foodId as NSString)
@@ -85,6 +91,7 @@ enum FoodStickerStore {
             }
             Task { @MainActor in FoodStickerVersion.shared.bump() }
         }
+        return true
     }
 
     static func stickerCount(in dir: URL = folder) -> Int {

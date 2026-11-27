@@ -7,8 +7,9 @@ struct BookPage {
     let plays: [(play: Play, times: Int)]
     let observed: Int
     let measure: Measure?
-    /// Days in the month with any care record, and the averages over those days.
+    /// Days in the month with any care record, completed care days, and the averages over those completed days.
     let days: Int
+    let completedDays: Int
     let sleepHours: Double?, feeds: Double?, diapers: Double?
     let notes: [LogEntry]
     /// The firsts of this month (第一次), oldest first.
@@ -20,6 +21,7 @@ struct BookPage {
         let now = Date()
         let endOfToday = app.today.plus(days: 1).date
         let cutoff = max(now, endOfToday)
+        let allSleeps = j.logs.filter { $0.type == LogType.sleep }
         return (0...maxMonth).reversed().map { m in
             let from = birth.plus(months: m).date, to = min(birth.plus(months: m + 1).date, cutoff)
             let a = from.timeIntervalSince1970 * 1000, b = to.timeIntervalSince1970 * 1000
@@ -37,15 +39,27 @@ struct BookPage {
             let plays = order.compactMap { c in app.content.play(c).map { (play: $0, times: times[c] ?? 1) } }
             let care = logs.filter { [LogType.nurse, LogType.bottle, LogType.sleep, LogType.diaper].contains($0.type) }
             let days = Set(care.map { Day($0.startDate) }).count
-            let completedCare = care.filter { Day($0.startDate) < app.today }
+            let fromDay = Day(from)
+            let endDay = min(Day(to), app.today)
+            let endMs = endDay.date.timeIntervalSince1970 * 1000
+            let completedCare = care.filter { Day($0.startDate) < endDay }
             let completedDays = Set(completedCare.map { Day($0.startDate) }).count
             let completedFeeds = completedCare.feeds().count
-            let completedSleeps = completedCare.filter { $0.type == LogType.sleep }
-            let sleepDays = Set(completedSleeps.map { Day($0.startDate) }).count
-            let sleep = completedSleeps.reduce(0) { $0 + $1.activeSeconds }
+            let overlappingSleeps = allSleeps.filter { ($0.end ?? $0.start) > a && $0.start < endMs }
+            var sleep = 0.0
+            var sleepDays = 0
+            var cursor = fromDay
+            while cursor < endDay {
+                let daySec = overlappingSleeps.reduce(0.0) { $0 + $1.seconds(on: cursor) }
+                if daySec > 0 {
+                    sleep += daySec
+                    sleepDays += 1
+                }
+                cursor = cursor.plus(days: 1)
+            }
             let completedDiapers = completedCare.filter { $0.type == LogType.diaper }.count
             return BookPage(month: m, from: from, to: to, plays: plays, observed: app.count(m, TickKind.observed),
-                            measure: j.measures.last { $0.at >= a && $0.at < b }, days: days,
+                            measure: j.measures.last { $0.at >= a && $0.at < b }, days: days, completedDays: completedDays,
                             sleepHours: (sleepDays > 0 && sleep > 0) ? sleep / 3600 / Double(sleepDays) : nil,
                             feeds: (completedDays > 0 && completedFeeds > 0) ? Double(completedFeeds) / Double(completedDays) : nil,
                             diapers: (completedDays > 0 && completedDiapers > 0) ? Double(completedDiapers) / Double(completedDays) : nil,

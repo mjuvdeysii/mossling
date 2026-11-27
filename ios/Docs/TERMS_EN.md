@@ -28,7 +28,7 @@ Effective date: November 27, 2026 (v2.0 alignment)
 
 ## 4. Nature of Content
 
-1. The App's content is compiled from publicly available guidelines and materials published by organizations such as the World Health Organization, UNICEF, the National Health Commission of China, the U.S. Centers for Disease Control and Prevention, and the American Academy of Pediatrics, together with curated home-play practices. Full citations are available in "Sources" inside the App.
+1. The App's content is compiled from publicly available guidelines and materials published by organizations such as the World Health Organization, UNICEF, the National Health Commission of China, the U.S. Centers for Disease Control and Prevention, the American Academy of Pediatrics, the UK National Health Service (NHS), and Australian national child health authorities, together with curated home-play practices. Full citations are available in "Sources" inside the App.
 2. The App provides general parenting reference information only. It does not constitute medical diagnosis, treatment advice, developmental assessment, or professional advice of any kind. Please see the Disclaimer for details.
 3. The App does not provide online medical consultations, diagnoses, prescriptions, medication dosage calculations, or pharmaceutical sales, and no healthcare provider–patient relationship is formed between you and the developer.
 

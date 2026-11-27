@@ -242,6 +242,22 @@ final class AppModel {
     }
     var age: Age? { isUsingCorrectedAge ? correctedAge : actualAge }
     var babyMonth: Int? { age?.bookMonth }
+
+    /// Warm age label honoring preterm Pre-EDD stage and dual corrected/actual display when active.
+    func displayAgeText(includeActualWhenCorrected: Bool = false) -> String {
+        guard let age else { return "" }
+        if isPreEDD {
+            let remaining = age.toNext
+            if let actual = actualAge, actual.lived > 0 {
+                return L10n.t("待产矫正期（实龄 \(actual.lived) 天 · 距预产期 \(remaining) 天）", "Pre-EDD (\(actual.lived)d actual · \(remaining)d to EDD)")
+            }
+            return L10n.t("预产期前 · \(remaining) 天", "Pre-EDD · \(remaining)d")
+        }
+        if includeActualWhenCorrected, isUsingCorrectedAge, let actual = actualAge {
+            return L10n.t("矫正月龄 \(L10n.ageText(age)) · 实际 \(L10n.ageText(actual))", "Corr. \(L10n.ageText(age)) · Actual \(L10n.ageText(actual))")
+        }
+        return L10n.ageText(age)
+    }
     var currentGear: CareGear {
         CareGearEngine.resolve(developmentalMonth: babyMonth ?? 0, graduatedModules: graduatedModules)
     }
@@ -418,6 +434,7 @@ final class AppModel {
         lampBrightness = 0.72; lampWarmthRaw = "amber"; lampBreathingGuide = false
         gestationalWeeks = nil; graduatedModules = []; dismissedGraduations = []; careModeActive = false; healthRegionRaw = ""; observationStates = [:]
         consentHostStack = []; manual3AMOverride = nil; isLateNightWindow = CircadianDutyPhase.isLateNight3AM()
+        appSheetLocked = false; askConsent = false
 
         // 2. Remove all persisted UserDefaults keys.
         for k in ["birth", "companion", "theme", "onboarded", "todayPick", "sex", "look", "nickname", "lock", "shelf", "journal", "ticks", "session", "consent",
@@ -473,5 +490,59 @@ final class AppModel {
         if consented { return true }
         askConsent = true
         return false
+    }
+}
+
+/// Ref-counted coordinator ensuring stacked/overlapping views never clobber `isIdleTimerDisabled` or overwrite the true pre-dim `UIScreen.brightness`.
+@MainActor
+final class ScreenAwakeCoordinator {
+    static let shared = ScreenAwakeCoordinator()
+
+    private var wakeOwners: Set<String> = []
+    private var savedBrightness: CGFloat?
+
+    private var isTestHost: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    private var activeScreen: UIScreen? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first(where: { $0.activationState == .foregroundActive })?.screen
+            ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.screen
+    }
+
+    func setWake(active: Bool, owner: String) {
+        guard !isTestHost else { return }
+        if active {
+            wakeOwners.insert(owner)
+        } else {
+            wakeOwners.remove(owner)
+        }
+        let wantIdleDisabled = !wakeOwners.isEmpty
+        if UIApplication.shared.isIdleTimerDisabled != wantIdleDisabled {
+            UIApplication.shared.isIdleTimerDisabled = wantIdleDisabled
+        }
+    }
+
+    func applyScreenDimmer(canAdjust: Bool, targetBrightness: (Double) -> Double) {
+        guard canAdjust, !isTestHost, let screen = activeScreen else { return }
+        if savedBrightness == nil {
+            savedBrightness = screen.brightness
+        }
+        let baseline = Double(savedBrightness ?? screen.brightness)
+        let target = CGFloat(targetBrightness(baseline))
+        if abs(screen.brightness - target) > 0.01 {
+            screen.brightness = target
+        }
+    }
+
+    func restoreBrightnessIfAllowed(canAdjust: Bool, forceClearBaseline: Bool = true) {
+        guard let saved = savedBrightness else { return }
+        if forceClearBaseline {
+            savedBrightness = nil
+        }
+        guard canAdjust, !isTestHost, let screen = activeScreen else { return }
+        screen.brightness = saved
     }
 }

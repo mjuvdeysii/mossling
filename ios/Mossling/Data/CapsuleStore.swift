@@ -48,6 +48,58 @@ struct TimeCapsule: Identifiable, Codable, Equatable, Sendable {
     var openedAt: Double?
     var seal: CapsuleSeal = .gold
 
+    enum CodingKeys: String, CodingKey {
+        case id, title, body, writtenAt, writtenAgeLabel, unlockEpochDay, openedAt, seal
+    }
+
+    init(
+        id: UUID = UUID(),
+        title: String,
+        body: String,
+        writtenAt: Double,
+        writtenAgeLabel: String,
+        unlockEpochDay: Int? = nil,
+        openedAt: Double? = nil,
+        seal: CapsuleSeal = .gold
+    ) {
+        let minMs: Double = -2_208_988_800_000
+        let maxMs: Double = 4_102_444_800_000
+        self.id = id
+        self.title = title
+        self.body = body
+        self.writtenAt = writtenAt.isFinite ? max(minMs, min(maxMs, writtenAt)) : 0
+        self.writtenAgeLabel = writtenAgeLabel
+        self.unlockEpochDay = unlockEpochDay.map { max(-25_567, min(47_847, $0)) }
+        self.openedAt = openedAt.flatMap { $0.isFinite ? max(self.writtenAt, min(maxMs, $0)) : nil }
+        self.seal = seal
+    }
+
+    init(from decoder: Decoder) throws {
+        let minMs: Double = -2_208_988_800_000
+        let maxMs: Double = 4_102_444_800_000
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        title = try c.decode(String.self, forKey: .title)
+        body = try c.decode(String.self, forKey: .body)
+        let rawWritten = try c.decode(Double.self, forKey: .writtenAt)
+        guard rawWritten.isFinite else {
+            throw DecodingError.dataCorruptedError(forKey: .writtenAt, in: c, debugDescription: "Non-finite TimeCapsule writtenAt")
+        }
+        writtenAt = max(minMs, min(maxMs, rawWritten))
+        writtenAgeLabel = try c.decodeIfPresent(String.self, forKey: .writtenAgeLabel) ?? ""
+        if let rawUnlock = try c.decodeIfPresent(Int.self, forKey: .unlockEpochDay) {
+            unlockEpochDay = max(-25_567, min(47_847, rawUnlock))
+        } else {
+            unlockEpochDay = nil
+        }
+        if let rawOpened = try c.decodeIfPresent(Double.self, forKey: .openedAt) {
+            openedAt = rawOpened.isFinite ? max(writtenAt, min(maxMs, rawOpened)) : nil
+        } else {
+            openedAt = nil
+        }
+        seal = try c.decodeIfPresent(CapsuleSeal.self, forKey: .seal) ?? .gold
+    }
+
     var writtenDay: Day {
         Day(Date(timeIntervalSince1970: writtenAt / 1000))
     }
@@ -175,6 +227,31 @@ final class CapsuleStore {
         if let url = fileURL {
             try? FileManager.default.removeItem(at: url)
         }
+    }
+
+    var isDefaultStore: Bool { fileURL == CapsuleStore.defaultURL }
+
+    func snapshotRawDiskBytes() -> Data? {
+        fileURL.flatMap { try? Data(contentsOf: $0) }
+    }
+
+    @discardableResult
+    func restoreRawDiskSnapshot(_ raw: Data?, wasFailed: Bool) -> Bool {
+        if wasFailed {
+            if let url = fileURL, let raw {
+                do {
+                    try raw.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                } catch {
+                    reload()
+                    return false
+                }
+            }
+            items = []
+            loadFailed = true
+            return true
+        }
+        reload()
+        return !loadFailed
     }
 
     @discardableResult

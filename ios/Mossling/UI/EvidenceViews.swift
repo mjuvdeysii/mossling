@@ -28,12 +28,37 @@ final class SpeechReader {
         }
     }
 
+    static weak var activeReader: SpeechReader?
+
     private var synthesizer: AVSpeechSynthesizer?
     private var delegate: Delegate?
     private var activeUtteranceID: ObjectIdentifier?
+    @ObservationIgnored nonisolated(unsafe) private var routeObserver: NSObjectProtocol?
+    @ObservationIgnored nonisolated(unsafe) private var interruptionObserver: NSObjectProtocol?
     var isSpeaking = false
 
-    init() {}
+    init() {
+        let nc = NotificationCenter.default
+        routeObserver = nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] note in
+            let reasonVal = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            guard let reasonVal, AVAudioSession.RouteChangeReason(rawValue: reasonVal) == .oldDeviceUnavailable else { return }
+            Task { @MainActor [weak self] in
+                self?.stop()
+            }
+        }
+        interruptionObserver = nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
+            let typeVal = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard let typeVal, AVAudioSession.InterruptionType(rawValue: typeVal) == .began else { return }
+            Task { @MainActor [weak self] in
+                self?.stop()
+            }
+        }
+    }
+
+    deinit {
+        if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+    }
 
     @MainActor
     private final class WeakBox {
@@ -45,8 +70,11 @@ final class SpeechReader {
             stop()
             return
         }
-        guard !FirstVoiceController.shared.isRecording else { return }
-        if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying {
+        guard !FirstVoiceController.shared.isRecording,
+              FirstVoiceController.shared.playingID == nil else { return }
+        Self.activeReader?.stop()
+        Self.activeReader = self
+        if !SoundscapeEngine.shared.hasActiveEngine && !ToyboxAudioEngine.shared.isPlaying {
             let session = AVAudioSession.sharedInstance()
             try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
             try? session.setActive(true)
@@ -82,7 +110,10 @@ final class SpeechReader {
             synthesizer?.stopSpeaking(at: .immediate)
         }
         isSpeaking = false
-        if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+        if Self.activeReader === self {
+            Self.activeReader = nil
+        }
+        if !SoundscapeEngine.shared.hasActiveEngine && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
@@ -932,6 +963,20 @@ struct ClinicSnapshotSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    if FoodAtlasStore.shared.loadFailed {
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(Palette.danger)
+                            Text(L10n.t("原有百味食盒辅食记录尚未成功读取，本次诊室摘要暂不含辅食引入清单。", "First-food records could not be loaded — allergen and first-foods history is omitted from this snapshot."))
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .printCard(radius: Radius.inner)
+                    }
+
                     Card(
                         title: L10n.t("添加带给医生的问题", "Add Questions for Doctor"),
                         symbol: "pencil.line",

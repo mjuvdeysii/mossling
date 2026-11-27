@@ -161,6 +161,7 @@ struct TimerScreen: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     let type: String
     @State private var picking = false
     @State private var ending = false
@@ -212,7 +213,18 @@ struct TimerScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toasts(bottom: true, suppressed: showingLamp || app.appLocked)
         }
-        .onAppear { volumeMonitor.start() }
+        .onAppear {
+            if scenePhase == .active {
+                volumeMonitor.start()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                volumeMonitor.start()
+            } else {
+                volumeMonitor.stop()
+            }
+        }
         .onDisappear { volumeMonitor.stop() }
         .fullScreenCover(isPresented: $showingLamp) {
             BedsideLampView()
@@ -296,7 +308,7 @@ struct TimerScreen: View {
                     showingLamp = true
                 } label: {
                     Image(systemName: soundscape.isPlaying ? "lamp.desk.fill" : "lamp.desk")
-                        .foregroundStyle(soundscape.isPlaying ? Palette.amber : Palette.lampTint)
+                        .foregroundStyle((lamp || scheme == .dark) ? (soundscape.isPlaying ? Palette.amber : Palette.lampTint) : Palette.amberDeep)
                 }
                 .accessibilityLabel(L10n.t("打开床头夜灯与助眠声景", "Open Bedside Lamp & Soundscapes"))
             }
@@ -438,7 +450,7 @@ struct TimerScreen: View {
                     showingLamp = true
                 } label: {
                     Image(systemName: soundscape.isPlaying ? "lamp.desk.fill" : "lamp.desk")
-                        .foregroundStyle(soundscape.isPlaying ? Palette.amber : Palette.lampTint)
+                        .foregroundStyle((lamp || scheme == .dark) ? (soundscape.isPlaying ? Palette.amber : Palette.lampTint) : Palette.amberDeep)
                 }
                 .accessibilityLabel(L10n.t("打开床头夜灯与助眠声景", "Open Bedside Lamp & Soundscapes"))
 
@@ -591,7 +603,7 @@ struct TimerScreen: View {
             HStack(alignment: ax ? .top : .center, spacing: 8) {
                 Image(systemName: soundscape.isPlaying ? "waveform" : "lamp.desk.fill")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Palette.lampTint)
+                    .foregroundStyle((lamp || scheme == .dark) ? Palette.lampTint : Palette.amberDeep)
                     .padding(.top, ax ? 2 : 0)
                 VStack(alignment: .leading, spacing: LayoutSpec.titleDescGap) {
                     Text(soundscape.activeSummary ?? L10n.t("床头夜灯与舒缓声景", "Bedside Lamp & Sound"))
@@ -792,7 +804,7 @@ private struct SidePad: View {
         }
         .font(.caption2.weight(.bold))
         .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(Capsule().fill(on ? (lamp ? Palette.lampInk : Color.white).opacity(0.18) : color.opacity(0.16)))
+        .background(Capsule().fill(on ? (lamp ? Palette.lampInk.opacity(0.18) : Color.black.opacity(0.18)) : color.opacity(0.16)))
         .padding(.top, 4)
     }
 
@@ -894,7 +906,7 @@ private struct SleepPad: View {
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .background(Capsule().fill(paused ? color.opacity(0.16) : light.opacity(0.18)))
+                        .background(Capsule().fill(paused ? color.opacity(0.16) : (lamp ? light.opacity(0.18) : Color.black.opacity(0.18))))
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.toy)

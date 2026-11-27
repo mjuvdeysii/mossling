@@ -4819,4 +4819,198 @@ final class LogicTests: XCTestCase {
         XCTAssertFalse(SoundscapeEngine.shared.ownsPlaybackSession)
         XCTAssertFalse(SoundscapeEngine.shared.isPausedForRemoteResume)
     }
+
+    @MainActor
+    func testAuditWave8ZeroP0AndCraftElevation() throws {
+        let prevOverride = L10n.overrideEnglish
+        defer { L10n.overrideEnglish = prevOverride }
+
+        // 1. AppModel.displayAgeText(includeActualWhenCorrected:) across term, corrected preterm, and pre-EDD
+        L10n.overrideEnglish = true
+        let ageApp = AppModel(defaults: UserDefaults(suiteName: "wave8-age-\(UUID().uuidString)")!)
+        let refToday = Day(y: 2026, m: 11, d: 27)
+        ageApp.today = refToday
+
+        ageApp.birth = refToday.plus(days: -14)
+        ageApp.gestationalWeeks = 34 // 42d early -> Pre-EDD
+        XCTAssertTrue(ageApp.isPreEDD)
+        let preEddText = ageApp.displayAgeText(includeActualWhenCorrected: true)
+        XCTAssertTrue(preEddText.contains("Pre-EDD"))
+        XCTAssertTrue(preEddText.contains("14d actual"))
+
+        ageApp.birth = refToday.plus(days: -90)
+        ageApp.gestationalWeeks = 36 // 28d early -> Corrected ~62d, Actual 90d
+        XCTAssertFalse(ageApp.isPreEDD)
+        let corrDual = ageApp.displayAgeText(includeActualWhenCorrected: true)
+        let corrSingle = ageApp.displayAgeText(includeActualWhenCorrected: false)
+        XCTAssertTrue(corrDual.contains("Corr.") && corrDual.contains("Actual"))
+        XCTAssertFalse(corrSingle.contains("Actual"))
+
+        ageApp.birth = refToday.plus(days: -40)
+        ageApp.gestationalWeeks = 40
+        XCTAssertEqual(ageApp.displayAgeText(includeActualWhenCorrected: true), ageApp.displayAgeText(includeActualWhenCorrected: false))
+        XCTAssertFalse(ageApp.displayAgeText(includeActualWhenCorrected: true).contains("Corr."))
+
+        // 2. JournalFile.stopping(..., explicitEnd: true) & paused clamping (activeSeconds >= 60)
+        let t0: Double = 1_760_000_000_000
+        var stopBody = JournalFile.Body()
+        stopBody.timers = [RunningTimer(type: LogType.sleep, start: t0, side: nil, pausedAt: t0 + 120_000, pausedTotal: 600_000)]
+        let explicitBody = JournalFile.stopping(stopBody, LogType.sleep, now: t0 + 900_000, explicitEnd: true)
+        let explicitEntry = try XCTUnwrap(explicitBody.logs.last)
+        XCTAssertEqual(explicitEntry.end, t0 + 900_000)
+        XCTAssertGreaterThanOrEqual(explicitEntry.activeSeconds, 60)
+
+        let shortExplicit = JournalFile.stopping(stopBody, LogType.sleep, now: t0 + 65_000, explicitEnd: true)
+        let shortEntry = try XCTUnwrap(shortExplicit.logs.last)
+        XCTAssertEqual(shortEntry.end, t0 + 65_000)
+        XCTAssertGreaterThanOrEqual(shortEntry.activeSeconds, 60)
+
+        // 3. Multi-side JournalStore.shift recomputes carried/carriedPause and clamps paused: detail
+        JournalFile.beginTest()
+        defer { JournalFile.endTest() }
+        let nowMs = JournalFile.now()
+        let side1ID = UUID()
+        var shiftBody = JournalFile.Body()
+        shiftBody.logs = [
+            LogEntry(id: side1ID, type: LogType.nurse, start: nowMs - 3_600_000, end: nowMs - 1_800_000, side: "l", detail: "paused:900000;new")
+        ]
+        shiftBody.timers = [
+            RunningTimer(
+                type: LogType.nurse,
+                start: nowMs - 1_800_000,
+                side: "r",
+                pausedAt: nil,
+                pausedTotal: 0,
+                carried: 900_000,
+                carriedPause: 900_000,
+                sessionEntryIDs: [side1ID],
+                detached: true
+            )
+        ]
+        try JournalFile.write(shiftBody)
+        let shiftStore = JournalStore()
+        shiftStore.shift(LogType.nurse, to: Date(timeIntervalSince1970: (nowMs - 2_400_000) / 1000))
+        let shiftedTimer = try XCTUnwrap(shiftStore.timers.first { $0.type == LogType.nurse })
+        let shiftedLog = try XCTUnwrap(shiftStore.logs.first { $0.id == side1ID })
+        XCTAssertTrue(shiftedLog.startsSeparateFeed)
+        XCTAssertEqual(shiftedLog.pausedSeconds, 600, accuracy: 1.0)
+        XCTAssertEqual(shiftedTimer.carriedPause, 600_000, accuracy: 1000)
+        XCTAssertEqual(shiftedTimer.carried, 0, accuracy: 1000)
+
+        // Single-side shift clamps pausedTotal when narrowed near now
+        var singleBody = JournalFile.Body()
+        singleBody.timers = [
+            RunningTimer(type: LogType.sleep, start: nowMs - 1_800_000, side: nil, pausedAt: nil, pausedTotal: 900_000)
+        ]
+        try JournalFile.write(singleBody)
+        let singleStore = JournalStore()
+        singleStore.shift(LogType.sleep, to: Date(timeIntervalSince1970: (nowMs - 120_000) / 1000))
+        let singleShifted = try XCTUnwrap(singleStore.timers.first { $0.type == LogType.sleep })
+        XCTAssertLessThanOrEqual(singleShifted.pausedTotal, 130_000)
+
+        // 4. HandoverWebCodec & CardWebCodec redaction across new clinical tokens without benign false positives
+        func checkHandover(_ text: String, english: Bool) throws -> String {
+            let snap = HandoverSnapshot(
+                babyName: "Momo",
+                ageText: "6m",
+                dateLabel: "Nov 27",
+                timeLabel: "09:00",
+                activeTimerLine: nil,
+                lastFeedHeadline: "Bottle",
+                lastFeedDetail: "120ml",
+                lastSleepHeadline: "08:30",
+                lastSleepDetail: "45m",
+                lastDiaperHeadline: "Wet",
+                lastDiaperDetail: "08:00",
+                todayHeadline: "Calm",
+                todayDetail: "2 feeds",
+                extraNote: text
+            )
+            let url = try XCTUnwrap(HandoverWebCodec.encodeURL(from: snap, now: Date(timeIntervalSince1970: 1_760_000_000), isEnglish: english))
+            let decoded = try XCTUnwrap(HandoverWebCodec.decode(from: url))
+            return try XCTUnwrap(decoded.no)
+        }
+        for sample in ["Vitamin A drops", "Vitamin K", "34.6°C", "耳温37.9", "低热", "2.5cc", "半片", "1支"] {
+            let outEn = try checkHandover(sample, english: true)
+            XCTAssertFalse(outEn.lowercased().contains(sample.lowercased()), "Expected redaction of \(sample), got \(outEn)")
+        }
+        XCTAssertEqual(try checkHandover("120ml bottle at 09:00", english: true), "120ml bottle at 09:00")
+        XCTAssertEqual(try checkHandover("60cc formula", english: true), "60cc formula")
+
+        let sampleCard = try XCTUnwrap(LampCardCatalog.all.first)
+        let cardPayload = CardWebCodec.makePayload(from: sampleCard, babyName: "Momo", month: 4, note: "低热 2.5cc", isEnglish: false)
+        XCTAssertFalse((cardPayload.n ?? "").contains("低热"))
+        XCTAssertFalse((cardPayload.n ?? "").contains("2.5cc"))
+
+        let samplePlay = try XCTUnwrap(ageApp.content.activities.first)
+        let playPayload = CardWebCodec.makePayload(from: samplePlay, babyName: "Momo", note: "Vitamin K 1支", isEnglish: true)
+        XCTAssertFalse((playPayload.n ?? "").lowercased().contains("vitamin"))
+        XCTAssertFalse((playPayload.n ?? "").contains("1支"))
+
+        // 5. BookPage.all clips overnight sleep strictly within completed days [fromDay, endDay) via seconds(on:)
+        let bookApp = AppModel(defaults: UserDefaults(suiteName: "wave8-book-\(UUID().uuidString)")!)
+        let todayDay = Day(y: 2026, m: 11, d: 27)
+        let yesterday = todayDay.plus(days: -1)
+        bookApp.today = todayDay
+        bookApp.birth = todayDay.plus(days: -5)
+        let sleepStart = try XCTUnwrap(Day.cal.date(bySettingHour: 23, minute: 0, second: 0, of: yesterday.date))
+        let sleepEnd = try XCTUnwrap(Day.cal.date(bySettingHour: 7, minute: 0, second: 0, of: todayDay.date))
+        var overnightBody = JournalFile.Body()
+        overnightBody.logs = [LogEntry(type: LogType.sleep, start: sleepStart.timeIntervalSince1970 * 1000, end: sleepEnd.timeIntervalSince1970 * 1000)]
+        let clippedPages = BookPage.all(bookApp, JournalStore(preview: overnightBody))
+        let p0 = try XCTUnwrap(clippedPages.first)
+        XCTAssertEqual(p0.completedDays, 1)
+        XCTAssertEqual(p0.sleepHours ?? 0, 1.0, accuracy: 0.05)
+
+        // 6. GrowthYearbookPDF.buildSections preserves standalone Measures, Firsts, and Notes when app.birth == nil
+        let noBirthApp = AppModel(defaults: UserDefaults(suiteName: "wave8-nobirth-\(UUID().uuidString)")!)
+        noBirthApp.birth = nil
+        var orphanBody = JournalFile.Body()
+        orphanBody.measures = [Measure(at: 1_760_000_000_000, weightG: 6500, lengthMm: 620, headMm: nil)]
+        orphanBody.firsts = [First(at: 1_760_100_000_000, title: "First smile", note: "Morning sun")]
+        orphanBody.logs = [LogEntry(type: LogType.note, start: 1_760_200_000_000, detail: "Quiet evening stretch")]
+        let sections = GrowthYearbookPDF.buildSections(app: noBirthApp, j: JournalStore(preview: orphanBody), foods: [], capsules: [])
+        XCTAssertTrue(sections.contains { $0.title.contains("Measurements") || $0.title.contains("生长测量") })
+        XCTAssertTrue(sections.contains { $0.title.contains("Firsts") || $0.title.contains("第一次") })
+        XCTAssertTrue(sections.contains { $0.title.contains("Notes") || $0.title.contains("随笔") })
+
+        // 7. HealthRegion.screeningCue enforces keyCheckupMonths and avoids cross-region agency leaks
+        XCTAssertNil(HealthRegion.screeningCue(for: .us, month: 3))
+        XCTAssertNil(HealthRegion.screeningCue(for: .cn, month: 2))
+        XCTAssertNil(HealthRegion.screeningCue(for: .uk, month: 6))
+        XCTAssertNotNil(HealthRegion.screeningCue(for: .us, month: 2))
+        XCTAssertNotNil(HealthRegion.screeningCue(for: .us, month: 15))
+        XCTAssertNotNil(HealthRegion.screeningCue(for: .uk, month: 2))
+        XCTAssertNotNil(HealthRegion.screeningCue(for: .uk, month: 10))
+        L10n.overrideEnglish = false
+        for reg in [HealthRegion.cn, HealthRegion.au] {
+            for mo in 0...36 {
+                if let cue = HealthRegion.screeningCue(for: reg, month: mo) {
+                    XCTAssertFalse(cue.contains("AAP"), "Unexpected US agency tag in \(reg) m\(mo)")
+                    XCTAssertFalse(cue.contains("CDC"), "Unexpected US agency tag in \(reg) m\(mo)")
+                }
+            }
+        }
+
+        // 8. Crayon.glyph(on:) achieves WCAG AA (>= 4.5:1) across all Crayon tokens in Light & Dark traits
+        func luminance(_ color: UIColor) -> CGFloat {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 1
+            color.getRed(&r, green: &g, blue: &b, alpha: &a)
+            func lin(_ c: CGFloat) -> CGFloat { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+        }
+        func contrast(_ c1: UIColor, _ c2: UIColor) -> CGFloat {
+            let l1 = luminance(c1), l2 = luminance(c2)
+            return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+        }
+        let allCrayons = Crayon.rainbow + [Crayon.peach, Crayon.caramel, Crayon.pebble]
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            for c in allCrayons {
+                let bg = UIColor(c).resolvedColor(with: traits)
+                let fg = UIColor(Crayon.glyph(on: c)).resolvedColor(with: traits)
+                XCTAssertGreaterThanOrEqual(contrast(bg, fg), 4.5, "Contrast below 4.5:1 for \(style.rawValue)")
+            }
+        }
+    }
 }

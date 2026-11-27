@@ -83,12 +83,17 @@ enum FirstPhotoStore {
     /// Removes orphaned photo files whose corresponding `First` entry was permanently deleted.
     static func prune(keeping validIDs: Set<UUID>, in dir: URL = folder) {
         guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
+        var removedAny = false
         for f in files where f.pathExtension.lowercased() == "jpg" {
             let stem = f.deletingPathExtension().lastPathComponent
             if let uid = UUID(uuidString: stem), !validIDs.contains(uid) {
                 try? FileManager.default.removeItem(at: f)
                 if dir == folder { cache.removeObject(forKey: stem as NSString) }
+                removedAny = true
             }
+        }
+        if removedAny && dir == folder {
+            Task { @MainActor in FirstPhotoVersion.shared.bump() }
         }
     }
 

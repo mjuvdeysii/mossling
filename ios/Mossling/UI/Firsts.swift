@@ -184,7 +184,7 @@ struct FirstSheet: View {
                     }
                     Button { save() } label: { Text(isNew ? L10n.t("记下这个第一次", "Save This First") : L10n.t("保存", "Save")).frame(maxWidth: .infinity) }
                         .buttonStyle(.vinyl(Palette.bead, prominent: true, large: true))
-                        .disabled(isSaving || first.title.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .disabled(isSaving || didSave || first.title.trimmingCharacters(in: .whitespaces).isEmpty)
                     if !isNew {
                         Button(L10n.t("删除这个第一次", "Delete this first"), role: .destructive) {
                             if voiceController.playingID == first.id {
@@ -194,6 +194,8 @@ struct FirstSheet: View {
                             dismiss()
                         }
                         .frame(maxWidth: .infinity)
+                        .pillHitTarget()
+                        .disabled(isSaving || didSave)
                     }
                     Text(L10n.t("每个孩子的第一次都在自己的时间里到来，这里只记录，不比较。", "Every child reaches their firsts in their own time — this is just a keepsake, never a comparison."))
                         .font(.footnote).foregroundStyle(Palette.secondaryText).fixedSize(horizontal: false, vertical: true)
@@ -210,6 +212,7 @@ struct FirstSheet: View {
                         voiceController.discardTemp(draftVoiceURL)
                         dismiss()
                     }
+                    .disabled(isSaving || didSave)
                 }
             }
         }
@@ -601,6 +604,13 @@ struct FirstSheet: View {
         isSaving = true
         if voiceController.isRecording, let temp = voiceController.finishDraftRecording() {
             draftVoiceURL = temp
+            let extracted = FirstVoiceWaveform.extractPeaks(from: temp)
+            voiceMeta = FirstVoiceMeta(
+                duration: max(0.3, extracted.duration),
+                peaks: extracted.peaks,
+                createdAt: Date().timeIntervalSince1970
+            )
+            removeExistingVoice = false
         }
         voiceController.stopAll()
         var f = first
@@ -1255,6 +1265,7 @@ private struct FirstPhotoLightbox: View {
                             .background(Capsule().fill(Palette.accentFill))
                     }
                     .buttonStyle(.toy)
+                    .pillHitTarget()
                 }
 
                 Spacer(minLength: 0)

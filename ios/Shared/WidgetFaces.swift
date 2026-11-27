@@ -38,6 +38,7 @@ enum WidgetInk {
     static let card = dyn(0xFFFFFF, 0x19213F)
     /// The brand teal, deep enough for text (5.09:1 on paper and tinted capsules; the light value on the lamp).
     static let accent = dyn(0x08675F, 0x4FD8CB)
+    static let secondaryText = dyn(0x524A42, 0xB8C3DE)
     static let bead = Color(red: 0xD4 / 255, green: 0xA2 / 255, blue: 0x1C / 255)
     static func numerals(_ s: CGFloat) -> Font { .system(size: s, weight: .semibold, design: .rounded).monospacedDigit() }
 }
@@ -67,6 +68,7 @@ struct TodayFace: View {
     @Environment(\.colorScheme) private var colorScheme
     private var isFullColor: Bool { renderingMode == .fullColor }
     private var accentInk: Color { isFullColor ? WidgetInk.accent : .primary }
+    private var secondaryInk: Color { isFullColor ? WidgetInk.secondaryText : .secondary }
     private func inkFor(_ color: Color) -> Color { isFullColor ? Crayon.ink(color) : .primary }
 
     init(date: Date, snap: Snapshot?, body: JournalFile.Body, size: TodaySize, journalLoadFailed: Bool = false) {
@@ -115,6 +117,11 @@ struct TodayFace: View {
                     Text(locked ? L10n.t("摸索台灯已锁定", "Moss & Otto Locked") : L10n.appName).font(.headline).lineLimit(1).minimumScaleFactor(0.72)
                     Text(locked ? L10n.t("打开应用解锁后查看", "Open app to unlock") : L10n.t("孩子摸索，大人点灯", "They explore. You hold the light.")).font(.caption).lineLimit(1).minimumScaleFactor(0.75)
                 }
+            } else if showReadError {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(ageText).font(.headline).lineLimit(1).minimumScaleFactor(0.72).privacySensitive().widgetAccentable()
+                    Text(L10n.t("记录读取异常", "Records unreadable")).font(.caption).lineLimit(1).minimumScaleFactor(0.75)
+                }
             } else {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(ageText).font(.headline).lineLimit(1).minimumScaleFactor(0.72).privacySensitive().widgetAccentable()
@@ -138,6 +145,8 @@ struct TodayFace: View {
             AccessoryWidgetBackground()
             if !visible {
                 Image(systemName: locked ? "lock.fill" : "lamp.desk.fill").font(.title3)
+            } else if showReadError {
+                Image(systemName: "exclamationmark.triangle.fill").font(.title3)
             } else if journal, let t = body_.timers.first {
                 VStack(spacing: 1) {
                     Image(systemName: LogType.symbol(t.type)).font(.caption2).privacySensitive()
@@ -187,7 +196,7 @@ struct TodayFace: View {
                     if let n = snap?.nickname, !n.isEmpty {
                         Text(n)
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(secondaryInk)
                             .lineLimit(1)
                             .privacySensitive()
                     }
@@ -199,7 +208,7 @@ struct TodayFace: View {
                                     .foregroundStyle(isFullColor ? .white : .primary)
                                     .padding(.horizontal, 4)
                                     .padding(.vertical, 1.5)
-                                    .background(Capsule().fill(isFullColor ? WidgetInk.accent : Color.primary.opacity(0.14)))
+                                    .background(Capsule().fill(isFullColor ? Crayon.buttonFill(Crayon.teal) : Color.primary.opacity(0.14)))
                             }
                             HStack(alignment: .firstTextBaseline, spacing: 1) {
                                 Text("\(a.months)").font(WidgetInk.numerals(34)).foregroundStyle(accentInk)
@@ -218,7 +227,7 @@ struct TodayFace: View {
                         if let badge = snap?.careBadgeLabel() {
                             Text(badge)
                                 .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                                .foregroundStyle(snap?.careModeActive == true ? inkFor(Crayon.teal) : .secondary)
+                                .foregroundStyle(snap?.careModeActive == true ? inkFor(Crayon.teal) : secondaryInk)
                                 .lineLimit(1)
                                 .privacySensitive()
                         }
@@ -283,13 +292,13 @@ struct TodayFace: View {
             if !visible {
                 Text(locked ? L10n.t("打开应用解锁后查看记录", "Open app to unlock records") : L10n.t("孩子摸索，大人点灯。", "They explore. You hold the light."))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
             else if showReadError {
                 Text(L10n.t("记录读取异常，轻点打开应用", "Records unreadable — tap to open"))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
             else if journal, let t = body_.timers.first { running(t) }
@@ -309,7 +318,7 @@ struct TodayFace: View {
                 HStack(spacing: 6) {
                     ArtImage(name: WidgetArt.sticker(t)).frame(width: 24, height: 24)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(t == LogType.nurse ? L10n.t("上次喂奶", "Last feed") : L10n.t("上次醒来", "Last wake")).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
+                        Text(t == LogType.nurse ? L10n.t("上次喂奶", "Last feed") : L10n.t("上次醒来", "Last wake")).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(secondaryInk)
                         Text(d.map(agoText) ?? "—").font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit()
                             .foregroundStyle(inkFor(LogType.color(t))).lineLimit(1).minimumScaleFactor(0.8)
                     }
@@ -328,12 +337,12 @@ struct TodayFace: View {
                 if !visible {
                     Text(locked ? L10n.t("应用已锁定，宝宝记录与快捷按钮已隐藏。", "App is locked. Records and quick actions are hidden.") : L10n.t("孩子摸索，大人点灯。在应用里同意本地保存即可同步卡片。", "They explore. You hold the light. Agree to local storage in the app to sync cards."))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if showReadError {
                     Text(L10n.t("记录读取异常，轻点打开应用修复或查看。", "Records unreadable. Tap to open app."))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     playView(linked: true)
@@ -360,7 +369,7 @@ struct TodayFace: View {
             ArtImage(name: WidgetArt.sticker(type)).frame(width: 34, height: 34)
                 .padding(3).overlay(Circle().stroke(c.opacity(on ? 0.6 : 0), lineWidth: 3))
             Text(title).font(.caption2.weight(.semibold)).foregroundStyle(on ? inkFor(c) : .primary).lineLimit(1)
-            (sub ?? Text(" ")).font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(on ? inkFor(c) : .secondary).lineLimit(1).minimumScaleFactor(0.7)
+            (sub ?? Text(" ")).font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(on ? inkFor(c) : secondaryInk).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(isFullColor ? WidgetInk.card : Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -425,7 +434,7 @@ struct TodayFace: View {
                         .foregroundStyle(.primary)
                     Text(locked ? L10n.t("打开应用解锁后查看今日活动与记录", "Open Moss & Otto to unlock today's play and care records.") : L10n.t("在应用里同意本地保存并填写宝宝生日，桌面小组件会同步陪伴。", "Agree to local storage and add baby's birthday inside the app to activate widgets."))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(14)
@@ -489,7 +498,7 @@ struct TodayFace: View {
                                         "喂奶 \(feeds) 次 · 睡眠 \(sleepSec > 0 ? L10n.duration(sleepSec) : "—") · 尿布 \(diapers.count) 次",
                                         "\(feeds) \(feeds == 1 ? "feed" : "feeds") · \(sleepSec > 0 ? L10n.duration(sleepSec) : "—") sleep · \(diapers.count) \(diapers.count == 1 ? "diaper" : "diapers")"
                                     ))
-                                        .font(.caption2.weight(.semibold)).foregroundStyle(.secondary).monospacedDigit()
+                                        .font(.caption2.weight(.semibold)).foregroundStyle(secondaryInk).monospacedDigit()
                                         .contentTransition(.numericText())
                                         .lineLimit(1).minimumScaleFactor(0.78)
                                 }
@@ -534,7 +543,7 @@ struct TodayFace: View {
                                 .foregroundStyle(accentInk)
                             Text(L10n.t("照护记录读取异常，轻点打开应用检查。", "Care records unreadable — tap to open app."))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(secondaryInk)
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -616,6 +625,7 @@ struct QuickCareFace: View {
     @Environment(\.colorScheme) private var colorScheme
     private var isFullColor: Bool { renderingMode == .fullColor }
     private var accentInk: Color { isFullColor ? WidgetInk.accent : .primary }
+    private var secondaryInk: Color { isFullColor ? WidgetInk.secondaryText : .secondary }
 
     static let confirmWindowSeconds: Double = 12
 
@@ -649,23 +659,11 @@ struct QuickCareFace: View {
                     .background(Circle().fill(isFullColor ? WidgetInk.card : Color.primary.opacity(0.08)))
                 Spacer(minLength: 0)
                 Text(L10n.t("应用已锁定", "App Locked")).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
-                Text(L10n.t("解锁摸索台灯后再查看或快速记录", "Unlock Moss & Otto to view or quick log")).font(.caption2).foregroundStyle(.secondary)
+                Text(L10n.t("解锁摸索台灯后再查看或快速记录", "Unlock Moss & Otto to view or quick log")).font(.caption2).foregroundStyle(secondaryInk)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .widgetURL(WidgetLinks.today)
-        } else if !journal {
-            VStack(alignment: .leading, spacing: 8) {
-                ArtImage(name: WidgetArt.pair)
-                    .frame(width: 34, height: 34)
-                    .padding(5)
-                    .background(Circle().fill(isFullColor ? WidgetInk.card : Color.primary.opacity(0.08)))
-                Spacer(minLength: 0)
-                Text(L10n.t("一键记录", "Quick Log")).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
-                Text(L10n.t("在「工坊」打开记录后即可使用", "Turn on Log in Studio to enable")).font(.caption2).foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .widgetURL(WidgetLinks.settings)
-        } else if journalLoadFailed {
+        } else if showReadError {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.title3.weight(.semibold))
@@ -674,10 +672,22 @@ struct QuickCareFace: View {
                     .background(Circle().fill(isFullColor ? WidgetInk.card : Color.primary.opacity(0.08)))
                 Spacer(minLength: 0)
                 Text(L10n.t("记录读取异常", "Records Unreadable")).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
-                Text(L10n.t("轻点打开应用恢复照护记录", "Tap to open app and check records")).font(.caption2).foregroundStyle(.secondary)
+                Text(L10n.t("轻点打开应用恢复照护记录", "Tap to open app and check records")).font(.caption2).foregroundStyle(secondaryInk)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .widgetURL(WidgetLinks.journal)
+        } else if !journal {
+            VStack(alignment: .leading, spacing: 8) {
+                ArtImage(name: WidgetArt.pair)
+                    .frame(width: 34, height: 34)
+                    .padding(5)
+                    .background(Circle().fill(isFullColor ? WidgetInk.card : Color.primary.opacity(0.08)))
+                Spacer(minLength: 0)
+                Text(L10n.t("一键记录", "Quick Log")).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
+                Text(L10n.t("在「工坊」开启照护记录后即可使用", "Turn on Care Log in Studio")).font(.caption2).foregroundStyle(secondaryInk)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .widgetURL(WidgetLinks.settings)
         } else if isMedium {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -745,7 +755,7 @@ struct QuickCareFace: View {
 
     private func miniFact(_ label: String, _ at: Date?, _ type: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(label).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(.secondary)
+            Text(label).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(secondaryInk)
             Text(at.map { L10n.agoText($0, now: date, precise: true) } ?? "—")
                 .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit()
                 .foregroundStyle(isFullColor ? Crayon.ink(LogType.color(type)) : .primary).lineLimit(1).minimumScaleFactor(0.75)
@@ -818,7 +828,7 @@ struct QuickCareFace: View {
             if count > 0 {
                 Text("\(count)")
                     .font(.system(size: 9, weight: .bold, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(justLogged ? tileAccent : .secondary)
+                    .foregroundStyle(justLogged ? tileAccent : (isFullColor ? WidgetInk.secondaryText : .secondary))
                     .contentTransition(.numericText())
                     .privacySensitive()
                     .padding(.top, 5).padding(.trailing, 7)
@@ -949,7 +959,7 @@ struct BedsideLampFace: View {
                 }
                 Spacer(minLength: 4)
 
-                if isMedium && journalOn {
+                if isMedium && journalOn && !journalLoadFailed {
                     headerControl(cardDark: cardDark)
                         .privacySensitive()
                 }
@@ -1038,14 +1048,14 @@ struct BedsideLampFace: View {
                 .privacySensitive()
             }
 
-            if journalOn {
+            if journalOn && !journalLoadFailed {
                 horizonStrip(sleepTint: wakeTint)
                     .privacySensitive()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .environment(\.colorScheme, renderingMode == .fullColor ? .dark : colorScheme)
-        .widgetURL(locked ? WidgetLinks.today : (journalOn ? (body_.timers.first.map { WidgetLinks.care($0.type) } ?? WidgetLinks.lamp) : WidgetLinks.lamp))
+        .widgetURL(locked ? WidgetLinks.today : (journalOn ? (journalLoadFailed ? WidgetLinks.journal : (body_.timers.first.map { WidgetLinks.care($0.type) } ?? WidgetLinks.lamp)) : WidgetLinks.lamp))
     }
 
     @ViewBuilder
@@ -1172,6 +1182,7 @@ struct StoryWindowFace: View {
     @Environment(\.colorScheme) private var colorScheme
     private var isFullColor: Bool { renderingMode == .fullColor }
     private var accentInk: Color { isFullColor ? WidgetInk.accent : .primary }
+    private var secondaryInk: Color { isFullColor ? WidgetInk.secondaryText : .secondary }
 
     private var locked: Bool { WidgetPrivacy.isLocked(snap: snap) }
     private var visible: Bool { WidgetPrivacy.canShowRecords(snap: snap) }
@@ -1196,7 +1207,7 @@ struct StoryWindowFace: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
-                        Text(name).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).privacySensitive()
+                        Text(name).font(.caption2.weight(.semibold)).foregroundStyle(secondaryInk).lineLimit(1).privacySensitive()
                         if visible, let badge = snap?.careBadgeLabel() {
                             Text("· \(badge)")
                                 .font(.caption2.weight(.semibold))
@@ -1245,7 +1256,7 @@ struct StoryWindowFace: View {
                     } else {
                         Text(locked ? L10n.t("打开摸索台灯解锁后查看陪伴活动。", "Open Moss & Otto to unlock activities.") : L10n.t("孩子摸索，大人点灯。", "They explore. You hold the light."))
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(secondaryInk)
                     }
                 }
             }
@@ -1263,7 +1274,7 @@ struct StoryWindowFace: View {
                     if visible, let a = age {
                         Text(L10n.livedDays(a.lived))
                             .font(.system(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(secondaryInk)
                             .monospacedDigit()
                             .privacySensitive()
                     }
@@ -1341,7 +1352,7 @@ struct TimerFace: View {
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
-                    if let n = s.note { Text(n).font(.caption.weight(.semibold)).foregroundStyle(.secondary).monospacedDigit() }
+                    if let n = s.note { Text(n).font(.caption.weight(.semibold)).foregroundStyle(WidgetInk.secondaryText).monospacedDigit() }
                 }
                 .privacySensitive()
                 Spacer(minLength: 0)

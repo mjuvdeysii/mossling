@@ -540,7 +540,7 @@ struct JourneyHubView: View {
             headerLayout {
                 MonthPostcardArt(
                     month: baby,
-                    festive: app.age?.days == 0 && app.age != nil,
+                    festive: !app.isPreEDD && app.age?.days == 0 && app.age != nil,
                     night: lamp,
                     width: type.isAccessibilitySize ? 82 : 66
                 )
@@ -640,7 +640,7 @@ struct JourneyHubView: View {
         let cols = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
-        let bookMonths = app.birth != nil ? max(1, min(app.age?.bookMonth ?? 0, 36) + 1) : 0
+        let bookMonths = app.birth != nil ? max(1, min((app.actualAge?.bookMonth ?? app.age?.bookMonth) ?? 0, 36) + 1) : 0
         let capsuleTotal = capsules.items.count
         let capsuleReady = capsules.readyCount(on: app.today)
         let latestSeal = capsules.items.first?.seal ?? .gold

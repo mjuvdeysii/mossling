@@ -97,23 +97,30 @@ enum RecordFile {
                 parsedBirth = Day(y: p[0], m: p[1], d: p[2])
             }
         }
-        func dictArray(_ raw: Any?) -> [[String: Any]]? {
-            guard let arr = raw as? [Any] else { return nil }
-            return arr.compactMap { $0 as? [String: Any] }
+        func dictArray(_ raw: Any?) throws -> [[String: Any]]? {
+            guard let raw, !(raw is NSNull) else { return nil }
+            guard let arr = raw as? [Any] else { throw Failure.notOurs }
+            var out: [[String: Any]] = []
+            out.reserveCapacity(arr.count)
+            for elem in arr {
+                guard let dict = elem as? [String: Any] else { throw Failure.notOurs }
+                out.append(dict)
+            }
+            return out
         }
-        let ticks = (dictArray(m["ticks"]) ?? []).compactMap { t -> Tick? in
+        let ticks = (try dictArray(m["ticks"]) ?? []).compactMap { t -> Tick? in
             guard let key = t["key"] as? String, let mo = safeInt(t["month"]), (0...60).contains(mo),
                   let kind = t["kind"] as? String else { return nil }
             return Tick(key: key, month: mo, kind: kind, label: t["label"] as? String ?? "", at: validMs(t["at"]) ?? 0)
         }
         var body = JournalFile.Body()
-        body.logs = (dictArray(m["logs"]) ?? []).compactMap { o in
+        body.logs = (try dictArray(m["logs"]) ?? []).compactMap { o in
             guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
             let rawEnd = validMs(o["end"])
             let clampedEnd = rawEnd.flatMap { $0 >= start ? $0 : nil }
             return LogEntry(type: type, start: start, end: clampedEnd, amount: safeInt(o["amount"]), side: o["side"] as? String, detail: o["detail"] as? String)
         }
-        body.measures = (dictArray(m["measures"]) ?? []).compactMap { o in
+        body.measures = (try dictArray(m["measures"]) ?? []).compactMap { o in
             guard let at = validMs(o["at"]) else { return nil }
             let w = posInt(o["weightG"]).flatMap { (200...45_000).contains($0) ? $0 : nil }
             let l = posInt(o["lengthMm"]).flatMap { (200...1_500).contains($0) ? $0 : nil }
@@ -121,14 +128,14 @@ enum RecordFile {
             guard w != nil || l != nil || h != nil else { return nil }
             return Measure(at: at, weightG: w, lengthMm: l, headMm: h)
         }
-        let rawFirsts: [First] = (dictArray(m["firsts"]) ?? []).compactMap { o in
+        let rawFirsts: [First] = (try dictArray(m["firsts"]) ?? []).compactMap { o in
             guard let at = validMs(o["at"]), let title = o["title"] as? String, !title.isEmpty else { return nil }
             let fid = (o["id"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
             return First(id: fid, at: at, key: o["key"] as? String, title: title, note: o["note"] as? String)
         }
         var seenFirstIDs: Set<UUID> = []
         body.firsts = rawFirsts.filter { seenFirstIDs.insert($0.id).inserted }
-        let rawTimers: [RunningTimer] = (dictArray(m["timers"]) ?? []).compactMap { o in
+        let rawTimers: [RunningTimer] = (try dictArray(m["timers"]) ?? []).compactMap { o in
             guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
             let pausedAt = validMs(o["pausedAt"]).flatMap { $0 >= start ? $0 : nil }
             return RunningTimer(type: type, start: start, side: o["side"] as? String, pausedAt: pausedAt, pausedTotal: max(0, min(7 * 86_400_000, num(o["pausedTotal"]) ?? 0)),
@@ -141,7 +148,7 @@ enum RecordFile {
                 ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) || ("0"..."9").contains(scalar) || scalar == "_" || scalar == "-"
             }
         }
-        let rawFoods = dictArray(m["foods"])
+        let rawFoods = try dictArray(m["foods"])
         let parsedFoods: [FoodRecord]? = rawFoods?.compactMap { o in
             guard let foodId = o["foodId"] as? String, isValidFoodID(foodId),
                   let epochDay = validEpochDay(o["firstTastedEpochDay"]),
@@ -156,11 +163,19 @@ enum RecordFile {
                 times: max(1, safeInt(o["times"]) ?? 1)
             )
         }
-        let rawCapsules = dictArray(m["capsules"])
+        let rawCapsules = try dictArray(m["capsules"])
         let decodedCapsules: [TimeCapsule]? = rawCapsules?.compactMap { o in
             guard let title = o["title"] as? String, !title.isEmpty,
                   let capBody = o["body"] as? String, !capBody.isEmpty,
                   let writtenAt = validMs(o["writtenAt"]) else { return nil }
+            let unlockEpoch: Int?
+            if let rawUnlock = o["unlockEpochDay"], !(rawUnlock is NSNull) {
+                guard let u = safeInt(rawUnlock) else { return nil }
+                unlockEpoch = max(-25_567, min(47_847, u))
+            } else {
+                unlockEpoch = nil
+            }
+            let opened = validMs(o["openedAt"]).flatMap { $0 >= writtenAt ? $0 : nil }
             let id = (o["id"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
             let seal = (o["seal"] as? String).flatMap(CapsuleSeal.init(rawValue:)) ?? .gold
             return TimeCapsule(
@@ -169,8 +184,8 @@ enum RecordFile {
                 body: capBody,
                 writtenAt: writtenAt,
                 writtenAgeLabel: o["writtenAgeLabel"] as? String ?? "",
-                unlockEpochDay: validEpochDay(o["unlockEpochDay"]),
-                openedAt: validMs(o["openedAt"]),
+                unlockEpochDay: unlockEpoch,
+                openedAt: opened,
                 seal: seal
             )
         }
@@ -178,17 +193,29 @@ enum RecordFile {
             var seenCapIDs: Set<UUID> = []
             return list.filter { seenCapIDs.insert($0.id).inserted }
         }
-        // Persist all data stores transactionally with rollback before mutating AppModel or pruning media.
+        // Persist all data stores transactionally with raw-disk/memory rollback before mutating AppModel or pruning media.
         let prevFoods = foodStore.map { Array($0.records.values) }
+        let prevFoodFailed = foodStore?.loadFailed ?? false
+        let prevFoodBytes = foodStore?.snapshotRawDiskBytes()
         let prevCapsules = capsuleStore?.items
+        let prevCapFailed = capsuleStore?.loadFailed ?? false
+        let prevCapBytes = capsuleStore?.snapshotRawDiskBytes()
         var wroteFoods = false
         var wroteCapsules = false
         func rollbackStores() {
-            if wroteCapsules, let prevCapsules {
-                _ = capsuleStore?.replaceAll(prevCapsules)
+            if wroteCapsules, let capsuleStore {
+                if prevCapFailed {
+                    _ = capsuleStore.restoreRawDiskSnapshot(prevCapBytes, wasFailed: true)
+                } else if let prevCapsules, !capsuleStore.replaceAll(prevCapsules) {
+                    _ = capsuleStore.restoreRawDiskSnapshot(prevCapBytes, wasFailed: false)
+                }
             }
-            if wroteFoods, let prevFoods {
-                _ = foodStore?.replaceAll(prevFoods, pruneStickers: false)
+            if wroteFoods, let foodStore {
+                if prevFoodFailed {
+                    _ = foodStore.restoreRawDiskSnapshot(prevFoodBytes, wasFailed: true)
+                } else if let prevFoods, !foodStore.replaceAll(prevFoods, pruneStickers: false) {
+                    _ = foodStore.restoreRawDiskSnapshot(prevFoodBytes, wasFailed: false)
+                }
             }
         }
         if let parsedFoods, let foodStore {
@@ -270,6 +297,12 @@ enum RecordFile {
 
         let pipe = L10n.t("／", "/")
         let listSep = L10n.t("；", "; ")
+        func mdCell(_ s: String) -> String {
+            s.replacingOccurrences(of: "|", with: pipe)
+                .replacingOccurrences(of: "\r\n", with: " ")
+                .replacingOccurrences(of: "\r", with: " ")
+                .replacingOccurrences(of: "\n", with: " ")
+        }
 
         // firsts
         let fs = j.firsts.sorted { $0.at < $1.at }
@@ -278,7 +311,7 @@ enum RecordFile {
             for f in fs {
                 let d = Day(f.date)
                 let age = app.birth.map { b in Firsts.age(from: b, to: d) } ?? ""
-                o += String(format: "| %04d-%02d-%02d | ", d.y, d.m, d.d) + age + " | " + Firsts.displayTitle(f) + " | " + (f.note ?? "").replacingOccurrences(of: "|", with: pipe).replacingOccurrences(of: "\n", with: " ") + " |\n"
+                o += String(format: "| %04d-%02d-%02d | ", d.y, d.m, d.d) + mdCell(age) + " | " + mdCell(Firsts.displayTitle(f)) + " | " + mdCell(f.note ?? "") + " |\n"
             }
         }
 
@@ -367,7 +400,7 @@ enum RecordFile {
                 let med = own.filter { $0.type == LogType.medicine }.compactMap(\.detail).filter { !$0.isEmpty }.joined(separator: listSep)
                 o += String(format: "| %04d-%02d-%02d ", d.y, d.m, d.d)
                 let cells: [String] = ["\(feeds)", nursed > 0 ? minutesOf(nursed) : "", ml > 0 ? L10n.volume(ml: ml) : "", sleep > 0 ? minutesOf(sleep) : "",
-                                       nap.isEmpty ? "" : L10n.t("\(nap.count)（\(wet) / \(dirty)）", "\(nap.count) (\(wet) / \(dirty))"), temp, solid, med]
+                                       nap.isEmpty ? "" : L10n.t("\(nap.count)（\(wet) / \(dirty)）", "\(nap.count) (\(wet) / \(dirty))"), temp, mdCell(solid), mdCell(med)]
                 o += "| \(cells.joined(separator: " | ")) |\n"
             }
         }
@@ -417,7 +450,7 @@ enum RecordFile {
                     let length: String? = e.end == nil ? nil : minutesOf(e.activeSeconds)
                     what = [side, length].compactMap { $0 }.joined(separator: " · ")
                 }
-                let row: [String] = [date(e.start), time(e.start), e.end.map(time) ?? "", LogType.name(e.type), what.replacingOccurrences(of: "|", with: pipe)]
+                let row: [String] = [date(e.start), time(e.start), e.end.map(time) ?? "", LogType.name(e.type), mdCell(what)]
                 o += "| \(row.joined(separator: " | ")) |\n"
             }
         }

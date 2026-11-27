@@ -59,6 +59,7 @@ struct PlayView: View {
     @State private var isAutoPlaying = false
     @State private var isVisible = false
     @State private var autoPlayTask: Task<Void, Never>? = nil
+    @State private var awakeOwnerID = "play-\(UUID().uuidString)"
 
     init(play: Play, month: Int, initialMatMode: Bool = false, initialStep: Int = 0) {
         self.play = play
@@ -363,7 +364,9 @@ struct PlayView: View {
 
     /// Whether this visit has recorded a time (the count is above what it was when the page opened).
     private var recordedHere: Bool { j.plays(play.code).count > (base ?? Int.max) }
-    private func keepAwake(_ on: Bool) { UIApplication.shared.isIdleTimerDisabled = on }
+    private func keepAwake(_ on: Bool) {
+        ScreenAwakeCoordinator.shared.setWake(active: on, owner: awakeOwnerID)
+    }
 
     private func countChanged(_ old: Int, _ new: Int) {
         guard new < old else { return }
@@ -675,6 +678,7 @@ struct MatSideCoPlayView: View {
     @State private var scrubPhase: Double? = nil
     @State private var isAutoPlaying = false
     @State private var autoPlayTask: Task<Void, Never>? = nil
+    @State private var awakeOwnerID = "mat-\(UUID().uuidString)"
 
     private var hasGuidance: Bool {
         !play.prepare.isEmpty || !play.safety.isEmpty || !play.observe.isEmpty || !play.pause.isEmpty
@@ -897,22 +901,22 @@ struct MatSideCoPlayView: View {
             .lampPresented(sheet: true)
         }
         .onAppear {
-            UIApplication.shared.isIdleTimerDisabled = (scenePhase == .active && !showSafetySheet)
+            ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active && !showSafetySheet, owner: awakeOwnerID)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 scrubPhase = nil
                 stopMatAutoPlay()
             }
-            UIApplication.shared.isIdleTimerDisabled = (phase == .active && !showSafetySheet)
+            ScreenAwakeCoordinator.shared.setWake(active: phase == .active && !showSafetySheet, owner: awakeOwnerID)
         }
         .onChange(of: showSafetySheet) { _, hidden in
-            UIApplication.shared.isIdleTimerDisabled = (scenePhase == .active && !hidden)
+            ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active && !hidden, owner: awakeOwnerID)
         }
         .onDisappear {
             scrubPhase = nil
             stopMatAutoPlay()
-            UIApplication.shared.isIdleTimerDisabled = false
+            ScreenAwakeCoordinator.shared.setWake(active: false, owner: awakeOwnerID)
         }
     }
 

@@ -203,6 +203,7 @@ struct FoodAtlasView: View {
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: L10n.t("搜索 60 种食材…", "Search 60 foods…"))
         .navigationTitle(L10n.t("百味食盒", "First Foods"))
         .navigationBarTitleDisplayMode(.large)
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(
@@ -211,6 +212,7 @@ struct FoodAtlasView: View {
                 ) {
                     Image(systemName: "square.and.arrow.up")
                 }
+                .disabled(store.loadFailed)
                 .accessibilityLabel(L10n.t("分享百味护照", "Share First Foods Passport"))
             }
         }
@@ -580,6 +582,7 @@ struct FoodAtlasView: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(Palette.accent)
+            .pillHitTarget()
         }
         .frame(maxWidth: .infinity)
         .padding(24)
@@ -983,6 +986,8 @@ private struct FoodTasteSheet: View {
     @State private var stickerDirty = false
     @State private var stickerRemoved = false
     @State private var saveError: String? = nil
+    @State private var didInit = false
+    @State private var confirmingRemoval = false
 
     init(item: FoodItem, existing: FoodRecord?, store: FoodAtlasStore, onSaved: @escaping (String) -> Void = { _ in }) {
         self.item = item
@@ -1055,6 +1060,7 @@ private struct FoodTasteSheet: View {
                                         .foregroundStyle(Palette.secondaryText)
                                 }
                                 .buttonStyle(.plain)
+                                .pillHitTarget()
                             }
                         }
                         Spacer(minLength: 4)
@@ -1072,6 +1078,7 @@ private struct FoodTasteSheet: View {
                             .background(Capsule().fill(Palette.accentFill))
                         }
                         .buttonStyle(.toy)
+                        .pillHitTarget()
                         .disabled(cuttingSticker)
                         .accessibilityLabel(L10n.t("选一张实物照片本机抠成辅食贴纸", "Pick a food photo to cut into an offline sticker"))
                     }
@@ -1224,18 +1231,14 @@ private struct FoodTasteSheet: View {
 
                     if existing != nil {
                         Button(role: .destructive) {
-                            saveError = nil
-                            guard store.remove(foodId: item.id) else {
-                                saveError = L10n.t("未能清除这项记录，请稍后再试。", "Could not remove this entry. Please try again.")
-                                return
-                            }
-                            dismiss()
+                            confirmingRemoval = true
                         } label: {
                             Text(L10n.t("清除这项初尝印章", "Remove Tasting Stamp"))
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                         }
+                        .pillHitTarget()
                     }
                 }
                 .padding(16)
@@ -1256,10 +1259,12 @@ private struct FoodTasteSheet: View {
                             return
                         }
                         saveError = nil
-                        let prevStickerURL = FoodStickerStore.url(for: item.id)
-                        let prevStickerData = prevStickerURL.flatMap { try? Data(contentsOf: $0) }
+                        let canTouchSticker = store.isDefaultStore
+                        let prevStickerData = canTouchSticker
+                            ? FoodStickerStore.url(for: item.id).flatMap { try? Data(contentsOf: $0) }
+                            : nil
                         var wroteSticker = false
-                        if stickerDirty, let sticker = customSticker {
+                        if canTouchSticker, stickerDirty, let sticker = customSticker {
                             guard FoodStickerStore.save(sticker, for: item.id) else {
                                 saveError = L10n.t("未能保存辅食贴纸，请检查储存空间后再试。", "Could not save food sticker. Please try again.")
                                 return
@@ -1275,7 +1280,7 @@ private struct FoodTasteSheet: View {
                             times: max(1, times)
                         )
                         guard store.save(rec) else {
-                            if wroteSticker, let url = prevStickerURL {
+                            if canTouchSticker, wroteSticker {
                                 if let prevStickerData {
                                     FoodStickerStore.restoreRaw(prevStickerData, for: item.id)
                                 } else {
@@ -1285,7 +1290,7 @@ private struct FoodTasteSheet: View {
                             saveError = L10n.t("未能保存辅食记录，请稍后再试。", "Could not save first-food record. Please try again.")
                             return
                         }
-                        if stickerRemoved {
+                        if canTouchSticker, stickerRemoved {
                             FoodStickerStore.delete(for: item.id)
                         }
                         if app.journal && existing == nil && alsoLogJournal {
@@ -1307,8 +1312,25 @@ private struct FoodTasteSheet: View {
                     .disabled(cuttingSticker)
                 }
             }
+            .confirmationDialog(
+                L10n.t("清除「\(item.name)」的初尝印章？", "Remove tasting stamp for \(item.name)?"),
+                isPresented: $confirmingRemoval,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.t("清除这项初尝印章", "Remove Tasting Stamp"), role: .destructive) {
+                    saveError = nil
+                    guard store.remove(foodId: item.id) else {
+                        saveError = L10n.t("未能清除这项记录，请稍后再试。", "Could not remove this entry. Please try again.")
+                        return
+                    }
+                    dismiss()
+                }
+                Button(L10n.t("先留着", "Keep It"), role: .cancel) {}
+            }
             .onAppear {
                 saveError = nil
+                guard !didInit else { return }
+                didInit = true
                 customSticker = FoodStickerStore.load(for: item.id)
                 stickerDirty = false
                 stickerRemoved = false

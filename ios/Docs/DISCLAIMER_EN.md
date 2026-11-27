@@ -5,7 +5,7 @@ Applies to the iOS app Moss & Otto
 Developer: {{DEVELOPER}}
 Official Website: {{WEBSITE}}
 
-Effective date: November 24, 2026 (v2.0 alignment)
+Effective date: November 27, 2026 (v2.0 alignment)
 
 ## 1. Not for Medical Use
 

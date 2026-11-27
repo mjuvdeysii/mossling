@@ -1007,7 +1007,7 @@ struct CareView: View {
                     }
                 }
 
-                if region == .cn && filteredEarlier.isEmpty && filteredVaccines.isEmpty && filteredCheckups.isEmpty {
+                if region == .cn && (monthTotal > 0 || !earlier.isEmpty) && filteredEarlier.isEmpty && filteredVaccines.isEmpty && filteredCheckups.isEmpty {
                     Text(filter == .done
                          ? L10n.t("还没有勾完的项目，轻点下方状态切换到待完成查看。", "Nothing logged yet — switch filter to see items due.")
                          : L10n.t("本月项目均已记下。", "All items for this month are checked off."))

@@ -321,6 +321,29 @@ final class FoodAtlasStore {
 
     var isDefaultStore: Bool { fileURL == FoodAtlasStore.defaultURL }
 
+    func snapshotRawDiskBytes() -> Data? {
+        fileURL.flatMap { try? Data(contentsOf: $0) }
+    }
+
+    @discardableResult
+    func restoreRawDiskSnapshot(_ raw: Data?, wasFailed: Bool) -> Bool {
+        if wasFailed {
+            if let url = fileURL, let raw {
+                do {
+                    try raw.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                } catch {
+                    reload()
+                    return false
+                }
+            }
+            records = [:]
+            loadFailed = true
+            return true
+        }
+        reload()
+        return !loadFailed
+    }
+
     @discardableResult
     func replaceAll(_ list: [FoodRecord], pruneStickers: Bool = true) -> Bool {
         let prevRecords = records

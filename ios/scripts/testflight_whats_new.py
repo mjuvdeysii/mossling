@@ -108,10 +108,18 @@ def extract_changelog(changelog_path: str, version: str | None = None, build: st
 
     chosen_ver, chosen_lines = sections[0]
     if version:
+        matched = False
         for sec_ver, sec_lines in sections:
             if sec_ver == version or sec_ver.startswith(version + " "):
                 chosen_ver, chosen_lines = sec_ver, sec_lines
+                matched = True
                 break
+        if not matched:
+            print(
+                f"[ASC] Warning: requested version '{version}' not found in {changelog_path}; falling back to 'v{chosen_ver}'",
+                file=sys.stderr,
+                flush=True,
+            )
 
     cleaned: list[str] = []
     for raw in chosen_lines:
@@ -169,7 +177,7 @@ class ASCClient:
                     time.sleep(min(8, 2**attempt))
                     continue
                 raise RuntimeError(f"ASC {method} {path} failed ({e.code}): {detail}") from e
-            except urllib.error.URLError as e:
+            except (urllib.error.URLError, TimeoutError) as e:
                 if attempt < max_attempts:
                     time.sleep(min(8, 2**attempt))
                     continue
@@ -340,6 +348,9 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+
+    if not args.dry_run and not args.version:
+        print("[ASC] Warning: --version is empty; falling back to top section in changelog", file=sys.stderr, flush=True)
 
     localized_notes: list[tuple[str, str]] = [
         (args.locale, extract_changelog(args.changelog, version=args.version or None, build=args.build))

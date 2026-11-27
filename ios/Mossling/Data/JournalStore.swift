@@ -218,8 +218,13 @@ final class JournalStore {
                     let maxEnd = b.logs[logIdx].end ?? b.timers[i].start
                     let clampedTarget = min(targetMs, maxEnd)
                     let oldStart = b.logs[logIdx].start
+                    let maxSpanMs = max(0, maxEnd - clampedTarget)
                     b.logs[logIdx].start = clampedTarget
-                    b.timers[i].carried = max(0, b.timers[i].carried + (oldStart - clampedTarget))
+                    b.logs[logIdx].detail = Self.clampedPausedDetail(b.logs[logIdx].detail, maxSpanMs: maxSpanMs)
+                    let sessionIDs = Set(b.timers[i].sessionEntryIDs)
+                    let sessionLogs = b.logs.filter { sessionIDs.contains($0.id) }
+                    b.timers[i].carried = sessionLogs.reduce(0.0) { $0 + max(0, $1.activeSeconds * 1000) }
+                    b.timers[i].carriedPause = sessionLogs.reduce(0.0) { $0 + max(0, $1.pausedSeconds * 1000) }
                     if overallStart == oldStart {
                         b.logs.sort { $0.start < $1.start }
                     }
@@ -227,15 +232,28 @@ final class JournalStore {
                 }
             }
             b.timers[i].start = targetMs
+            b.timers[i].pausedTotal = min(b.timers[i].pausedTotal, max(0, cap - targetMs))
             return true
         }
     }
+
+    private static func clampedPausedDetail(_ detail: String?, maxSpanMs: Double) -> String? {
+        guard let detail, !detail.isEmpty else { return detail }
+        let kept = detail.split(separator: ";").compactMap { part -> String? in
+            guard part.hasPrefix("paused:") else { return String(part) }
+            guard let ms = Double(part.dropFirst(7)), ms.isFinite, ms > 0 else { return nil }
+            let clamped = min(ms, max(0, maxSpanMs))
+            return clamped > 0 ? "paused:\(Int64(clamped.rounded()))" : nil
+        }
+        return kept.isEmpty ? nil : kept.joined(separator: ";")
+    }
+
     /// Ends the timer now, or at the moment given (a feed found running long after it ended), and says what was kept.
     func stop(_ type: String, at: Date? = nil) {
         switch JournalFile.mutate({ b in
             // a second tap on 结束 (or one from the Lock Screen first) finds nothing running: no second entry, no reply
             guard b.timers.contains(where: { $0.type == type }) else { return false }
-            b = JournalFile.stopping(b, type, now: at.map { ms($0) } ?? JournalFile.now())
+            b = JournalFile.stopping(b, type, now: at.map { ms($0) } ?? JournalFile.now(), explicitEnd: at != nil)
             return true
         }) {
         case let .saved(before, after):

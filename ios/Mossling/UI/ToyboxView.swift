@@ -1155,10 +1155,8 @@ private struct RainstickStudio: View {
 
                     TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce || Perf.still || scenePhase != .active)) { tl in
                         let _ = flipCount
+                        let _ = (!reduce && !Perf.still && scenePhase == .active) ? sim.advance(to: tl.date) : ()
                         Canvas(rendersAsynchronously: false) { ctx, size in
-                            if !reduce && !Perf.still && scenePhase == .active {
-                                sim.advance(to: tl.date)
-                            }
                             drawBoard(ctx: &ctx, size: size)
                         }
                     }
@@ -1189,6 +1187,18 @@ private struct RainstickStudio: View {
                         if !active {
                             sim.touchPoint = nil
                         }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L10n.t("金珠雨声棒画板", "Golden Bead Rainstick Board"))
+                    .accessibilityHint(L10n.t("轻点翻转拨动金珠听轻响，或在面板轻滑引导珠粒滚落", "Tap to stir beads gently, or drag across the wood board to guide raindrops"))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        onInteract()
+                        TactileEngine.shared.beadClick()
+                        sim.audioSilencedByRouteChange = false
+                        sim.flip()
+                        sim.advanceStep(dt: 1.0 / 24.0)
+                        flipCount &+= 1
                     }
 
                     // Tempered acrylic cover sheen across shaker window
@@ -1236,7 +1246,7 @@ private struct RainstickStudio: View {
                         .minimumScaleFactor(0.85)
                     Text(chimeMode
                         ? L10n.t("26 颗彩珠 · 撞柱五声音阶风铃", "26 beads · pentatonic peg chimes")
-                        : L10n.t("26 颗蒙氏金珠与彩木珠 · 轻响雨声", "26 golden & pastel wooden beads · soft rain clicks"))
+                        : L10n.t("26 颗金珠与彩木珠 · 轻响雨声", "26 golden & pastel wooden beads · soft rain clicks"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
                         .lineLimit(1)
@@ -1598,10 +1608,8 @@ private struct FireflyJarStudio: View {
                         // 60fps glowing fireflies, comet trails & fingertip lantern ripples
                         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce || Perf.still || scenePhase != .active)) { tl in
                             let _ = swirlCount
+                            let _ = (!reduce && !Perf.still && scenePhase == .active) ? sim.advance(to: tl.date) : ()
                             Canvas(rendersAsynchronously: false) { ctx, size in
-                                if !reduce && !Perf.still && scenePhase == .active {
-                                    sim.advance(to: tl.date)
-                                }
                                 drawFireflies(ctx: &ctx, size: size)
                             }
                         }
@@ -1633,6 +1641,19 @@ private struct FireflyJarStudio: View {
                             if !active {
                                 sim.touchPoint = nil
                             }
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(L10n.t("萤火虫玻璃夜灯罐", "Firefly Lantern Jar"))
+                        .accessibilityHint(L10n.t("轻点唤起涟漪与轻柔音符，或在罐壁轻滑引导萤火虫汇拢", "Tap to swirl fireflies with soft chimes, or slide gently across the glass"))
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction {
+                            onInteract()
+                            TactileEngine.shared.beadClick()
+                            sim.spawnTouchRipple(at: CGPoint(x: 0.5, y: 0.45))
+                            sim.swirl()
+                            ToyboxAudioEngine.shared.playFireflyChime(normalizedY: 0.45)
+                            sim.advanceStep(dt: 1.0 / 24.0)
+                            swirlCount &+= 1
                         }
 
                         // Curved blown-glass reflections on left, top shoulder & right rims
@@ -2044,6 +2065,7 @@ private struct ContrastFocusCover: View {
     let motionMode: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var awakeOwnerID = "contrast-focus-\(UUID().uuidString)"
 
     var body: some View {
         let bg = inverted ? Color(hex: 0x191A17) : Color(hex: 0xFBF7F0)
@@ -2105,9 +2127,9 @@ private struct ContrastFocusCover: View {
                     .padding(.bottom, 16)
             }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = (scenePhase == .active) }
-        .onChange(of: scenePhase) { _, phase in UIApplication.shared.isIdleTimerDisabled = (phase == .active) }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onAppear { ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active, owner: awakeOwnerID) }
+        .onChange(of: scenePhase) { _, phase in ScreenAwakeCoordinator.shared.setWake(active: phase == .active, owner: awakeOwnerID) }
+        .onDisappear { ScreenAwakeCoordinator.shared.setWake(active: false, owner: awakeOwnerID) }
     }
 }
 

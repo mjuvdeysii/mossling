@@ -61,23 +61,30 @@ struct LogEntry: Codable, Identifiable, Hashable {
     enum CodingKeys: String, CodingKey { case id, type, start, end, amount, side, detail }
 
     init(id: UUID = UUID(), type: String, start: Double, end: Double? = nil, amount: Int? = nil, side: String? = nil, detail: String? = nil) {
+        let minValidMs: Double = -2_208_988_800_000
+        let maxValidMs: Double = 4_102_444_800_000
         self.id = id
         self.type = type
-        self.start = start.isFinite ? start : 0
-        self.end = end.flatMap { $0.isFinite ? $0 : nil }
+        self.start = start.isFinite ? max(minValidMs, min(maxValidMs, start)) : 0
+        self.end = end.flatMap { $0.isFinite ? max(self.start, min(maxValidMs, $0)) : nil }
         self.amount = amount
         self.side = side
         self.detail = Self.sanitizedDetail(detail)
     }
 
     init(from decoder: Decoder) throws {
+        let minValidMs: Double = -2_208_988_800_000
+        let maxValidMs: Double = 4_102_444_800_000
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         type = try c.decode(String.self, forKey: .type)
         let rawStart = try c.decode(Double.self, forKey: .start)
-        start = rawStart.isFinite ? rawStart : 0
+        guard rawStart.isFinite else {
+            throw DecodingError.dataCorruptedError(forKey: .start, in: c, debugDescription: "Non-finite LogEntry timestamp")
+        }
+        start = max(minValidMs, min(maxValidMs, rawStart))
         let rawEnd = try c.decodeIfPresent(Double.self, forKey: .end)
-        end = rawEnd.flatMap { $0.isFinite ? $0 : nil }
+        end = rawEnd.flatMap { $0.isFinite ? max(start, min(maxValidMs, $0)) : nil }
         amount = try c.decodeIfPresent(Int.self, forKey: .amount)
         side = try c.decodeIfPresent(String.self, forKey: .side)
         detail = Self.sanitizedDetail(try c.decodeIfPresent(String.self, forKey: .detail))
@@ -534,10 +541,10 @@ enum JournalFile {
         // file (a failed read would show an empty journal)
         init(from d: Decoder) throws {
             let c = try d.container(keyedBy: CodingKeys.self)
-            logs = (try? c.decodeIfPresent(LossyArray<LogEntry>.self, forKey: .logs))?.elements ?? []
-            timers = (try? c.decodeIfPresent(LossyArray<RunningTimer>.self, forKey: .timers))?.elements ?? []
-            measures = (try? c.decodeIfPresent(LossyArray<Measure>.self, forKey: .measures))?.elements ?? []
-            firsts = (try? c.decodeIfPresent(LossyArray<First>.self, forKey: .firsts))?.elements ?? []
+            logs = try c.decodeIfPresent(LossyArray<LogEntry>.self, forKey: .logs)?.elements ?? []
+            timers = try c.decodeIfPresent(LossyArray<RunningTimer>.self, forKey: .timers)?.elements ?? []
+            measures = try c.decodeIfPresent(LossyArray<Measure>.self, forKey: .measures)?.elements ?? []
+            firsts = try c.decodeIfPresent(LossyArray<First>.self, forKey: .firsts)?.elements ?? []
         }
     }
 
@@ -861,17 +868,18 @@ enum JournalFile {
         case .failed: return false
         }
     }
-    static func stopping(_ b0: Body, _ type: String, now n: Double) -> Body {
+    static func stopping(_ b0: Body, _ type: String, now n: Double, explicitEnd: Bool = false) -> Body {
         var b = b0
         guard let i = b.timers.firstIndex(where: { $0.type == type }) else { return b }
         let t = b.timers.remove(at: i)
-        // the end is now, or a time chosen afterwards; ended while paused, the entry ends where the pause began
-        let paused = t.pausedTotal
-        let end = min(t.pausedAt ?? n, n)
+        // the end is now, or a time chosen afterwards; ended while paused without an explicit end, the entry ends where the pause began
+        let end = explicitEnd ? max(t.start, n) : min(t.pausedAt ?? n, n)
+        let effectiveEnd = max(t.start + 60_000, end)
+        let paused = min(t.pausedTotal, max(0, effectiveEnd - t.start - 60_000))
         let detail = t.type == LogType.nurse
             ? nurseDetail(pausedMs: paused, separate: t.detached && t.sessionEntryIDs.isEmpty)
             : (paused > 0 ? "paused:\(Int(paused))" : nil)
-        b.logs.append(LogEntry(type: type, start: t.start, end: max(t.start + 60_000, end), side: t.side, detail: detail))
+        b.logs.append(LogEntry(type: type, start: t.start, end: effectiveEnd, side: t.side, detail: detail))
         return b
     }
     /// For a timer: how it stands against the one before — a feed against the start of the previous feed (breast or

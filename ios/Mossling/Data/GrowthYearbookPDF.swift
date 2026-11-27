@@ -82,8 +82,9 @@ enum GrowthYearbookPDF {
                 routineParts.append(String(format: L10n.t("尿布 %.1f 片", "%.1f diapers/d"), d))
             }
             if !routineParts.isEmpty {
+                let routineDays = page.completedDays > 0 ? page.completedDays : page.days
                 lines.append(
-                    L10n.t("本月照护节律（有记录 \(page.days) 天）：", "Routine (\(page.days)d logged): ")
+                    L10n.t("本月照护节律（有记录 \(routineDays) 天）：", "Routine (\(routineDays)d logged): ")
                         + routineParts.joined(separator: " · ")
                 )
             } else if page.days > 0 {
@@ -115,6 +116,48 @@ enum GrowthYearbookPDF {
             }
             if !lines.isEmpty {
                 sections.append(YearbookSection(title: heading, lines: lines))
+            }
+        }
+
+        if app.birth == nil {
+            let sortedMeasures = j.measures.sorted(by: { $0.at < $1.at })
+            if !sortedMeasures.isEmpty {
+                var measureLines: [String] = []
+                for m in sortedMeasures {
+                    var parts: [String] = []
+                    if let wg = m.weightG, wg > 0 { parts.append(String(format: "%.2f kg", Double(wg) / 1000)) }
+                    if let lm = m.lengthMm, lm > 0 { parts.append(String(format: "%.1f cm", Double(lm) / 10)) }
+                    if let hm = m.headMm, hm > 0 { parts.append(L10n.t("头围 ", "Head ") + String(format: "%.1f cm", Double(hm) / 10)) }
+                    if !parts.isEmpty {
+                        let mDay = Day(Date(timeIntervalSince1970: m.at / 1000)).ymd
+                        measureLines.append("\(mDay)：" + parts.joined(separator: " · "))
+                    }
+                }
+                if !measureLines.isEmpty {
+                    sections.append(YearbookSection(title: L10n.t("生长测量记录", "Growth Measurements"), lines: measureLines))
+                }
+            }
+            let sortedFirsts = j.firsts.sorted(by: { $0.at < $1.at })
+            if !sortedFirsts.isEmpty {
+                var firstLines: [String] = []
+                for f in sortedFirsts {
+                    var tags: [String] = []
+                    if FirstPhotoStore.exists(for: f.id) { tags.append(L10n.t("相纸", "Photo")) }
+                    if FirstVoiceStore.exists(for: f.id) { tags.append(L10n.t("童言录音", "Voice")) }
+                    let badge = tags.isEmpty ? "" : " [" + tags.joined(separator: "·") + "]"
+                    let notePart = (f.note?.isEmpty == false) ? " — \(f.note!)" : ""
+                    firstLines.append(L10n.t("第一次·", "First · ") + Firsts.displayTitle(f) + " (\(Day(f.date).ymd))\(badge)\(notePart)")
+                }
+                sections.append(YearbookSection(title: L10n.t("珍藏第一次", "Cherished Firsts"), lines: firstLines))
+            }
+            let standaloneNotes = j.logs
+                .filter { $0.type == LogType.note && !($0.detail ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                .sorted(by: { $0.start < $1.start })
+            if !standaloneNotes.isEmpty {
+                let noteLines = standaloneNotes.map { n in
+                    "\(Day(n.startDate).ymd)：\((n.detail ?? "").trimmingCharacters(in: .whitespacesAndNewlines))"
+                }
+                sections.append(YearbookSection(title: L10n.t("手账随笔", "Journal Notes"), lines: noteLines))
             }
         }
 

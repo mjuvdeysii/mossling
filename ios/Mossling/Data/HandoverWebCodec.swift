@@ -30,17 +30,17 @@ enum HandoverWebCodec {
     static let defaultOrigin = "https://mossotto.pages.dev/"
 
     private static let englishSensitiveRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\b(?:temp|temperature|fever|fevers|feverish|tylenol|advil|motrin|calpol|nurofen|paracetamol|acetaminophen|ibuprofen|amoxicillin|antibiotic|antibiotics|saline|vitamin\s*d|drops|rash|rashes|diarrhea|diarrhoea|vomit|vomiting|vomited|vomits|medicine|medication|medications|meds|dose|doses|dosage|cough|coughed|coughing|allergy|allergies|eczema|jaundice|clinic|hospital|doctor|pediatrician|paediatrician|seizure|seizures|er)\b"#,
+        pattern: #"\b(?:temp|temperature|fever|fevers|feverish|tylenol|advil|motrin|calpol|nurofen|paracetamol|acetaminophen|ibuprofen|amoxicillin|azithromycin|cephalosporin|cefdinir|prednisolone|cetirizine|loratadine|benadryl|zyrtec|hydrocortisone|oseltamivir|antibiotic|antibiotics|saline|vitamin\s*[a-z0-9]+|drops|ear\s*drops?|eye\s*drops?|nasal\s*spray|inhaler|nebuli[sz]er|suppository|probiotics?|steroid|ors|oral\s*rehydration|rash|rashes|diarrhea|diarrhoea|vomit|vomiting|vomited|vomits|constipation|reflux|thrush|colic|medicine|medication|medications|meds|dose|doses|dosage|cough|coughed|coughing|allergy|allergies|eczema|jaundice|clinic|hospital|doctor|pediatrician|paediatrician|seizure|seizures|er)\b"#,
         options: [.caseInsensitive]
     )
 
     private static let tempValueRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"(?:(?<!\d)(?:3[5-9]|4[0-2])(?:\.\d{1,2})?\s*(?:°\s*[c℃度]?|[c℃度])|(?<!\d)(?:3[5-9]|4[0-2])\.\d{1,2}(?!\d)|(?<!\d)(?:9[5-9]|10[0-8])(?:\.\d{1,2})?\s*(?:°\s*[f℉]?|[f℉])|(?<!\d)(?:9[7-9]|10[0-7])\.\d{1,2}(?!\d)|(?:发烧|烧到|低烧|高烧|体温|fever|temp)[^0-9]{0,4}(?:3[5-9]|4[0-2])(?!\d))"#,
+        pattern: #"(?:(?<!\d)(?:3[4-9]|4[0-2])(?:\.\d{1,2})?\s*(?:°\s*[c℃度]?|[c℃度])|(?<!\d)(?:3[4-9]|4[0-2])\.\d{1,2}(?!\d)|(?<!\d)(?:9[5-9]|10[0-8])(?:\.\d{1,2})?\s*(?:°\s*[f℉]?|[f℉])|(?<!\d)(?:9[7-9]|10[0-7])\.\d{1,2}(?!\d)|(?:耳温|额温|腋温|肛温|低热|高热|发烧|烧到|低烧|高烧|体温|fever|temp)[^0-9]{0,4}(?:3[4-9]|4[0-2])(?!\d))"#,
         options: [.caseInsensitive]
     )
 
     private static let dosageRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"(?:(?<!\d)\d+(?:\.\d+)?\s*(?:mg|mcg|iu)(?![A-Za-z])|(?<!\d)(?:0?\.\d+|2[0-5](?:\.\d+)?|1?\d(?:\.\d+)?)\s*ml(?![A-Za-z])|(?<!\d)\d+(?:\.\d+)?\s*(?:滴|粒|袋|片|毫克)|(?<!\d)(?:0?\.\d+|2[0-5](?:\.\d+)?|1?\d(?:\.\d+)?)\s*毫升)"#,
+        pattern: #"(?:(?<!\d)\d+(?:\.\d+)?\s*(?:mg|mcg|iu)(?![A-Za-z])|(?<!\d)(?:0?\.\d+|2[0-5](?:\.\d+)?|1?\d(?:\.\d+)?)\s*(?:ml|cc)(?![A-Za-z])|(?<!\d)(?:\d+(?:\.\d+)?|1/2|半)\s*(?:滴|粒|袋|片|支|颗|包|毫克|微克)|(?<!\d)(?:0?\.\d+|2[0-5](?:\.\d+)?|1?\d(?:\.\d+)?)\s*毫升)"#,
         options: [.caseInsensitive]
     )
 
@@ -50,16 +50,16 @@ enum HandoverWebCodec {
         return regex.firstMatch(in: text, options: [], range: range) != nil
     }
 
-    private static func sanitizedBeaconText(_ raw: String, limit: Int, english: Bool, isNote: Bool) -> String {
+    static func sanitizedBeaconText(_ raw: String, limit: Int, english: Bool, isNote: Bool) -> String {
         let lower = raw.lowercased()
         let zhSensitiveTokens = [
             "°c", "°f", "℃", "℉",
-            "体温", "发烧", "发热", "低烧", "高烧", "退烧", "退热",
-            "用药", "药物", "吃药", "喂药", "滴剂", "冲剂", "栓剂",
+            "体温", "耳温", "额温", "腋温", "肛温", "发烧", "发热", "低烧", "高烧", "低热", "高热", "退烧", "退热",
+            "用药", "药物", "吃药", "喂药", "滴剂", "冲剂", "栓剂", "半片", "口服补液盐",
             "退烧药", "感冒药", "消炎药", "止咳药", "中成药", "外用药", "糖浆", "混悬液", "滴耳液", "滴鼻液",
-            "阿莫西林", "布洛芬", "美林", "泰诺林", "泰诺", "对乙酰氨基酚",
-            "生理盐水", "海盐水", "雾化", "开塞露", "益生菌", "蒙脱石",
-            "维d", "维生素", "皮疹", "湿疹", "红疹", "荨麻疹", "过敏",
+            "阿莫西林", "布洛芬", "美林", "泰诺林", "泰诺", "对乙酰氨基酚", "百多邦", "莫匹罗星", "炉甘石", "湿疹膏",
+            "生理盐水", "海盐水", "雾化", "开塞露", "益生菌", "蒙脱石", "伊可新", "ad滴剂",
+            "维d", "维k", "vd", "维生素", "皮疹", "湿疹", "红疹", "荨麻疹", "尿布疹", "红屁股", "鹅口疮", "肠绞痛", "过敏",
             "咳嗽", "腹泻", "拉肚子", "呕吐", "黄疸", "头孢", "退烧贴", "奥司他韦", "惊厥", "抽搐", "就医", "医院", "急诊", "门诊"
         ]
         let hasSensitive = zhSensitiveTokens.contains(where: { lower.contains($0) })
@@ -202,7 +202,9 @@ enum CardWebCodec {
             }.joined(separator: english ? "; " : "；"),
             mo: max(0, min(36, month ?? card.minMonth)),
             b: trimmedBaby.isEmpty ? nil : String(trimmedBaby.prefix(20)),
-            n: (trimmedNote?.isEmpty == false) ? String(trimmedNote!.prefix(120)) : nil
+            n: trimmedNote.flatMap {
+                $0.isEmpty ? nil : HandoverWebCodec.sanitizedBeaconText($0, limit: 120, english: english, isNote: true)
+            }
         )
     }
 
@@ -233,7 +235,9 @@ enum CardWebCodec {
             src: english ? "Moss & Otto Play Library (\(play.code))" : "摸索台灯线下游戏卡（\(play.code)）",
             mo: max(0, min(36, play.from)),
             b: trimmedBaby.isEmpty ? nil : String(trimmedBaby.prefix(20)),
-            n: (trimmedNote?.isEmpty == false) ? String(trimmedNote!.prefix(120)) : nil
+            n: trimmedNote.flatMap {
+                $0.isEmpty ? nil : HandoverWebCodec.sanitizedBeaconText($0, limit: 120, english: english, isNote: true)
+            }
         )
     }
 

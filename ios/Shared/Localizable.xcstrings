@@ -720,11 +720,11 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "摸索台灯 · 今日" } }
       }
     },
-    "月龄、今日活动与 24 小时串珠节奏；点击各区块直达活动与手帐。": {
+    "月龄、今日活动与 24 小时串珠节奏；点击各区块直达活动与台灯记录。": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Age, today's play, 24h bead rhythm, and direct links into play & journal." } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "月龄、今日活动与 24 小时串珠节奏；点击各区块直达活动与手帐。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Age, today's play, 24h bead rhythm, and direct links into play & care log." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "月龄、今日活动与 24 小时串珠节奏；点击各区块直达活动与台灯记录。" } }
       }
     },
     "成长故事窗": {
@@ -734,11 +734,11 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "成长故事窗" } }
       }
     },
-    "37 颗成长珠进度与当下成长章节，轻点直达成长册与本月主页。": {
+    "37 颗成长珠进度与当下成长章节，轻点直达成长绘本与旅程。": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Your baby's 37-bead chapter & keepsake window into Growth Book." } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "37 颗成长珠进度与当下成长章节，轻点直达成长册与本月主页。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Your baby's 37-bead chapter & keepsake window into Storybook & Journey." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "37 颗成长珠进度与当下成长章节，轻点直达成长绘本与旅程。" } }
       }
     },
     "一键记录": {
@@ -755,18 +755,11 @@
         "zh-Hans": { "stringUnit": { "state": "translated", "value": "无需打开应用，轻点即可启停亲喂与睡眠计时，或记下湿/便尿布并即时确认。" } }
       }
     },
-    "床头台灯": {
+    "专为床头息屏待机与夜间照护设计：暖琥珀微光，轻点直达计时或夜间记录。": {
       "extractionState": "manual",
       "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Bedside Lamp" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "床头台灯" } }
-      }
-    },
-    "专为床头待机（StandBy）与夜间照护设计：暖琥珀微光，轻点直达计时或夜间手帐。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Warm amber StandBy lamp with live timer and direct tap to timer or night log." } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "专为床头待机（StandBy）与夜间照护设计：暖琥珀微光，轻点直达计时或夜间手帐。" } }
+        "en": { "stringUnit": { "state": "translated", "value": "Warm amber bedside display lamp with live timer and direct tap to timer or night log." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "专为床头息屏待机与夜间照护设计：暖琥珀微光，轻点直达计时或夜间记录。" } }
       }
     }
   },

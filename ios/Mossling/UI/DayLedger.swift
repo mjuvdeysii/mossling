@@ -126,7 +126,9 @@ struct DayChapter: Identifiable {
 
         return DayPeriod.allCases.compactMap { period in
             guard let list = byPeriod[period], !list.isEmpty else { return nil }
-            let feeds = list.filter { $0.face.type == LogType.nurse || $0.face.type == LogType.bottle }.count
+            let feeds = list.filter {
+                ($0.face.type == LogType.nurse || $0.face.type == LogType.bottle) && $0.face.start >= d0
+            }.count
             let sleepSec = list.filter { $0.face.type == LogType.sleep }.reduce(0.0) { total, row in
                 total + row.parts.reduce(0.0) { $0 + $1.seconds(on: day) }
             }
@@ -198,19 +200,25 @@ struct DaySwimlaneCanvas: View {
                     only.map { JournalKinds.matches(t, $0) } ?? true
                 }
 
-                // Soft 4-phase sky backdrop (00–06, 06–12, 12–18, 18–24)
+                // Soft 4-phase sky backdrop (00–06, 06–12, 12–18, 18–24 wall-clock hours, DST-safe)
                 let bandColors: [Color] = [
                     Crayon.lilac.opacity(dark ? 0.14 : 0.10),
                     Crayon.sunflower.opacity(dark ? 0.08 : 0.10),
                     Crayon.tangerine.opacity(dark ? 0.08 : 0.08),
                     Palette.rod.opacity(dark ? 0.16 : 0.08),
                 ]
+                let phaseHours = [0, 6, 12, 18]
+                let phaseBoundaries: [Double] = phaseHours.map { hr in
+                    if hr == 0 { return d0 }
+                    return (Day.cal.date(bySettingHour: hr, minute: 0, second: 0, of: day.date)?.timeIntervalSince1970 ?? (d0 / 1000)) * 1000
+                } + [d1]
                 for i in 0..<4 {
-                    let bx = w * CGFloat(i) / 4
-                    ctx.fill(Path(CGRect(x: bx, y: 0, width: w / 4, height: h)), with: .color(bandColors[i]))
+                    let bx0 = x(phaseBoundaries[i])
+                    let bx1 = x(phaseBoundaries[i + 1])
+                    ctx.fill(Path(CGRect(x: bx0, y: 0, width: max(0, bx1 - bx0), height: h)), with: .color(bandColors[i]))
                 }
 
-                // Hairline lane guides & 6-hour dividers
+                // Hairline lane guides & 6-hour wall-clock dividers
                 for row in 1..<3 {
                     var line = Path()
                     let ly = CGFloat(row) * laneH
@@ -220,7 +228,7 @@ struct DaySwimlaneCanvas: View {
                 }
                 for col in 1..<4 {
                     var vline = Path()
-                    let vx = w * CGFloat(col) / 4
+                    let vx = x(phaseBoundaries[col])
                     vline.move(to: CGPoint(x: vx, y: 0))
                     vline.addLine(to: CGPoint(x: vx, y: h))
                     ctx.stroke(vline, with: .color(Palette.outline.opacity(dark ? 0.25 : 0.22)), style: StrokeStyle(lineWidth: 0.75, dash: [2, 3]))
@@ -345,7 +353,7 @@ struct DaySwimlaneChart: View {
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
-                            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -362,19 +370,32 @@ struct DaySwimlaneChart: View {
         let d1 = day.plus(days: 1).date.timeIntervalSince1970 * 1000
         return logs.filter { e in
             let matchesFilter = only.map { JournalKinds.matches(e.type, $0) } ?? true
-            return matchesFilter && (e.end ?? e.start) >= d0 && e.start <= d1
+            return matchesFilter && (e.end ?? e.start) >= d0 && e.start < d1
         }.sorted { $0.start < $1.start }
     }
 
     private var swimlaneAccessibilityValue: String {
+        let d0 = day.date.timeIntervalSince1970 * 1000
+        let d1 = day.plus(days: 1).date.timeIntervalSince1970 * 1000
+        let nowMs = Date().timeIntervalSince1970 * 1000
         let chrono = chronologicalDayLogs
-        guard !chrono.isEmpty else {
+        let matchingTimers = timers.filter { t in
+            let matchesFilter = only.map { JournalKinds.matches(t.type, $0) } ?? true
+            return matchesFilter && nowMs > d0 && t.start < d1
+        }
+        guard !chrono.isEmpty || !matchingTimers.isEmpty else {
             return L10n.t("今天暂无记录", "No entries recorded for this day")
         }
-        let d0 = day.date.timeIntervalSince1970 * 1000
-        let feeds = logs.feedCount(from: d0)
-        let diapers = logs.filter { $0.type == LogType.diaper }.count
-        let sleepSecs = logs.filter { $0.type == LogType.sleep }.reduce(0.0) { $0 + $1.seconds(on: day) }
+        let matchingLogs = logs.filter { e in
+            only.map { JournalKinds.matches(e.type, $0) } ?? true
+        }
+        let feeds = matchingLogs.filter { $0.start < d1 }.feedCount(from: d0)
+        let diapers = matchingLogs.filter { $0.type == LogType.diaper && $0.start >= d0 && $0.start < d1 }.count
+        let liveSleepSecs = matchingTimers.filter { $0.type == LogType.sleep }.reduce(0.0) { acc, t in
+            let overlap = max(0, min(d1, nowMs) - max(d0, t.start)) / 1000
+            return acc + overlap
+        }
+        let sleepSecs = matchingLogs.filter { $0.type == LogType.sleep }.reduce(0.0) { $0 + $1.seconds(on: day) } + liveSleepSecs
         var parts: [String] = []
         if sleepSecs > 0 {
             parts.append(L10n.t("睡眠 \(minutesOf(sleepSecs))", "Sleep \(minutesOf(sleepSecs))"))
@@ -384,6 +405,9 @@ struct DaySwimlaneChart: View {
         }
         if diapers > 0 {
             parts.append(L10n.t("尿布 \(diapers) 次", "\(diapers) diapers"))
+        }
+        for t in matchingTimers where t.type != LogType.sleep || liveSleepSecs <= 0 {
+            parts.append(L10n.timerStatus(t.type, side: t.side, paused: t.pausedAt != nil))
         }
         return parts.isEmpty
             ? L10n.t("共 \(chrono.count) 条", "\(chrono.count) entries")

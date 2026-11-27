@@ -140,6 +140,7 @@ final class ToyboxAudioEngine {
     static let shared = ToyboxAudioEngine()
 
     private(set) var routeStopGeneration: Int = 0
+    private(set) var routeSilenced: Bool = false
     private let sampleRate: Double = 44_100
     private var engine: AVAudioEngine?
     private var players: [AVAudioPlayerNode] = []
@@ -156,6 +157,7 @@ final class ToyboxAudioEngine {
     private var observersRegistered = false
     private var isInterrupted = false
     private var sessionActivated = false
+    private var startedOnExternalRoute = false
 
     var isPlaying: Bool { engine?.isRunning == true }
 
@@ -255,7 +257,7 @@ final class ToyboxAudioEngine {
     /// Plays one xylophone bar in the selected timbre with polyphonic overlap (up to 6 simultaneous voices).
     func playNote(_ note: ToyboxNote, timbre: ToyboxTimbre = .marimba) {
         guard !isTestHost else { return }
-        guard let player = nextPlayer(), let buf = buffer(for: note, timbre: timbre) else { return }
+        guard let player = nextPlayer(userInitiated: true), let buf = buffer(for: note, timbre: timbre) else { return }
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
         player.play()
@@ -267,7 +269,7 @@ final class ToyboxAudioEngine {
         let now = Date().timeIntervalSinceReferenceDate
         guard now - lastBeadSoundAt >= 0.062 else { return }
         lastBeadSoundAt = now
-        guard let player = nextPlayer(), let buf = randomBeadBuffer() else { return }
+        guard let player = nextPlayer(userInitiated: false), let buf = randomBeadBuffer() else { return }
         player.volume = Float(max(0.25, min(0.85, intensity)))
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
@@ -280,7 +282,7 @@ final class ToyboxAudioEngine {
         let now = Date().timeIntervalSinceReferenceDate
         guard now - lastRainChimeAt >= 0.075 else { return }
         lastRainChimeAt = now
-        guard let player = nextPlayer(), let buf = chimeBuffer(normalizedY: normalizedY) else { return }
+        guard let player = nextPlayer(userInitiated: false), let buf = chimeBuffer(normalizedY: normalizedY) else { return }
         player.volume = Float(max(0.22, min(0.68, intensity * 0.75)))
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
@@ -311,7 +313,7 @@ final class ToyboxAudioEngine {
         let now = Date().timeIntervalSinceReferenceDate
         guard now - lastChimeSoundAt >= 0.14 else { return }
         lastChimeSoundAt = now
-        guard let player = nextPlayer(), let buf = chimeBuffer(normalizedY: normalizedY) else { return }
+        guard let player = nextPlayer(userInitiated: true), let buf = chimeBuffer(normalizedY: normalizedY) else { return }
         player.volume = 0.72
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
@@ -321,6 +323,7 @@ final class ToyboxAudioEngine {
     /// Plays a gentle 4-note cascading pentatonic arpeggio for Firefly swirls & formation shifts.
     func playFireflyArpeggio(ascending: Bool = true) {
         guard !isTestHost else { return }
+        routeSilenced = false
         arpeggioTask?.cancel()
         let token = UUID()
         arpeggioToken = token
@@ -333,8 +336,8 @@ final class ToyboxAudioEngine {
                 }
             }
             for y in steps {
-                guard !Task.isCancelled, let self else { break }
-                if let player = self.nextPlayer(), let buf = self.chimeBuffer(normalizedY: y) {
+                guard !Task.isCancelled, let self, !self.routeSilenced else { break }
+                if let player = self.nextPlayer(userInitiated: false), let buf = self.chimeBuffer(normalizedY: y) {
                     player.volume = 0.54
                     player.stop()
                     player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
@@ -359,7 +362,8 @@ final class ToyboxAudioEngine {
         engine = nil
         players = []
         sessionActivated = false
-        if shouldDeactivate && !SoundscapeEngine.shared.hasActiveEngine && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+        startedOnExternalRoute = false
+        if shouldDeactivate && !SoundscapeEngine.shared.ownsPlaybackSession && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
@@ -375,14 +379,25 @@ final class ToyboxAudioEngine {
 
     // MARK: - Audio Engine Pool
 
-    private func ensureEngine() -> Bool {
+    private nonisolated static func isExternalRoute(_ route: AVAudioSessionRouteDescription) -> Bool {
+        route.outputs.contains { $0.portType != .builtInSpeaker && $0.portType != .builtInReceiver }
+    }
+
+    private func ensureEngine(userInitiated: Bool) -> Bool {
+        if userInitiated {
+            routeSilenced = false
+            isInterrupted = false
+        } else if routeSilenced {
+            return false
+        }
         guard !isInterrupted, !FirstVoiceController.shared.isRecording else { return false }
-        if SoundscapeEngine.shared.hasActiveEngine {
+        if SoundscapeEngine.shared.ownsPlaybackSession {
             SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
         }
         if FirstVoiceController.shared.playingID != nil {
             FirstVoiceController.shared.stopPlayback()
         }
+        SpeechReader.activeReader?.stop()
         registerObserversIfNeeded()
         if let e = engine {
             if e.isRunning { return true }
@@ -391,6 +406,7 @@ final class ToyboxAudioEngine {
                 try session.setCategory(.playback, mode: .default, options: [])
                 try session.setActive(true, options: [])
                 sessionActivated = true
+                startedOnExternalRoute = Self.isExternalRoute(session.currentRoute)
                 try e.start()
                 if e.isRunning { return true }
             } catch {
@@ -405,6 +421,7 @@ final class ToyboxAudioEngine {
             try session.setCategory(.playback, mode: .default, options: [])
             try session.setActive(true, options: [])
             sessionActivated = true
+            startedOnExternalRoute = Self.isExternalRoute(session.currentRoute)
             let e = AVAudioEngine()
             guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1) else { return false }
             var pool: [AVAudioPlayerNode] = []
@@ -440,7 +457,6 @@ final class ToyboxAudioEngine {
                 switch type {
                 case .began:
                     self.isInterrupted = true
-                    self.routeStopGeneration &+= 1
                     self.idleStopTask?.cancel()
                     self.idleStopTask = nil
                     self.arpeggioTask?.cancel()
@@ -475,6 +491,7 @@ final class ToyboxAudioEngine {
             Task { @MainActor [weak self] in
                 guard let self, let reasonVal, let reason = AVAudioSession.RouteChangeReason(rawValue: reasonVal) else { return }
                 if reason == .oldDeviceUnavailable {
+                    self.routeSilenced = true
                     self.routeStopGeneration &+= 1
                     self.stop()
                 }
@@ -484,6 +501,7 @@ final class ToyboxAudioEngine {
             let senderID = note.object.map { ObjectIdentifier($0 as AnyObject) }
             Task { @MainActor [weak self] in
                 guard let self, let eng = self.engine, senderID == ObjectIdentifier(eng) else { return }
+                let droppedExternal = self.startedOnExternalRoute && !Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute)
                 self.idleStopTask?.cancel()
                 self.idleStopTask = nil
                 self.arpeggioTask?.cancel()
@@ -493,12 +511,16 @@ final class ToyboxAudioEngine {
                 eng.stop()
                 self.engine = nil
                 self.players = []
+                if droppedExternal {
+                    self.routeSilenced = true
+                    self.routeStopGeneration &+= 1
+                }
             }
         }
     }
 
-    private func nextPlayer() -> AVAudioPlayerNode? {
-        guard ensureEngine(), !players.isEmpty else { return nil }
+    private func nextPlayer(userInitiated: Bool) -> AVAudioPlayerNode? {
+        guard ensureEngine(userInitiated: userInitiated), !players.isEmpty else { return nil }
         scheduleIdleStop()
         let node = players[nextPlayerIndex % players.count]
         nextPlayerIndex = (nextPlayerIndex + 1) % players.count

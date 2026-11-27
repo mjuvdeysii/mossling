@@ -206,6 +206,7 @@ struct SearchView: View {
                                     )
                                 }
                                 .buttonStyle(.toy)
+                                .pillHitTarget()
                             }
                         }
                     }
@@ -257,6 +258,7 @@ struct SearchView: View {
                                     .printCard(radius: Radius.tile)
                                 }
                                 .buttonStyle(.toy)
+                                .pillHitTarget()
                             }
                         }
                     }
@@ -286,6 +288,7 @@ struct SearchView: View {
                                     .overlay(Capsule().strokeBorder(on ? Color.clear : Palette.outline.opacity(0.18), lineWidth: 0.75))
                                 }
                                 .buttonStyle(.toy)
+                                .pillHitTarget()
                             }
                         }
                     }
@@ -419,6 +422,8 @@ struct SearchView: View {
                     Image(systemName: "xmark.circle.fill")
                         .font(.subheadline)
                         .foregroundStyle(Palette.secondaryText)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.t("清空搜索", "Clear search"))
@@ -838,6 +843,7 @@ struct PlanView: View {
                             .opacity(hasCandidates || isCovered ? 1.0 : 0.45)
                         }
                         .buttonStyle(.plain)
+                        .pillHitTarget()
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
@@ -1017,6 +1023,7 @@ struct PlanView: View {
                     .overlay(Capsule().strokeBorder(Crayon.ink(col), lineWidth: 1.1))
                 }
                 .buttonStyle(.plain)
+                .pillHitTarget()
             }
         }
     }
@@ -1097,7 +1104,7 @@ struct PlanView: View {
                         Image(systemName: "plus.circle.fill")
                             .font(.title2)
                             .foregroundStyle(Palette.accent)
-                            .frame(width: 34, height: 34)
+                            .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -1161,6 +1168,7 @@ struct PlanView: View {
                     .foregroundStyle(Palette.accent)
             }
             .buttonStyle(.plain)
+            .pillHitTarget()
             .padding(.top, 2)
         }
         .padding(11)

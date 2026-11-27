@@ -16,19 +16,25 @@ struct Day: Hashable, Comparable, Codable {
     nonisolated(unsafe) static var testZone: TimeZone?
     #endif
     init(y: Int, m: Int, d: Int) { self.y = y; self.m = m; self.d = d }
-    init(_ date: Date) { let c = Day.cal.dateComponents([.year, .month, .day], from: date); self.init(y: c.year!, m: c.month!, d: c.day!) }
+    init(_ date: Date) {
+        let clamped = max(Date(timeIntervalSince1970: -2_208_988_800), min(Date(timeIntervalSince1970: 4_102_444_800), date))
+        let c = Day.cal.dateComponents([.year, .month, .day], from: clamped)
+        self.init(y: c.year ?? 1970, m: c.month ?? 1, d: c.day ?? 1)
+    }
     static var today: Day { Day(Date()) }
-    var date: Date { Day.cal.date(from: DateComponents(year: y, month: m, day: d))! }
+    var date: Date { Day.cal.date(from: DateComponents(year: y, month: m, day: d)) ?? Date(timeIntervalSince1970: 0) }
     /// days since 1970-01-01, as Android's LocalDate.toEpochDay
     var epochDay: Int {
         var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!
-        let t = c.date(from: DateComponents(year: y, month: m, day: d))!
-        return Int((t.timeIntervalSince1970 / 86400).rounded())
+        let t = c.date(from: DateComponents(year: y, month: m, day: d)) ?? Date(timeIntervalSince1970: 0)
+        let raw = (t.timeIntervalSince1970 / 86400).rounded()
+        return raw.isFinite ? max(-25_567, min(47_847, Int(raw))) : 0
     }
     init(epochDay: Int) {
+        let safeDay = max(-25_567, min(47_847, epochDay))
         var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!
-        let k = c.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(epochDay) * 86400))
-        y = k.year!; m = k.month!; d = k.day!
+        let k = c.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(safeDay) * 86400))
+        y = k.year ?? 1970; m = k.month ?? 1; d = k.day ?? 1
     }
     func plus(days n: Int) -> Day { Day(epochDay: epochDay + n) }
     /// The same day of the month n months on (the last day of a shorter month), as java.time plusMonths.

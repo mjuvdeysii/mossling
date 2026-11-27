@@ -61,7 +61,8 @@ final class TactileEngine {
         }
         guard soundEnabled,
               !quietNight,
-              !SoundscapeEngine.shared.ownsPlaybackSession,
+              !SoundscapeEngine.shared.hasActiveEngine,
+              !(SpeechReader.activeReader?.isSpeaking ?? false),
               !ToyboxAudioEngine.shared.isPlaying,
               !FirstVoiceController.shared.isRecording,
               FirstVoiceController.shared.playingID == nil else { return }
@@ -259,7 +260,8 @@ final class TactileEngine {
     private func ensureAudio() -> AVAudioPlayerNode? {
         guard !FirstVoiceController.shared.isRecording,
               FirstVoiceController.shared.playingID == nil,
-              !SoundscapeEngine.shared.ownsPlaybackSession,
+              !SoundscapeEngine.shared.hasActiveEngine,
+              !(SpeechReader.activeReader?.isSpeaking ?? false),
               !ToyboxAudioEngine.shared.isPlaying else { return nil }
         if let p = player, let e = audioEngine {
             if !e.isRunning {

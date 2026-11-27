@@ -118,7 +118,7 @@ struct GrowthView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !j.measures.isEmpty {
                     let who = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
-                    let ageStr = app.age.map { L10n.ageText($0) } ?? ""
+                    let ageStr = app.displayAgeText()
                     let currentInd = ind
                     let pts: [(Measure, Double, Double)] = j.measures.compactMap { m in months(m).flatMap { mo in value(m, currentInd).map { (m, mo, $0) } } }
                     let nowMo = app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
@@ -334,7 +334,10 @@ struct GrowthView: View {
                         .font(.caption).foregroundStyle(Palette.secondaryText)
                 }
                 Spacer(minLength: 4)
-                Button(L10n.t("编辑", "Edit")) { if app.mayKeep() { editing = m } }.font(.caption.weight(.semibold)).foregroundStyle(Palette.accent)
+                Button(L10n.t("编辑", "Edit")) { if app.mayKeep() { editing = m } }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Palette.accent)
+                    .pillHitTarget()
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(ind.fmt(val) + " " + ind.unit).font(Typeface.numerals(18, relativeTo: .headline, weight: .bold)).foregroundStyle(Crayon.ink(ind.tint))
@@ -351,6 +354,7 @@ struct GrowthView: View {
                 HStack {
                     Button { picked = pts[max(0, index - 1)].0 } label: { Label(L10n.t("上一次", "Previous"), systemImage: "chevron.left").font(.caption.weight(.semibold)) }
                         .disabled(index == 0)
+                        .pillHitTarget()
                     Spacer()
                     Text("\(index + 1) / \(pts.count)").font(.caption2).foregroundStyle(Palette.secondaryText).monospacedDigit()
                     Spacer()
@@ -358,6 +362,7 @@ struct GrowthView: View {
                         HStack(spacing: 3) { Text(L10n.t("下一次", "Next")); Image(systemName: "chevron.right") }.font(.caption.weight(.semibold))
                     }
                     .disabled(index == pts.count - 1)
+                    .pillHitTarget()
                 }
                 .padding(.top, 2)
             }
@@ -489,6 +494,7 @@ struct GrowthView: View {
                                         .background(Capsule().fill(other.tint.opacity(lamp ? 0.14 : 0.09)))
                                     }
                                     .buttonStyle(.plain)
+                                    .pillHitTarget()
                                 }
                             }
                         }

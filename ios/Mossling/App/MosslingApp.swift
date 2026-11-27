@@ -48,10 +48,33 @@ struct RootView: View {
 
     private var isLocked: Bool { app.lock && locked }
 
+    private var resolvedDark: Bool {
+        switch app.theme {
+        case .light: false
+        case .dark: true
+        case .system: app.is3AMSanctuaryActive || (app.nightLight && night) || scheme == .dark
+        }
+    }
+
+    private func refreshDayAndNight() {
+        let nowDay = Day.today
+        if nowDay != app.today {
+            app.today = nowDay
+            roll()
+        }
+        let lateNightNow = CircadianDutyPhase.isLateNight3AM()
+        if lateNightNow != app.isLateNightWindow {
+            app.isLateNightWindow = lateNightNow
+            app.manual3AMOverride = nil
+        }
+        night = Daylight.isNight()
+        syncQuietNight()
+    }
+
     /// Synchronizes TactileEngine's silent-night shield across dark theme, sleep timers, 3AM duty phase, and any Bedside Lamp cover.
     private func syncQuietNight() {
         let lateNight = app.is3AMSanctuaryActive || CircadianDutyPhase.isLateNight3AM()
-        TactileEngine.shared.quietNight = scheme == .dark || lateNight || router.showingBedsideLamp || app.isBedsideLampOpen || journal.timers.contains { $0.type == LogType.sleep }
+        TactileEngine.shared.quietNight = resolvedDark || lateNight || router.showingBedsideLamp || app.isBedsideLampOpen || journal.timers.contains { $0.type == LogType.sleep }
     }
 
     /// Turns the week when it has gone by, counting each play's times from the records.
@@ -133,19 +156,6 @@ struct RootView: View {
                     if app.lock {
                         app.appLocked = true
                         app.publish(journal)
-                        final class BgTaskBox: @unchecked Sendable { var id: UIBackgroundTaskIdentifier = .invalid }
-                        let box = BgTaskBox()
-                        box.id = UIApplication.shared.beginBackgroundTask(withName: "SyncInactivePrivacy") {
-                            let stale = box.id
-                            box.id = .invalid
-                            if stale != .invalid { UIApplication.shared.endBackgroundTask(stale) }
-                        }
-                        Task { @MainActor in
-                            await LiveTimers.sync()
-                            let done = box.id
-                            box.id = .invalid
-                            if done != .invalid { UIApplication.shared.endBackgroundTask(done) }
-                        }
                     }
                 } else if p == .background {
                     if app.lock {
@@ -175,14 +185,14 @@ struct RootView: View {
                     locked = true
                     app.appLocked = true
                     app.publish(journal)
+                    Task { await LiveTimers.sync() }
                 }
             }
             .background {
-                let darkShield = app.theme == .light ? false : (app.is3AMSanctuaryActive || (app.theme == .dark) || (app.theme == .system && app.nightLight && night) || scheme == .dark)
                 LockWindowShield(
                     isLocked: isLocked,
                     isPrivacyShieldActive: app.lock && phase == .inactive && !isLocked,
-                    isDark: darkShield,
+                    isDark: resolvedDark,
                     locale: Locale(identifier: L10n.isEnglish ? "en" : "zh-Hans"),
                     companion: app.companion,
                     lockRecoveryMessage: lockRecoveryMessage,
@@ -197,6 +207,16 @@ struct RootView: View {
                 if phase == .active && app.lock && !unlockAttemptedForCurrentLock { unlock() }
                 roll()
                 app.publish(journal)
+                if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
+                   !FirstVoiceController.shared.isRecording {
+                    let fm = FileManager.default
+                    let tmp = fm.temporaryDirectory
+                    if let items = try? fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil) {
+                        for item in items where item.lastPathComponent.hasPrefix("voice_draft_") && item.lastPathComponent.hasSuffix(".m4a") {
+                            try? fm.removeItem(at: item)
+                        }
+                    }
+                }
                 if let verified = JournalFile.loadExistingForPrune() {
                     journal.reload()
                     let validFirsts = Set(verified.firsts.map(\.id))
@@ -211,7 +231,7 @@ struct RootView: View {
                 mascot.timing = !journal.timers.isEmpty
                 TactileEngine.shared.soundEnabled = app.tactileSounds
                 syncQuietNight()
-                if scheme == .dark { mascot.send(.nightmodeEnabled) }
+                if resolvedDark { mascot.send(.nightmodeEnabled) }
                 journal.onEvent = { [mascot, weak journal] e in mascot.timing = !(journal?.timers.isEmpty ?? true); mascot.send(e) }
                 journal.onExternalChange = { [app] in app.syncWidgetPick() }
             }
@@ -222,8 +242,8 @@ struct RootView: View {
                     savedTab = AppTab.explore.rawValue
                 }
             }
-            .onChange(of: scheme) { _, s in
-                mascot.send(s == .dark ? .nightmodeEnabled : .nightmodeDisabled)
+            .onChange(of: resolvedDark) { _, dark in
+                mascot.send(dark ? .nightmodeEnabled : .nightmodeDisabled)
                 syncQuietNight()
             }
             .onChange(of: router.showingBedsideLamp) { _, _ in syncQuietNight() }
@@ -247,20 +267,15 @@ struct RootView: View {
             .task(id: phase == .active) {
                 guard phase == .active else { return }
                 while !Task.isCancelled {
-                    let nowDay = Day.today
-                    if nowDay != app.today {
-                        app.today = nowDay
-                        roll()
-                    }
-                    let lateNightNow = CircadianDutyPhase.isLateNight3AM()
-                    if lateNightNow != app.isLateNightWindow {
-                        app.isLateNightWindow = lateNightNow
-                        app.manual3AMOverride = nil
-                    }
-                    night = Daylight.isNight()
-                    syncQuietNight()
+                    refreshDayAndNight()
                     try? await Task.sleep(for: .seconds(60))
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                refreshDayAndNight()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                refreshDayAndNight()
             }
             // a play recorded changes today's play (the least played comes next), so its count is part of the key
             // a birth date or gestational weeks just given: this week is written at once (not at the next time the app comes forward)
@@ -278,7 +293,7 @@ struct RootView: View {
             .sheet(isPresented: consentShown) { ConsentSheet().lampPresented() }
             // links from the widget: mossling://care/nurse opens a feed's page, mossling://log/diaper a nappy's
             .onOpenURL { url in open(url) }
-            .modifier(LampScope(on: scheme == .dark))
+            .modifier(LampScope(on: resolvedDark))
             // 日光 and 夜灯 are what they say at any hour; only 自动 follows the night (when 晚上自动开夜灯 is on) or the phone; 3AM sanctuary keeps OLED dark when theme is automatic or dark
             .preferredColorScheme(app.theme == .light ? .light : ((app.is3AMSanctuaryActive || (app.theme == .system && app.nightLight && night)) ? .dark : app.theme.scheme))
     }
@@ -345,7 +360,7 @@ struct RootView: View {
                 .environment(\.zoomNS, zoomYou)
             } label: { tabLabel(L10n.t("工坊", "Studio"), symbol: "square.grid.2x2", selectedSymbol: "square.grid.2x2.fill", value: AppTab.studio.rawValue) }
         }
-        .environment(\.night, app.theme == .light ? false : (night || scheme == .dark))
+        .environment(\.night, app.theme == .light ? false : (night || resolvedDark))
         // a light tick as the chosen tab changes, like turning to a tabbed page
         .sensoryFeedback(.selection, trigger: router.selectedTab)
         // a change of drawing style or language redraws every view immediately
@@ -452,7 +467,7 @@ struct RootView: View {
             var evalError: NSError?
             guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &evalError) else {
                 let code = (evalError as? LAError)?.code
-                if code == .passcodeNotSet || code == .biometryNotEnrolled || code == .biometryNotAvailable || evalError != nil {
+                if code == .passcodeNotSet {
                     lockRecoveryMessage = L10n.t(
                         "系统当前未设置锁屏密码，无法进行面容或密码解锁。请前往系统设置开启密码，或先关闭应用锁以继续使用。",
                         "Device authentication is unavailable because the system passcode is turned off. Enable a device passcode in Settings or turn off App Lock to continue."

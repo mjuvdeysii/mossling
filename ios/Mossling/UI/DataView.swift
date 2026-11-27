@@ -9,6 +9,7 @@ import WidgetKit
 struct DataView: View {
     @Environment(AppModel.self) private var app
     @Environment(JournalStore.self) private var j
+    @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @State private var saved: URL?
@@ -266,6 +267,7 @@ struct DataView: View {
                 j.focus = nil
                 j.ask = nil
                 saved = nil
+                router?.resetToRoot()
             }
         } message: { Text(L10n.t("撤回后不再保存孩子的信息，已保存的会全部删除，无法恢复；需要保留的，请先在上面导出完整备份。仍可浏览全部玩法和月龄内容。以后需要时，可以再次选择同意。", "After withdrawing, no child information will be stored and all saved data will be permanently deleted. Export a full backup above first if you want to keep a copy. You can still browse all activities and age guides, and agree again anytime.")) }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { r in
@@ -298,6 +300,10 @@ struct DataView: View {
         case .yearbook: GrowthYearbookPDF.render(app: app, j: JournalStore(preview: body), foods: foods, capsules: capsules)
         case .backup: RecordFile.json(app, body, foods: foods, capsules: capsules)
         case .table: RecordFile.csv(body)
+        }
+        guard !data.isEmpty else {
+            message = L10n.t("生成导出文件失败，请稍后重试。", "Could not prepare export file. Please try again.")
+            return
         }
         let d = Day.today, t = hm(Date()).replacingOccurrences(of: ":", with: "")
         let name = "\(L10n.appName)-\(k.fileSlug)-" + String(format: "%04d%02d%02d", d.y, d.m, d.d) + "-\(t).\(k.ext)"
@@ -335,6 +341,10 @@ struct DataView: View {
                 return
             }
             try RecordFile.load(data, into: app, journal: j, foodStore: .shared, capsuleStore: .shared)
+            saved = nil
+            j.toast = nil
+            j.focus = nil
+            j.ask = nil
             Task { await LiveTimers.sync() }
             WidgetCenter.shared.reloadAllTimelines()
             message = L10n.t("已导入", "Imported")

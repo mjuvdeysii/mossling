@@ -56,7 +56,7 @@ struct HandoverSnapshot: Sendable {
         let dirty = diapers.filter { $0.detail == "dirty" || $0.detail == "both" }.count
 
         let who = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
-        let ageStr = app.age.map { L10n.ageText($0) } ?? ""
+        let ageStr = app.displayAgeText()
         let dateStr = L10n.isEnglish ? "\(Day.enMonths[day.m - 1]) \(day.d)" : day.md
         let clockStr = hm(now)
 
@@ -272,6 +272,7 @@ struct HandoverSheet: View {
                                             .overlay(Capsule().strokeBorder(Palette.outline.opacity(active ? 0 : 0.3), lineWidth: 0.75))
                                     }
                                     .buttonStyle(.plain)
+                                    .pillHitTarget()
                                 }
                             }
 

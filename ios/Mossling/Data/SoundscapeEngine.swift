@@ -78,6 +78,7 @@ final class SoundscapeDSPState: @unchecked Sendable {
         var userVolume: Float = 0.72
         var layerKindRaw: Int = -1
         var layerTargetMix: Float = 0.0
+        var forceMute: Bool = false
     }
 
     private let controlLock = OSAllocatedUnfairLock(initialState: Controls())
@@ -93,6 +94,10 @@ final class SoundscapeDSPState: @unchecked Sendable {
     var userVolume: Float {
         get { controlLock.withLock { $0.userVolume } }
         set { controlLock.withLock { $0.userVolume = newValue } }
+    }
+    var forceMute: Bool {
+        get { controlLock.withLock { $0.forceMute } }
+        set { controlLock.withLock { $0.forceMute = newValue } }
     }
 
     var currentGain: Float = 0.0
@@ -210,6 +215,11 @@ final class SoundscapeDSPState: @unchecked Sendable {
         }
 
         // Smooth gain ramps (~250ms glide so start/stop/volume/layer transitions never click)
+        if controls.forceMute {
+            currentGain = 0.0
+            layerCurrentMix = 0.0
+            return 0.0
+        }
         let desired = controls.targetGain * controls.userVolume
         currentGain += (desired - currentGain) * 0.00018
         layerCurrentMix += (controls.layerTargetMix - layerCurrentMix) * 0.00018
@@ -425,6 +435,8 @@ final class SoundscapeEngine {
     private var observersRegistered = false
     private var remoteCommandsConfigured = false
     private var isInterrupted = false
+    private var startedOnExternalRoute = false
+    private var lastOldDeviceUnavailableAt: TimeInterval = 0
     private var isTestHost: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
@@ -448,7 +460,7 @@ final class SoundscapeEngine {
                 dsp.layerTargetMix = 0
                 start(second, preserveTimer: true)
             } else {
-                stop(preservingRemoteResume: true)
+                stop(preservingRemoteResume: false)
             }
         } else if secondary == kind {
             secondary = nil
@@ -507,6 +519,7 @@ final class SoundscapeEngine {
         teardownTask = nil
         didFinishAutoFade = false
         isPausedForRemoteResume = false
+        dsp.forceMute = false
         if secondary == kind {
             secondary = nil
             dsp.layerTargetMix = 0
@@ -659,6 +672,7 @@ final class SoundscapeEngine {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playback, mode: .default, options: [])
             try session.setActive(true)
+            startedOnExternalRoute = Self.isExternalRoute(session.currentRoute)
 
             let eng = AVAudioEngine()
             let sr = session.sampleRate > 0 ? session.sampleRate : 44_100
@@ -711,6 +725,9 @@ final class SoundscapeEngine {
         }
         nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: nil) { [weak self] note in
             let reasonVal = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            if let reasonVal, AVAudioSession.RouteChangeReason(rawValue: reasonVal) == .oldDeviceUnavailable {
+                self?.dsp.forceMute = true
+            }
             Task { @MainActor [weak self] in
                 self?.handleRouteChange(reasonVal: reasonVal)
             }
@@ -723,10 +740,19 @@ final class SoundscapeEngine {
         }
     }
 
+    private nonisolated static func isExternalRoute(_ route: AVAudioSessionRouteDescription) -> Bool {
+        route.outputs.contains { $0.portType != .builtInSpeaker && $0.portType != .builtInReceiver }
+    }
+
     private func handleEngineConfigurationChange(senderID: ObjectIdentifier?) {
         guard active != nil, !isInterrupted, !isTestHost,
               let eng = engine, senderID == ObjectIdentifier(eng),
               !eng.isRunning else { return }
+        if CACurrentMediaTime() - lastOldDeviceUnavailableAt <= 0.75 ||
+            (startedOnExternalRoute && !Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute)) {
+            stopImmediately(deactivateSession: true)
+            return
+        }
         teardownAudioGraph(deactivateSession: false)
         guard startAudioGraph() else {
             stopImmediately(deactivateSession: false)
@@ -780,8 +806,9 @@ final class SoundscapeEngine {
         guard let reasonVal,
               let reason = AVAudioSession.RouteChangeReason(rawValue: reasonVal) else { return }
         if reason == .oldDeviceUnavailable {
-            if active != nil || hasActiveEngine {
-                // Unplugging headphones immediately stops playback instead of startling a sleeping baby over speaker
+            lastOldDeviceUnavailableAt = CACurrentMediaTime()
+            if active != nil || hasActiveEngine || isPausedForRemoteResume {
+                // Unplugging headphones immediately stops playback and clears remote resume instead of startling a sleeping baby
                 stopImmediately(deactivateSession: true)
             }
             return
@@ -831,7 +858,7 @@ final class SoundscapeEngine {
     }
 
     private func resumeFromRemoteCommand() {
-        guard active == nil else { return }
+        guard active == nil, isPausedForRemoteResume else { return }
         let restoreSecondary = pausedSecondary
         start(lastUsedKind, preserveTimer: remainingSeconds != nil)
         if let sec = restoreSecondary, sec != lastUsedKind, active != nil {
@@ -841,6 +868,13 @@ final class SoundscapeEngine {
 
     private func updateNowPlaying(rate: Double = 1.0, titleOverride: String? = nil) {
         guard !isTestHost, let title = titleOverride ?? activeSummary else { return }
+        if remoteCommandsConfigured {
+            let cc = MPRemoteCommandCenter.shared()
+            cc.playCommand.isEnabled = true
+            cc.pauseCommand.isEnabled = true
+            cc.stopCommand.isEnabled = true
+            cc.togglePlayPauseCommand.isEnabled = true
+        }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
             MPMediaItemPropertyArtist: L10n.t("Otto 的床头夜灯", "Otto's Bedside Lamp"),
@@ -858,6 +892,13 @@ final class SoundscapeEngine {
     private func clearNowPlaying() {
         guard !isTestHost else { return }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        if remoteCommandsConfigured {
+            let cc = MPRemoteCommandCenter.shared()
+            cc.playCommand.isEnabled = false
+            cc.pauseCommand.isEnabled = false
+            cc.stopCommand.isEnabled = false
+            cc.togglePlayPauseCommand.isEnabled = false
+        }
     }
 }
 

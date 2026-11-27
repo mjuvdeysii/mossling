@@ -54,11 +54,26 @@ jobs:
         run: |
           set -o pipefail
           DEV=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)['devices']
-          import re
-          c=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if re.fullmatch(r'iPhone \\d+', x['name'])]
-          c.sort(key=lambda t:(t[0],t[1]['name'])); print(c[-1][1]['udid'])")
+          import json, re, sys
+          d = json.load(sys.stdin)['devices']
+          exact = []
+          fallback = []
+          for rt, devs in d.items():
+              if 'iOS' not in rt:
+                  continue
+              rt_nums = tuple(int(n) for n in re.findall(r'\d+', rt))
+              for x in devs:
+                  name = x.get('name', '')
+                  m = re.fullmatch(r'iPhone (\d+)', name)
+                  if m:
+                      exact.append((rt_nums, int(m.group(1)), x['udid']))
+                  elif 'iPhone' in name:
+                      fallback.append((rt_nums, name, x['udid']))
+          pool = exact or fallback
+          if not pool:
+              raise SystemExit('No available iOS iPhone simulator found')
+          pool.sort()
+          print(pool[-1][2])")
           echo "::notice title=Simulator::$DEV"
           mkdir -p "$PWD/shots"
           echo "$DEV" > sim.txt
@@ -180,9 +195,7 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          X=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1); sudo xcode-select -s "$X"
-          xcodebuild -showComponent MetalToolchain 2>/dev/null | grep -q "Status: installed" || xcodebuild -downloadComponent MetalToolchain
-          # Require App Group entitlement on push / TestFlight Release builds so widgets, Control Center & Live Activities stay intact.
+          # Require App Group entitlement on push / TestFlight Release builds first (fail fast before toolchain downloads).
           if [ "${{ vars.APP_GROUP }}" != "1" ]; then
             if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.upload_testflight }}" = "true" ]; then
               echo "::error::Repository variable APP_GROUP must be '1' for push/TestFlight builds."
@@ -192,6 +205,8 @@ jobs:
               printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict/></plist>\n' > "$f"
             done
           fi
+          X=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1); sudo xcode-select -s "$X"
+          xcodebuild -showComponent MetalToolchain 2>/dev/null | grep -q "Status: installed" || xcodebuild -downloadComponent MetalToolchain
           brew install xcodegen >/dev/null && xcodegen generate
           mkdir -p ~/private_keys
           printf '%s' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8

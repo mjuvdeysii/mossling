@@ -242,6 +242,7 @@ struct DayChapterLedger: View {
                                 .background(Capsule().fill(Palette.accent.opacity(0.12)))
                         }
                         .buttonStyle(.plain)
+                        .pillHitTarget()
                     }
                     .padding(.top, 2)
                 }

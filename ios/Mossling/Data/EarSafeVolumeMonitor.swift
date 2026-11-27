@@ -172,7 +172,7 @@ final class EarSafeVolumeMonitor {
                     // Re-arm safety guard when hardware volume transitions into loud or muted.
                     self.dismissedThisSession = false
                 }
-                if self.previousLevel == .loud && nextLevel == .safe {
+                if self.previousLevel == .loud && nextLevel == .safe && UIApplication.shared.applicationState == .active {
                     TactileEngine.shared.beadClick()
                 }
                 self.previousLevel = nextLevel
