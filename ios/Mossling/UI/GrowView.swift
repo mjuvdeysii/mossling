@@ -80,7 +80,8 @@ struct MonthView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 if let b = app.birth {
-                                    let d = b.plus(months: m)
+                                    let baseBirth = (app.isUsingCorrectedAge && m < 24) ? (app.developmentalBirth ?? b) : b
+                                    let d = baseBirth.plus(months: m)
                                     let dateStr = L10n.isEnglish ? "\(d.m)/\(d.d)" : d.md
                                     Label(dateStr + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Current chapter") : ""), systemImage: "calendar")
                                         .font(.caption).foregroundStyle(Palette.secondaryText)
@@ -108,7 +109,8 @@ struct MonthView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 if let b = app.birth {
-                                    let d = b.plus(months: m)
+                                    let baseBirth = (app.isUsingCorrectedAge && m < 24) ? (app.developmentalBirth ?? b) : b
+                                    let d = baseBirth.plus(months: m)
                                     let dateStr = L10n.isEnglish ? "\(d.m)/\(d.d)" : d.md
                                     Label(dateStr + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Current chapter") : ""), systemImage: "calendar")
                                         .font(.caption).foregroundStyle(Palette.secondaryText)
@@ -273,7 +275,8 @@ struct MonthParts: View {
         if region == .cn {
             if !careMo.vaccines.isEmpty || !careMo.checkups.isEmpty {
                 let total = careMo.vaccines.count + careMo.checkups.count
-                let done = app.count(careMonth, TickKind.vaccine) + app.count(careMonth, TickKind.checkup)
+                let done = careMo.vaccines.indices.filter { app.ticked(careMonth, TickKind.vaccine, "\($0)") }.count
+                    + careMo.checkups.indices.filter { app.ticked(careMonth, TickKind.checkup, "\($0)") }.count
                 out.append(Part(symbol: "syringe.fill", color: Crayon.pink, title: L10n.t("接种与儿保", "Vaccines & Check-ups"), note: "\(done) / \(total)", done: done, total: total, route: .care(careMonth)))
             }
         } else {
@@ -1007,7 +1010,14 @@ struct CareView: View {
                     }
                 }
 
-                if region == .cn && (monthTotal > 0 || !earlier.isEmpty) && filteredEarlier.isEmpty && filteredVaccines.isEmpty && filteredCheckups.isEmpty {
+                if region == .cn && monthTotal == 0 && earlier.isEmpty {
+                    Text(L10n.t("本月国家免疫与儿保规范通常无新增打卡项目，日常随访请以当地社区门诊安排为准。", "No routine national items scheduled for this month — confirm any clinic visits locally."))
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.secondaryText)
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .printCard(radius: Radius.card)
+                } else if region == .cn && (monthTotal > 0 || !earlier.isEmpty) && filteredEarlier.isEmpty && filteredVaccines.isEmpty && filteredCheckups.isEmpty {
                     Text(filter == .done
                          ? L10n.t("还没有勾完的项目，轻点下方状态切换到待完成查看。", "Nothing logged yet — switch filter to see items due.")
                          : L10n.t("本月项目均已记下。", "All items for this month are checked off."))

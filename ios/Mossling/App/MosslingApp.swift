@@ -212,7 +212,8 @@ struct RootView: View {
                     let fm = FileManager.default
                     let tmp = fm.temporaryDirectory
                     if let items = try? fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil) {
-                        for item in items where item.lastPathComponent.hasPrefix("voice_draft_") && item.lastPathComponent.hasSuffix(".m4a") {
+                        for item in items where (item.lastPathComponent.hasPrefix("voice_draft_") && item.lastPathComponent.hasSuffix(".m4a"))
+                            || (item.lastPathComponent.hasPrefix("moss-otto-") && item.lastPathComponent.hasSuffix(".png")) {
                             try? fm.removeItem(at: item)
                         }
                     }
@@ -362,7 +363,7 @@ struct RootView: View {
         }
         .environment(\.night, app.theme == .light ? false : (night || resolvedDark))
         // a light tick as the chosen tab changes, like turning to a tabbed page
-        .sensoryFeedback(.selection, trigger: router.selectedTab)
+        .calmSensoryFeedback(.selection, trigger: router.selectedTab)
         // a change of drawing style or language redraws every view immediately
         .environment(\.locale, Locale(identifier: L10n.isEnglish ? "en" : "zh-Hans"))
         .id("\(app.artStyle.rawValue)-\(app.language.rawValue)")
@@ -526,9 +527,7 @@ private struct LockView: View {
                         }
                     }
                     Button(L10n.t("解锁", "Unlock"), systemImage: Biometry.symbol, action: unlock)
-                        .buttonStyle(.glassProminent)
-                        .tint(Palette.accentFill)
-                        .controlSize(.large)
+                        .buttonStyle(.ds(.primary, fullWidth: true, height: 50))
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 24)
@@ -836,7 +835,7 @@ struct OnboardingView: View {
                 }
                 .frame(minHeight: 220, idealHeight: 330, maxHeight: 420)
                 .ignoresSafeArea(edges: .top)
-                .sensoryFeedback(.selection, trigger: chose)
+                .calmSensoryFeedback(.selection, trigger: chose)
 
                 VStack(spacing: 0) {
                     VStack(spacing: 6) {
@@ -860,10 +859,10 @@ struct OnboardingView: View {
                             } else {
                                 pendingBirthAfterConsent = true
                             }
-                        } label: { Text(L10n.t("填写出生日期", "Add Birthday")).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                            .buttonStyle(.glassProminent).tint(Palette.accentFill).controlSize(.large)
-                        Button { app.onboarded = true } label: { Text(L10n.t("稍后再填", "Later")).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                            .buttonStyle(.glass).controlSize(.large)
+                        } label: { Text(L10n.t("填写出生日期", "Add Birthday")) }
+                            .buttonStyle(.ds(.primary, fullWidth: true, height: 50))
+                        Button { app.onboarded = true } label: { Text(L10n.t("稍后再填", "Later")) }
+                            .buttonStyle(.ds(.secondary, fullWidth: true, height: 50))
                         // the small print on its own piece of paper, so the meadow at the foot of the page never runs behind it
                         VStack(spacing: 6) {
                             Text(L10n.t("本应用陪伴家庭养育，不能替代医生的诊断和建议。", "A quiet companion for home parenting — not a substitute for medical advice."))

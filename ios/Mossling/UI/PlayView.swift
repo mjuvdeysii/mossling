@@ -216,14 +216,21 @@ struct PlayView: View {
                 didApplyInitialMatMode = true
                 matMode = true
             }
-            keepAwake(scenePhase == .active && !dimVeil && (open < play.steps.count || matMode))
+            keepAwake(scenePhase == .active && !app.appLocked && !dimVeil && (open < play.steps.count || matMode))
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 scrubPhase = nil
                 stopAutoPlay()
             }
-            keepAwake(isVisible && phase == .active && !dimVeil && (open < play.steps.count || matMode))
+            keepAwake(isVisible && phase == .active && !app.appLocked && !dimVeil && (open < play.steps.count || matMode))
+        }
+        .onChange(of: app.appLocked) { _, locked in
+            if locked {
+                scrubPhase = nil
+                stopAutoPlay()
+            }
+            keepAwake(isVisible && scenePhase == .active && !locked && !dimVeil && (open < play.steps.count || matMode))
         }
         .onDisappear {
             isVisible = false
@@ -235,15 +242,15 @@ struct PlayView: View {
             if o >= play.steps.count {
                 scrubPhase = nil
             }
-            keepAwake(isVisible && scenePhase == .active && !dimVeil && (o < play.steps.count || matMode))
+            keepAwake(isVisible && scenePhase == .active && !app.appLocked && !dimVeil && (o < play.steps.count || matMode))
         }
         .onChange(of: dimVeil) { _, on in
             if on { stopAutoPlay() }
-            keepAwake(isVisible && scenePhase == .active && !on && (open < play.steps.count || matMode))
+            keepAwake(isVisible && scenePhase == .active && !app.appLocked && !on && (open < play.steps.count || matMode))
         }
         .onChange(of: matMode) { _, active in
             if active { stopAutoPlay() }
-            keepAwake(isVisible && scenePhase == .active && !dimVeil && (active || open < play.steps.count))
+            keepAwake(isVisible && scenePhase == .active && !app.appLocked && !dimVeil && (active || open < play.steps.count))
         }
         .safeAreaBar(edge: .bottom) {
             if !dimVeil {
@@ -668,11 +675,13 @@ struct MatSideCoPlayView: View {
     var cheerTrigger: Int = 0
     let onSelectStep: (Int) -> Void
 
+    @Environment(AppModel.self) private var app: AppModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
+    private var foregroundActive: Bool { scenePhase == .active && !(app?.appLocked ?? false) }
 
     @State private var showSafetySheet = false
     @State private var scrubPhase: Double? = nil
@@ -901,17 +910,17 @@ struct MatSideCoPlayView: View {
             .lampPresented(sheet: true)
         }
         .onAppear {
-            ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active && !showSafetySheet, owner: awakeOwnerID)
+            ScreenAwakeCoordinator.shared.setWake(active: foregroundActive && !showSafetySheet, owner: awakeOwnerID)
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
+        .onChange(of: foregroundActive) { _, active in
+            if !active {
                 scrubPhase = nil
                 stopMatAutoPlay()
             }
-            ScreenAwakeCoordinator.shared.setWake(active: phase == .active && !showSafetySheet, owner: awakeOwnerID)
+            ScreenAwakeCoordinator.shared.setWake(active: active && !showSafetySheet, owner: awakeOwnerID)
         }
         .onChange(of: showSafetySheet) { _, hidden in
-            ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active && !hidden, owner: awakeOwnerID)
+            ScreenAwakeCoordinator.shared.setWake(active: foregroundActive && !hidden, owner: awakeOwnerID)
         }
         .onDisappear {
             scrubPhase = nil

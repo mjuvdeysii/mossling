@@ -74,7 +74,7 @@ final class SpeechReader {
               FirstVoiceController.shared.playingID == nil else { return }
         Self.activeReader?.stop()
         Self.activeReader = self
-        if !SoundscapeEngine.shared.hasActiveEngine && !ToyboxAudioEngine.shared.isPlaying {
+        if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying {
             let session = AVAudioSession.sharedInstance()
             try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
             try? session.setActive(true)
@@ -113,7 +113,7 @@ final class SpeechReader {
         if Self.activeReader === self {
             Self.activeReader = nil
         }
-        if !SoundscapeEngine.shared.hasActiveEngine && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+        if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
@@ -960,17 +960,22 @@ struct ClinicSnapshotSheet: View {
             }
         )
 
+        let exportBlocked = j.loadFailed || FoodAtlasStore.shared.loadFailed
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    if FoodAtlasStore.shared.loadFailed {
+                    if exportBlocked {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(Palette.danger)
-                            Text(L10n.t("原有百味食盒辅食记录尚未成功读取，本次诊室摘要暂不含辅食引入清单。", "First-food records could not be loaded — allergen and first-foods history is omitted from this snapshot."))
-                                .font(.caption)
-                                .foregroundStyle(Palette.secondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
+                            Text(
+                                j.loadFailed
+                                    ? L10n.t("原有照顾记录暂未完整读取，已暂停诊室摘要 PDF 导出以免遗漏关键信息。", "Care records could not be loaded — Clinic Snapshot PDF export is paused to protect accuracy.")
+                                    : L10n.t("原有百味食盒辅食记录尚未成功读取，为免摘要遗漏辅食引入清单，已暂停诊室摘要 PDF 导出。", "First-food records could not be loaded — Clinic Snapshot PDF export is paused so allergen history is not omitted.")
+                            )
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1047,6 +1052,7 @@ struct ClinicSnapshotSheet: View {
                     ) {
                         Label(L10n.t("导出 PDF", "Export PDF"), systemImage: "square.and.arrow.up")
                     }
+                    .disabled(exportBlocked)
                     Button(L10n.t("完成", "Done")) { dismiss() }
                 }
             }

@@ -62,7 +62,7 @@
             "state" : "translated",
             "values" : [
               "在${applicationName}开始${careType}",
-              "用${applicationName}记${careType}",
+              "在${applicationName}停止${careType}",
               "在${applicationName}切换${careType}计时"
             ]
           }

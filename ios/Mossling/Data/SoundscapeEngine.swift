@@ -515,6 +515,7 @@ final class SoundscapeEngine {
         if FirstVoiceController.shared.playingID != nil {
             FirstVoiceController.shared.stopPlayback()
         }
+        SpeechReader.activeReader?.stop()
         teardownTask?.cancel()
         teardownTask = nil
         didFinishAutoFade = false
@@ -767,12 +768,17 @@ final class SoundscapeEngine {
         case .began:
             isInterrupted = true
             dsp.targetGain = 0
+            engine?.pause()
             countdownTask?.cancel()
             countdownTask = nil
             updateNowPlaying(rate: 0.0)
         case .ended:
             isInterrupted = false
             guard active != nil else { return }
+            if startedOnExternalRoute && !Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute) {
+                stopImmediately(deactivateSession: true)
+                return
+            }
             let opts = optVal.map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
             if opts.contains(.shouldResume) {
                 try? AVAudioSession.sharedInstance().setActive(true)
@@ -783,6 +789,7 @@ final class SoundscapeEngine {
                         return
                     }
                 } else {
+                    startedOnExternalRoute = Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute)
                     syncDSPSecondaryLayer()
                 }
                 if duration != .continuous, countdownTask == nil, let rem = remainingSeconds {
@@ -795,7 +802,7 @@ final class SoundscapeEngine {
                 }
                 updateNowPlaying(rate: 1.0)
             } else {
-                stop(preservingRemoteResume: true)
+                stop(preservingRemoteResume: false)
             }
         @unknown default:
             break
@@ -814,6 +821,13 @@ final class SoundscapeEngine {
             return
         }
         guard active != nil, !isInterrupted else { return }
+        if startedOnExternalRoute && !Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute) {
+            stopImmediately(deactivateSession: true)
+            return
+        }
+        if reason == .newDeviceAvailable {
+            startedOnExternalRoute = Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute)
+        }
         if engine?.isRunning != true {
             teardownAudioGraph(deactivateSession: false)
             guard startAudioGraph() else {

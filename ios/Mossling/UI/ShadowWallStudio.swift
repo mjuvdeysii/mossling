@@ -92,12 +92,14 @@ enum ShadowWallPhysics {
 /// and Moss gazes up at the moving shadow on the nursery wall.
 struct ShadowWallStudio: View {
     let dark: Bool
+    let active: Bool
     let initialPuppet: ShadowPuppetKind
     let onInteract: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var type
+    private var effectiveActive: Bool { active && scenePhase == .active }
 
     @State private var puppet: ShadowPuppetKind
     @State private var puppetNorm = CGPoint(x: 0.54, y: 0.54)
@@ -109,8 +111,9 @@ struct ShadowWallStudio: View {
 
     private let lampNorm = CGPoint(x: 0.50, y: 0.84)
 
-    init(dark: Bool, initialPuppet: ShadowPuppetKind = .rabbit, onInteract: @escaping () -> Void) {
+    init(dark: Bool, active: Bool = true, initialPuppet: ShadowPuppetKind = .rabbit, onInteract: @escaping () -> Void) {
         self.dark = dark
+        self.active = active
         self.initialPuppet = initialPuppet
         self.onInteract = onInteract
         _puppet = State(initialValue: initialPuppet)
@@ -299,8 +302,8 @@ struct ShadowWallStudio: View {
 
             puppetSelectorDock
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
+        .onChange(of: effectiveActive) { _, isActive in
+            if !isActive {
                 chordTask?.cancel()
                 chordTask = nil
                 settleTask?.cancel()
@@ -430,19 +433,19 @@ struct ShadowWallStudio: View {
         // Play gentle music-box chord matching this puppet
         let notes = puppet.chordNotes
         if let firstIdx = notes.first, ToyboxNote.scale.indices.contains(firstIdx) {
-            ToyboxAudioEngine.shared.playNote(ToyboxNote.scale[firstIdx], timbre: .musicBox)
+            ToyboxAudioEngine.shared.playNote(ToyboxNote.scale[firstIdx], timbre: .musicBox, userInitiated: true)
         }
         if notes.count > 1 {
             chordTask = Task { @MainActor in
                 for (offset, scaleIdx) in notes.enumerated() where offset > 0 && ToyboxNote.scale.indices.contains(scaleIdx) {
                     try? await Task.sleep(for: .milliseconds(75))
-                    guard !Task.isCancelled else { return }
-                    ToyboxAudioEngine.shared.playNote(ToyboxNote.scale[scaleIdx], timbre: .musicBox)
+                    guard !Task.isCancelled && effectiveActive else { return }
+                    ToyboxAudioEngine.shared.playNote(ToyboxNote.scale[scaleIdx], timbre: .musicBox, userInitiated: false)
                 }
             }
         }
 
-        if reduce || scenePhase != .active {
+        if reduce || !effectiveActive {
             flapPhase = 0.0
             mossExcited = false
             return

@@ -18,7 +18,7 @@ struct RenderedPoster: Transferable {
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent((safeName.isEmpty ? "moss-otto-print" : safeName) + "-" + UUID().uuidString.prefix(8))
                 .appendingPathExtension("png")
-            try data.write(to: url, options: .atomic)
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             return SentTransferredFile(url, allowAccessingOriginalFile: false)
         }
     }

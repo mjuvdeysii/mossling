@@ -436,12 +436,16 @@ struct BedsideLampView: View {
         }
     }
 
+    private var isForegroundActive: Bool {
+        scenePhase == .active && !app.appLocked
+    }
+
     private var breathingHapticsActive: Bool {
-        breathingGuide && breathingHaptics && !emberResting && scenePhase == .active && !Perf.still && previewClock == nil
+        breathingGuide && breathingHaptics && !emberResting && isForegroundActive && !Perf.still && previewClock == nil
     }
 
     private var palmPatTaskKey: String {
-        "\(palmPatActive && !emberResting && scenePhase == .active && !Perf.still && previewClock == nil)-\(Int(palmPatBPM))-\(palmPatAutoSlow)-\(palmPatWaveTick)"
+        "\(palmPatActive && !emberResting && isForegroundActive && !Perf.still && previewClock == nil)-\(Int(palmPatBPM))-\(palmPatAutoSlow)-\(palmPatWaveTick)"
     }
 
     private var livePalmPatBPM: Double {
@@ -537,13 +541,13 @@ struct BedsideLampView: View {
                 soundscape.clearAutoFadeNotice()
             }
             emberResting = false
-            ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active, owner: awakeOwnerID)
-            if scenePhase == .active {
+            ScreenAwakeCoordinator.shared.setWake(active: isForegroundActive, owner: awakeOwnerID)
+            if isForegroundActive {
                 volumeMonitor.start()
                 applyScreenDimmerIfAllowed()
+                if !reduce { motion.start() }
             }
             if !reduce {
-                motion.start()
                 withAnimation(.easeInOut(duration: 3.8).repeatForever(autoreverses: true)) {
                     pulse = true
                 }
@@ -556,23 +560,23 @@ struct BedsideLampView: View {
             }
             ScreenAwakeCoordinator.shared.setWake(active: false, owner: awakeOwnerID)
             motion.stop()
-            if scenePhase == .active {
+            if isForegroundActive {
                 applyScreenDimmerIfAllowed()
             }
         }
         .onChange(of: soundscape.isPlaying) { _, playing in
             if playing {
                 rekindleFromEmber()
-            } else if scenePhase == .active {
+            } else if isForegroundActive {
                 applyScreenDimmerIfAllowed()
             }
         }
         .onChange(of: soundscape.remainingSeconds) { _, rem in
-            guard isFiniteSoundscapePlaying, let rem, rem <= 20, scenePhase == .active else { return }
+            guard isFiniteSoundscapePlaying, let rem, rem <= 20, isForegroundActive else { return }
             applyScreenDimmerIfAllowed()
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
+        .onChange(of: isForegroundActive) { _, active in
+            if active {
                 ScreenAwakeCoordinator.shared.setWake(active: !emberResting, owner: awakeOwnerID)
                 volumeMonitor.start()
                 applyScreenDimmerIfAllowed()
@@ -607,11 +611,11 @@ struct BedsideLampView: View {
             }
         }
         .task(id: palmPatTaskKey) {
-            guard palmPatActive, !emberResting, scenePhase == .active, !Perf.still, previewClock == nil else { return }
+            guard palmPatActive, !emberResting, isForegroundActive, !Perf.still, previewClock == nil else { return }
             while !Task.isCancelled {
                 let interval = PalmPatRhythm.intervalSeconds(bpm: livePalmPatBPM)
                 try? await Task.sleep(for: .seconds(interval))
-                guard !Task.isCancelled, palmPatActive, !emberResting, scenePhase == .active else { return }
+                guard !Task.isCancelled, palmPatActive, !emberResting, isForegroundActive else { return }
                 TactileEngine.shared.palmPatPulse(intensity: 0.56)
             }
         }
@@ -624,8 +628,8 @@ struct BedsideLampView: View {
         withAnimation(reduce ? nil : .easeOut(duration: 0.35)) {
             emberResting = false
         }
-        ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active, owner: awakeOwnerID)
-        if !reduce { motion.start() }
+        ScreenAwakeCoordinator.shared.setWake(active: isForegroundActive, owner: awakeOwnerID)
+        if !reduce && isForegroundActive { motion.start() }
         applyScreenDimmerIfAllowed()
     }
 
@@ -636,6 +640,7 @@ struct BedsideLampView: View {
     }
 
     private func applyScreenDimmerIfAllowed() {
+        guard isForegroundActive else { return }
         ScreenAwakeCoordinator.shared.applyScreenDimmer(canAdjust: canAdjustHardwareScreen) { baseline in
             Self.targetScreenBrightness(lampBrightness: displayedBrightness, savedSystemBrightness: baseline)
         }
@@ -1005,7 +1010,7 @@ struct BedsideLampView: View {
     }
 
     private var warmthSwatchesBar: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(LampWarmth.allCases) { preset in
                 let on = warmth == preset
                 Button {
@@ -1023,7 +1028,7 @@ struct BedsideLampView: View {
                             Circle()
                                 .strokeBorder(.white.opacity(on ? 0.92 : 0.28), lineWidth: on ? 1.8 : 0.8)
                         )
-                        .frame(width: 34, height: 34)
+                        .frame(minWidth: LayoutSpec.hitMin, minHeight: LayoutSpec.hitMin)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1032,9 +1037,8 @@ struct BedsideLampView: View {
             }
         }
         .padding(.horizontal, 6)
-        .frame(minHeight: 36)
+        .frame(minHeight: LayoutSpec.hitMin)
         .background(Capsule().fill(Color(hex: 0x161E3B).opacity(0.76)))
-        .pillHitTarget(LayoutSpec.hitMin)
     }
 
     @ViewBuilder
@@ -1479,7 +1483,7 @@ struct BedsideLampView: View {
                                     }
                             )
                         }
-                        .frame(height: 24)
+                        .frame(height: LayoutSpec.hitMin)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(L10n.t("声景音量", "Soundscape volume"))
                         .accessibilityValue("\(Int((soundscape.volume * 100).rounded()))%")
@@ -1885,8 +1889,8 @@ struct BedsideLampView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin)
+            .padding(.horizontal, 8)
             .background(
                 Capsule().fill(Color(hex: 0x151D3B).opacity(0.76))
             )

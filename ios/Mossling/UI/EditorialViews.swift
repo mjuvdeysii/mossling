@@ -764,8 +764,8 @@ struct ReleaseNotesView: View {
                     } content: {
                         VStack(alignment: .leading, spacing: 8) {
                             historyRow("2.0", L10n.t(
-                                "推出床头六声景交互暖灯、护耳音量监测、灵动岛实时计时、StandBy 夜间床头牌、Siri 与控制中心捷径、60 种辅食图鉴、五工坊感官玩具盒与火漆时光胶囊。",
-                                "Introduced Otto's 6-soundscape Bedside Lamp, Ear-Safe Monitor, Live Activities, StandBy Night Beacon, Control Center & Siri shortcuts, 60 First Foods Atlas, Sensory Toybox, and Wax-Sealed Time Capsules."
+                                "推出床头六声景交互暖灯、护耳音量监测、灵动岛实时计时、锁屏待机夜间床头牌、Siri 与控制中心捷径、60 种辅食图鉴、五工坊感官玩具盒与火漆时光胶囊。",
+                                "Introduced Otto's 6-soundscape Bedside Lamp, Ear-Safe Monitor, Live Activities, Lock Screen Night Beacon, Control Center & Siri shortcuts, 60 First Foods Atlas, Sensory Toybox, and Wax-Sealed Time Capsules."
                             ))
                             Divider().opacity(0.45)
                             historyRow("1.0", L10n.t(
@@ -812,7 +812,7 @@ struct CraftPillarsShowcaseCard: View {
             ("paintpalette.fill", Crayon.teal, L10n.t("3D × 2D 双世界", "3D & 2D Worlds"), L10n.t("柔光哑胶与水彩纸感原地蜕变", "Soft-vinyl light or watercolor washes")),
             ("wifi.slash", Crayon.leaf, L10n.t("100% 离线零追踪", "Zero Cloud & Zero Ads"), L10n.t("无账号无统计，完整归属家庭本机", "Every note stays privately on iPhone")),
             ("ear.badge.checkmark", Palette.amber, L10n.t("护耳声学实验室", "Ear-Safe Lamp Audio"), L10n.t("无文件实时合成声景与温和渐熄", "Real-time soothing synthesis & gentle fade")),
-            ("iphone.gen3.radiowaves.left.and.right", Crayon.sky, L10n.t("StandBy 与灵动岛", "Apple Ecosystem"), L10n.t("锁屏床头牌、控制中心与物理触感", "Live Activities, Control Center & haptics"))
+            ("iphone.gen3.radiowaves.left.and.right", Crayon.sky, L10n.t("床头待机与灵动岛", "System Integration"), L10n.t("锁屏床头牌、控制中心与物理触感", "Live Activities, Control Center & haptics"))
         ]
 
         VStack(alignment: .leading, spacing: 10) {

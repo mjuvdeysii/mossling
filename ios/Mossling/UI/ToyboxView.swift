@@ -71,6 +71,7 @@ enum ToyboxUsage {
 /// 3) 18-firefly twilight lantern jar with 4 constellation formations, comet trails & touch ripples,
 /// 4) 12 newborn (0–4 mo) high-contrast visual cards with slow-motion, monochrome invert & fullscreen focus mode.
 struct ToyboxView: View {
+    @Environment(AppModel.self) private var app: AppModel?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -80,6 +81,10 @@ struct ToyboxView: View {
     @State private var recordedSession = false
     @State private var volumeMonitor: EarSafeVolumeMonitor
     @State private var manualShowVolumeCard = false
+
+    private var studioActive: Bool {
+        scenePhase == .active && !(app?.appLocked ?? false) && !(app?.isBedsideLampOpen ?? false)
+    }
 
     private let previewPlayAlong: Bool
     private let initialShadowPuppet: ShadowPuppetKind
@@ -128,23 +133,27 @@ struct ToyboxView: View {
                         case .xylophone:
                             XylophoneStudio(
                                 dark: dark,
+                                active: studioActive,
                                 initialPlayAlong: previewPlayAlong,
                                 onInteract: markCoPlay
                             )
                         case .shadows:
                             ShadowWallStudio(
                                 dark: dark,
+                                active: studioActive,
                                 initialPuppet: initialShadowPuppet,
                                 onInteract: markCoPlay
                             )
                         case .rainstick:
                             RainstickStudio(
                                 dark: dark,
+                                active: studioActive,
                                 initialLayout: initialRainstickLayout,
                                 onInteract: markCoPlay
                             )
                         case .fireflies:
                             FireflyJarStudio(
+                                active: studioActive,
                                 initialFormation: initialFormation,
                                 onInteract: markCoPlay
                             )
@@ -197,21 +206,21 @@ struct ToyboxView: View {
             }
         }
         .onAppear {
-            if scenePhase == .active && mode.hasSound {
+            if studioActive && mode.hasSound {
                 volumeMonitor.start()
             }
         }
         .onChange(of: mode) { _, next in
             ToyboxAudioEngine.shared.stop()
-            if next.hasSound && scenePhase == .active {
+            if next.hasSound && studioActive {
                 volumeMonitor.start()
             } else {
                 volumeMonitor.stop()
                 manualShowVolumeCard = false
             }
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
+        .onChange(of: studioActive) { _, active in
+            if !active {
                 ToyboxAudioEngine.shared.stop()
                 volumeMonitor.stop()
             } else if mode.hasSound {
@@ -219,7 +228,7 @@ struct ToyboxView: View {
             }
         }
         .onChange(of: ToyboxAudioEngine.shared.routeStopGeneration) { _, _ in
-            if scenePhase == .active && mode.hasSound {
+            if studioActive && mode.hasSound {
                 volumeMonitor.stop()
                 volumeMonitor.start()
             }
@@ -231,7 +240,7 @@ struct ToyboxView: View {
     }
 
     private func markCoPlay() {
-        guard !recordedSession else { return }
+        guard app?.consented ?? false, !recordedSession else { return }
         recordedSession = true
         ToyboxUsage.recordInteraction()
     }
@@ -371,9 +380,11 @@ private final class XylophoneFX {
 
 private struct XylophoneStudio: View {
     let dark: Bool
+    let active: Bool
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
+    private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var activeBar: Int? = nil
     @State private var lastNote: ToyboxNote? = nil
     @State private var mossLook: CGPoint = CGPoint(x: 0, y: 0.45)
@@ -392,8 +403,9 @@ private struct XylophoneStudio: View {
     @State private var fxIdleTask: Task<Void, Never>? = nil
     @GestureState private var draggingBars = false
 
-    init(dark: Bool, initialPlayAlong: Bool = false, onInteract: @escaping () -> Void) {
+    init(dark: Bool, active: Bool = true, initialPlayAlong: Bool = false, onInteract: @escaping () -> Void) {
         self.dark = dark
+        self.active = active
         self.onInteract = onInteract
         _playAlong = State(initialValue: initialPlayAlong)
     }
@@ -687,8 +699,8 @@ private struct XylophoneStudio: View {
                 .buttonStyle(.ds(.warm(playAlong ? Palette.bead : Crayon.caramel), fullWidth: true, height: 50))
             }
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
+        .onChange(of: effectiveActive) { _, isActive in
+            if !isActive {
                 stopLullaby()
                 fxIdleTask?.cancel()
                 fxIdleTask = nil
@@ -833,10 +845,10 @@ private struct XylophoneStudio: View {
             .overlay(Circle().strokeBorder(.black.opacity(0.18), lineWidth: 0.5))
     }
 
-    private func strike(_ note: ToyboxNote, normalizedX: Double, normalizedY: Double, countForGuide: Bool = true) {
+    private func strike(_ note: ToyboxNote, normalizedX: Double, normalizedY: Double, countForGuide: Bool = true, userInitiated: Bool = true) {
         onInteract()
-        ToyboxAudioEngine.shared.playNote(note, timbre: timbre)
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+        ToyboxAudioEngine.shared.playNote(note, timbre: timbre, userInitiated: userInitiated)
+        if userInitiated && !TactileEngine.shared.quietNight && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             let gen = UIImpactFeedbackGenerator(style: .light)
             gen.impactOccurred(intensity: 0.55 + Double(note.index) * 0.04)
         }
@@ -892,12 +904,13 @@ private struct XylophoneStudio: View {
         let phrase = melody.notes
         let count = max(1, orderedNotes.count)
         lullabyTask = Task { @MainActor in
-            for (noteIdx, pause) in phrase {
-                guard !Task.isCancelled else { break }
+            for (idx, step) in phrase.enumerated() {
+                let (noteIdx, pause) = step
+                guard !Task.isCancelled && effectiveActive else { break }
                 if noteIdx >= 0 && noteIdx < ToyboxNote.scale.count {
                     let row = (ToyboxNote.scale.count - 1) - noteIdx
                     let ny = (Double(row) + 0.5) / Double(count)
-                    strike(ToyboxNote.scale[noteIdx], normalizedX: 0.5, normalizedY: ny, countForGuide: false)
+                    strike(ToyboxNote.scale[noteIdx], normalizedX: 0.5, normalizedY: ny, countForGuide: false, userInitiated: idx == 0)
                 }
                 try? await Task.sleep(for: .milliseconds(Int(pause * 1000)))
             }
@@ -1027,7 +1040,7 @@ private final class RainstickSimulation {
             } else {
                 ToyboxAudioEngine.shared.playBeadClick(intensity: intensity)
             }
-            if impacts >= 2 {
+            if impacts >= 2 && !TactileEngine.shared.quietNight {
                 haptic.impactOccurred(intensity: min(0.6, 0.25 + Double(impacts) * 0.08))
             }
         }
@@ -1036,17 +1049,20 @@ private final class RainstickSimulation {
 
 private struct RainstickStudio: View {
     let dark: Bool
+    let active: Bool
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
+    private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var sim: RainstickSimulation
     @State private var layout: RainstickLayout
     @State private var chimeMode = false
     @State private var flipCount = 0
     @GestureState private var isDraggingRainstick = false
 
-    init(dark: Bool, initialLayout: RainstickLayout = .cascade, onInteract: @escaping () -> Void) {
+    init(dark: Bool, active: Bool = true, initialLayout: RainstickLayout = .cascade, onInteract: @escaping () -> Void) {
         self.dark = dark
+        self.active = active
         self.onInteract = onInteract
         _layout = State(initialValue: initialLayout)
         _sim = State(initialValue: RainstickSimulation(layout: initialLayout))
@@ -1153,9 +1169,9 @@ private struct RainstickStudio: View {
                                 .padding(11)
                         )
 
-                    TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce || Perf.still || scenePhase != .active)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce || Perf.still || !effectiveActive)) { tl in
                         let _ = flipCount
-                        let _ = (!reduce && !Perf.still && scenePhase == .active) ? sim.advance(to: tl.date) : ()
+                        let _ = (!reduce && !Perf.still && effectiveActive) ? sim.advance(to: tl.date) : ()
                         Canvas(rendersAsynchronously: false) { ctx, size in
                             drawBoard(ctx: &ctx, size: size)
                         }
@@ -1176,7 +1192,7 @@ private struct RainstickStudio: View {
                                     x: max(0, min(1, value.location.x / w)),
                                     y: max(0, min(1, value.location.y / h))
                                 )
-                                if reduce || Perf.still || scenePhase != .active {
+                                if reduce || Perf.still || !effectiveActive {
                                     sim.advanceStep(dt: 1.0 / 30.0)
                                     flipCount &+= 1
                                     TactileEngine.shared.dimmerTick()
@@ -1275,13 +1291,13 @@ private struct RainstickStudio: View {
         }
         .onAppear {
             sim.audioSilencedByRouteChange = false
-            if !reduce && scenePhase == .active { sim.startMotion() }
+            if !reduce && effectiveActive { sim.startMotion() }
         }
         .onChange(of: ToyboxAudioEngine.shared.routeStopGeneration) { _, _ in
             sim.silenceAfterRouteChange()
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active && !reduce {
+        .onChange(of: effectiveActive) { _, isActive in
+            if isActive && !reduce {
                 sim.startMotion()
             } else {
                 sim.touchPoint = nil
@@ -1475,15 +1491,18 @@ private final class FireflySimulation {
 }
 
 private struct FireflyJarStudio: View {
+    let active: Bool
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
+    private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var sim: FireflySimulation
     @State private var formation: FireflyFormation
     @State private var swirlCount = 0
     @GestureState private var isTouchingJar = false
 
-    init(initialFormation: FireflyFormation = .drift, onInteract: @escaping () -> Void) {
+    init(active: Bool = true, initialFormation: FireflyFormation = .drift, onInteract: @escaping () -> Void) {
+        self.active = active
         self.onInteract = onInteract
         _formation = State(initialValue: initialFormation)
         _sim = State(initialValue: FireflySimulation(formation: initialFormation))
@@ -1501,7 +1520,7 @@ private struct FireflyJarStudio: View {
                         TactileEngine.shared.beadClick()
                         formation = f
                         sim.setFormation(f)
-                        if reduce || Perf.still || scenePhase != .active {
+                        if reduce || Perf.still || !effectiveActive {
                             sim.advanceStep(dt: 1.0 / 24.0)
                             swirlCount &+= 1
                         }
@@ -1606,9 +1625,9 @@ private struct FireflyJarStudio: View {
                             )
 
                         // 60fps glowing fireflies, comet trails & fingertip lantern ripples
-                        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce || Perf.still || scenePhase != .active)) { tl in
+                        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce || Perf.still || !effectiveActive)) { tl in
                             let _ = swirlCount
-                            let _ = (!reduce && !Perf.still && scenePhase == .active) ? sim.advance(to: tl.date) : ()
+                            let _ = (!reduce && !Perf.still && effectiveActive) ? sim.advance(to: tl.date) : ()
                             Canvas(rendersAsynchronously: false) { ctx, size in
                                 drawFireflies(ctx: &ctx, size: size)
                             }
@@ -1630,7 +1649,7 @@ private struct FireflyJarStudio: View {
                                     sim.touchPoint = pt
                                     sim.spawnTouchRipple(at: pt)
                                     ToyboxAudioEngine.shared.playFireflyChime(normalizedY: ny)
-                                    if reduce || Perf.still || scenePhase != .active {
+                                    if reduce || Perf.still || !effectiveActive {
                                         sim.advanceStep(dt: 1.0 / 30.0)
                                         swirlCount &+= 1
                                         TactileEngine.shared.dimmerTick()
@@ -1747,8 +1766,8 @@ private struct FireflyJarStudio: View {
             .padding(12)
             .printCard(radius: Radius.card)
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
+        .onChange(of: effectiveActive) { _, isActive in
+            if !isActive {
                 sim.touchPoint = nil
             }
         }
@@ -2063,9 +2082,13 @@ private struct ContrastFocusCover: View {
     @Binding var index: Int
     @Binding var inverted: Bool
     let motionMode: Bool
+    @Environment(AppModel.self) private var app: AppModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var awakeOwnerID = "contrast-focus-\(UUID().uuidString)"
+    private var foregroundActive: Bool {
+        scenePhase == .active && !(app?.appLocked ?? false)
+    }
 
     var body: some View {
         let bg = inverted ? Color(hex: 0x191A17) : Color(hex: 0xFBF7F0)
@@ -2127,8 +2150,8 @@ private struct ContrastFocusCover: View {
                     .padding(.bottom, 16)
             }
         }
-        .onAppear { ScreenAwakeCoordinator.shared.setWake(active: scenePhase == .active, owner: awakeOwnerID) }
-        .onChange(of: scenePhase) { _, phase in ScreenAwakeCoordinator.shared.setWake(active: phase == .active, owner: awakeOwnerID) }
+        .onAppear { ScreenAwakeCoordinator.shared.setWake(active: foregroundActive, owner: awakeOwnerID) }
+        .onChange(of: foregroundActive) { _, isActive in ScreenAwakeCoordinator.shared.setWake(active: isActive, owner: awakeOwnerID) }
         .onDisappear { ScreenAwakeCoordinator.shared.setWake(active: false, owner: awakeOwnerID) }
     }
 }

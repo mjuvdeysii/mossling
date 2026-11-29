@@ -236,13 +236,17 @@ extension View { func lamp(_ on: Bool) -> some View { modifier(LampScope(on: on)
 struct LampPresented: ViewModifier {
     var sheet: Bool = true
     var forceLamp: Bool = false
+    @Environment(AppModel.self) private var app: AppModel?
     @Environment(\.lamp) private var lamp
     @ViewBuilder func body(content: Self.Content) -> some View {
         let activeLamp = forceLamp || lamp
+        let forcedScheme: ColorScheme? = activeLamp
+            ? .dark
+            : (app?.theme == .light ? .light : (app?.theme == .dark ? .dark : nil))
         let base = content
             .fontDesign(.rounded)
             .modifier(LampScope(on: activeLamp))
-            .preferredColorScheme(activeLamp ? .dark : nil)
+            .preferredColorScheme(forcedScheme)
             .presentationCornerRadius(sheet ? 28 : nil)
             .presentationDragIndicator(sheet ? .visible : .automatic)
         if activeLamp && ArtStyle.current == .flat {
@@ -861,10 +865,16 @@ struct ToyPress: ButtonStyle {
             .scaleEffect(!reduce && configuration.isPressed ? 0.975 : 1)
             .opacity(configuration.isPressed ? 0.96 : 1)
             .animation(reduce ? nil : .spring(response: 0.24, dampingFraction: 0.62), value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: configuration.isPressed) { _, new in new && !TactileEngine.shared.quietNight }
     }
 }
 extension ButtonStyle where Self == ToyPress { static var toy: ToyPress { ToyPress() } }
+
+extension View {
+    /// Fires declarative feedback only outside midnight quiet-night mode so muted nighttime interactions stay calm.
+    func calmSensoryFeedback<T: Equatable>(_ feedback: SensoryFeedback, trigger: T) -> some View {
+        sensoryFeedback(feedback, trigger: trigger) { _, _ in !TactileEngine.shared.quietNight }
+    }
+}
 
 /// A small surface in the same vinyl as the cards and buttons — a chip, a stamp, a day in the week strip: the colour
 /// as a soft tint (or the colour itself when `strong`), lit from above with a lit rim, on a hair of contact shadow.
@@ -964,7 +974,6 @@ struct VinylButton: ButtonStyle {
                 .offset(y: !reduce && pressed ? 1.5 : 0)
                 .scaleEffect(x: !reduce && pressed ? 1.025 : 1, y: !reduce && pressed ? 0.94 : 1, anchor: .bottom)
                 .animation(reduce ? nil : .spring(response: 0.22, dampingFraction: 0.55), value: pressed)
-                .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: pressed) { _, new in new && !TactileEngine.shared.quietNight }
         }
     }
 }

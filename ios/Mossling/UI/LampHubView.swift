@@ -166,6 +166,8 @@ struct LampHubView: View {
             }
         }
         .lamp(is3AMOled || lamp)
+        .toolbarColorScheme(is3AMOled ? .dark : nil, for: .navigationBar, .tabBar)
+        .environment(\.colorScheme, is3AMOled ? .dark : scheme)
         .navigationTitle(is3AMOled ? L10n.t("夜灯极速", "3AM Lamp") : L10n.t("台灯", "Lamp"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -1155,7 +1157,10 @@ struct LampHubView: View {
             if app.careModeActive {
                 return [LogType.nurse, LogType.bottle, LogType.sleep, LogType.diaper, LogType.temp, LogType.medicine]
             }
-            var out: [String] = feedsGraduated ? [LogType.solid, LogType.sleep] : [LogType.nurse, LogType.bottle, LogType.sleep]
+            let gearThreeOrFour = app.currentGear == .gear3Autonomy || app.currentGear == .gear4Dialogue
+            var out: [String] = feedsGraduated
+                ? (gearThreeOrFour ? [LogType.solid, LogType.sleep, LogType.note] : [LogType.solid, LogType.sleep])
+                : (gearThreeOrFour ? [LogType.nurse, LogType.bottle, LogType.sleep, LogType.solid] : [LogType.nurse, LogType.bottle, LogType.sleep])
             if !diaperGraduated { out.append(LogType.diaper) }
             return out
         }()
@@ -1173,9 +1178,15 @@ struct LampHubView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Text(isToday ? L10n.t("随手轻记", "Quiet Log") : L10n.t("补记 \(day.md)", "Log to \(day.md)"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(isToday ? L10n.t("随手轻记", "Quiet Log") : L10n.t("补记 \(day.md)", "Log to \(day.md)"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(app.currentGear.title)
+                        .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .lineLimit(1)
+                }
                 Button {
                     TactileEngine.shared.beadClick()
                     withAnimation(reduce ? nil : .snappy) { app.careModeActive.toggle() }

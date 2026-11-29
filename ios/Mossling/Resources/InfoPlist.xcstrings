@@ -41,13 +41,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unlock Moss & Otto to protect your baby's local records."
+            "value" : "Authenticate to unlock Moss & Otto and protect your child's on-device records."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于解锁摸索台灯，保护宝宝的本地记录。"
+            "value" : "打开应用锁后，用于验证本人身份并解锁摸索台灯中的本地宝宝记录。"
           }
         }
       }
@@ -75,13 +75,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gently sways Otto's bedside lamp glow and rolls wooden rainstick beads when you tilt your iPhone."
+            "value" : "Uses on-device tilt motion locally to sway Otto's bedside lamp glow and roll wooden rainstick beads; never stored or shared."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在床头夜灯和金珠雨声棒中，感受手机轻倾以呈现柔和光影与木珠滚动。"
+            "value" : "仅在本机端实时感应手机轻倾，用于床头夜灯柔和光影与金珠雨声棒木珠滚动，从不保存或上传任何动作数据。"
           }
         }
       }

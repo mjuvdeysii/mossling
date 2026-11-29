@@ -82,7 +82,7 @@ enum GrowthYearbookPDF {
                 routineParts.append(String(format: L10n.t("尿布 %.1f 片", "%.1f diapers/d"), d))
             }
             if !routineParts.isEmpty {
-                let routineDays = page.completedDays > 0 ? page.completedDays : page.days
+                let routineDays = max(1, page.completedDays > 0 ? page.completedDays : page.days)
                 lines.append(
                     L10n.t("本月照护节律（有记录 \(routineDays) 天）：", "Routine (\(routineDays)d logged): ")
                         + routineParts.joined(separator: " · ")

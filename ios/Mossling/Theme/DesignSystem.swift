@@ -125,7 +125,6 @@ struct DSButtonStyle: ButtonStyle {
             .opacity(enabled ? (pressed ? 0.84 : 1.0) : 0.45)
             .scaleEffect(!reduce && pressed ? 0.975 : 1.0)
             .animation(reduce ? nil : .spring(response: 0.22, dampingFraction: 0.65), value: pressed)
-            .sensoryFeedback(.impact(weight: .light, intensity: 0.65), trigger: pressed) { _, new in new && !TactileEngine.shared.quietNight }
     }
 }
 

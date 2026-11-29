@@ -556,28 +556,33 @@ struct JourneyHubView: View {
                             .fixedSize(horizontal: true, vertical: false)
 
                         if let a = app.age {
-                            Text(L10n.livedDays(a.lived))
+                            Text(app.isUsingCorrectedAge ? app.displayAgeText(includeActualWhenCorrected: true) : L10n.livedDays(a.lived))
                                 .font(.footnote)
                                 .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(1)
+                                .lineLimit(app.isUsingCorrectedAge ? 2 : 1)
                         }
                     }
 
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(baby == 0 ? L10n.t("出生", "Birth") : "\(baby)")
-                            .font(Typeface.numerals(24, relativeTo: .title2, weight: .bold))
-                        if baby > 0 {
-                            Text(L10n.t("个月", "mo"))
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(Palette.secondaryText)
-                        }
-                        if let d = app.age?.days, d > 0 {
-                            Text("\(d)")
+                    if app.isPreEDD {
+                        Text(L10n.t("待产矫正期", "Pre-EDD Window"))
+                            .font(.title2.weight(.bold))
+                    } else {
+                        HStack(alignment: .firstTextBaseline, spacing: 3) {
+                            Text(baby == 0 ? L10n.t("出生", "Birth") : "\(baby)")
                                 .font(Typeface.numerals(24, relativeTo: .title2, weight: .bold))
-                                .padding(.leading, 3)
-                            Text(L10n.t("天", "d"))
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(Palette.secondaryText)
+                            if baby > 0 {
+                                Text(L10n.t("个月", "mo"))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(Palette.secondaryText)
+                            }
+                            if let d = app.age?.days, d > 0 {
+                                Text("\(d)")
+                                    .font(Typeface.numerals(24, relativeTo: .title2, weight: .bold))
+                                    .padding(.leading, 3)
+                                Text(L10n.t("天", "d"))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(Palette.secondaryText)
+                            }
                         }
                     }
 
@@ -991,7 +996,8 @@ struct JourneyHubView: View {
                         .multilineTextAlignment(.leading)
 
                     if let birth = app.birth {
-                        let d = birth.plus(months: m)
+                        let baseBirth = (m < 24 && app.isUsingCorrectedAge) ? (app.developmentalBirth ?? birth) : birth
+                        let d = baseBirth.plus(months: m)
                         Text(L10n.t("\(d.mdOrYmd) · \(playsCount) 个活动", "\(d.mdOrYmd) · \(playsCount) plays"))
                             .font(.caption2)
                             .foregroundStyle(Palette.secondaryText.opacity(0.85))

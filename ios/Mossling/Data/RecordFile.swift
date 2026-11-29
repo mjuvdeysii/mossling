@@ -204,17 +204,13 @@ enum RecordFile {
         var wroteCapsules = false
         func rollbackStores() {
             if wroteCapsules, let capsuleStore {
-                if prevCapFailed {
-                    _ = capsuleStore.restoreRawDiskSnapshot(prevCapBytes, wasFailed: true)
-                } else if let prevCapsules, !capsuleStore.replaceAll(prevCapsules) {
-                    _ = capsuleStore.restoreRawDiskSnapshot(prevCapBytes, wasFailed: false)
+                if !capsuleStore.restoreRawDiskSnapshot(prevCapBytes, wasFailed: prevCapFailed), let prevCapsules {
+                    _ = capsuleStore.replaceAll(prevCapsules)
                 }
             }
             if wroteFoods, let foodStore {
-                if prevFoodFailed {
-                    _ = foodStore.restoreRawDiskSnapshot(prevFoodBytes, wasFailed: true)
-                } else if let prevFoods, !foodStore.replaceAll(prevFoods, pruneStickers: false) {
-                    _ = foodStore.restoreRawDiskSnapshot(prevFoodBytes, wasFailed: false)
+                if !foodStore.restoreRawDiskSnapshot(prevFoodBytes, wasFailed: prevFoodFailed), let prevFoods {
+                    _ = foodStore.replaceAll(prevFoods, pruneStickers: false)
                 }
             }
         }

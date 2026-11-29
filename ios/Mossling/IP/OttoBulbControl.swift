@@ -11,6 +11,8 @@ struct OttoBulbControl: View {
 
     let soundscapeActive: Bool
     @Binding var pullProgress: CGFloat
+    var accessibilityHintText: String? = nil
+    var accessibilityActionTitle: String? = nil
     let onOpenLamp: () -> Void
 
     @State private var pullY: CGFloat = 0
@@ -182,8 +184,8 @@ struct OttoBulbControl: View {
         .onDisappear { cancelHoldMonitor() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.t("Otto 金色灯珠", "Otto's Golden Lamp Bulb"))
-        .accessibilityHint(L10n.t("轻按或向下轻拉打开床头夜灯；长按两秒切换立体与平面画风", "Tap or pull down to open Bedside Lamp; hold two seconds to switch between 3D and 2D art"))
-        .accessibilityAction(named: L10n.t("打开床头夜灯", "Open Bedside Lamp")) {
+        .accessibilityHint(accessibilityHintText ?? L10n.t("轻按或向下轻拉打开床头夜灯；长按两秒切换立体与平面画风", "Tap or pull down to open Bedside Lamp; hold two seconds to switch between 3D and 2D art"))
+        .accessibilityAction(named: accessibilityActionTitle ?? L10n.t("打开床头夜灯", "Open Bedside Lamp")) {
             onOpenLamp()
         }
         .accessibilityAction(named: L10n.t("切换画风", "Switch Art Style")) {

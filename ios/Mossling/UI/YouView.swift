@@ -1248,7 +1248,9 @@ struct StoryView: View {
                     if act == .lamp {
                         OttoBulbControl(
                             soundscapeActive: lampLit,
-                            pullProgress: $bulbPullProgress
+                            pullProgress: $bulbPullProgress,
+                            accessibilityHintText: L10n.t("轻按或向下轻拉切换舞台台灯明暗；长按两秒切换画风", "Tap or pull down to toggle stage lamp glow; hold two seconds to switch art style"),
+                            accessibilityActionTitle: L10n.t("切换舞台台灯", "Toggle Stage Lamp")
                         ) {
                             withAnimation(reduce ? nil : CalmMotion.accordionSpring) {
                                 lampLit.toggle()

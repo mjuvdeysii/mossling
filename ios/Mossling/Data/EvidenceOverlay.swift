@@ -209,7 +209,7 @@ struct LampCard: Identifiable, Sendable {
         case "15-Month Tantrum Surge": return "15月龄情绪高峰"
         case "Nap Transition Window": return "并觉过渡窗口"
         case "Normal Toddler Growth Deceleration": return "幼儿生长自然放缓"
-        case "Montessori Practical Life": return "蒙氏生活实践"
+        case "Montessori Practical Life": return "日常共玩生活实践"
         case "Cup Transition": return "敞口杯/吸管杯过渡"
         case "Sensitive Period for Order": return "秩序敏感期"
         case "Limited Choices": return "受限二选一"
@@ -554,7 +554,7 @@ enum LampCardCatalog {
         LampCard(
             id: "15_18m_order", stageIndex: 5, minMonth: 15, maxMonth: 17,
             stageTitleZh: "15–18 月 · 秩序与独立", stageTitleEn: "15–18m · Order & Agency",
-            headlineZh: "椅子挪位或碗色不对就崩溃？蒙氏“秩序敏感期”正在画地图",
+            headlineZh: "椅子挪位或碗色不对就崩溃？宝宝的“秩序敏感期”正在画地图",
             headlineEn: "Meltdown over a moved chair? Sensitive Period for Order is mapping safety",
             sayAloudZh: "你记得小板凳一直靠在门边呀，今天变位置让你很不习惯。",
             sayAloudEn: "You remembered the stool belongs right beside the door—changes feel big right now.",

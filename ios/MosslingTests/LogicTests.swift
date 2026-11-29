@@ -4471,7 +4471,7 @@ final class LogicTests: XCTestCase {
         let partialSuite = "wave5-partial-\(UUID().uuidString)"
         let partialDefaults = try XCTUnwrap(UserDefaults(suiteName: partialSuite))
         defer { partialDefaults.removePersistentDomain(forName: partialSuite) }
-        let partialPayload: [String: Any] = [
+        let malformedPayload: [String: Any] = [
             "app": "mossling",
             "v": 1,
             "mossling": [
@@ -4482,9 +4482,24 @@ final class LogicTests: XCTestCase {
                 ]
             ]
         ]
-        let partialData = try JSONSerialization.data(withJSONObject: partialPayload)
+        let malformedData = try JSONSerialization.data(withJSONObject: malformedPayload)
         let partialApp = AppModel(defaults: partialDefaults)
         let partialJournal = JournalStore(preview: JournalFile.Body())
+        XCTAssertThrowsError(try RecordFile.load(malformedData, into: partialApp, journal: partialJournal))
+        XCTAssertEqual(partialJournal.logs.count, 0)
+
+        let partialPayload: [String: Any] = [
+            "app": "mossling",
+            "v": 1,
+            "mossling": [
+                "settings": ["consent": Consent.version],
+                "logs": [
+                    ["type": LogType.diaper],
+                    ["type": LogType.diaper, "start": 1_700_000_000_000.0, "detail": "wet"]
+                ]
+            ]
+        ]
+        let partialData = try JSONSerialization.data(withJSONObject: partialPayload)
         try RecordFile.load(partialData, into: partialApp, journal: partialJournal)
         XCTAssertEqual(partialJournal.logs.count, 1)
 

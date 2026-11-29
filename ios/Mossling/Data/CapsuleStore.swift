@@ -237,19 +237,25 @@ final class CapsuleStore {
 
     @discardableResult
     func restoreRawDiskSnapshot(_ raw: Data?, wasFailed: Bool) -> Bool {
-        if wasFailed {
-            if let url = fileURL, let raw {
+        if let url = fileURL {
+            if let raw {
                 do {
+                    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try raw.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
                 } catch {
                     reload()
                     return false
                 }
+            } else {
+                try? FileManager.default.removeItem(at: url)
             }
+        }
+        if wasFailed {
             items = []
             loadFailed = true
             return true
         }
+        guard fileURL != nil else { return false }
         reload()
         return !loadFailed
     }

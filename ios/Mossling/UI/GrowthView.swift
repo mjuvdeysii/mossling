@@ -121,7 +121,7 @@ struct GrowthView: View {
                     let ageStr = app.displayAgeText()
                     let currentInd = ind
                     let pts: [(Measure, Double, Double)] = j.measures.compactMap { m in months(m).flatMap { mo in value(m, currentInd).map { (m, mo, $0) } } }
-                    let nowMo = app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
+                    let nowMo = app.isPreEDD ? nil : app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
                     let autoSpan = min(36.0, max(6.0, max(nowMo ?? 0, pts.map(\.1).max() ?? 0) + 3))
                     let span = fullSpan ? 36.0 : autoSpan
                     let posterItem = RenderedPoster(filename: "moss-otto-growth-\(currentInd.rawValue)") {
@@ -164,7 +164,7 @@ struct GrowthView: View {
     private var chartCard: some View {
         let g = app.growth, girl = app.girl
         let pts: [(Measure, Double, Double)] = j.measures.compactMap { m in months(m).flatMap { mo in value(m, ind).map { (m, mo, $0) } } }
-        let now = app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
+        let now = app.isPreEDD ? nil : app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
         let autoSpan = min(36, max(6, max(now ?? 0, pts.map(\.1).max() ?? 0) + 3))
         let span: Double = fullSpan ? 36 : autoSpan
         let step: Double = span <= 12 ? 0.25 : 0.5
@@ -248,7 +248,7 @@ struct GrowthView: View {
                     .foregroundStyle(l.p == 50 ? Palette.secondaryText : Palette.secondaryText.opacity(0.55))
                     .lineStyle(StrokeStyle(lineWidth: l.p == 50 ? 1.6 : 1, dash: l.p == 50 ? [] : [4, 4]))
             }
-            if let now, now <= span {
+            if let now, now >= 0, now <= span {
                 RuleMark(x: .value(L10n.t("今天", "Today"), now)).foregroundStyle(ind.tint.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4]))
                     .annotation(position: .top, alignment: .center) { Text(L10n.t("今天", "Today")).font(.caption2.weight(.semibold)).foregroundStyle(Crayon.ink(ind.tint)) }
             }
@@ -832,8 +832,9 @@ private struct GrowthAudioGraph: AXChartDescriptorRepresentable {
     let pts: [(Measure, Double, Double)]
 
     func makeChartDescriptor() -> AXChartDescriptor {
-        let maxMonth = max(6.0, (pts.map(\.1).max() ?? 6.0).rounded(.up))
-        let vals = pts.map(\.2)
+        let validPts = pts.filter { $0.1 >= 0 && $0.1 <= 36.5 }
+        let maxMonth = max(6.0, (validPts.map(\.1).max() ?? 6.0).rounded(.up))
+        let vals = validPts.map(\.2)
         let lo = max(0.0, (vals.min() ?? 0.0) - 0.5)
         let hi = max(lo + 1.0, (vals.max() ?? 10.0) + 0.5)
 
@@ -853,7 +854,7 @@ private struct GrowthAudioGraph: AXChartDescriptorRepresentable {
             "\(indicator.fmt(val)) \(indicator.unit)"
         }
 
-        let dataPoints = pts.map { _, mo, val in
+        let dataPoints = validPts.map { _, mo, val in
             AXDataPoint(
                 x: mo,
                 y: val,
@@ -866,13 +867,13 @@ private struct GrowthAudioGraph: AXChartDescriptorRepresentable {
 
         let series = AXDataSeriesDescriptor(
             name: indicator.label,
-            isContinuous: pts.count > 1,
+            isContinuous: validPts.count > 1,
             dataPoints: dataPoints
         )
 
         return AXChartDescriptor(
             title: indicator.label + L10n.t("生长曲线", " Growth Curve"),
-            summary: L10n.t("共 \(pts.count) 次测量记录", "\(pts.count) measurements recorded"),
+            summary: L10n.t("共 \(validPts.count) 次测量记录", "\(validPts.count) measurements recorded"),
             xAxis: xAxis,
             yAxis: yAxis,
             series: [series]

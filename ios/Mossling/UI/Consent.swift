@@ -79,17 +79,17 @@ struct ConsentSheet: View {
         Group {
             if type.isAccessibilitySize {
                 VStack(spacing: 10) {
-                    Button { answer(false) } label: { Text(L10n.t("不同意", "Not Now")).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                        .buttonStyle(.glass).controlSize(.large)
-                    Button { answer(true) } label: { Text(L10n.t("同意", "Agree")).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                        .buttonStyle(.glass).controlSize(.large)
+                    Button { answer(false) } label: { Text(L10n.t("不同意", "Not Now")) }
+                        .buttonStyle(.ds(.secondary, fullWidth: true, height: 50))
+                    Button { answer(true) } label: { Text(L10n.t("同意", "Agree")) }
+                        .buttonStyle(.ds(.primary, fullWidth: true, height: 50))
                 }
             } else {
                 HStack(spacing: 12) {
-                    Button { answer(false) } label: { Text(L10n.t("不同意", "Not Now")).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                        .buttonStyle(.glass).controlSize(.large)
-                    Button { answer(true) } label: { Text(L10n.t("同意", "Agree")).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                        .buttonStyle(.glass).controlSize(.large)
+                    Button { answer(false) } label: { Text(L10n.t("不同意", "Not Now")) }
+                        .buttonStyle(.ds(.secondary, fullWidth: true, height: 50))
+                    Button { answer(true) } label: { Text(L10n.t("同意", "Agree")) }
+                        .buttonStyle(.ds(.primary, fullWidth: true, height: 50))
                 }
             }
         }
@@ -150,7 +150,7 @@ private struct LocalConsentSheetModifier: ViewModifier {
     func body(content: Self.Content) -> some View {
         let presented = Binding(
             get: { !app.appSheetLocked && app.askConsent && app.consentHostStack.last == hostID },
-            set: { if !$0 { app.askConsent = false } }
+            set: { if !$0 && !app.appSheetLocked { app.askConsent = false } }
         )
         content
             .onAppear {

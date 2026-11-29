@@ -8,6 +8,21 @@ struct FirstVoiceMeta: Codable, Equatable, Sendable {
     var duration: Double
     var peaks: [Float]
     var createdAt: Double
+
+    init(duration: Double, peaks: [Float], createdAt: Double) {
+        let safeDuration = duration.isFinite ? max(0.1, min(FirstVoiceWaveform.maxDuration, duration)) : 0.2
+        self.duration = safeDuration
+        self.peaks = FirstVoiceWaveform.normalize(peaks, targetCount: max(4, min(64, peaks.isEmpty ? FirstVoiceWaveform.barCount : peaks.count)))
+        self.createdAt = (createdAt.isFinite && createdAt >= 0) ? createdAt : 0
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let rawDuration = try c.decode(Double.self, forKey: .duration)
+        let rawPeaks = try c.decode([Float].self, forKey: .peaks)
+        let rawCreated = try c.decode(Double.self, forKey: .createdAt)
+        self.init(duration: rawDuration, peaks: rawPeaks, createdAt: rawCreated)
+    }
 }
 
 /// Pure, testable waveform extraction & resampling helpers for baby-voice `.m4a` clips.
@@ -42,8 +57,9 @@ enum FirstVoiceWaveform {
             return (0, normalize([], targetCount: targetCount))
         }
         let sampleRate = max(1.0, file.processingFormat.sampleRate)
-        let totalFrames = AVAudioFrameCount(max(0, file.length))
-        let duration = Double(file.length) / sampleRate
+        let clampedFrames = min(Int64(UInt32.max), max(0, file.length))
+        let totalFrames = AVAudioFrameCount(clampedFrames)
+        let duration = max(0.0, min(FirstVoiceWaveform.maxDuration * 20.0, Double(clampedFrames) / sampleRate))
         guard totalFrames > 0 else {
             return (duration, normalize([], targetCount: targetCount))
         }
@@ -215,7 +231,8 @@ enum FirstVoiceStore {
     }
 
     static func formatDuration(_ seconds: Double) -> String {
-        let clamped = max(1, Int(ceil(seconds)))
+        let safe = seconds.isFinite ? min(3600.0, max(1.0, seconds)) : 1.0
+        let clamped = max(1, min(3600, Int(ceil(safe))))
         let mins = clamped / 60
         let secs = clamped % 60
         return mins > 0 ? String(format: "%d:%02d", mins, secs) : "\(secs)s"
@@ -504,16 +521,17 @@ final class FirstVoiceController {
 
     private func handleRecordingStopped(successfully ok: Bool) {
         guard isRecording || recorder != nil else { return }
-        isRecording = false
-        recorder?.delegate = nil
-        if !ok {
-            recorder?.stop()
-        }
-        recorder = nil
-        stopTimer()
         if ok {
             lastAutoStoppedURL = activeTempURL
+            recorder?.delegate = nil
+            recorder = nil
+            isRecording = false
+            stopTimer()
         } else {
+            recorder?.delegate = nil
+            recorder?.stop()
+            recorder = nil
+            stopTimer()
             let keptPartial: Bool = {
                 guard let url = activeTempURL,
                       let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue else {
@@ -528,6 +546,7 @@ final class FirstVoiceController {
                 discardTemp(activeTempURL)
                 errorMessage = L10n.t("录音被系统中断，请再试一次。", "Recording was interrupted. Please try again.")
             }
+            isRecording = false
         }
         deactivateSessionIfIdle()
     }

@@ -13,6 +13,7 @@ final class JournalStore {
     private(set) var measures: [Measure] = []
     /// The firsts, newest first.
     private(set) var firsts: [First] = []
+    private(set) var loadFailed = false
     /// Precomputed O(1) read indexes rebuilt on data changes (keeps scrolling & timeline rendering O(1) per row).
     private(set) var allFeeds: [Feed] = []
     private(set) var feedIntervalByID: [UUID: Double] = [:]
@@ -42,13 +43,24 @@ final class JournalStore {
     @ObservationIgnored private var detachNextNurse = false
 
     init(preview: JournalFile.Body? = nil) {
-        if preview == nil {
-            JournalFile.migrateIntoGroup()
-            externalObserver = ExternalJournalObserver { [weak self] in
-                self?.handleExternalChange()
-            }
+        if let preview {
+            loadFailed = false
+            apply(preview)
+            return
         }
-        apply(preview ?? JournalFile.read())
+        JournalFile.migrateIntoGroup()
+        externalObserver = ExternalJournalObserver { [weak self] in
+            self?.handleExternalChange()
+        }
+        do {
+            let b = try JournalFile.load()
+            apply(b)
+            seen = Self.stamp()
+            loadFailed = false
+        } catch {
+            loadFailed = true
+            apply(JournalFile.Body())
+        }
     }
 
     private func handleExternalChange() {
@@ -57,9 +69,13 @@ final class JournalStore {
     }
 
     func reload() {
-        if let b = try? JournalFile.load() {
+        do {
+            let b = try JournalFile.load()
             apply(b)
             seen = Self.stamp()
+            loadFailed = false
+        } catch {
+            loadFailed = true
         }
     }
     /// Reloads only if the file changed since the app last read or wrote it — the Live Activity buttons and the widget
@@ -130,7 +146,7 @@ final class JournalStore {
         indexedTimeZone = tz
     }
     private func changed(_ b: JournalFile.Body) {
-        apply(b); seen = Self.stamp()
+        loadFailed = false; apply(b); seen = Self.stamp()
         Task { await LiveTimers.sync() }
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -216,7 +232,8 @@ final class JournalStore {
                 if let logIdx = b.logs.firstIndex(where: { $0.id == firstID }) {
                     let overallStart = b.timers[i].start - b.timers[i].carried - b.timers[i].carriedPause
                     let maxEnd = b.logs[logIdx].end ?? b.timers[i].start
-                    let clampedTarget = min(targetMs, maxEnd)
+                    let minSpan: Double = (maxEnd - b.logs[logIdx].start >= 60_000) ? 60_000 : 0
+                    let clampedTarget = min(targetMs, maxEnd - minSpan)
                     let oldStart = b.logs[logIdx].start
                     let maxSpanMs = max(0, maxEnd - clampedTarget)
                     b.logs[logIdx].start = clampedTarget
@@ -260,8 +277,9 @@ final class JournalStore {
             changed(after)
             onEvent?(.recordPersistSuccess)
             if let e = after.logs.last, e.type == type {
-                let durStr = durationValue(e.activeSeconds), endStr = hm(e.endDate ?? Date())
                 let prevTimer = before.timers.first { $0.type == type }
+                let totalSeconds = e.activeSeconds + (prevTimer.map { $0.carried / 1000 } ?? 0)
+                let durStr = durationValue(totalSeconds), endStr = hm(e.endDate ?? Date())
                 say(type, L10n.t("已记下 " + LogType.name(type) + " · " + durStr + "，到 " + endStr, "Logged " + LogType.name(type) + " · " + durStr + ", ended " + endStr), undo: before, op: .restoreStoppedTimer(timer: prevTimer, addedLogID: e.id))
             }
         case .unchanged:

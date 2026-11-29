@@ -38,31 +38,37 @@ struct BookPage {
             }
             let plays = order.compactMap { c in app.content.play(c).map { (play: $0, times: times[c] ?? 1) } }
             let care = logs.filter { [LogType.nurse, LogType.bottle, LogType.sleep, LogType.diaper].contains($0.type) }
-            let days = Set(care.map { Day($0.startDate) }).count
             let fromDay = Day(from)
             let endDay = min(Day(to), app.today)
             let endMs = endDay.date.timeIntervalSince1970 * 1000
             let completedCare = care.filter { Day($0.startDate) < endDay }
-            let completedDays = Set(completedCare.map { Day($0.startDate) }).count
-            let completedFeeds = completedCare.feeds().count
             let overlappingSleeps = allSleeps.filter { ($0.end ?? $0.start) > a && $0.start < endMs }
             var sleep = 0.0
             var sleepDays = 0
+            var sleepDaySet: Set<Day> = []
             var cursor = fromDay
             while cursor < endDay {
                 let daySec = overlappingSleeps.reduce(0.0) { $0 + $1.seconds(on: cursor) }
                 if daySec > 0 {
                     sleep += daySec
                     sleepDays += 1
+                    sleepDaySet.insert(cursor)
                 }
                 cursor = cursor.plus(days: 1)
             }
-            let completedDiapers = completedCare.filter { $0.type == LogType.diaper }.count
+            let days = Set(care.map { Day($0.startDate) }).union(sleepDaySet).count
+            let completedDays = Set(completedCare.map { Day($0.startDate) }).union(sleepDaySet).count
+            let feedLogs = completedCare.filter { $0.type == LogType.nurse || $0.type == LogType.bottle }
+            let feedDays = Set(feedLogs.map { Day($0.startDate) }).count
+            let completedFeeds = completedCare.feeds().count
+            let diaperLogs = completedCare.filter { $0.type == LogType.diaper }
+            let diaperDays = Set(diaperLogs.map { Day($0.startDate) }).count
+            let completedDiapers = diaperLogs.count
             return BookPage(month: m, from: from, to: to, plays: plays, observed: app.count(m, TickKind.observed),
                             measure: j.measures.last { $0.at >= a && $0.at < b }, days: days, completedDays: completedDays,
                             sleepHours: (sleepDays > 0 && sleep > 0) ? sleep / 3600 / Double(sleepDays) : nil,
-                            feeds: (completedDays > 0 && completedFeeds > 0) ? Double(completedFeeds) / Double(completedDays) : nil,
-                            diapers: (completedDays > 0 && completedDiapers > 0) ? Double(completedDiapers) / Double(completedDays) : nil,
+                            feeds: (feedDays > 0 && completedFeeds > 0) ? Double(completedFeeds) / Double(feedDays) : nil,
+                            diapers: (diaperDays > 0 && completedDiapers > 0) ? Double(completedDiapers) / Double(diaperDays) : nil,
                             notes: Array(logs.filter { $0.type == LogType.note && !($0.detail ?? "").isEmpty }.prefix(3)),
                             firsts: j.firsts.filter { $0.at >= a && $0.at < b }.sorted { $0.at < $1.at })
         }

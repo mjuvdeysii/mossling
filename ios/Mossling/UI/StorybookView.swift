@@ -78,7 +78,7 @@ struct StorybookView: View {
                         .tag(offset + 1)
                     }
 
-                    StorybookEpilogueSpread(totalMonths: pages.count)
+                    StorybookEpilogueSpread(totalMonths: pages.count, foodStore: foodStore)
                         .tag(pages.count + 1)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -110,7 +110,9 @@ struct StorybookView: View {
 
         let who = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
         let birthYMD = app.birth?.ymd
-        let ageLabel = app.age.map { L10n.ageText($0) + " · " + L10n.livedDays($0.lived) }
+        let ageLabel: String? = app.age.map { a in
+            app.isUsingCorrectedAge ? app.displayAgeText(includeActualWhenCorrected: true) : (L10n.ageText(a) + " · " + L10n.livedDays(a.lived))
+        }
         let babyMonth = min(app.age?.bookMonth ?? 0, 36)
         let monthCount = pages.count
         let playCount = pages.reduce(0) { $0 + $1.plays.reduce(0) { $0 + $1.times } }
@@ -174,9 +176,10 @@ struct StorybookView: View {
             .replacingOccurrences(of: "\r", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let fileWho = safeWho.isEmpty ? L10n.t("宝宝", "Baby") : safeWho
+        let activeFoodStore = foodStore ?? .shared
         let yearbookTransfer = GrowthYearbookPDFTransfer(
             filename: L10n.t("\(fileWho)-三岁成长年鉴.pdf", "\(fileWho)-growth-yearbook.pdf"),
-            render: { GrowthYearbookPDF.render(app: app, j: j) }
+            render: { GrowthYearbookPDF.render(app: app, j: j, foods: Array(activeFoodStore.records.values)) }
         )
 
         return HStack(spacing: 10) {
@@ -209,19 +212,21 @@ struct StorybookView: View {
             Spacer()
 
             Menu {
+                let exportBlocked = j.loadFailed || (foodStore ?? .shared).loadFailed || CapsuleStore.shared.loadFailed
                 ShareLink(
                     item: exportPoster,
                     preview: SharePreview(L10n.t("摸索台灯 · 成长绘本页", "Moss & Otto · Storybook Page"))
                 ) {
                     Label(L10n.t("导出当前这一页（图片）", "Export This Spread (Image)"), systemImage: "photo")
                 }
+                .disabled(exportBlocked)
                 ShareLink(
                     item: yearbookTransfer,
                     preview: SharePreview(L10n.t("\(who) · 三岁成长年鉴 PDF", "\(who) · 3-Year Yearbook PDF"))
                 ) {
                     Label(L10n.t("导出完整成长年鉴（多页 PDF）", "Export 3-Year Yearbook (PDF)"), systemImage: "book.closed.fill")
                 }
-                .disabled(FoodAtlasStore.shared.loadFailed || CapsuleStore.shared.loadFailed)
+                .disabled(exportBlocked)
             } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.subheadline.weight(.bold))
@@ -384,7 +389,7 @@ private struct StorybookCoverSpread: View {
                                 .foregroundStyle(.primary)
                                 .multilineTextAlignment(.center)
                             if let age = app.age {
-                                Text(app.isPreEDD ? app.displayAgeText() : (L10n.ageText(age) + " · " + L10n.livedDays(age.lived)))
+                                Text(app.isUsingCorrectedAge ? app.displayAgeText(includeActualWhenCorrected: true) : (L10n.ageText(age) + " · " + L10n.livedDays(age.lived)))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(Palette.accent)
                             }
@@ -763,6 +768,7 @@ private struct StorybookEpilogueSpread: View {
     @Environment(JournalStore.self) private var j
     @Environment(\.lamp) private var lamp
     let totalMonths: Int
+    var foodStore: FoodAtlasStore? = nil
 
     var body: some View {
         let who = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
@@ -772,9 +778,10 @@ private struct StorybookEpilogueSpread: View {
             .replacingOccurrences(of: "\r", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let fileWho = safeWho.isEmpty ? L10n.t("宝宝", "Baby") : safeWho
+        let activeFoodStore = foodStore ?? .shared
         let yearbookTransfer = GrowthYearbookPDFTransfer(
             filename: L10n.t("\(fileWho)-三岁成长年鉴.pdf", "\(fileWho)-growth-yearbook.pdf"),
-            render: { GrowthYearbookPDF.render(app: app, j: j) }
+            render: { GrowthYearbookPDF.render(app: app, j: j, foods: Array(activeFoodStore.records.values)) }
         )
         ScrollView(.vertical, showsIndicators: false) {
             VStack {
@@ -793,6 +800,7 @@ private struct StorybookEpilogueSpread: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
+                    let exportBlocked = j.loadFailed || (foodStore ?? .shared).loadFailed || CapsuleStore.shared.loadFailed
                     ShareLink(
                         item: yearbookTransfer,
                         preview: SharePreview(L10n.t("\(who) · 三岁成长年鉴 PDF", "\(who) · 3-Year Yearbook PDF"))
@@ -806,10 +814,10 @@ private struct StorybookEpilogueSpread: View {
                             .background(Capsule().fill(Palette.accentFill))
                     }
                     .buttonStyle(.toy)
-                    .disabled(FoodAtlasStore.shared.loadFailed || CapsuleStore.shared.loadFailed)
+                    .disabled(exportBlocked)
 
-                    if FoodAtlasStore.shared.loadFailed || CapsuleStore.shared.loadFailed {
-                        Text(L10n.t("辅食或时光胶囊记录暂未完整读取，年鉴 PDF 导出已暂停以免遗漏内容。", "First Foods or Time Capsules did not finish loading — Yearbook PDF export is paused to protect completeness."))
+                    if exportBlocked {
+                        Text(L10n.t("记录、辅食或时光胶囊暂未完整读取，年鉴导出已暂停以免遗漏内容。", "Journal, First Foods, or Time Capsules did not finish loading — export is paused to protect completeness."))
                             .font(.caption2)
                             .foregroundStyle(Palette.secondaryText)
                             .multilineTextAlignment(.center)

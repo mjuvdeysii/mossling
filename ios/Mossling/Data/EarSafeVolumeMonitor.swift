@@ -172,7 +172,7 @@ final class EarSafeVolumeMonitor {
                     // Re-arm safety guard when hardware volume transitions into loud or muted.
                     self.dismissedThisSession = false
                 }
-                if self.previousLevel == .loud && nextLevel == .safe && UIApplication.shared.applicationState == .active {
+                if self.previousLevel == .loud && nextLevel == .safe && !TactileEngine.shared.quietNight && UIApplication.shared.applicationState == .active {
                     TactileEngine.shared.beadClick()
                 }
                 self.previousLevel = nextLevel
@@ -183,7 +183,7 @@ final class EarSafeVolumeMonitor {
 
     private func refreshSessionAndLevel(reactivateIfIdle: Bool) {
         let session = AVAudioSession.sharedInstance()
-        if reactivateIfIdle {
+        if reactivateIfIdle && UIApplication.shared.applicationState == .active {
             let busy = SoundscapeEngine.shared.ownsPlaybackSession
                 || ToyboxAudioEngine.shared.isPlaying
                 || FirstVoiceController.shared.isRecording

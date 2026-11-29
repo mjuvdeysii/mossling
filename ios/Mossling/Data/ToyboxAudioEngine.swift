@@ -255,9 +255,9 @@ final class ToyboxAudioEngine {
     }
 
     /// Plays one xylophone bar in the selected timbre with polyphonic overlap (up to 6 simultaneous voices).
-    func playNote(_ note: ToyboxNote, timbre: ToyboxTimbre = .marimba) {
+    func playNote(_ note: ToyboxNote, timbre: ToyboxTimbre = .marimba, userInitiated: Bool = true) {
         guard !isTestHost else { return }
-        guard let player = nextPlayer(userInitiated: true), let buf = buffer(for: note, timbre: timbre) else { return }
+        guard let player = nextPlayer(userInitiated: userInitiated), let buf = buffer(for: note, timbre: timbre) else { return }
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
         player.play()
@@ -336,7 +336,7 @@ final class ToyboxAudioEngine {
                 }
             }
             for y in steps {
-                guard !Task.isCancelled, let self, !self.routeSilenced else { break }
+                guard !Task.isCancelled, let self, !self.routeSilenced, !self.isInterrupted else { break }
                 if let player = self.nextPlayer(userInitiated: false), let buf = self.chimeBuffer(normalizedY: y) {
                     player.volume = 0.54
                     player.stop()
@@ -466,8 +466,13 @@ final class ToyboxAudioEngine {
                     self.engine?.pause()
                 case .ended:
                     self.isInterrupted = false
+                    let droppedExternal = self.startedOnExternalRoute && !Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute)
                     let opts = optVal.map(AVAudioSession.InterruptionOptions.init(rawValue:)) ?? []
-                    if opts.contains(.shouldResume), let e = self.engine,
+                    if droppedExternal {
+                        self.routeSilenced = true
+                        self.routeStopGeneration &+= 1
+                        self.stop()
+                    } else if opts.contains(.shouldResume), let e = self.engine,
                        !FirstVoiceController.shared.isRecording,
                        FirstVoiceController.shared.playingID == nil,
                        !SoundscapeEngine.shared.hasActiveEngine {
@@ -475,11 +480,14 @@ final class ToyboxAudioEngine {
                         do {
                             try session.setCategory(.playback, mode: .default, options: [])
                             try session.setActive(true)
+                            self.startedOnExternalRoute = Self.isExternalRoute(session.currentRoute)
                             try e.start()
                             self.scheduleIdleStop()
                         } catch {
                             self.stop()
                         }
+                    } else if self.engine != nil {
+                        self.stop()
                     }
                 @unknown default:
                     break
@@ -494,6 +502,8 @@ final class ToyboxAudioEngine {
                     self.routeSilenced = true
                     self.routeStopGeneration &+= 1
                     self.stop()
+                } else if reason == .newDeviceAvailable, self.engine != nil {
+                    self.startedOnExternalRoute = Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute)
                 }
             }
         }

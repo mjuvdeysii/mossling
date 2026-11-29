@@ -1202,6 +1202,7 @@ struct CapsuleReadSheet: View {
 
     private func unsealNow() {
         cancelSealHold()
+        guard app.mayKeep() else { return }
         actionFailed = false
         let nowMs = Date().timeIntervalSince1970 * 1000
         guard store.open(id: capsule.id, now: nowMs) else {
