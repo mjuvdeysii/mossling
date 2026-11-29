@@ -221,7 +221,7 @@ private struct FluidGaugeCanvas: View, Animatable {
             let overMilk = vessel == .bottle && dark && my >= level
             let markInk: Color = isAlarmMark ? Palette.danger : (overMilk ? Color(hex: 0x36281A) : labelColor)
             let t = Text(label(m))
-                .font(.system(size: 10, weight: isAlarmMark ? .bold : .semibold, design: .rounded))
+                .font(.system(size: 12, weight: isAlarmMark ? .bold : .semibold, design: .rounded))
                 .foregroundStyle(markInk)
             if vessel == .bottle {
                 ctx.draw(t, at: CGPoint(x: w * 0.5 + w * 0.33 - 18, y: my), anchor: .trailing)

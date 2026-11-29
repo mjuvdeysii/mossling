@@ -256,7 +256,7 @@ struct FirstSheet: View {
             }
         }
         .onChange(of: voiceController.isRecording) { _, recording in
-            if !recording && voiceMeta == nil && voiceController.errorMessage != nil {
+            if !recording && voiceMeta == nil && voiceController.errorMessage != nil && voiceController.lastAutoStoppedURL == nil {
                 draftVoiceURL = nil
             }
         }
@@ -1389,40 +1389,6 @@ private struct Thread<Bead: View>: View {
                             style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 }
             }
-    }
-}
-
-/// The firsts of one month, on its page of the growth book.
-struct FirstStamps: View {
-    let firsts: [First]
-    @State private var photoVersion = FirstPhotoVersion.shared
-    @State private var voiceVersion = FirstVoiceVersion.shared
-    var body: some View {
-        let _ = photoVersion.tick
-        let _ = voiceVersion.tick
-        VStack(alignment: .leading, spacing: 8) {
-            Label(L10n.t("第一次", "Firsts"), systemImage: "star.fill").font(.caption.weight(.bold)).foregroundStyle(Crayon.ink(Palette.bead))
-            WrapLayout(spacing: 6) {
-                ForEach(firsts) { f in
-                    NavigationLink(value: KeepsakesRoute.firsts) {
-                        HStack(spacing: 6) {
-                            FirstCharmBadge(key: f.key, color: Firsts.color(f), size: 20)
-                            Text(Firsts.displayTitle(f)).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                            if FirstPhotoStore.exists(for: f.id) {
-                                Image(systemName: "photo.fill").font(.caption2).foregroundStyle(Palette.accent)
-                            }
-                            if FirstVoiceStore.exists(for: f.id) {
-                                Image(systemName: "waveform").font(.caption2).foregroundStyle(Crayon.ink(Crayon.tangerine))
-                            }
-                            Text(Day(f.date).md).font(.caption2).foregroundStyle(Palette.secondaryText).monospacedDigit()
-                        }
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .vinylSurface(Palette.bead, radius: Radius.tile)
-                    }
-                    .buttonStyle(.toy)
-                }
-            }
-        }
     }
 }
 

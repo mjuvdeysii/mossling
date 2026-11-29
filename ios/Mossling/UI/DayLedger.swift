@@ -126,14 +126,13 @@ struct DayChapter: Identifiable {
 
         return DayPeriod.allCases.compactMap { period in
             guard let list = byPeriod[period], !list.isEmpty else { return nil }
-            let feeds = list.filter {
-                ($0.face.type == LogType.nurse || $0.face.type == LogType.bottle) && $0.face.start >= d0
-            }.count
+            let feedRows = list.filter { $0.face.type == LogType.nurse || $0.face.type == LogType.bottle }
+            let feeds = feedRows.filter { $0.face.start >= d0 }.count
             let sleepSec = list.filter { $0.face.type == LogType.sleep }.reduce(0.0) { total, row in
                 total + row.parts.reduce(0.0) { $0 + $1.seconds(on: day) }
             }
             let diapers = list.filter { $0.face.type == LogType.diaper }.count
-            let extras = list.count - feeds - list.filter { $0.face.type == LogType.sleep }.count - diapers
+            let extras = max(0, list.count - feedRows.count - list.filter { $0.face.type == LogType.sleep }.count - diapers)
             return DayChapter(
                 period: period,
                 rows: list,
@@ -299,118 +298,9 @@ struct DaySwimlaneCanvas: View {
 
     private func trackIcon(_ symbol: String, tint: Color, label: String) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 10, weight: .bold))
+            .font(.system(size: 11, weight: .bold))
             .foregroundStyle(Crayon.ink(tint))
             .frame(width: 18, height: 22)
             .accessibilityLabel(label)
-    }
-}
-
-/// Pure read-only 3-Track 24h Overview Swimlane with 4-Phase chapter jump buttons below.
-/// Zero drag gestures and zero inline edit popups so vertical scrolling stays 100% responsive and accidental edits never happen.
-struct DaySwimlaneChart: View {
-    let day: Day
-    let logs: [LogEntry]
-    let timers: [RunningTimer]
-    @Binding var only: String?
-    let onSelectPeriod: (DayPeriod) -> Void
-
-    @Environment(\.lamp) private var lamp
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let dark = lamp || scheme == .dark
-        let periodsChrono: [DayPeriod] = [.overnight, .morning, .afternoon, .evening]
-
-        VStack(alignment: .leading, spacing: 6) {
-            TimelineView(.periodic(from: .now, by: 60)) { tl in
-                DaySwimlaneCanvas(
-                    day: day,
-                    logs: logs,
-                    timers: timers,
-                    only: only,
-                    dark: dark,
-                    nowDate: tl.date
-                )
-                .frame(height: 66)
-                .allowsHitTesting(false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L10n.t("24 小时睡眠、喂奶与照护时间轨", "24-hour Sleep, Feeds & Care tracks"))
-                .accessibilityValue(swimlaneAccessibilityValue)
-            }
-
-            // Interactive 4-phase time axis buttons (jumps cleanly to that chapter below)
-            HStack(spacing: 4) {
-                Color.clear.frame(width: 20, height: 1)
-                ForEach(periodsChrono) { period in
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        onSelectPeriod(period)
-                    } label: {
-                        Text("\(period.axisHour) \(period.title)")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Palette.secondaryText)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(L10n.t("展开\(period.title)记录", "Jump to \(period.title) chapter"))
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.t("24 小时睡眠、喂奶与照护三轨时间条", "24-hour Sleep, Feeds & Care 3-track swimlane"))
-    }
-
-    private var chronologicalDayLogs: [LogEntry] {
-        let d0 = day.date.timeIntervalSince1970 * 1000
-        let d1 = day.plus(days: 1).date.timeIntervalSince1970 * 1000
-        return logs.filter { e in
-            let matchesFilter = only.map { JournalKinds.matches(e.type, $0) } ?? true
-            return matchesFilter && (e.end ?? e.start) >= d0 && e.start < d1
-        }.sorted { $0.start < $1.start }
-    }
-
-    private var swimlaneAccessibilityValue: String {
-        let d0 = day.date.timeIntervalSince1970 * 1000
-        let d1 = day.plus(days: 1).date.timeIntervalSince1970 * 1000
-        let nowMs = Date().timeIntervalSince1970 * 1000
-        let chrono = chronologicalDayLogs
-        let matchingTimers = timers.filter { t in
-            let matchesFilter = only.map { JournalKinds.matches(t.type, $0) } ?? true
-            return matchesFilter && nowMs > d0 && t.start < d1
-        }
-        guard !chrono.isEmpty || !matchingTimers.isEmpty else {
-            return L10n.t("今天暂无记录", "No entries recorded for this day")
-        }
-        let matchingLogs = logs.filter { e in
-            only.map { JournalKinds.matches(e.type, $0) } ?? true
-        }
-        let feeds = matchingLogs.filter { $0.start < d1 }.feedCount(from: d0)
-        let diapers = matchingLogs.filter { $0.type == LogType.diaper && $0.start >= d0 && $0.start < d1 }.count
-        let liveSleepSecs = matchingTimers.filter { $0.type == LogType.sleep }.reduce(0.0) { acc, t in
-            let overlap = max(0, min(d1, nowMs) - max(d0, t.start)) / 1000
-            return acc + overlap
-        }
-        let sleepSecs = matchingLogs.filter { $0.type == LogType.sleep }.reduce(0.0) { $0 + $1.seconds(on: day) } + liveSleepSecs
-        var parts: [String] = []
-        if sleepSecs > 0 {
-            parts.append(L10n.t("睡眠 \(minutesOf(sleepSecs))", "Sleep \(minutesOf(sleepSecs))"))
-        }
-        if feeds > 0 {
-            parts.append(L10n.t("喂奶 \(feeds) 次", "\(feeds) feeds"))
-        }
-        if diapers > 0 {
-            parts.append(L10n.t("尿布 \(diapers) 次", "\(diapers) diapers"))
-        }
-        for t in matchingTimers where t.type != LogType.sleep || liveSleepSecs <= 0 {
-            parts.append(L10n.timerStatus(t.type, side: t.side, paused: t.pausedAt != nil))
-        }
-        return parts.isEmpty
-            ? L10n.t("共 \(chrono.count) 条", "\(chrono.count) entries")
-            : parts.joined(separator: L10n.isEnglish ? ", " : "、")
     }
 }

@@ -102,43 +102,6 @@ extension ArtIndex {
     }
 }
 
-/// One illustration at its own proportions: a quiet placeholder while it decodes, then a short fade.
-struct ArtView: View {
-    let name: String
-    var label: String = ""
-    var radius: CGFloat = 18
-    @Environment(\.displayScale) private var scale
-    @Environment(\.girlArt) private var girl
-    @State private var img: UIImage?
-
-    var body: some View {
-        let shown = ArtIndex.variant(name, girl: girl)
-        GeometryReader { g in
-            let px = Int(g.size.width * scale)
-            // already decoded (coming back to a page): drawn at once, no placeholder, no fade; small thumbnails decode synchronously
-            let ready = Perf.noArt ? nil : img ?? ArtCache.shared.cached(shown, maxPixel: px) ?? (px > 0 && px <= 512 ? ArtCache.shared.image(shown, maxPixel: px) : nil)
-            ZStack {
-                Palette.fill
-                if let ready { Image(uiImage: ready).resizable().scaledToFill().transition(.opacity) }
-                NightDim()
-            }
-            .frame(width: g.size.width, height: g.size.height)
-            .task(id: ArtCache.token(shown, px)) {
-                // held by the view (see Figure): an evicted cache must not leave the picture blank
-                if let c = ArtCache.shared.cached(shown, maxPixel: px) { img = c; return }
-                let n = shown
-                let i = await Task.detached(priority: .userInitiated) { ArtCache.shared.image(n, maxPixel: px) }.value
-                withAnimation(.easeOut(duration: 0.18)) { img = i }
-            }
-        }
-        .aspectRatio(ArtIndex.shared.ratio(name), contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .accessibilityElement()
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(.isImage)
-    }
-}
-
 // MARK: text
 
 /// "**bold**" inside content text, as Markdown.

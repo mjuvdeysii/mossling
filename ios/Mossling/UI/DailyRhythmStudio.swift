@@ -1007,10 +1007,10 @@ struct CircadianLoomCanvas: View {
             let botPt = CGPoint(x: center.x, y: center.y + beadR + 13)
             let leftPt = CGPoint(x: center.x - beadR - 14, y: center.y)
             let rightPt = CGPoint(x: center.x + beadR + 14, y: center.y)
-            ctx.draw(Text("12").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(Crayon.ink(Crayon.tangerine)), at: topPt)
-            ctx.draw(Text("00").font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(Crayon.ink(sleepColor)), at: botPt)
-            ctx.draw(Text("06").font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(Palette.secondaryText), at: leftPt)
-            ctx.draw(Text("18").font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(Palette.secondaryText), at: rightPt)
+            ctx.draw(Text("12").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(Crayon.ink(Crayon.tangerine)), at: topPt)
+            ctx.draw(Text("00").font(.system(size: 12, weight: .bold, design: .rounded)).foregroundStyle(Crayon.ink(sleepColor)), at: botPt)
+            ctx.draw(Text("06").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Palette.secondaryText), at: leftPt)
+            ctx.draw(Text("18").font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(Palette.secondaryText), at: rightPt)
 
             // Interactive probe beam when user touches/drags an hour
             if let h = inspectedHour {

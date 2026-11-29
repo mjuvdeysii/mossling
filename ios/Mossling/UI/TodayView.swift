@@ -1,6 +1,24 @@
 import SwiftUI
 import TipKit
 
+/// Automatic 3-stage developmental home focus across 0–36 months (zero settings toggles):
+/// - `0–5m` (`infant`): sensory play & gentle care sanctuary first;
+/// - `6–17m` (`solidsExplorer`): First Foods Atlas elevated to the lead discovery slot;
+/// - `18–36m` (`toddlerKeepsake`): 1-tap voice & Firsts keepsake strip surfaced directly on Explore.
+enum TodayAgeStage: String, Equatable, Sendable {
+    case infant
+    case solidsExplorer
+    case toddlerKeepsake
+
+    static func of(month: Int) -> TodayAgeStage {
+        switch month {
+        case ..<6: return .infant
+        case 6..<18: return .solidsExplorer
+        default: return .toddlerKeepsake
+        }
+    }
+}
+
 /// Pure Moss Exploration Home (`摸索 / Explore`):
 /// Holds strictly what helps parent and child explore together right now:
 /// 1) Serene compact `ExploreGreetingStrip` (with cross-tab switch to `留念` Journey when desired),
@@ -23,6 +41,7 @@ struct TodayView: View {
 
     var body: some View {
         let baby = app.babyMonth ?? 0
+        let stage = TodayAgeStage.of(month: baby)
         let dark = lamp || scheme == .dark
         let careWatch = app.journal ? CareWatchSummary.recent24h(in: j.logs) : nil
 
@@ -44,7 +63,10 @@ struct TodayView: View {
                     month: baby,
                     arrange: { guard app.mayKeep() else { return }; arranging = true }
                 )
-                sensoryDiscoveryDock(dark: dark)
+                if stage == .toddlerKeepsake {
+                    toddlerKeepsakeStrip(dark: dark)
+                }
+                sensoryDiscoveryDock(stage: stage, dark: dark)
                 LampCardSpotlightCard(card: LampCardCatalog.spotlight(forMonth: baby, day: app.today), dark: dark)
                 if baby >= 36 { StoryGoesOn(primary: app.companion) }
             }
@@ -149,45 +171,92 @@ struct TodayView: View {
     }
 
     @ViewBuilder
-    private func sensoryDiscoveryDock(dark: Bool) -> some View {
+    private func toddlerKeepsakeStrip(dark: Bool) -> some View {
+        Button {
+            TactileEngine.shared.beadClick()
+            router?.openKeepsakes(.firsts)
+        } label: {
+            HStack(spacing: 12) {
+                IconTile(symbol: "waveform.and.mic", color: Crayon.tangerine, size: 36, round: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.t("记一句童言或第一次", "Capture a Quote or First"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(L10n.t("1 秒录声音或贴照片，自动收入月度成长册", "1-tap local voice or photo keepsake into this month's storybook"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, LayoutSpec.cardPad)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin, alignment: .leading)
+            .background(
+                LinearGradient(
+                    colors: [Crayon.tangerine.opacity(dark ? 0.18 : 0.12), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .printCard(radius: Radius.card)
+        }
+        .buttonStyle(.toy)
+        .accessibilityLabel(L10n.t("记一句童言或第一次，前往留念记录声音或照片", "Capture a quote or first in Keepsakes"))
+    }
+
+    @ViewBuilder
+    private func sensoryDiscoveryDock(stage: TodayAgeStage, dark: Bool) -> some View {
         let cols = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
         let foodsTasted = foods.tastedCount
         let toyTodayCount = ToyboxUsage.todayCount(on: app.today)
 
-        LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-            NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
-                discoveryTile(
-                    color: Crayon.teal,
-                    title: L10n.t("感官玩具盒", "Toybox"),
-                    subtitle: toyTodayCount > 0
-                        ? L10n.t("今日玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
-                        : L10n.t("5 种感官玩具", "5 sensory toys"),
-                    dark: dark
-                ) {
-                    MiniXylophoneArt(dark: dark)
-                        .scaleEffect(0.76)
-                        .frame(width: 40, height: 34)
-                }
+        let toyboxLink = NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
+            discoveryTile(
+                color: Crayon.teal,
+                title: L10n.t("感官玩具盒", "Toybox"),
+                subtitle: toyTodayCount > 0
+                    ? L10n.t("今日玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
+                    : L10n.t("5 种感官玩具", "5 sensory toys"),
+                dark: dark
+            ) {
+                MiniXylophoneArt(dark: dark)
+                    .scaleEffect(0.76)
+                    .frame(width: 40, height: 34)
             }
-            .buttonStyle(.toy)
+        }
+        .buttonStyle(.toy)
 
-            NavigationLink(value: ExploreRoute.foodAtlas) {
-                discoveryTile(
-                    color: Crayon.leaf,
-                    title: L10n.t("百味食盒", "First Foods"),
-                    subtitle: foodsTasted > 0
-                        ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count)", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
-                        : L10n.t("60 种辅食图鉴", "60 foods atlas"),
-                    dark: dark
-                ) {
-                    MiniFoodsWreathCanvas(foods: foods, dark: dark)
-                        .scaleEffect(0.76)
-                        .frame(width: 38, height: 38)
-                }
+        let foodAtlasLink = NavigationLink(value: ExploreRoute.foodAtlas) {
+            discoveryTile(
+                color: Crayon.leaf,
+                title: L10n.t("百味食盒", "First Foods"),
+                subtitle: foodsTasted > 0
+                    ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count)", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
+                    : L10n.t("60 种辅食图鉴", "60 foods atlas"),
+                dark: dark
+            ) {
+                MiniFoodsWreathCanvas(foods: foods, dark: dark)
+                    .scaleEffect(0.76)
+                    .frame(width: 38, height: 38)
             }
-            .buttonStyle(.toy)
+        }
+        .buttonStyle(.toy)
+
+        LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+            if stage == .solidsExplorer {
+                foodAtlasLink
+                toyboxLink
+            } else {
+                toyboxLink
+                foodAtlasLink
+            }
         }
     }
 
@@ -546,7 +615,8 @@ struct DueCard: View {
         let regItems = region == .cn ? [] : HealthRegion.schedule(for: region, month: month)
         let total = region == .cn ? (mo.vaccines.count + mo.checkups.count) : regItems.count
         let done = region == .cn
-            ? (app.count(month, TickKind.vaccine) + app.count(month, TickKind.checkup))
+            ? (mo.vaccines.indices.filter { app.ticked(month, TickKind.vaccine, "\($0)") }.count
+                + mo.checkups.indices.filter { app.ticked(month, TickKind.checkup, "\($0)") }.count)
             : regItems.filter { item in
                 let kind = item.kind == "vaccine" ? TickKind.vaccine : TickKind.checkup
                 return app.ticked(month, kind, "reg-\(region.rawValue)-\(item.id)")
@@ -815,7 +885,7 @@ struct TodayPlayCard: View {
                     .background(alignment: .top) { if night { LampPool() } }
                     .printCard(radius: Radius.card)
                 }
-                .sensoryFeedback(.selection, trigger: p.code)
+                .calmSensoryFeedback(.selection, trigger: p.code)
             }
         }
     }
@@ -1108,6 +1178,7 @@ struct BirthSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var date = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
+    @State private var gestationalWeeks: Int? = nil
     /// Asked the first time only: whether to keep the day's records too (under 台灯), so a parent of a newborn has
     /// the feeds, sleeps and nappies from the start rather than finding them later behind a switch.
     @State private var first = false
@@ -1136,6 +1207,26 @@ struct BirthSheet: View {
                     DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: minDate...Date(), displayedComponents: .date)
                         .datePickerStyle(.graphical)
                 }
+                Section {
+                    Picker(
+                        L10n.t("出生孕周", "Gestational Age"),
+                        selection: Binding(
+                            get: { gestationalWeeks ?? 0 },
+                            set: { gestationalWeeks = Age.isPreterm($0) ? $0 : nil }
+                        )
+                    ) {
+                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)")).tag(0)
+                        ForEach(Array((22...36).reversed()), id: \.self) { wk in
+                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)")).tag(wk)
+                        }
+                    }
+                } footer: {
+                    if let gw = gestationalWeeks, Age.isPreterm(gw) {
+                        Text(L10n.t("按早产 \(gw) 周自动计算矫正月龄（24 月龄前用于共玩与生长评估）。", "Applies AAP corrected age until 24 months for play pacing and WHO growth (\(gw) wks)."))
+                    } else {
+                        Text(L10n.t("如宝宝早于 37 周出生，可填写孕周启用双轨矫正月龄。", "If born before 37 weeks, select gestational age for dual corrected-age pacing."))
+                    }
+                }
                 if first {
                     Section {
                         Toggle(L10n.t("也记录喂奶、睡眠、尿布", "Also track feeds, sleep & diapers"), isOn: $records)
@@ -1151,18 +1242,27 @@ struct BirthSheet: View {
                     Button(L10n.t("完成", "Done"), systemImage: "checkmark") {
                         guard app.mayKeep() else { return }
                         let targetBirth = Day(date)
+                        let targetWeeks = gestationalWeeks
                         if first { app.journal = records }
                         if !app.onboarded {
                             dismiss()
-                            Task { @MainActor in app.birth = targetBirth }
+                            Task { @MainActor in
+                                app.gestationalWeeks = targetWeeks
+                                app.birth = targetBirth
+                            }
                         } else {
+                            app.gestationalWeeks = targetWeeks
                             app.birth = targetBirth
                             dismiss()
                         }
                     }
                 }
             }
-            .onAppear { if let b = app.birth { date = b.date }; first = !app.onboarded && app.birth == nil }
+            .onAppear {
+                if let b = app.birth { date = b.date }
+                gestationalWeeks = app.gestationalWeeks
+                first = !app.onboarded && app.birth == nil
+            }
         }
         .presentationDetents([.large])
         .localConsentSheet()
