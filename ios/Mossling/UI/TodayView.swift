@@ -61,6 +61,7 @@ struct TodayView: View {
                 if app.age != nil { TipView(shelfTip) }
                 TodayPlayCard(
                     month: baby,
+                    story: { router?.openStudio(.story) },
                     arrange: { guard app.mayKeep() else { return }; arranging = true }
                 )
                 if stage == .toddlerKeepsake {
@@ -819,6 +820,10 @@ struct TodayPlayCard: View {
                             .tracking(LayoutSpec.sectionTracking)
                             .accessibilityAddTraits(.isHeader)
                             .fixedSize(horizontal: false, vertical: true)
+                            .onTapGesture(count: 3) {
+                                TactileEngine.shared.beadClick()
+                                story()
+                            }
                         Spacer(minLength: 4)
                         if week.count > 1 {
                             Button {

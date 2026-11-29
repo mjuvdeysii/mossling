@@ -1,6 +1,13 @@
 简体中文 · [English](README_EN.md)
 
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mosto-works-lockup-dark.svg">
+    <img src="docs/brand/mosto-works-lockup.svg" alt="磨石工坊 · Mosto Works" height="42">
+  </picture>
+</p>
+
+<p align="center">
   <img src="docs/assets/app-icon.png" width="88" alt="摸索台灯 Moss & Otto">
 </p>
 
@@ -8,7 +15,7 @@
 
 <p align="center">
   <strong>孩子摸索，大人点灯。</strong><br>
-  磨石工坊（Mosto Works）出品 · 陪伴 0–3 岁家庭的纯离线原生 iOS 养育与成长记录应用。<br>
+  磨石工坊 · Mosto Works 出品 · 陪伴 0–3 岁家庭的纯离线原生 iOS 养育与成长记录应用。<br>
   无账号 · 无广告 · 记录仅保存在设备本地 · 当前版本：v2.0
 </p>
 
@@ -31,7 +38,7 @@
 | **摸索 (Moss)** | 孩子 | 对世界充满好奇的小石头，头顶不断长出新芽；每天陪孩子在低矮桌面和地垫上摸索。 |
 | **台灯 (Otto)** | 大人 | 不抢先手、只把光照亮的陪伴者；夜深喂睡时亮起温柔的暖光灯珠。 |
 
-> **母厂牌：磨石工坊 · Mosto Works**（旗下产品线：摸索台灯 · Mosto 键盘 · 咩哞；官网正在统一合并至磨石工坊总站下的产品分支架构）。
+> **母厂牌：磨石工坊 · Mosto Works**（旗下产品线：摸索台灯 · Mosto键盘；官网已统一收口至磨石工坊总站 `mossotto.pages.dev`）。
 
 ---
 

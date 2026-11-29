@@ -62,7 +62,7 @@ enum ShadowWallPhysics {
         // Closer to Otto's golden lamp bead -> dramatically larger, softer-edged shadow on the bedroom wall
         let proximity = min(1.0, max(0.0, (0.58 - dist) / 0.44))
         let shadowScale = 0.96 + proximity * 1.38
-        let penumbraBlur = 3.0 + proximity * 12.5
+        let penumbraBlur = 2.5 + proximity * 6.5
         let shadowOpacity = 0.44 - proximity * 0.14
 
         let wallX = min(0.84, max(0.16, 0.50 + dx * 1.42))
@@ -135,7 +135,7 @@ struct ShadowWallStudio: View {
                     wallBackdrop(w: w, h: h, lampPt: lampPt)
 
                     // Conical amber projection beam radiating from Otto's golden head bead
-                    Canvas(rendersAsynchronously: false) { ctx, _ in
+                    Canvas(rendersAsynchronously: true) { ctx, _ in
                         var cone = Path()
                         cone.move(to: CGPoint(x: lampPt.x - 10, y: lampPt.y - 6))
                         cone.addLine(to: CGPoint(x: lampPt.x + 10, y: lampPt.y - 6))
@@ -158,20 +158,9 @@ struct ShadowWallStudio: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
 
-                    // Optical penumbra halo behind sharp inner shadow
+                    // Primary optical wall silhouette (single capped blur pass for silky 60fps dragging)
                     ShadowPuppetShape(kind: puppet, flapPhase: flapPhase)
-                        .fill(Color(hex: 0x161224).opacity(proj.shadowOpacity * 0.42))
-                        .frame(width: 96, height: 96)
-                        .scaleEffect(proj.shadowScale * 1.07)
-                        .rotationEffect(.degrees(proj.rotationDegrees))
-                        .blur(radius: proj.penumbraBlur * 1.55)
-                        .position(wallPt)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-
-                    // Primary optical wall silhouette (closer to Otto's bead -> bigger + softer blur)
-                    ShadowPuppetShape(kind: puppet, flapPhase: flapPhase)
-                        .fill(Color(hex: 0x1A152C).opacity(proj.shadowOpacity))
+                        .fill(Color(hex: 0x1A152C).opacity(proj.shadowOpacity * 1.12))
                         .frame(width: 96, height: 96)
                         .scaleEffect(proj.shadowScale)
                         .rotationEffect(.degrees(proj.rotationDegrees))
@@ -184,7 +173,7 @@ struct ShadowWallStudio: View {
                     nurseryFloor(w: w, h: h)
 
                     // Slender birch control rod connecting parent's hand zone up to the paper-cut puppet
-                    Canvas(rendersAsynchronously: false) { ctx, _ in
+                    Canvas(rendersAsynchronously: true) { ctx, _ in
                         var rod = Path()
                         rod.move(to: CGPoint(x: puppetPt.x + 2, y: puppetPt.y + 18))
                         rod.addLine(to: CGPoint(x: puppetPt.x + 12, y: h + 8))
@@ -326,38 +315,19 @@ struct ShadowWallStudio: View {
     }
 
     private func wallBackdrop(w: CGFloat, h: CGFloat, lampPt: CGPoint) -> some View {
-        let baseWall = LinearGradient(
+        LinearGradient(
             colors: [Color(hex: 0x1E2542), Color(hex: 0x352D46), Color(hex: 0x4E3B3E)],
             startPoint: .top,
             endPoint: .bottom
         )
-
-        return Group {
-            if !Perf.still && scenePhase == .active {
-                TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduce)) { tl in
-                    let t = Float(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 120))
-                    baseWall
-                        .colorEffect(
-                            ShaderLibrary.shadowWallAtmosphere(
-                                .float2(Float(w), Float(h)),
-                                .float2(Float(lampPt.x), Float(lampPt.y)),
-                                .float(1.0),
-                                .float(t)
-                            )
-                        )
-                }
-            } else {
-                baseWall
-                    .overlay(
-                        RadialGradient(
-                            colors: [Palette.amber.opacity(0.28), Color(hex: 0xFFE6A8).opacity(0.08), .clear],
-                            center: UnitPoint(x: 0.50, y: 0.72),
-                            startRadius: 8,
-                            endRadius: max(w, h) * 0.72
-                        )
-                    )
-            }
-        }
+        .overlay(
+            RadialGradient(
+                colors: [Palette.amber.opacity(0.30), Color(hex: 0xFFE6A8).opacity(0.10), .clear],
+                center: UnitPoint(x: 0.50, y: 0.72),
+                startRadius: 8,
+                endRadius: max(w, h) * 0.72
+            )
+        )
         .accessibilityHidden(true)
     }
 

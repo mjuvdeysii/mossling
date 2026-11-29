@@ -254,6 +254,39 @@ final class ToyboxAudioEngine {
         return out
     }
 
+    /// Pre-synthesizes default marimba, bead, and chime PCM buffers off the main thread so first tap has zero hitch.
+    func warmUp() {
+        guard !isTestHost else { return }
+        let sr = sampleRate
+        let needNotes = noteBuffers.isEmpty
+        let needBeads = beadBuffers.isEmpty
+        let needChimes = chimeBuffers.isEmpty
+        guard needNotes || needBeads || needChimes else { return }
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let marimbaData: [(String, [Float])] = needNotes
+                ? ToyboxNote.scale.map { ("\(ToyboxTimbre.marimba.rawValue)-\($0.index)", Self.synthesizeMarimbaSamples(frequency: $0.frequency, sampleRate: sr)) }
+                : []
+            let beadData: [[Float]] = needBeads
+                ? [0.84, 0.92, 1.0, 1.08, 1.18, 1.26].map { Self.synthesizeBeadClickSamples(pitchScale: $0, sampleRate: sr) }
+                : []
+            let chimeData: [[Float]] = needChimes
+                ? [783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98].map { Self.synthesizeChimeSamples(frequency: $0, sampleRate: sr) }
+                : []
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                for (k, samples) in marimbaData where self.noteBuffers[k] == nil {
+                    if let b = self.makeBuffer(from: samples) { self.noteBuffers[k] = b }
+                }
+                if self.beadBuffers.isEmpty {
+                    self.beadBuffers = beadData.compactMap { self.makeBuffer(from: $0) }
+                }
+                if self.chimeBuffers.isEmpty {
+                    self.chimeBuffers = chimeData.compactMap { self.makeBuffer(from: $0) }
+                }
+            }
+        }
+    }
+
     /// Plays one xylophone bar in the selected timbre with polyphonic overlap (up to 6 simultaneous voices).
     func playNote(_ note: ToyboxNote, timbre: ToyboxTimbre = .marimba, userInitiated: Bool = true) {
         guard !isTestHost else { return }
@@ -371,10 +404,17 @@ final class ToyboxAudioEngine {
     private func scheduleIdleStop() {
         idleStopTask?.cancel()
         idleStopTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(4.5))
+            // Keep engine warm for 45s between interactions to avoid main-thread AVAudioSession restart hitches
+            try? await Task.sleep(for: .seconds(45.0))
             guard !Task.isCancelled, let self, self.arpeggioTask == nil else { return }
             self.stop()
         }
+    }
+
+    private func applyEarSafeGain(to engine: AVAudioEngine) {
+        let hw = AVAudioSession.sharedInstance().outputVolume
+        let scale = SoundscapeEngine.earSafeMultiplier(hardwareVolume: hw)
+        engine.mainMixerNode.outputVolume = 0.72 * scale
     }
 
     // MARK: - Audio Engine Pool
@@ -431,7 +471,7 @@ final class ToyboxAudioEngine {
                 e.connect(node, to: e.mainMixerNode, format: format)
                 pool.append(node)
             }
-            e.mainMixerNode.outputVolume = 0.72
+            applyEarSafeGain(to: e)
             try e.start()
             engine = e
             players = pool
@@ -531,6 +571,7 @@ final class ToyboxAudioEngine {
 
     private func nextPlayer(userInitiated: Bool) -> AVAudioPlayerNode? {
         guard ensureEngine(userInitiated: userInitiated), !players.isEmpty else { return nil }
+        if let e = engine { applyEarSafeGain(to: e) }
         scheduleIdleStop()
         let node = players[nextPlayerIndex % players.count]
         nextPlayerIndex = (nextPlayerIndex + 1) % players.count

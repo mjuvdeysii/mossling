@@ -104,27 +104,6 @@ struct YouView: View {
                 faceAvailable = Biometry.refresh()
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: StudioRoute.story) {
-                    HStack(spacing: 5) {
-                        GoldBead(size: 8)
-                        Text(L10n.t("故事", "Story"))
-                            .font(.footnote.weight(.semibold))
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
-                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Palette.bead.opacity(dark ? 0.24 : 0.16)))
-                    .overlay(Capsule().strokeBorder(Palette.bead.opacity(0.36), lineWidth: 0.75))
-                    .pillHitTarget()
-                }
-                .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t("摸索台灯的故事 · 三幕微剧院", "Our Story · 3-Act Micro-Theater"))
-            }
-        }
         .sheet(isPresented: $editing) { ProfileSheet(focusBirth: editingFocusBirth).lampPresented() }
         .sheet(isPresented: $showingLegalSheet) { StudioLegalSheet(dark: dark).lampPresented() }
         .sheet(isPresented: $showingWallpapers) { ActivityWallpaperSheet().lampPresented() }
@@ -132,51 +111,27 @@ struct YouView: View {
 
     @ViewBuilder
     private func atelierDoorwayCard(dark: Bool) -> some View {
-        let buttons = Group {
-            Button {
-                TactileEngine.shared.beadClick()
-                showingWallpapers = true
-            } label: {
-                HStack(spacing: 7) {
-                    StudioBadge(symbol: "photo.artframe", color: Crayon.caramel, active: true, dark: dark, size: 24)
-                    Text(L10n.t("藏画壁纸", "Wallpapers"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
-                        .minimumScaleFactor(0.84)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.horizontal, 10)
-                .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Crayon.caramel.opacity(dark ? 0.16 : 0.10)))
+        Button {
+            TactileEngine.shared.beadClick()
+            showingWallpapers = true
+        } label: {
+            HStack(spacing: 8) {
+                StudioBadge(symbol: "photo.artframe", color: Crayon.caramel, active: true, dark: dark, size: 24)
+                Text(L10n.t("藏画壁纸", "Wallpapers"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(0.84)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.tertiary)
             }
-            .buttonStyle(.toy)
-
-            Button {
-                TactileEngine.shared.beadClick()
-                path.append(StudioRoute.story)
-            } label: {
-                HStack(spacing: 7) {
-                    StudioBadge(symbol: "sparkles", color: Crayon.lilac, active: true, dark: dark, size: 24)
-                    Text(L10n.t("我们的故事", "Our Story"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
-                        .minimumScaleFactor(0.84)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.horizontal, 10)
-                .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Crayon.lilac.opacity(dark ? 0.16 : 0.10)))
-            }
-            .buttonStyle(.toy)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, 12)
+            .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Crayon.caramel.opacity(dark ? 0.16 : 0.10)))
         }
-
-        Group {
-            if type.isAccessibilitySize {
-                VStack(spacing: 8) { buttons }
-            } else {
-                HStack(spacing: 10) { buttons }
-            }
-        }
+        .buttonStyle(.toy)
         .padding(10)
         .printCard(radius: Radius.card)
     }

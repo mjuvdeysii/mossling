@@ -76,6 +76,7 @@ final class SoundscapeDSPState: @unchecked Sendable {
         var kindRaw: Int = 0
         var targetGain: Float = 0.0
         var userVolume: Float = 0.72
+        var earSafeScale: Float = 1.0
         var layerKindRaw: Int = -1
         var layerTargetMix: Float = 0.0
         var forceMute: Bool = false
@@ -94,6 +95,10 @@ final class SoundscapeDSPState: @unchecked Sendable {
     var userVolume: Float {
         get { controlLock.withLock { $0.userVolume } }
         set { controlLock.withLock { $0.userVolume = newValue } }
+    }
+    var earSafeScale: Float {
+        get { controlLock.withLock { $0.earSafeScale } }
+        set { controlLock.withLock { $0.earSafeScale = newValue } }
     }
     var forceMute: Bool {
         get { controlLock.withLock { $0.forceMute } }
@@ -220,7 +225,7 @@ final class SoundscapeDSPState: @unchecked Sendable {
             layerCurrentMix = 0.0
             return 0.0
         }
-        let desired = controls.targetGain * controls.userVolume
+        let desired = controls.targetGain * controls.userVolume * controls.earSafeScale
         currentGain += (desired - currentGain) * 0.00018
         layerCurrentMix += (controls.layerTargetMix - layerCurrentMix) * 0.00018
         if controls.layerTargetMix <= 0.0001 && layerCurrentMix <= 0.0005 && activeLayerKind >= 0 {
@@ -443,6 +448,12 @@ final class SoundscapeEngine {
 
     private init() {}
 
+    /// Pure hardware-volume ear-safety limiter: attenuates software gain automatically when system volume > 60%.
+    nonisolated static func earSafeMultiplier(hardwareVolume: Float) -> Float {
+        guard hardwareVolume > 0.60 else { return 1.0 }
+        return min(1.0, max(0.35, 0.55 / hardwareVolume))
+    }
+
     /// Pure fade curve helper (smooth cosine taper over final `fadeDuration` seconds), verified by unit tests.
     nonisolated static func fadeMultiplier(remaining: Double, fadeDuration: Double = 20) -> Float {
         guard fadeDuration > 0 else { return remaining > 0 ? 1 : 0 }
@@ -527,6 +538,7 @@ final class SoundscapeEngine {
         }
         dsp.kindRaw = SoundscapeKind.allCases.firstIndex(of: kind) ?? 0
         dsp.userVolume = Float(max(0.05, min(1.0, volume)))
+        dsp.earSafeScale = isTestHost ? 1.0 : Self.earSafeMultiplier(hardwareVolume: AVAudioSession.sharedInstance().outputVolume)
         if let rem = remainingSeconds, preserveTimer {
             dsp.targetGain = Self.fadeMultiplier(remaining: Double(rem), fadeDuration: 20)
         } else {
@@ -645,6 +657,9 @@ final class SoundscapeEngine {
                 guard !Task.isCancelled, let self, self.active != nil else { return }
                 left -= 1
                 self.remainingSeconds = left
+                if !self.isTestHost {
+                    self.dsp.earSafeScale = Self.earSafeMultiplier(hardwareVolume: AVAudioSession.sharedInstance().outputVolume)
+                }
                 self.dsp.targetGain = Self.fadeMultiplier(remaining: Double(left), fadeDuration: 20)
             }
             if !Task.isCancelled {

@@ -337,9 +337,10 @@ struct LampHubView: View {
                     } label: {
                         Label(L10n.t("全屏夜灯", "Bedside Lamp"), systemImage: "lamp.desk.fill")
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(warmth.onPrimaryInk)
+                            .foregroundStyle(warmth.primaryGlow)
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Capsule().fill(warmth.primaryGlow))
+                            .background(Capsule().fill(Color(hex: 0x161E3B)))
+                            .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.65), lineWidth: 1))
                     }
                     .buttonStyle(.toy)
 

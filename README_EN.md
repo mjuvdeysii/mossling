@@ -1,6 +1,13 @@
 [简体中文](README.md) · English
 
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mosto-works-lockup-dark.svg">
+    <img src="docs/brand/mosto-works-lockup.svg" alt="磨石工坊 · Mosto Works" height="42">
+  </picture>
+</p>
+
+<p align="center">
   <img src="docs/assets/app-icon.png" width="88" alt="Moss & Otto">
 </p>
 
@@ -8,7 +15,7 @@
 
 <p align="center">
   <strong>They explore. You hold the light.</strong><br>
-  By Mosto Works (磨石工坊) · An offline-first native iOS parenting companion and calm care journal for ages 0–3.<br>
+  By 磨石工坊 · Mosto Works · An offline-first native iOS parenting companion and calm care journal for ages 0–3.<br>
   No accounts · No ads · Data stays strictly on your device · Version 2.0
 </p>
 
@@ -31,7 +38,7 @@
 | **Moss** | Exploration | Curious sprout-topped pebble exploring the rug alongside your child each month. |
 | **Otto** | Bedside Lamp | Quiet companion holding a soft golden bulb — keeping night feeds calm and readable. |
 
-> **Master Studio: Mosto Works (磨石工坊)** — indie product family covering Moss & Otto, Mosto Keyboard, and Miemou under a unified studio website roadmap.
+> **Master Studio: 磨石工坊 · Mosto Works** — indie product family covering Moss & Otto and Mosto Keyboard under the unified studio site `mossotto.pages.dev`.
 
 ---
 

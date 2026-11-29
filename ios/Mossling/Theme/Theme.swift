@@ -105,17 +105,17 @@ enum Typeface {
                                                                   (.callout, 16), (.subheadline, 15), (.footnote, 13), (.caption, 12), (.caption2, 11)]
     static func numerals(_ size: CGFloat, relativeTo style: Font.TextStyle = .body, weight: Font.Weight = .semibold) -> Font {
         // a size that is a text style's own is that text style — fully Dynamic Type, as the accessibility audit and
-        // VoiceOver's large content expect; display sizes in between scale with the given style (minimum 11pt HIG floor)
-        let floored = max(11, size)
+        // VoiceOver's large content expect; display sizes in between scale with the given style (minimum 12pt HIG floor)
+        let floored = max(12, size)
         if let match = styleSizes.first(where: { $0.0 == style && $0.1 == floored }) ?? styleSizes.first(where: { $0.1 == floored }) {
             return .system(match.0, design: .rounded, weight: weight).monospacedDigit()
         }
         return .system(size: scaled(floored, style), weight: weight, design: .rounded).monospacedDigit()
     }
 
-    /// Dynamic-type rounded label font enforcing an 11pt optical floor across all live interactive controls.
+    /// Dynamic-type rounded label font enforcing a 12pt optical floor across all live interactive controls.
     static func label(_ size: CGFloat, relativeTo style: Font.TextStyle = .caption, weight: Font.Weight = .semibold) -> Font {
-        let floored = max(11, size)
+        let floored = max(12, size)
         if let match = styleSizes.first(where: { $0.0 == style && $0.1 == floored }) ?? styleSizes.first(where: { $0.1 == floored }) {
             return .system(match.0, design: .rounded, weight: weight)
         }
@@ -318,10 +318,9 @@ extension View {
         frame(minWidth: minSize, minHeight: minSize).contentShape(Rectangle())
     }
 
-    /// Expands compact capsule/chip tap regions invisibly via hit-test insets while keeping visual proportions tailored.
+    /// Expands compact capsule/chip tap regions to Apple HIG 44pt minimum layout height so hit-testing never clips.
     func pillHitTarget(_ minHeight: CGFloat = LayoutSpec.hitMin) -> some View {
-        let expand = max(0, (minHeight - 26) / 2)
-        return contentShape(Capsule().inset(by: -expand))
+        frame(minHeight: minHeight).contentShape(Rectangle())
     }
 }
 
@@ -336,14 +335,12 @@ enum Motion {
 extension Palette {
     static let lampPage = Color(hex: 0x0E1430)
     static let lampCard = Color(hex: 0x19213F)
-    static let oledBlack = Color(hex: 0x04060E)
+    static let oledBlack = Color(hex: 0x000000)
     static let oledSurface = Color(hex: 0x0D1326)
     static let amber = Color(hex: 0xFFB547)
     static let amberDeep = Color(hex: 0x9A5A00)
-    /// The lamp's tint for controls. The glow (`amber`) is light only — under white text, as system controls draw a
-    /// selected day or a prominent button, it gives 1.8:1. This deeper amber keeps ≥ 3:1 under white (large and bold
-    /// text, controls) and ≥ 4.6:1 as text on every lamp surface (page 6.0, card 5.2, grouped cell 4.6).
-    static let lampTint = Color(hex: 0xCF8420)
+    /// Deep amber control tint meeting WCAG AA (>= 4.8:1) under white text while preserving warm lamplight character.
+    static let lampTint = Color(hex: 0x9E5D08)
     /// Figures under the lamp: a warm cream in place of white — ≥ 9:1 on every lamp fill, a little softer on the eye.
     static let lampInk = Color(hex: 0xF2E2C4)
 }

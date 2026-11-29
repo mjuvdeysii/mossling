@@ -654,7 +654,6 @@ struct ReleaseNotesView: View {
 
     var body: some View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
 
         let currentHighlights: [ReleaseFeature] = [
             ReleaseFeature(
@@ -706,7 +705,7 @@ struct ReleaseNotesView: View {
                     HStack(spacing: 10) {
                         IconTile(symbol: "sparkles.rectangle.stack.fill", color: Crayon.lilac, size: 36, round: true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.t("版本 \(v)（\(b)）", "Version \(v) (\(b))"))
+                            Text(L10n.t("版本 \(v)", "Version \(v)"))
                                 .font(.title3.weight(.bold))
                                 .monospacedDigit()
                             Text(L10n.t("孩子摸索，大人点灯 · 2026 年 11 月更新", "They explore. You hold the light · Nov 2026"))

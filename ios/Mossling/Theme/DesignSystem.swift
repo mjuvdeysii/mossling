@@ -43,7 +43,7 @@ enum DS {
         static let rowTitle: Font = .subheadline.weight(.semibold)
         static let body: Font = .subheadline
         static let meta: Font = .footnote
-        static let micro: Font = Typeface.label(11, relativeTo: .caption2, weight: .medium)
+        static let micro: Font = Typeface.label(12, relativeTo: .caption2, weight: .medium)
     }
 }
 

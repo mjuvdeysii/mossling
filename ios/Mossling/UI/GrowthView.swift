@@ -689,8 +689,8 @@ struct GrowthPrintPoster: View {
                 }
                 Spacer()
                 Text(Day.today.md)
-                    .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.5))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ink.opacity(0.72))
             }
 
             // Latest 3-metric strip
@@ -699,8 +699,8 @@ struct GrowthPrintPoster: View {
                     let latestVal = latest(i)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(i.short)
-                            .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                            .foregroundStyle(ink.opacity(0.55))
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .foregroundStyle(ink.opacity(0.72))
                         if let (_, v) = latestVal {
                             Text("\(i.fmt(v)) \(i.unitShort)")
                                 .font(.system(size: 14.5, weight: .bold, design: .rounded))
@@ -768,7 +768,7 @@ struct GrowthPrintPoster: View {
                     gp.move(to: CGPoint(x: x, y: padT))
                     gp.addLine(to: CGPoint(x: x, y: padT + h))
                     ctx.stroke(gp, with: .color(ink.opacity(0.07)), lineWidth: 0.75)
-                    let label = ctx.resolve(Text(L10n.t("\(Int(m))m", "\(Int(m))m")).font(.system(size: 9, weight: .semibold, design: .rounded)).foregroundStyle(ink.opacity(0.5)))
+                    let label = ctx.resolve(Text(L10n.t("\(Int(m))m", "\(Int(m))m")).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(ink.opacity(0.72)))
                     ctx.draw(label, at: CGPoint(x: x, y: padT + h + 11), anchor: .center)
                     m += tickMo
                 }
@@ -781,7 +781,7 @@ struct GrowthPrintPoster: View {
                     let c = pt(mo, p50[i])
                     if i == 0 { med.move(to: c) } else { med.addLine(to: c) }
                 }
-                ctx.stroke(med, with: .color(ink.opacity(0.45)), style: StrokeStyle(lineWidth: 1.4, dash: [4, 3]))
+                ctx.stroke(med, with: .color(ink.opacity(0.55)), style: StrokeStyle(lineWidth: 1.4, dash: [4, 3]))
 
                 if !pts.isEmpty {
                     var traj = Path()
@@ -798,8 +798,8 @@ struct GrowthPrintPoster: View {
                     }
                 }
 
-                let loLbl = ctx.resolve(Text(indicator.fmt(lo)).font(.system(size: 9, weight: .semibold, design: .rounded)).foregroundStyle(ink.opacity(0.5)))
-                let hiLbl = ctx.resolve(Text(indicator.fmt(hi)).font(.system(size: 9, weight: .semibold, design: .rounded)).foregroundStyle(ink.opacity(0.5)))
+                let loLbl = ctx.resolve(Text(indicator.fmt(lo)).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(ink.opacity(0.72)))
+                let hiLbl = ctx.resolve(Text(indicator.fmt(hi)).font(.system(size: 12, weight: .semibold, design: .rounded)).foregroundStyle(ink.opacity(0.72)))
                 ctx.draw(loLbl, at: CGPoint(x: padL - 4, y: padT + h), anchor: .trailing)
                 ctx.draw(hiLbl, at: CGPoint(x: padL - 4, y: padT + 4), anchor: .trailing)
             }
@@ -808,15 +808,15 @@ struct GrowthPrintPoster: View {
             .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
             Text(L10n.t("参考标准：WHO（2006）第 3–97 / 15–85 百分位与中位数 · 仅作参考，不作评分", "Reference: WHO (2006) 3rd–97th & 15th–85th %ile bands and median · Never a score"))
-                .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundStyle(ink.opacity(0.56))
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(ink.opacity(0.72))
 
             Divider().opacity(0.3)
 
             HStack {
                 Text(L10n.t("摸索台灯 · 孩子摸索，大人点灯", "Moss & Otto · They explore. You hold the light."))
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundStyle(ink.opacity(0.55))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ink.opacity(0.72))
                 Spacer()
             }
         }

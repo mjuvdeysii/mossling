@@ -756,6 +756,8 @@ struct MatSideCoPlayView: View {
                             .padding(.horizontal, 11)
                             .padding(.vertical, 7)
                             .background(Capsule().fill(Crayon.tangerine.opacity(dark ? 0.24 : 0.16)))
+                            .frame(minHeight: LayoutSpec.hitMin)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.toy)
                 }

@@ -699,8 +699,11 @@ struct BedsideLampView: View {
                 endRadius: 280
             )
 
-            // Whisper-soft warm dust motes rising in Otto's beam
+            // Whisper-soft warm dust motes rising in Otto's beam (plus upper-half fireflies in 2D watercolor mode)
             if !reduce && !Perf.still {
+                if ArtStyle.current == .flat {
+                    Motes()
+                }
                 LampDustCanvas(brightness: b, glowColor: warmth.primaryGlow, coreColor: warmth.dustCoreColor)
             }
         }

@@ -146,8 +146,12 @@ final class AccessibilityAuditTests: XCTestCase {
         }
         let text = "\(order.count) issues (\(measureNote); \(size ?? "default size"), \(theme == "dark" ? "夜灯" : "日光")); \(skipped) contrast readings skipped for page text under a bar; decorative motion stilled (as with Reduce Motion)\n\n" + order.map { b in seen[b].map { "\(b)  @ \($0.joined(separator: ", "))" } ?? b }.joined(separator: "\n") + "\n"
         try? text.write(toFile: (dir as NSString).appendingPathComponent(file), atomically: true, encoding: .utf8)
-        // reported, not failed: the list is reviewed from the published file (a missing label is fixed in the next build)
-        if !unlabeled.isEmpty { print("A11Y unlabeled: \(unlabeled.count)") }
+        let hardBlockers = order.filter {
+            $0.hasPrefix("hit region:") || $0.hasPrefix("contrast:") || $0.hasPrefix("clipped:") || $0.hasPrefix("description:")
+        }
+        if !hardBlockers.isEmpty {
+            XCTFail("Accessibility hard blockers (\(hardBlockers.count)) in \(file):\n" + hardBlockers.joined(separator: "\n"))
+        }
     }
 
     func testAuditDefaultSize() { run(nil, file: "ios_a11y_default.txt") }

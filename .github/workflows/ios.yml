@@ -4,7 +4,7 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths: ["ios/**", "app/src/main/assets/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "app/src/main/assets/**", ".github/workflows/ios.yml", "VERSION", "PRIVACY.md", "TERMS.md", "DISCLAIMER.md", "docs/*.html", "docs/keyboard/*.html", "store/**"]
   workflow_dispatch:
     inputs:
       screens:
@@ -53,10 +53,14 @@ jobs:
           YML_VER=$(grep 'MARKETING_VERSION:' ios/project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
           [ "$VER" = "$YML_VER" ] || { echo "::error::VERSION ($VER) != ios/project.yml MARKETING_VERSION ($YML_VER)"; exit 1; }
           ! grep -q "下载安装包" PRIVACY.md || { echo "::error::Root PRIVACY.md still contains legacy Android updater text"; exit 1; }
+          ! grep -q "安卓应用" TERMS.md DISCLAIMER.md || { echo "::error::Root TERMS.md or DISCLAIMER.md still contains legacy Android text"; exit 1; }
+          if grep -q "Google Play" store/listing.md 2>/dev/null; then echo "::warning::store/listing.md still contains legacy Google Play text — update to iOS v2.0 copy"; fi
           grep -q "2026 年 11 月 27 日" PRIVACY.md || { echo "::error::Root PRIVACY.md date out of sync with ios/Docs/PRIVACY.md"; exit 1; }
+          grep -q "未成年人网络保护条例" PRIVACY.md && grep -q "未成年人网络保护条例" ios/Docs/PRIVACY.md && grep -q "未成年人网络保护条例" docs/privacy.html || { echo "::error::Missing 未成年人网络保护条例 citation"; exit 1; }
           grep -q "温树垚" docs/privacy.html || { echo "::error::docs/privacy.html missing PIPL processor name"; exit 1; }
           ! grep -q "Android 发布版" README.md || { echo "::error::README.md still links discontinued Android release"; exit 1; }
-          echo "::notice title=SSOT Gate::VERSION=$VER, privacy & README single-source checks passed"
+          ! grep -qE "咩哞|Miemou|index\.htmlkeyboard" README.md README_EN.md docs/keyboard/*.html || { echo "::error::Found leaked chimmo/Miemou text or broken keyboard link"; exit 1; }
+          echo "::notice title=SSOT Gate::VERSION=$VER, privacy, legal, brand & README single-source checks passed"
       - name: Generate project
         working-directory: ios
         run: xcodegen generate
@@ -257,7 +261,8 @@ jobs:
           done
           DEV_VAL=$(/usr/libexec/PlistBuddy -c 'Print :MosslingDeveloper' "$APPDIR/Info.plist" 2>/dev/null || true)
           ICP_VAL=$(/usr/libexec/PlistBuddy -c 'Print :MosslingICP' "$APPDIR/Info.plist" 2>/dev/null || true)
-          echo "::notice title=Release Metadata::MosslingDeveloper=$([ -n "$DEV_VAL" ] && echo set || echo empty), MosslingICP=$([ -n "$ICP_VAL" ] && echo set || echo empty)"
+          [ -n "$DEV_VAL" ] || { echo "::error::MosslingDeveloper must not be empty in Release Info.plist (PIPL Art. 17)"; exit 1; }
+          echo "::notice title=Release Metadata::MosslingDeveloper=set, MosslingICP=$([ -n "$ICP_VAL" ] && echo set || echo pure-offline-exempt)"
           APP_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APPDIR/Info.plist")
           APP_BLD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APPDIR/Info.plist")
           for x in "$APPDIR"/PlugIns/*.appex; do

@@ -206,6 +206,7 @@ struct ToyboxView: View {
             }
         }
         .onAppear {
+            ToyboxAudioEngine.shared.warmUp()
             if studioActive && mode.hasSound {
                 volumeMonitor.start()
             }
@@ -401,6 +402,7 @@ private struct XylophoneStudio: View {
     @State private var fx = XylophoneFX()
     @State private var fxActive = false
     @State private var fxIdleTask: Task<Void, Never>? = nil
+    @State private var tapHaptic = UIImpactFeedbackGenerator(style: .light)
     @GestureState private var draggingBars = false
 
     init(dark: Bool, active: Bool = true, initialPlayAlong: Bool = false, onInteract: @escaping () -> Void) {
@@ -565,8 +567,8 @@ private struct XylophoneStudio: View {
 
                     // Acoustic wave rings & drifting note particles (strictly read-only inside Canvas draw)
                     if !reduce && !Perf.still {
-                        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !fxActive || scenePhase != .active)) { tl in
-                            Canvas { ctx, size in
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !fxActive || scenePhase != .active)) { tl in
+                            Canvas(rendersAsynchronously: true) { ctx, size in
                                 let now = tl.date.timeIntervalSinceReferenceDate
                                 for ring in fx.rings {
                                     let age = now - ring.born
@@ -805,9 +807,8 @@ private struct XylophoneStudio: View {
 
             if glowing && !reduce {
                 Circle()
-                    .fill(.white.opacity(0.45))
-                    .frame(width: height * 0.85, height: height * 0.85)
-                    .blur(radius: 6)
+                    .fill(RadialGradient(colors: [.white.opacity(0.42), .clear], center: .center, startRadius: 0, endRadius: height * 0.55))
+                    .frame(width: height * 1.1, height: height * 1.1)
                     .allowsHitTesting(false)
             }
         }
@@ -849,8 +850,7 @@ private struct XylophoneStudio: View {
         onInteract()
         ToyboxAudioEngine.shared.playNote(note, timbre: timbre, userInitiated: userInitiated)
         if userInitiated && !TactileEngine.shared.quietNight && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            let gen = UIImpactFeedbackGenerator(style: .light)
-            gen.impactOccurred(intensity: 0.55 + Double(note.index) * 0.04)
+            tapHaptic.impactOccurred(intensity: 0.55 + Double(note.index) * 0.04)
         }
 
         var finishedSong = false
@@ -959,7 +959,7 @@ private final class RainstickSimulation {
         guard !isTestHost, motionManager == nil else { return }
         let mgr = CMMotionManager()
         guard mgr.isDeviceMotionAvailable else { return }
-        mgr.deviceMotionUpdateInterval = 1.0 / 45.0
+        mgr.deviceMotionUpdateInterval = 1.0 / 24.0
         mgr.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
             guard let self, let g = data?.gravity else { return }
             let gx = max(-1.2, min(1.2, g.x * 1.45))
@@ -1169,10 +1169,10 @@ private struct RainstickStudio: View {
                                 .padding(11)
                         )
 
-                    TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce || Perf.still || !effectiveActive)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduce || Perf.still || !effectiveActive)) { tl in
                         let _ = flipCount
                         let _ = (!reduce && !Perf.still && effectiveActive) ? sim.advance(to: tl.date) : ()
-                        Canvas(rendersAsynchronously: false) { ctx, size in
+                        Canvas(rendersAsynchronously: true) { ctx, size in
                             drawBoard(ctx: &ctx, size: size)
                         }
                     }
@@ -1344,16 +1344,11 @@ private struct RainstickStudio: View {
             let r = CGFloat(peg.radius) * minSide
 
             if peg.hitEnergy > 0.02 {
-                let glowR = r * (1.5 + CGFloat(peg.hitEnergy) * 0.9)
+                let glowR = r * (1.45 + CGFloat(peg.hitEnergy) * 0.8)
                 let glowColor = chimeMode ? Crayon.teal : Palette.amber
                 ctx.fill(
                     Path(ellipseIn: CGRect(x: cx - glowR, y: cy - glowR, width: glowR * 2, height: glowR * 2)),
-                    with: .radialGradient(
-                        Gradient(colors: [glowColor.opacity(0.42 * peg.hitEnergy), .clear]),
-                        center: CGPoint(x: cx, y: cy),
-                        startRadius: r * 0.5,
-                        endRadius: glowR
-                    )
+                    with: .color(glowColor.opacity(0.22 * peg.hitEnergy))
                 )
             }
 
@@ -1361,14 +1356,11 @@ private struct RainstickStudio: View {
             ctx.fill(Path(ellipseIn: shadowRect), with: .color(.black.opacity(dark ? 0.35 : 0.14)))
 
             let pegRect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
-            let grad = Gradient(colors: dark
-                ? [Color(hex: 0x6F5741), Color(hex: 0x453528)]
-                : [Color(hex: 0xDEC097), Color(hex: 0xAE8353)])
-            ctx.fill(
-                Path(ellipseIn: pegRect),
-                with: .radialGradient(grad, center: CGPoint(x: cx - r * 0.28, y: cy - r * 0.28), startRadius: 1, endRadius: r * 1.4)
-            )
-            // Center wood dowel grain ring
+            let pegBase = dark ? Color(hex: 0x5B4735) : Color(hex: 0xC89E6E)
+            let pegHi = dark ? Color(hex: 0x7A6048) : Color(hex: 0xE6CCA6)
+            ctx.fill(Path(ellipseIn: pegRect), with: .color(pegBase))
+            let hiR = r * 0.58
+            ctx.fill(Path(ellipseIn: CGRect(x: cx - r * 0.52, y: cy - r * 0.52, width: hiR * 1.4, height: hiR * 1.4)), with: .color(pegHi.opacity(0.65)))
             let inner = CGRect(x: cx - r * 0.45, y: cy - r * 0.45, width: r * 0.9, height: r * 0.9)
             ctx.stroke(Path(ellipseIn: inner), with: .color(.white.opacity(dark ? 0.12 : 0.35)), lineWidth: 1)
         }
@@ -1385,7 +1377,7 @@ private struct RainstickStudio: View {
             )
         }
 
-        // Silky tapering motion trails + 26 luminous golden & pastel wooden beads
+        // Silky tapering motion trails + 26 luminous golden & pastel wooden beads (zero per-bead radialGradient allocations)
         for bead in sim.physics.beads {
             let cx = CGFloat(bead.x) * size.width
             let cy = CGFloat(bead.y) * size.height
@@ -1394,11 +1386,11 @@ private struct RainstickStudio: View {
 
             if bead.trail.count > 1 {
                 let tc = bead.trail.count
-                for idx in 0..<(tc - 1) {
+                for idx in stride(from: 0, to: tc - 1, by: 2) {
                     let frac = Double(idx + 1) / Double(tc)
                     let px = CGFloat(bead.trail[idx].0) * size.width
                     let py = CGFloat(bead.trail[idx].1) * size.height
-                    let tr = r * CGFloat(0.28 + 0.44 * frac)
+                    let tr = r * CGFloat(0.32 + 0.40 * frac)
                     ctx.fill(
                         Path(ellipseIn: CGRect(x: px - tr, y: py - tr, width: tr * 2, height: tr * 2)),
                         with: .color(base.opacity(0.18 * frac))
@@ -1407,19 +1399,14 @@ private struct RainstickStudio: View {
             }
 
             let shadow = CGRect(x: cx - r * 0.92, y: cy - r * 0.8 + 2.2, width: r * 1.84, height: r * 1.84)
-            ctx.fill(Path(ellipseIn: shadow), with: .color(.black.opacity(dark ? 0.40 : 0.16)))
+            ctx.fill(Path(ellipseIn: shadow), with: .color(.black.opacity(dark ? 0.36 : 0.14)))
 
             let rect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
-            let hi = bead.isGold ? Color(hex: 0xFFF2BC) : base.mix(with: .white, by: 0.48)
-            let lo = bead.isGold ? Color(hex: 0x9C6E0B) : base.mix(with: .black, by: 0.24)
+            ctx.fill(Path(ellipseIn: rect), with: .color(base))
+            let specR = r * 0.42
             ctx.fill(
-                Path(ellipseIn: rect),
-                with: .radialGradient(
-                    Gradient(colors: [hi, base, lo]),
-                    center: CGPoint(x: cx - r * 0.30, y: cy - r * 0.32),
-                    startRadius: 0.5,
-                    endRadius: r * 1.35
-                )
+                Path(ellipseIn: CGRect(x: cx - r * 0.48, y: cy - r * 0.50, width: specR * 1.4, height: specR * 1.2)),
+                with: .color((bead.isGold ? Color(hex: 0xFFF2BC) : Color.white).opacity(bead.isGold ? 0.72 : 0.42))
             )
         }
     }
@@ -1624,11 +1611,11 @@ private struct FireflyJarStudio: View {
                                 )
                             )
 
-                        // 60fps glowing fireflies, comet trails & fingertip lantern ripples
-                        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduce || Perf.still || !effectiveActive)) { tl in
+                        // Smooth 30fps async glowing fireflies, comet trails & fingertip lantern ripples
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduce || Perf.still || !effectiveActive)) { tl in
                             let _ = swirlCount
                             let _ = (!reduce && !Perf.still && effectiveActive) ? sim.advance(to: tl.date) : ()
-                            Canvas(rendersAsynchronously: false) { ctx, size in
+                            Canvas(rendersAsynchronously: true) { ctx, size in
                                 drawFireflies(ctx: &ctx, size: size)
                             }
                         }
@@ -1858,28 +1845,18 @@ private struct FireflyJarStudio: View {
                 }
             }
 
-            // Outer soft lantern aura
-            let outerR = baseR * 4.2
+            // Outer soft lantern aura (layered translucent fills avoid 36x per-frame radialGradient allocations)
+            let outerR = baseR * 3.8
             ctx.fill(
                 Path(ellipseIn: CGRect(x: cx - outerR, y: cy - outerR, width: outerR * 2, height: outerR * 2)),
-                with: .radialGradient(
-                    Gradient(colors: [glowColor.opacity(min(0.75, 0.46 * pulse * Double(boost))), glowColor.opacity(0.10 * pulse), .clear]),
-                    center: CGPoint(x: cx, y: cy),
-                    startRadius: 1,
-                    endRadius: outerR
-                )
+                with: .color(glowColor.opacity(min(0.22, 0.14 * pulse * Double(boost))))
             )
 
             // Middle warm corona
-            let midR = baseR * 1.75
+            let midR = baseR * 1.85
             ctx.fill(
                 Path(ellipseIn: CGRect(x: cx - midR, y: cy - midR, width: midR * 2, height: midR * 2)),
-                with: .radialGradient(
-                    Gradient(colors: [midColor.opacity(0.85 * pulse), glowColor.opacity(0.25 * pulse), .clear]),
-                    center: CGPoint(x: cx, y: cy),
-                    startRadius: 0.5,
-                    endRadius: midR
-                )
+                with: .color(midColor.opacity(min(0.55, 0.36 * pulse * Double(boost))))
             )
 
             // Luminous pearl core
