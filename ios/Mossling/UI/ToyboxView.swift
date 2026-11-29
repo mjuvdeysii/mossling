@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
 import CoreMotion
 
 /// The five tactile Montessori co-play studios inside 「感官玩具盒 / Sensory Toybox」.
@@ -1169,41 +1171,16 @@ private struct RainstickStudio: View {
                                 .padding(11)
                         )
 
-                    TimelineView(.animation(paused: reduce || Perf.still || !effectiveActive)) { tl in
-                        let _ = flipCount
-                        let _ = (!reduce && !Perf.still && effectiveActive) ? sim.advance(to: tl.date) : ()
-                        Canvas { ctx, size in
-                            drawBoard(ctx: &ctx, size: size)
-                        }
-                    }
-                    .padding(15)
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .updating($isDraggingRainstick) { _, state, _ in
-                                state = true
-                            }
-                            .onChanged { value in
-                                onInteract()
-                                sim.audioSilencedByRouteChange = false
-                                let w = max(1, geo.size.width - 30)
-                                let h = max(1, geo.size.height - 30)
-                                sim.touchPoint = CGPoint(
-                                    x: max(0, min(1, value.location.x / w)),
-                                    y: max(0, min(1, value.location.y / h))
-                                )
-                                if reduce || Perf.still || !effectiveActive {
-                                    sim.advanceStep(dt: 1.0 / 30.0)
-                                    flipCount &+= 1
-                                    TactileEngine.shared.dimmerTick()
-                                }
-                            }
+                    RainstickHardwareCanvas(
+                        sim: sim,
+                        dark: dark,
+                        chimeMode: chimeMode,
+                        layout: layout,
+                        running: !reduce && !Perf.still && effectiveActive,
+                        syncToken: flipCount,
+                        onInteract: onInteract
                     )
-                    .onChange(of: isDraggingRainstick) { _, active in
-                        if !active {
-                            sim.touchPoint = nil
-                        }
-                    }
+                    .padding(15)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(L10n.t("金珠雨声棒画板", "Golden Bead Rainstick Board"))
                     .accessibilityHint(L10n.t("轻点翻转拨动金珠听轻响，或在面板轻滑引导珠粒滚落", "Tap to stir beads gently, or drag across the wood board to guide raindrops"))
@@ -1324,71 +1301,7 @@ private struct RainstickStudio: View {
             .overlay(Circle().strokeBorder(.black.opacity(0.22), lineWidth: 0.5))
     }
 
-    private func drawBoard(ctx: inout GraphicsContext, size: CGSize) {
-        let minSide = min(size.width, size.height)
 
-        // Batched subtle wooden rainstick grain lines (single stroke call)
-        var grainPath = Path()
-        for i in 1..<8 {
-            let y = size.height * CGFloat(i) / 8.0
-            grainPath.move(to: CGPoint(x: 8, y: y))
-            grainPath.addLine(to: CGPoint(x: size.width - 8, y: y))
-        }
-        ctx.stroke(grainPath, with: .color(dark ? Color.white.opacity(0.03) : Color(hex: 0x8F6B3E).opacity(0.06)), lineWidth: 1)
-
-        // Pre-rendered 3D turned oak peg sprite & glowing aura sprite (GPU quad blits)
-        let pegImg = ctx.resolve(Image(uiImage: dark ? ToyboxSpriteAtlas.pegDark : ToyboxSpriteAtlas.pegLight))
-        let hitGlowImg = ctx.resolve(Image(uiImage: chimeMode ? ToyboxSpriteAtlas.fireflyMint : ToyboxSpriteAtlas.fireflyAmber))
-        for peg in sim.physics.pegs {
-            let cx = CGFloat(peg.x) * size.width
-            let cy = CGFloat(peg.y) * size.height
-            let r = CGFloat(peg.radius) * minSide
-            if peg.hitEnergy > 0.02 {
-                let gr = r * (2.2 + CGFloat(peg.hitEnergy) * 0.9)
-                ctx.opacity = min(0.75, peg.hitEnergy * 0.75)
-                ctx.draw(hitGlowImg, in: CGRect(x: cx - gr, y: cy - gr, width: gr * 2, height: gr * 2))
-                ctx.opacity = 1.0
-            }
-            let pad = r * 1.30
-            ctx.draw(pegImg, in: CGRect(x: cx - pad, y: cy - pad + r * 0.12, width: pad * 2, height: pad * 2))
-        }
-
-        // Soft finger stir wave halo
-        if let pt = sim.touchPoint {
-            let tx = pt.x * size.width
-            let ty = pt.y * size.height
-            let haloR: CGFloat = 34
-            ctx.stroke(
-                Path(ellipseIn: CGRect(x: tx - haloR, y: ty - haloR, width: haloR * 2, height: haloR * 2)),
-                with: .color(Palette.accent.opacity(0.32)),
-                lineWidth: 2
-            )
-        }
-
-        // Resolve 3D glossy bead sprites once per frame (1 gold + 6 lacquered pastel 3D spheres)
-        let goldImg = ctx.resolve(Image(uiImage: ToyboxSpriteAtlas.goldBead))
-        let pastelImgs = ToyboxSpriteAtlas.pastelBeads.map { ctx.resolve(Image(uiImage: $0)) }
-
-        for bead in sim.physics.beads {
-            let cx = CGFloat(bead.x) * size.width
-            let cy = CGFloat(bead.y) * size.height
-            let r = CGFloat(bead.radius) * minSide
-            let sprite = bead.isGold ? goldImg : pastelImgs[bead.colorIndex % pastelImgs.count]
-
-            if bead.trail.count >= 2 {
-                let p0 = bead.trail[0]
-                let px = CGFloat(p0.0) * size.width
-                let py = CGFloat(p0.1) * size.height
-                let tr = r * 0.72
-                ctx.opacity = 0.22
-                ctx.draw(sprite, in: CGRect(x: px - tr, y: py - tr, width: tr * 2, height: tr * 2))
-                ctx.opacity = 1.0
-            }
-
-            let pad = r * 1.28
-            ctx.draw(sprite, in: CGRect(x: cx - pad, y: cy - pad + r * 0.10, width: pad * 2, height: pad * 2))
-        }
-    }
 }
 
 // MARK: - Studio 3: Firefly Lantern Jar
@@ -1590,43 +1503,14 @@ private struct FireflyJarStudio: View {
                                 )
                             )
 
-                        // Native 60/120fps GPU-blitted 3D glowing fireflies, comet trails & fingertip lantern ripples
-                        TimelineView(.animation(paused: reduce || Perf.still || !effectiveActive)) { tl in
-                            let _ = swirlCount
-                            let _ = (!reduce && !Perf.still && effectiveActive) ? sim.advance(to: tl.date) : ()
-                            Canvas { ctx, size in
-                                drawFireflies(ctx: &ctx, size: size)
-                            }
-                        }
-                        .clipShape(jarShape)
-                        .contentShape(jarShape)
-                        .gesture(
-                            DragGesture(minimumDistance: 0)
-                                .updating($isTouchingJar) { _, state, _ in
-                                    state = true
-                                }
-                                .onChanged { value in
-                                    onInteract()
-                                    let w = max(1, geo.size.width)
-                                    let h = max(1, geo.size.height - 18)
-                                    let nx = max(0.08, min(0.92, value.location.x / w))
-                                    let ny = max(0.10, min(0.90, value.location.y / h))
-                                    let pt = CGPoint(x: nx, y: ny)
-                                    sim.touchPoint = pt
-                                    sim.spawnTouchRipple(at: pt)
-                                    ToyboxAudioEngine.shared.playFireflyChime(normalizedY: ny)
-                                    if reduce || Perf.still || !effectiveActive {
-                                        sim.advanceStep(dt: 1.0 / 30.0)
-                                        swirlCount &+= 1
-                                        TactileEngine.shared.dimmerTick()
-                                    }
-                                }
+                        // Hardware CALayer + CADisplayLink 120fps 3D glowing fireflies (zero SwiftUI/Canvas per-frame overhead)
+                        FireflyHardwareCanvas(
+                            sim: sim,
+                            running: !reduce && !Perf.still && effectiveActive,
+                            syncToken: swirlCount,
+                            onInteract: onInteract
                         )
-                        .onChange(of: isTouchingJar) { _, active in
-                            if !active {
-                                sim.touchPoint = nil
-                            }
-                        }
+                        .clipShape(jarShape)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(L10n.t("萤火虫玻璃夜灯罐", "Firefly Lantern Jar"))
                         .accessibilityHint(L10n.t("轻点唤起涟漪与轻柔音符，或在罐壁轻滑引导萤火虫汇拢", "Tap to swirl fireflies with soft chimes, or slide gently across the glass"))
@@ -1742,82 +1626,566 @@ private struct FireflyJarStudio: View {
         }
     }
 
-    private func drawFireflies(ctx: inout GraphicsContext, size: CGSize) {
-        let time = sim.physics.time
-        // Faint twilight meadow grass silhouettes along the jar floor
-        var floor = Path()
+}
+
+// MARK: - Hardware-Accelerated CALayer + CADisplayLink Toybox Renderers (60/120fps, Zero SwiftUI Redraw)
+
+/// Claims touches immediately inside a parent `ScrollView` so vertical dragging on tactile toys never lags or fights scrolling.
+private final class ImmediateTouchGestureRecognizer: UIGestureRecognizer {
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        state = .began
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        state = .changed
+    }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event)
+        state = .ended
+    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesCancelled(touches, with: event)
+        state = .cancelled
+    }
+}
+
+private struct RainstickHardwareCanvas: UIViewRepresentable {
+    let sim: RainstickSimulation
+    let dark: Bool
+    let chimeMode: Bool
+    let layout: RainstickLayout
+    let running: Bool
+    let syncToken: Int
+    let onInteract: () -> Void
+
+    func makeUIView(context: Context) -> RainstickBoardUIView {
+        RainstickBoardUIView(sim: sim, dark: dark, chimeMode: chimeMode, onInteract: onInteract)
+    }
+
+    func updateUIView(_ uiView: RainstickBoardUIView, context: Context) {
+        uiView.configure(sim: sim, dark: dark, chimeMode: chimeMode, layout: layout, running: running, onInteract: onInteract)
+        uiView.syncLayers()
+    }
+
+    static func dismantleUIView(_ uiView: RainstickBoardUIView, coordinator: ()) {
+        uiView.stopDisplayLink()
+    }
+}
+
+@MainActor
+private final class RainstickBoardUIView: UIView {
+    private var sim: RainstickSimulation
+    private var dark: Bool
+    private var chimeMode: Bool
+    private var currentLayout: RainstickLayout
+    private var onInteract: () -> Void
+    private var shouldRun = false
+    private var displayLink: CADisplayLink?
+
+    private let grainLayer = CAShapeLayer()
+    private var pegGlowLayers: [CALayer] = []
+    private var pegLayers: [CALayer] = []
+    private var beadTrailLayers: [CALayer] = []
+    private var beadLayers: [CALayer] = []
+    private let touchHaloLayer = CAShapeLayer()
+
+    private var isTestHost: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    init(sim: RainstickSimulation, dark: Bool, chimeMode: Bool, onInteract: @escaping () -> Void) {
+        self.sim = sim
+        self.dark = dark
+        self.chimeMode = chimeMode
+        self.currentLayout = sim.physics.layout
+        self.onInteract = onInteract
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        clipsToBounds = true
+        isMultipleTouchEnabled = false
+
+        grainLayer.fillColor = nil
+        grainLayer.lineWidth = 1
+        layer.addSublayer(grainLayer)
+
+        touchHaloLayer.fillColor = nil
+        touchHaloLayer.lineWidth = 2
+        touchHaloLayer.strokeColor = UIColor(Palette.accent).withAlphaComponent(0.35).cgColor
+        touchHaloLayer.path = UIBezierPath(ovalIn: CGRect(x: -34, y: -34, width: 68, height: 68)).cgPath
+        touchHaloLayer.opacity = 0
+
+        rebuildSpriteLayers()
+        layer.addSublayer(touchHaloLayer)
+
+        let gr = ImmediateTouchGestureRecognizer(target: self, action: #selector(handleTouch(_:)))
+        gr.cancelsTouchesInView = false
+        addGestureRecognizer(gr)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func configure(sim: RainstickSimulation, dark: Bool, chimeMode: Bool, layout: RainstickLayout, running: Bool, onInteract: @escaping () -> Void) {
+        let appearanceChanged = (self.dark != dark) || (self.chimeMode != chimeMode) || (self.currentLayout != layout) || (self.sim !== sim)
+        self.sim = sim
+        self.dark = dark
+        self.chimeMode = chimeMode
+        self.currentLayout = layout
+        self.onInteract = onInteract
+        self.shouldRun = running
+
+        if appearanceChanged {
+            updateGrainColor()
+            rebuildSpriteLayers()
+        }
+        updateDisplayLink()
+    }
+
+    private func updateGrainColor() {
+        grainLayer.strokeColor = (dark ? UIColor.white.withAlphaComponent(0.03) : UIColor(red: 0.56, green: 0.42, blue: 0.24, alpha: 0.06)).cgColor
+    }
+
+    private func rebuildSpriteLayers() {
+        for l in pegGlowLayers { l.removeFromSuperlayer() }
+        for l in pegLayers { l.removeFromSuperlayer() }
+        for l in beadTrailLayers { l.removeFromSuperlayer() }
+        for l in beadLayers { l.removeFromSuperlayer() }
+        pegGlowLayers.removeAll(keepingCapacity: true)
+        pegLayers.removeAll(keepingCapacity: true)
+        beadTrailLayers.removeAll(keepingCapacity: true)
+        beadLayers.removeAll(keepingCapacity: true)
+
+        let pegCG = (dark ? ToyboxSpriteAtlas.pegDark : ToyboxSpriteAtlas.pegLight).cgImage
+        let glowCG = (chimeMode ? ToyboxSpriteAtlas.fireflyMint : ToyboxSpriteAtlas.fireflyAmber).cgImage
+        for _ in sim.physics.pegs {
+            let gl = CALayer()
+            gl.contents = glowCG
+            gl.contentsGravity = .resizeAspect
+            gl.opacity = 0
+            layer.addSublayer(gl)
+            pegGlowLayers.append(gl)
+
+            let pl = CALayer()
+            pl.contents = pegCG
+            pl.contentsGravity = .resizeAspect
+            layer.addSublayer(pl)
+            pegLayers.append(pl)
+        }
+
+        let goldCG = ToyboxSpriteAtlas.goldBead.cgImage
+        let pastelCGs = ToyboxSpriteAtlas.pastelBeads.map { $0.cgImage }
+        for bead in sim.physics.beads {
+            let cg = bead.isGold ? goldCG : pastelCGs[bead.colorIndex % pastelCGs.count]
+            let tl = CALayer()
+            tl.contents = cg
+            tl.contentsGravity = .resizeAspect
+            tl.opacity = 0
+            layer.addSublayer(tl)
+            beadTrailLayers.append(tl)
+
+            let bl = CALayer()
+            bl.contents = cg
+            bl.contentsGravity = .resizeAspect
+            layer.addSublayer(bl)
+            beadLayers.append(bl)
+        }
+        touchHaloLayer.removeFromSuperlayer()
+        layer.addSublayer(touchHaloLayer)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let size = bounds.size
+        guard size.width > 1, size.height > 1 else { return }
+        let path = UIBezierPath()
+        for i in 1..<8 {
+            let y = size.height * CGFloat(i) / 8.0
+            path.move(to: CGPoint(x: 8, y: y))
+            path.addLine(to: CGPoint(x: size.width - 8, y: y))
+        }
+        grainLayer.path = path.cgPath
+        updateGrainColor()
+        syncLayers()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            stopDisplayLink()
+        } else {
+            updateDisplayLink()
+        }
+    }
+
+    private func updateDisplayLink() {
+        if shouldRun && window != nil && !isTestHost {
+            if displayLink == nil {
+                let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+                link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+                link.add(to: .main, forMode: .common)
+                displayLink = link
+            }
+        } else {
+            stopDisplayLink()
+        }
+    }
+
+    func stopDisplayLink() {
+        displayLink?.invalidate()
+        displayLink = nil
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        sim.advance(to: Date())
+        syncLayers()
+    }
+
+    func syncLayers() {
+        let size = bounds.size
+        guard size.width > 1, size.height > 1 else { return }
+        let minSide = min(size.width, size.height)
+        if pegLayers.count != sim.physics.pegs.count || beadLayers.count != sim.physics.beads.count {
+            rebuildSpriteLayers()
+        }
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+
+        for i in sim.physics.pegs.indices {
+            let peg = sim.physics.pegs[i]
+            let cx = CGFloat(peg.x) * size.width
+            let cy = CGFloat(peg.y) * size.height
+            let r = CGFloat(peg.radius) * minSide
+            let pad = r * 2.60
+            pegLayers[i].bounds = CGRect(x: 0, y: 0, width: pad, height: pad)
+            pegLayers[i].position = CGPoint(x: cx, y: cy + r * 0.12)
+
+            if peg.hitEnergy > 0.02 {
+                let gd = r * (4.4 + CGFloat(peg.hitEnergy) * 1.8)
+                pegGlowLayers[i].bounds = CGRect(x: 0, y: 0, width: gd, height: gd)
+                pegGlowLayers[i].position = CGPoint(x: cx, y: cy)
+                pegGlowLayers[i].opacity = Float(min(0.75, peg.hitEnergy * 0.75))
+            } else if pegGlowLayers[i].opacity != 0 {
+                pegGlowLayers[i].opacity = 0
+            }
+        }
+
+        for i in sim.physics.beads.indices {
+            let bead = sim.physics.beads[i]
+            let cx = CGFloat(bead.x) * size.width
+            let cy = CGFloat(bead.y) * size.height
+            let r = CGFloat(bead.radius) * minSide
+            let diam = r * 2.56
+            beadLayers[i].bounds = CGRect(x: 0, y: 0, width: diam, height: diam)
+            beadLayers[i].position = CGPoint(x: cx, y: cy + r * 0.10)
+
+            if bead.trail.count >= 2 {
+                let p0 = bead.trail[0]
+                let td = r * 1.44
+                beadTrailLayers[i].bounds = CGRect(x: 0, y: 0, width: td, height: td)
+                beadTrailLayers[i].position = CGPoint(x: CGFloat(p0.0) * size.width, y: CGFloat(p0.1) * size.height)
+                beadTrailLayers[i].opacity = 0.22
+            } else if beadTrailLayers[i].opacity != 0 {
+                beadTrailLayers[i].opacity = 0
+            }
+        }
+
+        if let pt = sim.touchPoint {
+            touchHaloLayer.position = CGPoint(x: pt.x * size.width, y: pt.y * size.height)
+            touchHaloLayer.opacity = 1
+        } else if touchHaloLayer.opacity != 0 {
+            touchHaloLayer.opacity = 0
+        }
+
+        CATransaction.commit()
+    }
+
+    @objc private func handleTouch(_ gr: ImmediateTouchGestureRecognizer) {
+        switch gr.state {
+        case .began, .changed:
+            onInteract()
+            sim.audioSilencedByRouteChange = false
+            let loc = gr.location(in: self)
+            let w = max(1, bounds.width)
+            let h = max(1, bounds.height)
+            sim.touchPoint = CGPoint(x: max(0, min(1, loc.x / w)), y: max(0, min(1, loc.y / h)))
+            if !shouldRun {
+                sim.advanceStep(dt: 1.0 / 30.0)
+                syncLayers()
+                TactileEngine.shared.dimmerTick()
+            }
+        case .ended, .cancelled, .failed:
+            sim.touchPoint = nil
+            if !shouldRun { syncLayers() }
+        default:
+            break
+        }
+    }
+}
+
+private struct FireflyHardwareCanvas: UIViewRepresentable {
+    let sim: FireflySimulation
+    let running: Bool
+    let syncToken: Int
+    let onInteract: () -> Void
+
+    func makeUIView(context: Context) -> FireflyJarUIView {
+        FireflyJarUIView(sim: sim, onInteract: onInteract)
+    }
+
+    func updateUIView(_ uiView: FireflyJarUIView, context: Context) {
+        uiView.configure(sim: sim, running: running, onInteract: onInteract)
+        uiView.syncLayers()
+    }
+
+    static func dismantleUIView(_ uiView: FireflyJarUIView, coordinator: ()) {
+        uiView.stopDisplayLink()
+    }
+}
+
+@MainActor
+private final class FireflyJarUIView: UIView {
+    private var sim: FireflySimulation
+    private var onInteract: () -> Void
+    private var shouldRun = false
+    private var displayLink: CADisplayLink?
+
+    private let floorLayer = CAShapeLayer()
+    private let starsLayer = CAShapeLayer()
+    private var rippleLayers: [CAShapeLayer] = []
+    private let touchHaloLayer = CALayer()
+    private var trailLayers: [(CALayer, CALayer)] = []
+    private var flyLayers: [CALayer] = []
+
+    private var isTestHost: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    init(sim: FireflySimulation, onInteract: @escaping () -> Void) {
+        self.sim = sim
+        self.onInteract = onInteract
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        clipsToBounds = true
+        isMultipleTouchEnabled = false
+
+        floorLayer.fillColor = UIColor(red: 0.035, green: 0.067, blue: 0.14, alpha: 0.75).cgColor
+        layer.addSublayer(floorLayer)
+
+        starsLayer.fillColor = UIColor(red: 1.0, green: 0.95, blue: 0.83, alpha: 1.0).cgColor
+        starsLayer.opacity = 0.28
+        layer.addSublayer(starsLayer)
+
+        for _ in 0..<6 {
+            let rl = CAShapeLayer()
+            rl.fillColor = nil
+            rl.opacity = 0
+            layer.addSublayer(rl)
+            rippleLayers.append(rl)
+        }
+
+        touchHaloLayer.contents = ToyboxSpriteAtlas.fireflyAmber.cgImage
+        touchHaloLayer.contentsGravity = .resizeAspect
+        touchHaloLayer.bounds = CGRect(x: 0, y: 0, width: 108, height: 108)
+        touchHaloLayer.opacity = 0
+        layer.addSublayer(touchHaloLayer)
+
+        let amberCG = ToyboxSpriteAtlas.fireflyAmber.cgImage
+        let mintCG = ToyboxSpriteAtlas.fireflyMint.cgImage
+        for fly in sim.physics.flies {
+            let cg = fly.isMint ? mintCG : amberCG
+            let t1 = CALayer()
+            t1.contents = cg
+            t1.contentsGravity = .resizeAspect
+            t1.opacity = 0
+            layer.addSublayer(t1)
+
+            let t2 = CALayer()
+            t2.contents = cg
+            t2.contentsGravity = .resizeAspect
+            t2.opacity = 0
+            layer.addSublayer(t2)
+            trailLayers.append((t1, t2))
+
+            let fl = CALayer()
+            fl.contents = cg
+            fl.contentsGravity = .resizeAspect
+            layer.addSublayer(fl)
+            flyLayers.append(fl)
+        }
+
+        let gr = ImmediateTouchGestureRecognizer(target: self, action: #selector(handleTouch(_:)))
+        gr.cancelsTouchesInView = false
+        addGestureRecognizer(gr)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func configure(sim: FireflySimulation, running: Bool, onInteract: @escaping () -> Void) {
+        self.sim = sim
+        self.onInteract = onInteract
+        self.shouldRun = running
+        updateDisplayLink()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let size = bounds.size
+        guard size.width > 1, size.height > 1 else { return }
+
+        let floor = UIBezierPath()
         floor.move(to: CGPoint(x: 0, y: size.height))
         floor.addLine(to: CGPoint(x: 0, y: size.height * 0.89))
         floor.addQuadCurve(
             to: CGPoint(x: size.width, y: size.height * 0.90),
-            control: CGPoint(x: size.width * 0.48, y: size.height * 0.83)
+            controlPoint: CGPoint(x: size.width * 0.48, y: size.height * 0.83)
         )
         floor.addLine(to: CGPoint(x: size.width, y: size.height))
-        floor.closeSubpath()
-        ctx.fill(floor, with: .color(Color(hex: 0x091124).opacity(0.75)))
+        floor.close()
+        floorLayer.path = floor.cgPath
 
-        // Batched twilight starlight dust in upper glass
-        var starsPath = Path()
+        let stars = UIBezierPath()
         for i in 0..<14 {
             let sx = size.width * CGFloat(((i * 37 + 13) % 88) + 6) / 100.0
             let sy = size.height * CGFloat(((i * 23 + 9) % 52) + 8) / 100.0
-            let starR: CGFloat = i % 3 == 0 ? 1.5 : 1.0
-            starsPath.addEllipse(in: CGRect(x: sx - starR, y: sy - starR, width: starR * 2, height: starR * 2))
+            let r: CGFloat = i % 3 == 0 ? 1.5 : 1.0
+            stars.append(UIBezierPath(ovalIn: CGRect(x: sx - r, y: sy - r, width: r * 2, height: r * 2)))
         }
-        ctx.fill(starsPath, with: .color(Color(hex: 0xFFF3D4).opacity(0.28 + 0.10 * sin(time * 1.4))))
+        starsLayer.path = stars.cgPath
+        syncLayers()
+    }
 
-        // Expanding twilight ripples from touches, swirls, and formation switches
-        for ripple in sim.physics.ripples {
-            let prog = min(1.0, max(0.0, ripple.age / 1.15))
-            let rx = CGFloat(ripple.x) * size.width
-            let ry = CGFloat(ripple.y) * size.height
-            let rad = CGFloat(12.0 + prog * 58.0)
-            let ringColor = ripple.isGold ? Palette.amber : Color(hex: 0x8CEBC5)
-            ctx.stroke(
-                Path(ellipseIn: CGRect(x: rx - rad, y: ry - rad, width: rad * 2, height: rad * 2)),
-                with: .color(ringColor.opacity((1.0 - prog) * 0.55)),
-                lineWidth: CGFloat(2.0 * (1.0 - prog * 0.6))
-            )
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            stopDisplayLink()
+        } else {
+            updateDisplayLink()
+        }
+    }
+
+    private func updateDisplayLink() {
+        if shouldRun && window != nil && !isTestHost {
+            if displayLink == nil {
+                let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+                link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+                link.add(to: .main, forMode: .common)
+                displayLink = link
+            }
+        } else {
+            stopDisplayLink()
+        }
+    }
+
+    func stopDisplayLink() {
+        displayLink?.invalidate()
+        displayLink = nil
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        sim.advance(to: Date())
+        syncLayers()
+    }
+
+    func syncLayers() {
+        let size = bounds.size
+        guard size.width > 1, size.height > 1 else { return }
+        let time = sim.physics.time
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+
+        starsLayer.opacity = Float(0.28 + 0.10 * sin(time * 1.4))
+
+        let ripples = sim.physics.ripples
+        for i in rippleLayers.indices {
+            if i < ripples.count {
+                let r = ripples[i]
+                let prog = min(1.0, max(0.0, r.age / 1.15))
+                let rad = CGFloat(12.0 + prog * 58.0)
+                let rl = rippleLayers[i]
+                rl.path = UIBezierPath(ovalIn: CGRect(x: -rad, y: -rad, width: rad * 2, height: rad * 2)).cgPath
+                rl.position = CGPoint(x: CGFloat(r.x) * size.width, y: CGFloat(r.y) * size.height)
+                rl.lineWidth = CGFloat(2.0 * (1.0 - prog * 0.6))
+                rl.strokeColor = (r.isGold ? UIColor(Palette.amber) : UIColor(red: 0.55, green: 0.92, blue: 0.77, alpha: 1)).cgColor
+                rl.opacity = Float((1.0 - prog) * 0.55)
+            } else if rippleLayers[i].opacity != 0 {
+                rippleLayers[i].opacity = 0
+            }
         }
 
-        let amberImg = ctx.resolve(Image(uiImage: ToyboxSpriteAtlas.fireflyAmber))
-        let mintImg = ctx.resolve(Image(uiImage: ToyboxSpriteAtlas.fireflyMint))
-
-        // Soft beckoning lantern glow while finger touches the glass (GPU sprite blit)
         if let pt = sim.touchPoint {
-            let tx = pt.x * size.width
-            let ty = pt.y * size.height
-            let haloR: CGFloat = 54
-            ctx.opacity = 0.48
-            ctx.draw(amberImg, in: CGRect(x: tx - haloR, y: ty - haloR, width: haloR * 2, height: haloR * 2))
-            ctx.opacity = 1.0
+            touchHaloLayer.position = CGPoint(x: pt.x * size.width, y: pt.y * size.height)
+            touchHaloLayer.opacity = 0.48
+        } else if touchHaloLayer.opacity != 0 {
+            touchHaloLayer.opacity = 0
         }
 
-        // 18 luminous 3D glowing fireflies + silky comet trails (GPU sprite blits, zero stepped 2D rings)
-        for fly in sim.physics.flies {
+        let count = min(flyLayers.count, sim.physics.flies.count)
+        for i in 0..<count {
+            let fly = sim.physics.flies[i]
             let cx = CGFloat(fly.x) * size.width
             let cy = CGFloat(fly.y) * size.height
             let pulse = 0.62 + 0.38 * sin(time * 2.2 + fly.phase)
             let boost = 1.0 + CGFloat(fly.glowBoost) * 0.45
             let baseR = CGFloat(fly.size) * 4.8 * CGFloat(0.88 + 0.22 * pulse) * boost
-            let sprite = fly.isMint ? mintImg : amberImg
+            let diam = baseR * 8.0
 
-            if fly.trail.count >= 2 {
-                let tc = fly.trail.count
-                for idx in stride(from: 0, to: tc - 1, by: 2) {
-                    let frac = Double(idx + 1) / Double(tc)
-                    let px = CGFloat(fly.trail[idx].0) * size.width
-                    let py = CGFloat(fly.trail[idx].1) * size.height
-                    let tr = baseR * CGFloat(1.1 + 0.9 * frac)
-                    ctx.opacity = 0.26 * frac * pulse
-                    ctx.draw(sprite, in: CGRect(x: px - tr, y: py - tr, width: tr * 2, height: tr * 2))
-                }
+            let fl = flyLayers[i]
+            fl.bounds = CGRect(x: 0, y: 0, width: diam, height: diam)
+            fl.position = CGPoint(x: cx, y: cy)
+            fl.opacity = Float(min(1.0, (0.78 + 0.22 * pulse) * Double(min(1.25, boost))))
+
+            let tc = fly.trail.count
+            let (t1, t2) = trailLayers[i]
+            if tc >= 4 {
+                let p1 = fly.trail[tc - 4]
+                let d1 = baseR * 3.0
+                t1.bounds = CGRect(x: 0, y: 0, width: d1, height: d1)
+                t1.position = CGPoint(x: CGFloat(p1.0) * size.width, y: CGFloat(p1.1) * size.height)
+                t1.opacity = Float(0.14 * pulse)
+            } else if t1.opacity != 0 {
+                t1.opacity = 0
             }
+            if tc >= 2 {
+                let p2 = fly.trail[tc - 2]
+                let d2 = baseR * 4.2
+                t2.bounds = CGRect(x: 0, y: 0, width: d2, height: d2)
+                t2.position = CGPoint(x: CGFloat(p2.0) * size.width, y: CGFloat(p2.1) * size.height)
+                t2.opacity = Float(0.24 * pulse)
+            } else if t2.opacity != 0 {
+                t2.opacity = 0
+            }
+        }
 
-            let orbR = baseR * 4.0
-            ctx.opacity = min(1.0, (0.78 + 0.22 * pulse) * Double(min(1.25, boost)))
-            ctx.draw(sprite, in: CGRect(x: cx - orbR, y: cy - orbR, width: orbR * 2, height: orbR * 2))
-            ctx.opacity = 1.0
+        CATransaction.commit()
+    }
+
+    @objc private func handleTouch(_ gr: ImmediateTouchGestureRecognizer) {
+        switch gr.state {
+        case .began, .changed:
+            onInteract()
+            let loc = gr.location(in: self)
+            let w = max(1, bounds.width)
+            let h = max(1, bounds.height)
+            let nx = max(0.08, min(0.92, loc.x / w))
+            let ny = max(0.10, min(0.90, loc.y / h))
+            let pt = CGPoint(x: nx, y: ny)
+            sim.touchPoint = pt
+            sim.spawnTouchRipple(at: pt)
+            ToyboxAudioEngine.shared.playFireflyChime(normalizedY: ny)
+            if !shouldRun {
+                sim.advanceStep(dt: 1.0 / 30.0)
+                syncLayers()
+                TactileEngine.shared.dimmerTick()
+            }
+        case .ended, .cancelled, .failed:
+            sim.touchPoint = nil
+            if !shouldRun { syncLayers() }
+        default:
+            break
         }
     }
 }

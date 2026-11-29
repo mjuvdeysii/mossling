@@ -777,7 +777,7 @@ struct RainstickPhysics: Sendable {
     mutating func step(dt rawDt: Double, gx: Double, gy: Double, touch: CGPoint? = nil) -> Int {
         let dt = max(0.001, min(rawDt, 1.0 / 30.0))
         let gravityScale = 1.65
-        let damping = 0.986
+        let damping = pow(0.986, dt * 60.0)
         let restitution = 0.56
         var impacts = 0
         lastHitPegY = nil
@@ -1109,7 +1109,8 @@ struct FireflyPhysics: Sendable {
                 ay += (0.5 - flies[i].y) * 0.18
             }
 
-            let damping = (target == nil && formation != .drift) ? 0.91 : 0.965
+            let baseDamping = (target == nil && formation != .drift) ? 0.91 : 0.965
+            let damping = pow(baseDamping, dt * 60.0)
             flies[i].vx = (flies[i].vx + ax * dt) * damping
             flies[i].vy = (flies[i].vy + ay * dt) * damping
 
