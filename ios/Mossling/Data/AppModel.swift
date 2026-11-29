@@ -248,8 +248,11 @@ final class AppModel {
         guard let age else { return "" }
         if isPreEDD {
             let remaining = age.toNext
-            if let actual = actualAge, actual.lived > 0 {
-                return L10n.t("待产矫正期（实龄 \(actual.lived) 天 · 距预产期 \(remaining) 天）", "Pre-EDD (\(actual.lived)d actual · \(remaining)d to EDD)")
+            if let actual = actualAge {
+                let actualDays = max(0, actual.lived - 1)
+                if actualDays > 0 {
+                    return L10n.t("待产矫正期（实龄 \(actualDays) 天 · 距预产期 \(remaining) 天）", "Pre-EDD (\(actualDays)d actual · \(remaining)d to EDD)")
+                }
             }
             return L10n.t("预产期前 · \(remaining) 天", "Pre-EDD · \(remaining)d")
         }

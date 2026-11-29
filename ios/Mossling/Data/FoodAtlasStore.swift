@@ -369,7 +369,8 @@ final class FoodAtlasStore {
 
     @discardableResult
     private func persist() -> Bool {
-        guard !loadFailed, let url = fileURL else { return false }
+        guard !loadFailed else { return false }
+        guard let url = fileURL else { return true }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             let sorted = records.values.sorted { $0.foodId < $1.foodId }

@@ -278,7 +278,8 @@ final class CapsuleStore {
 
     @discardableResult
     private func persist() -> Bool {
-        guard !loadFailed, let url = fileURL else { return false }
+        guard !loadFailed else { return false }
+        guard let url = fileURL else { return true }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             let data = try JSONEncoder().encode(items)

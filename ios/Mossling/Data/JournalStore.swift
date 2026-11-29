@@ -41,8 +41,10 @@ final class JournalStore {
     private(set) var sleepsStarted = 0
     /// Prevents a freshly started nursing timer from stitching onto an earlier feed right after the user discarded a mistaken timer.
     @ObservationIgnored private var detachNextNurse = false
+    @ObservationIgnored private let isPreview: Bool
 
     init(preview: JournalFile.Body? = nil) {
+        self.isPreview = (preview != nil)
         if let preview {
             loadFailed = false
             apply(preview)
@@ -69,6 +71,7 @@ final class JournalStore {
     }
 
     func reload() {
+        guard !isPreview else { return }
         do {
             let b = try JournalFile.load()
             apply(b)
