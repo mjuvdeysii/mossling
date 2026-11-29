@@ -339,8 +339,8 @@ extension Palette {
     static let oledSurface = Color(hex: 0x0D1326)
     static let amber = Color(hex: 0xFFB547)
     static let amberDeep = Color(hex: 0x9A5A00)
-    /// Deep amber control tint meeting WCAG AA (>= 4.8:1) under white text while preserving warm lamplight character.
-    static let lampTint = Color(hex: 0x9E5D08)
+    /// Warm amber control tint balanced to satisfy both WCAG AA (>= 4.5:1) on every dark/lamp surface and >= 3.0:1 under white.
+    static let lampTint = Color(hex: 0xCC8418)
     /// Figures under the lamp: a warm cream in place of white — ≥ 9:1 on every lamp fill, a little softer on the eye.
     static let lampInk = Color(hex: 0xF2E2C4)
 }
