@@ -46,6 +46,17 @@ jobs:
           echo "::notice title=Xcode::$(xcodebuild -version | tr '\n' ' ') (${SDK:-unknown})"
           xcodebuild -showComponent MetalToolchain 2>/dev/null | grep -q "Status: installed" || xcodebuild -downloadComponent MetalToolchain
           brew install xcodegen >/dev/null
+      - name: Single-source-of-truth & privacy gate
+        run: |
+          set -euo pipefail
+          VER=$(tr -d '[:space:]' < VERSION)
+          YML_VER=$(grep 'MARKETING_VERSION:' ios/project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          [ "$VER" = "$YML_VER" ] || { echo "::error::VERSION ($VER) != ios/project.yml MARKETING_VERSION ($YML_VER)"; exit 1; }
+          ! grep -q "下载安装包" PRIVACY.md || { echo "::error::Root PRIVACY.md still contains legacy Android updater text"; exit 1; }
+          grep -q "2026 年 11 月 27 日" PRIVACY.md || { echo "::error::Root PRIVACY.md date out of sync with ios/Docs/PRIVACY.md"; exit 1; }
+          grep -q "温树垚" docs/privacy.html || { echo "::error::docs/privacy.html missing PIPL processor name"; exit 1; }
+          ! grep -q "Android 发布版" README.md || { echo "::error::README.md still links discontinued Android release"; exit 1; }
+          echo "::notice title=SSOT Gate::VERSION=$VER, privacy & README single-source checks passed"
       - name: Generate project
         working-directory: ios
         run: xcodegen generate
@@ -110,20 +121,25 @@ jobs:
           xcodebuild test -project Mossling.xcodeproj -scheme Mossling -destination "id=$(cat sim.txt)" \
             -only-testing:MosslingUITests/ScrollPerfTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee perf.log | grep -E "Test Case.*(passed|failed)|\*\* " || true
           grep -iE "hitch|measured \[" perf.log | sed -E 's/.*(testHomeScroll[23]D[A-Za-z]*).*measured \[([^]]+)\].*average: ([0-9.]+).*/\1 \2 avg \3/' | head -20 | while IFS= read -r l; do echo "::notice title=Scroll::$l"; done
-      - name: Network probe report
+      - name: Network probe report & offline assertion
         if: always()
-        continue-on-error: true
         working-directory: ios
         run: |
+          set -euo pipefail
           kill "$(cat net.pid 2>/dev/null)" 2>/dev/null || true
           mkdir -p shots
-          { echo "Network events from the app's processes during the simulator tests ($(wc -l < net.log 2>/dev/null) log lines)"
+          NET_HITS=$(grep -E "nw_connection|nw_endpoint|Task <|https?://" net.log 2>/dev/null || true)
+          { echo "Network events from the app's processes during the simulator tests ($(wc -l < net.log 2>/dev/null || echo 0) log lines)"
             echo "-- connections and requests --"
-            grep -E "nw_connection|nw_endpoint|Task <|hostname|https?://|resolver|Connection [0-9]+" net.log | sed -E 's/^[0-9-]+ [0-9:.]+ //' | sort | uniq -c | sort -rn | head -80
+            printf '%s\n' "$NET_HITS" | sed -E 's/^[0-9-]+ [0-9:.]+ //' | sort | uniq -c | sort -rn | head -80
             echo "-- every line, deduplicated (timestamps and ids removed) --"
-            sed -E 's/^[0-9-]+ [0-9:.]+ //; s/\[[0-9:]+\]//g; s/0x[0-9a-f]+//g' net.log | cut -c1-220 | sort | uniq -c | sort -rn | head -60
+            sed -E 's/^[0-9-]+ [0-9:.]+ //; s/\[[0-9:]+\]//g; s/0x[0-9a-f]+//g' net.log 2>/dev/null | cut -c1-220 | sort | uniq -c | sort -rn | head -60
           } > shots/ios_network.txt
           head -40 shots/ios_network.txt | while IFS= read -r l; do echo "::notice title=Network::$l"; done
+          if [ -n "$NET_HITS" ]; then
+            echo "::error::Pure-offline violation: Mossling process made outbound network calls during simulator tests."
+            exit 1
+          fi
       - name: App icon check
         if: always()
         continue-on-error: true

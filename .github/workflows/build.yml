@@ -1,10 +1,7 @@
-name: Build
-# Unit tests, Paparazzi screenshots of every screen, and a signed release APK.
-# A push to main whose VERSION has no release yet publishes that version; other pushes only build and test.
+name: Build (Android Archived)
+# Android branch was officially discontinued on 2026-11-23.
+# Push triggers removed so iOS commits never run legacy Android APK builds or mutate releases.
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 permissions:
   contents: write
