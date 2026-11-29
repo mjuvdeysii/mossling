@@ -8,14 +8,13 @@
 
 <p align="center">
   <strong>They explore. You hold the light.</strong><br>
-  An offline-first native parenting companion and calm care journal for ages 0–3 (iOS · Android).<br>
-  No accounts · No ads · Data stays strictly on your device
+  By Mosto Works (磨石工坊) · An offline-first native iOS parenting companion and calm care journal for ages 0–3.<br>
+  No accounts · No ads · Data stays strictly on your device · Version 2.0
 </p>
 
 <p align="center">
   <a href="https://mossotto.pages.dev/">Website</a> ·
   <a href="https://apps.apple.com/cn/app/%E6%91%B8%E7%B4%A2%E5%8F%B0%E7%81%AF/id6825856138">App Store</a> ·
-  <a href="https://github.com/mjuvdeysii/mossling/releases/latest">Android Release</a> ·
   <a href="https://mossotto.pages.dev/privacy.html">Privacy Policy</a> ·
   <a href="https://mossotto.pages.dev/terms.html">Terms</a> ·
   <a href="https://mossotto.pages.dev/support.html">Support</a>
@@ -31,6 +30,8 @@
 |---|---|---|
 | **Moss** | Exploration | Curious sprout-topped pebble exploring the rug alongside your child each month. |
 | **Otto** | Bedside Lamp | Quiet companion holding a soft golden bulb — keeping night feeds calm and readable. |
+
+> **Master Studio: Mosto Works (磨石工坊)** — indie product family covering Moss & Otto, Mosto Keyboard, and Miemou under a unified studio website roadmap.
 
 ---
 
@@ -55,17 +56,18 @@
 
 - **Daily Co-Play & Micro-Intuition Cards**: 46 age-matched household activities across 0–36 months with dual 3D/2D illustration styles, a calm *"Go Play · Dim Screen"* veil, and 9-stage bilingual micro-action cards featuring offline read-aloud and plain-text family sharing.
 - **Care-First Daytime Hub & Deep-Night Mode**: One-tap logging for nursing (left/right side switching, pause, clean discard), bottle volume (5 ml precision), sleep, and diapers. Daytime mode prioritizes running timers, quick log pads, and click-to-isolate ledger columns; `00:00–04:59` transitions smoothly to a low-glare deep-night view paired with 6 offline soundscapes and Lock Screen Live Activities.
-- **Preterm Dual-Track Age & Evidence Tools**: Optional gestational age (24–36 weeks) applies corrected age up to 24 months across play pacing and WHO Child Growth Standards (2006) percentiles. Includes the 6-band WHO MGRS gross-motor spectrum, calm three-state observation controls (*Observed / Exploring / Ask Doctor*), and a one-page printable Pediatric Clinic Snapshot PDF.
+- **Preterm Dual-Track Age & Evidence Tools**: Optional gestational age (22–36 weeks) applies corrected age up to 24 months across play pacing and WHO Child Growth Standards (2006) percentiles. Includes the 6-band WHO MGRS gross-motor spectrum, calm three-state observation controls (*Observed / Exploring / Ask Doctor*), and a one-page printable Pediatric Clinic Snapshot PDF.
 - **Serverless Handover & Strict Local Privacy**: Zero accounts, zero servers, zero analytics SDKs. Includes URL-fragment caregiver handover cards, Face ID / biometric lock, and local JSON, CSV, and Markdown exports.
 
 ---
 
-## Platforms
+## Platform
 
 | Platform | Stack | Distribution |
 |---|---|---|
 | **iOS** | Native SwiftUI · iOS 26+ · WidgetKit & App Intents | [App Store](https://apps.apple.com/cn/app/%E6%91%B8%E7%B4%A2%E5%8F%B0%E7%81%AF/id6825856138) (one-time purchase, no ads or subscriptions) |
-| **Android** | Kotlin · Jetpack Compose · Material 3 · Room | [GitHub Releases](https://github.com/mjuvdeysii/mossling/releases/latest) |
+
+> Note: The Android branch was officially discontinued on 2026-11-23. `app/` retains shared offline content assets and archive history; all active releases focus exclusively on native iOS.
 
 ---
 
@@ -82,22 +84,20 @@ Moss & Otto is a family parenting companion and personal logbook, not medical ad
 | Path | Purpose |
 |---|---|
 | `ios/` | Native iOS app, WidgetKit extensions, and test suites ([ios/project.yml](ios/project.yml)) |
-| `app/` | Native Android app source and shared offline content assets |
+| `app/` | Shared offline content assets and archived legacy source |
 | `docs/` | Official website pages, store & web showcase screenshots, and brand canon |
 | `licenses/` | Third-party open-source license notices |
 
 ```bash
 # iOS: generate the Xcode project
 cd ios && xcodegen generate
-
-# Android: assemble debug APK
-gradle :app:assembleDebug
 ```
 
 ---
 
 ## Support & Contact
 
+- Studio: Mosto Works (磨石工坊)
 - Website: https://mossotto.pages.dev/
 - Issue tracker: [GitHub Issues](https://github.com/mjuvdeysii/mossling/issues)
 - Email: `lbuiuiysdeyzxl@yeah.net`
