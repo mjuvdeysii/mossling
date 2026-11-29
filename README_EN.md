@@ -20,11 +20,11 @@
 </p>
 
 <p align="center">
-  <a href="https://mossotto.pages.dev/">Website</a> ·
+  <a href="https://mostoworks.pages.dev/">Website</a> ·
   <a href="https://apps.apple.com/cn/app/%E6%91%B8%E7%B4%A2%E5%8F%B0%E7%81%AF/id6825856138">App Store</a> ·
-  <a href="https://mossotto.pages.dev/privacy.html">Privacy Policy</a> ·
-  <a href="https://mossotto.pages.dev/terms.html">Terms</a> ·
-  <a href="https://mossotto.pages.dev/support.html">Support</a>
+  <a href="https://mostoworks.pages.dev/privacy.html">Privacy Policy</a> ·
+  <a href="https://mostoworks.pages.dev/terms.html">Terms</a> ·
+  <a href="https://mostoworks.pages.dev/support.html">Support</a>
 </p>
 
 ---
@@ -38,7 +38,7 @@
 | **Moss** | Exploration | Curious sprout-topped pebble exploring the rug alongside your child each month. |
 | **Otto** | Bedside Lamp | Quiet companion holding a soft golden bulb — keeping night feeds calm and readable. |
 
-> **Master Studio: 磨石工坊 · Mosto Works** — indie product family covering Moss & Otto and Mosto Keyboard under the unified studio site `mossotto.pages.dev`.
+> **Master Studio: 磨石工坊 · Mosto Works** — indie product family covering Moss & Otto and Mosto Keyboard under the unified studio site `mostoworks.pages.dev`.
 
 ---
 
@@ -105,6 +105,6 @@ cd ios && xcodegen generate
 ## Support & Contact
 
 - Studio: Mosto Works (磨石工坊)
-- Website: https://mossotto.pages.dev/
+- Website: https://mostoworks.pages.dev/
 - Issue tracker: [GitHub Issues](https://github.com/mjuvdeysii/mossling/issues)
 - Email: `lbuiuiysdeyzxl@yeah.net`

@@ -3103,16 +3103,16 @@ final class LogicTests: XCTestCase {
             XCTAssertEqual(Owner.developerName, Owner.developer)
         }
         XCTAssertEqual(Owner.email, "lbuiuiysdeyzxl@yeah.net")
-        XCTAssertEqual(Owner.website, "https://mossotto.pages.dev/")
-        XCTAssertEqual(Owner.websiteURL?.absoluteString, "https://mossotto.pages.dev/")
-        XCTAssertEqual(Owner.supportURL?.absoluteString, "https://mossotto.pages.dev/support.html")
-        XCTAssertEqual(Owner.privacyURL?.absoluteString, "https://mossotto.pages.dev/privacy.html")
-        XCTAssertEqual(Owner.termsURL?.absoluteString, "https://mossotto.pages.dev/terms.html")
-        XCTAssertEqual(Owner.licensesURL?.absoluteString, "https://mossotto.pages.dev/licenses.html")
+        XCTAssertEqual(Owner.website, "https://mostoworks.pages.dev/")
+        XCTAssertEqual(Owner.websiteURL?.absoluteString, "https://mostoworks.pages.dev/")
+        XCTAssertEqual(Owner.supportURL?.absoluteString, "https://mostoworks.pages.dev/support.html")
+        XCTAssertEqual(Owner.privacyURL?.absoluteString, "https://mostoworks.pages.dev/privacy.html")
+        XCTAssertEqual(Owner.termsURL?.absoluteString, "https://mostoworks.pages.dev/terms.html")
+        XCTAssertEqual(Owner.licensesURL?.absoluteString, "https://mostoworks.pages.dev/licenses.html")
 
         let filled = Owner.fill("{{DEVELOPER}}|{{WEBSITE}}")
         XCTAssertTrue(filled.contains(Owner.developerName))
-        XCTAssertTrue(filled.contains("https://mossotto.pages.dev/"))
+        XCTAssertTrue(filled.contains("https://mostoworks.pages.dev/"))
         XCTAssertFalse(filled.contains("{{DEVELOPER}}"))
         XCTAssertFalse(filled.contains("{{WEBSITE}}"))
 
@@ -3190,7 +3190,7 @@ final class LogicTests: XCTestCase {
             extraNote: "今晚刚洗过温水澡，睡前喜欢听雨声"
         )
         let zhURL = try XCTUnwrap(
-            HandoverWebCodec.encodeURL(from: snap, now: at(21, 30), isEnglish: false, baseURLString: "https://mossotto.pages.dev/")
+            HandoverWebCodec.encodeURL(from: snap, now: at(21, 30), isEnglish: false, baseURLString: "https://mostoworks.pages.dev/")
         )
         XCTAssertNil(zhURL.query)
         XCTAssertEqual(zhURL.path, "/handover")
@@ -3218,17 +3218,17 @@ final class LogicTests: XCTestCase {
             extraNote: "睡前已吃维生素 D"
         )
         let medURL = try XCTUnwrap(
-            HandoverWebCodec.encodeURL(from: medSnap, now: at(21, 30), isEnglish: false, baseURLString: "https://mossotto.pages.dev/")
+            HandoverWebCodec.encodeURL(from: medSnap, now: at(21, 30), isEnglish: false, baseURLString: "https://mostoworks.pages.dev/")
         )
         XCTAssertEqual(HandoverWebCodec.decode(from: medURL)?.no, "体征与用药详情请见当面交接卡")
 
         let enURL = try XCTUnwrap(
-            HandoverWebCodec.encodeURL(from: snap, now: at(21, 30), isEnglish: true, baseURLString: "https://mossotto.pages.dev/")
+            HandoverWebCodec.encodeURL(from: snap, now: at(21, 30), isEnglish: true, baseURLString: "https://mostoworks.pages.dev/")
         )
         let decodedEN = try XCTUnwrap(HandoverWebCodec.decode(from: enURL))
         XCTAssertEqual(decodedEN.l, "en")
-        XCTAssertNil(HandoverWebCodec.decode(from: URL(string: "https://mossotto.pages.dev/handover")!))
-        XCTAssertNil(HandoverWebCodec.decode(from: URL(string: "https://mossotto.pages.dev/handover#d=!!!")!))
+        XCTAssertNil(HandoverWebCodec.decode(from: URL(string: "https://mostoworks.pages.dev/handover")!))
+        XCTAssertNil(HandoverWebCodec.decode(from: URL(string: "https://mostoworks.pages.dev/handover#d=!!!")!))
 
         // 4. Siri Intent & safety gate
         let solidIntent = QuickLogSolidIntent(foodName: "南瓜")

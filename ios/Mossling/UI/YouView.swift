@@ -930,10 +930,10 @@ struct StudioLegalSheet: View {
                         .buttonStyle(.toy)
                         .disabled(replay)
 
-                        if let site = Owner.websiteURL {
+                        if let productSite = Owner.productURL {
                             Divider().padding(.leading, 52).opacity(0.45)
-                            Link(destination: site) {
-                                DataRow(title: L10n.t("官方网站", "Official Website"), symbol: "globe", color: Crayon.teal, external: true)
+                            Link(destination: productSite) {
+                                DataRow(title: L10n.t("摸索台灯官网", "Moss & Otto Website"), symbol: "globe", color: Crayon.teal, external: true)
                             }
                             .buttonStyle(.toy)
                         }
@@ -964,16 +964,30 @@ struct StudioLegalSheet: View {
                                 .frame(height: 30, alignment: .leading)
                                 .accessibilityLabel(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
                             Spacer(minLength: 0)
-                            Text(L10n.t("出品厂牌", "Studio"))
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(Palette.secondaryText)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Capsule().fill(DS.Surface.warmInset(dark: dark)))
+                            if let studioSite = Owner.websiteURL {
+                                Link(destination: studioSite) {
+                                    HStack(spacing: 3) {
+                                        Text(L10n.t("磨石工坊总站", "Studio Home"))
+                                        Image(systemName: "arrow.up.right").imageScale(.small)
+                                    }
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Palette.accent)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
+                                }
+                            } else {
+                                Text(L10n.t("出品厂牌", "Studio"))
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Palette.secondaryText)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(DS.Surface.warmInset(dark: dark)))
+                            }
                         }
                         Text(L10n.t(
-                            "独立离线软件工坊，专注纯本机运行、零追踪边界与温柔耐用的交互细节。同门作品包括《Mosto键盘》。",
-                            "An independent offline-first iOS studio crafting private, zero-tracking companions alongside Mosto Keyboard."
+                            "独立离线软件工坊，专注纯本机运行、零追踪边界与温柔耐用的交互细节。同门作品包括《Mosto键盘》与《咩哞》。",
+                            "An independent offline-first iOS studio crafting private, zero-tracking companions alongside Mosto Keyboard and Chimmo."
                         ))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
@@ -1952,6 +1966,7 @@ enum Owner {
     static var email: String { value("MosslingEmail") }
     static var website: String { value("MosslingWebsite") }
     static var websiteURL: URL? { website.isEmpty ? nil : URL(string: website) }
+    static var productURL: URL? { websiteURL?.appendingPathComponent("mossling.html") }
     static var supportURL: URL? { websiteURL?.appendingPathComponent("support.html") }
     static var privacyURL: URL? { websiteURL?.appendingPathComponent("privacy.html") }
     static var termsURL: URL? { websiteURL?.appendingPathComponent("terms.html") }

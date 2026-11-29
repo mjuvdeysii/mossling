@@ -567,8 +567,8 @@ private struct XylophoneStudio: View {
 
                     // Acoustic wave rings & drifting note particles (strictly read-only inside Canvas draw)
                     if !reduce && !Perf.still {
-                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !fxActive || scenePhase != .active)) { tl in
-                            Canvas(rendersAsynchronously: true) { ctx, size in
+                        TimelineView(.animation(paused: !fxActive || scenePhase != .active)) { tl in
+                            Canvas { ctx, size in
                                 let now = tl.date.timeIntervalSinceReferenceDate
                                 for ring in fx.rings {
                                     let age = now - ring.born
@@ -1169,10 +1169,10 @@ private struct RainstickStudio: View {
                                 .padding(11)
                         )
 
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduce || Perf.still || !effectiveActive)) { tl in
+                    TimelineView(.animation(paused: reduce || Perf.still || !effectiveActive)) { tl in
                         let _ = flipCount
                         let _ = (!reduce && !Perf.still && effectiveActive) ? sim.advance(to: tl.date) : ()
-                        Canvas(rendersAsynchronously: true) { ctx, size in
+                        Canvas { ctx, size in
                             drawBoard(ctx: &ctx, size: size)
                         }
                     }
@@ -1327,45 +1327,33 @@ private struct RainstickStudio: View {
     private func drawBoard(ctx: inout GraphicsContext, size: CGSize) {
         let minSide = min(size.width, size.height)
 
-        // Subtle wooden rainstick grain lines
-        let lineColor = dark ? Color.white.opacity(0.03) : Color(hex: 0x8F6B3E).opacity(0.06)
+        // Batched subtle wooden rainstick grain lines (single stroke call)
+        var grainPath = Path()
         for i in 1..<8 {
             let y = size.height * CGFloat(i) / 8.0
-            var path = Path()
-            path.move(to: CGPoint(x: 8, y: y))
-            path.addLine(to: CGPoint(x: size.width - 8, y: y))
-            ctx.stroke(path, with: .color(lineColor), lineWidth: 1)
+            grainPath.move(to: CGPoint(x: 8, y: y))
+            grainPath.addLine(to: CGPoint(x: size.width - 8, y: y))
         }
+        ctx.stroke(grainPath, with: .color(dark ? Color.white.opacity(0.03) : Color(hex: 0x8F6B3E).opacity(0.06)), lineWidth: 1)
 
-        // Turned oak wooden baffle pegs + warm collision glow rings
+        // Pre-rendered 3D turned oak peg sprite & glowing aura sprite (GPU quad blits)
+        let pegImg = ctx.resolve(Image(uiImage: dark ? ToyboxSpriteAtlas.pegDark : ToyboxSpriteAtlas.pegLight))
+        let hitGlowImg = ctx.resolve(Image(uiImage: chimeMode ? ToyboxSpriteAtlas.fireflyMint : ToyboxSpriteAtlas.fireflyAmber))
         for peg in sim.physics.pegs {
             let cx = CGFloat(peg.x) * size.width
             let cy = CGFloat(peg.y) * size.height
             let r = CGFloat(peg.radius) * minSide
-
             if peg.hitEnergy > 0.02 {
-                let glowR = r * (1.45 + CGFloat(peg.hitEnergy) * 0.8)
-                let glowColor = chimeMode ? Crayon.teal : Palette.amber
-                ctx.fill(
-                    Path(ellipseIn: CGRect(x: cx - glowR, y: cy - glowR, width: glowR * 2, height: glowR * 2)),
-                    with: .color(glowColor.opacity(0.22 * peg.hitEnergy))
-                )
+                let gr = r * (2.2 + CGFloat(peg.hitEnergy) * 0.9)
+                ctx.opacity = min(0.75, peg.hitEnergy * 0.75)
+                ctx.draw(hitGlowImg, in: CGRect(x: cx - gr, y: cy - gr, width: gr * 2, height: gr * 2))
+                ctx.opacity = 1.0
             }
-
-            let shadowRect = CGRect(x: cx - r, y: cy - r + 2.5, width: r * 2, height: r * 2)
-            ctx.fill(Path(ellipseIn: shadowRect), with: .color(.black.opacity(dark ? 0.35 : 0.14)))
-
-            let pegRect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
-            let pegBase = dark ? Color(hex: 0x5B4735) : Color(hex: 0xC89E6E)
-            let pegHi = dark ? Color(hex: 0x7A6048) : Color(hex: 0xE6CCA6)
-            ctx.fill(Path(ellipseIn: pegRect), with: .color(pegBase))
-            let hiR = r * 0.58
-            ctx.fill(Path(ellipseIn: CGRect(x: cx - r * 0.52, y: cy - r * 0.52, width: hiR * 1.4, height: hiR * 1.4)), with: .color(pegHi.opacity(0.65)))
-            let inner = CGRect(x: cx - r * 0.45, y: cy - r * 0.45, width: r * 0.9, height: r * 0.9)
-            ctx.stroke(Path(ellipseIn: inner), with: .color(.white.opacity(dark ? 0.12 : 0.35)), lineWidth: 1)
+            let pad = r * 1.30
+            ctx.draw(pegImg, in: CGRect(x: cx - pad, y: cy - pad + r * 0.12, width: pad * 2, height: pad * 2))
         }
 
-        // Soft finger stir wave halo when parent/baby stirs the tray
+        // Soft finger stir wave halo
         if let pt = sim.touchPoint {
             let tx = pt.x * size.width
             let ty = pt.y * size.height
@@ -1377,37 +1365,28 @@ private struct RainstickStudio: View {
             )
         }
 
-        // Silky tapering motion trails + 26 luminous golden & pastel wooden beads (zero per-bead radialGradient allocations)
+        // Resolve 3D glossy bead sprites once per frame (1 gold + 6 lacquered pastel 3D spheres)
+        let goldImg = ctx.resolve(Image(uiImage: ToyboxSpriteAtlas.goldBead))
+        let pastelImgs = ToyboxSpriteAtlas.pastelBeads.map { ctx.resolve(Image(uiImage: $0)) }
+
         for bead in sim.physics.beads {
             let cx = CGFloat(bead.x) * size.width
             let cy = CGFloat(bead.y) * size.height
             let r = CGFloat(bead.radius) * minSide
-            let base = bead.isGold ? Palette.bead : Self.pastelBeads[bead.colorIndex % Self.pastelBeads.count]
+            let sprite = bead.isGold ? goldImg : pastelImgs[bead.colorIndex % pastelImgs.count]
 
-            if bead.trail.count > 1 {
-                let tc = bead.trail.count
-                for idx in stride(from: 0, to: tc - 1, by: 2) {
-                    let frac = Double(idx + 1) / Double(tc)
-                    let px = CGFloat(bead.trail[idx].0) * size.width
-                    let py = CGFloat(bead.trail[idx].1) * size.height
-                    let tr = r * CGFloat(0.32 + 0.40 * frac)
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: px - tr, y: py - tr, width: tr * 2, height: tr * 2)),
-                        with: .color(base.opacity(0.18 * frac))
-                    )
-                }
+            if bead.trail.count >= 2 {
+                let p0 = bead.trail[0]
+                let px = CGFloat(p0.0) * size.width
+                let py = CGFloat(p0.1) * size.height
+                let tr = r * 0.72
+                ctx.opacity = 0.22
+                ctx.draw(sprite, in: CGRect(x: px - tr, y: py - tr, width: tr * 2, height: tr * 2))
+                ctx.opacity = 1.0
             }
 
-            let shadow = CGRect(x: cx - r * 0.92, y: cy - r * 0.8 + 2.2, width: r * 1.84, height: r * 1.84)
-            ctx.fill(Path(ellipseIn: shadow), with: .color(.black.opacity(dark ? 0.36 : 0.14)))
-
-            let rect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
-            ctx.fill(Path(ellipseIn: rect), with: .color(base))
-            let specR = r * 0.42
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: cx - r * 0.48, y: cy - r * 0.50, width: specR * 1.4, height: specR * 1.2)),
-                with: .color((bead.isGold ? Color(hex: 0xFFF2BC) : Color.white).opacity(bead.isGold ? 0.72 : 0.42))
-            )
+            let pad = r * 1.28
+            ctx.draw(sprite, in: CGRect(x: cx - pad, y: cy - pad + r * 0.10, width: pad * 2, height: pad * 2))
         }
     }
 }
@@ -1611,11 +1590,11 @@ private struct FireflyJarStudio: View {
                                 )
                             )
 
-                        // Smooth 30fps async glowing fireflies, comet trails & fingertip lantern ripples
-                        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduce || Perf.still || !effectiveActive)) { tl in
+                        // Native 60/120fps GPU-blitted 3D glowing fireflies, comet trails & fingertip lantern ripples
+                        TimelineView(.animation(paused: reduce || Perf.still || !effectiveActive)) { tl in
                             let _ = swirlCount
                             let _ = (!reduce && !Perf.still && effectiveActive) ? sim.advance(to: tl.date) : ()
-                            Canvas(rendersAsynchronously: true) { ctx, size in
+                            Canvas { ctx, size in
                                 drawFireflies(ctx: &ctx, size: size)
                             }
                         }
@@ -1777,94 +1756,183 @@ private struct FireflyJarStudio: View {
         floor.closeSubpath()
         ctx.fill(floor, with: .color(Color(hex: 0x091124).opacity(0.75)))
 
-        // Tiny steady twilight starlight dust in upper glass
+        // Batched twilight starlight dust in upper glass
+        var starsPath = Path()
         for i in 0..<14 {
             let sx = size.width * CGFloat(((i * 37 + 13) % 88) + 6) / 100.0
             let sy = size.height * CGFloat(((i * 23 + 9) % 52) + 8) / 100.0
             let starR: CGFloat = i % 3 == 0 ? 1.5 : 1.0
-            let twinkle = 0.20 + 0.20 * sin(time * 1.4 + Double(i))
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: sx - starR, y: sy - starR, width: starR * 2, height: starR * 2)),
-                with: .color(Color(hex: 0xFFF3D4).opacity(twinkle))
-            )
+            starsPath.addEllipse(in: CGRect(x: sx - starR, y: sy - starR, width: starR * 2, height: starR * 2))
         }
+        ctx.fill(starsPath, with: .color(Color(hex: 0xFFF3D4).opacity(0.28 + 0.10 * sin(time * 1.4))))
 
         // Expanding twilight ripples from touches, swirls, and formation switches
         for ripple in sim.physics.ripples {
             let prog = min(1.0, max(0.0, ripple.age / 1.15))
-            let rx = ripple.x * Double(size.width)
-            let ry = ripple.y * Double(size.height)
+            let rx = CGFloat(ripple.x) * size.width
+            let ry = CGFloat(ripple.y) * size.height
             let rad = CGFloat(12.0 + prog * 58.0)
             let ringColor = ripple.isGold ? Palette.amber : Color(hex: 0x8CEBC5)
             ctx.stroke(
-                Path(ellipseIn: CGRect(x: CGFloat(rx) - rad, y: CGFloat(ry) - rad, width: rad * 2, height: rad * 2)),
+                Path(ellipseIn: CGRect(x: rx - rad, y: ry - rad, width: rad * 2, height: rad * 2)),
                 with: .color(ringColor.opacity((1.0 - prog) * 0.55)),
                 lineWidth: CGFloat(2.0 * (1.0 - prog * 0.6))
             )
         }
 
-        // Soft beckoning lantern ring while parent or baby's finger touches the glass
+        let amberImg = ctx.resolve(Image(uiImage: ToyboxSpriteAtlas.fireflyAmber))
+        let mintImg = ctx.resolve(Image(uiImage: ToyboxSpriteAtlas.fireflyMint))
+
+        // Soft beckoning lantern glow while finger touches the glass (GPU sprite blit)
         if let pt = sim.touchPoint {
             let tx = pt.x * size.width
             let ty = pt.y * size.height
-            let haloR: CGFloat = 46
-            let ringRect = CGRect(x: tx - haloR, y: ty - haloR, width: haloR * 2, height: haloR * 2)
-            ctx.fill(
-                Path(ellipseIn: ringRect),
-                with: .radialGradient(
-                    Gradient(colors: [Palette.amber.opacity(0.28), Palette.amber.opacity(0.06), .clear]),
-                    center: CGPoint(x: tx, y: ty),
-                    startRadius: 2,
-                    endRadius: haloR
-                )
-            )
+            let haloR: CGFloat = 54
+            ctx.opacity = 0.48
+            ctx.draw(amberImg, in: CGRect(x: tx - haloR, y: ty - haloR, width: haloR * 2, height: haloR * 2))
+            ctx.opacity = 1.0
         }
 
-        // 18 glowing fireflies with tapering comet trails + triple-layer radial aura + ivory pearl core
+        // 18 luminous 3D glowing fireflies + silky comet trails (GPU sprite blits, zero stepped 2D rings)
         for fly in sim.physics.flies {
             let cx = CGFloat(fly.x) * size.width
             let cy = CGFloat(fly.y) * size.height
             let pulse = 0.62 + 0.38 * sin(time * 2.2 + fly.phase)
             let boost = 1.0 + CGFloat(fly.glowBoost) * 0.45
             let baseR = CGFloat(fly.size) * 4.8 * CGFloat(0.88 + 0.22 * pulse) * boost
+            let sprite = fly.isMint ? mintImg : amberImg
 
-            let glowColor = fly.isMint ? Color(hex: 0x8CEBC5) : Color(hex: 0xFFD46B)
-            let midColor = fly.isMint ? Color(hex: 0xCFFCE7) : Color(hex: 0xFFEAA6)
-
-            if fly.trail.count > 1 {
+            if fly.trail.count >= 2 {
                 let tc = fly.trail.count
-                for idx in 0..<(tc - 1) {
+                for idx in stride(from: 0, to: tc - 1, by: 2) {
                     let frac = Double(idx + 1) / Double(tc)
                     let px = CGFloat(fly.trail[idx].0) * size.width
                     let py = CGFloat(fly.trail[idx].1) * size.height
-                    let tr = max(1.0, baseR * CGFloat(0.18 + 0.32 * frac))
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: px - tr, y: py - tr, width: tr * 2, height: tr * 2)),
-                        with: .color(glowColor.opacity(0.26 * frac * pulse))
-                    )
+                    let tr = baseR * CGFloat(1.1 + 0.9 * frac)
+                    ctx.opacity = 0.26 * frac * pulse
+                    ctx.draw(sprite, in: CGRect(x: px - tr, y: py - tr, width: tr * 2, height: tr * 2))
                 }
             }
 
-            // Outer soft lantern aura (layered translucent fills avoid 36x per-frame radialGradient allocations)
-            let outerR = baseR * 3.8
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: cx - outerR, y: cy - outerR, width: outerR * 2, height: outerR * 2)),
-                with: .color(glowColor.opacity(min(0.22, 0.14 * pulse * Double(boost))))
-            )
+            let orbR = baseR * 4.0
+            ctx.opacity = min(1.0, (0.78 + 0.22 * pulse) * Double(min(1.25, boost)))
+            ctx.draw(sprite, in: CGRect(x: cx - orbR, y: cy - orbR, width: orbR * 2, height: orbR * 2))
+            ctx.opacity = 1.0
+        }
+    }
+}
 
-            // Middle warm corona
-            let midR = baseR * 1.85
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: cx - midR, y: cy - midR, width: midR * 2, height: midR * 2)),
-                with: .color(midColor.opacity(min(0.55, 0.36 * pulse * Double(boost))))
-            )
+/// Pre-rendered 3D tactile sphere, turned oak peg, and luminous firefly orb sprites (rendered once into GPU textures
+/// so Rainstick & Firefly studios run at full 60/120fps with authentic 3D lighting and zero per-frame gradient churn).
+@MainActor
+private enum ToyboxSpriteAtlas {
+    static let goldBead: UIImage = renderSphere(
+        highlight: UIColor(red: 1.0, green: 0.97, blue: 0.84, alpha: 1.0),
+        mid: UIColor(red: 0.89, green: 0.69, blue: 0.16, alpha: 1.0),
+        deep: UIColor(red: 0.47, green: 0.31, blue: 0.04, alpha: 1.0),
+        rim: UIColor(red: 0.98, green: 0.86, blue: 0.48, alpha: 0.55)
+    )
 
-            // Luminous pearl core
-            let coreR = max(2.2, baseR * 0.65)
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: cx - coreR, y: cy - coreR, width: coreR * 2, height: coreR * 2)),
-                with: .color(Color(hex: 0xFFFDF5).opacity(min(1.0, 0.85 + 0.15 * pulse)))
-            )
+    static let pastelBeads: [UIImage] = [
+        UIColor(Crayon.teal),
+        UIColor(Crayon.pink),
+        UIColor(Crayon.sky),
+        UIColor(Crayon.leaf),
+        UIColor(Crayon.lilac),
+        UIColor(Crayon.tangerine)
+    ].map { base in
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 1
+        base.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let hi = UIColor(red: min(1, r + 0.38), green: min(1, g + 0.38), blue: min(1, b + 0.38), alpha: 1)
+        let deep = UIColor(red: r * 0.52, green: g * 0.52, blue: b * 0.52, alpha: 1)
+        let rim = UIColor(red: min(1, r + 0.22), green: min(1, g + 0.22), blue: min(1, b + 0.22), alpha: 0.45)
+        return renderSphere(highlight: hi, mid: base, deep: deep, rim: rim)
+    }
+
+    static let pegLight: UIImage = renderSphere(
+        highlight: UIColor(red: 0.94, green: 0.85, blue: 0.72, alpha: 1.0),
+        mid: UIColor(red: 0.78, green: 0.61, blue: 0.42, alpha: 1.0),
+        deep: UIColor(red: 0.47, green: 0.34, blue: 0.21, alpha: 1.0),
+        rim: UIColor(white: 1.0, alpha: 0.35),
+        glossy: false
+    )
+
+    static let pegDark: UIImage = renderSphere(
+        highlight: UIColor(red: 0.55, green: 0.44, blue: 0.34, alpha: 1.0),
+        mid: UIColor(red: 0.36, green: 0.28, blue: 0.21, alpha: 1.0),
+        deep: UIColor(red: 0.19, green: 0.14, blue: 0.10, alpha: 1.0),
+        rim: UIColor(white: 1.0, alpha: 0.16),
+        glossy: false
+    )
+
+    static let fireflyAmber: UIImage = renderFireflyOrb(
+        core: UIColor(red: 1.0, green: 0.99, blue: 0.94, alpha: 1.0),
+        inner: UIColor(red: 1.0, green: 0.91, blue: 0.62, alpha: 0.82),
+        mid: UIColor(red: 1.0, green: 0.78, blue: 0.32, alpha: 0.34),
+        outer: UIColor(red: 1.0, green: 0.71, blue: 0.22, alpha: 0.0)
+    )
+
+    static let fireflyMint: UIImage = renderFireflyOrb(
+        core: UIColor(red: 0.97, green: 1.0, blue: 0.98, alpha: 1.0),
+        inner: UIColor(red: 0.76, green: 0.99, blue: 0.89, alpha: 0.80),
+        mid: UIColor(red: 0.46, green: 0.91, blue: 0.74, alpha: 0.32),
+        outer: UIColor(red: 0.36, green: 0.85, blue: 0.68, alpha: 0.0)
+    )
+
+    private static func renderSphere(highlight: UIColor, mid: UIColor, deep: UIColor, rim: UIColor, glossy: Bool = true) -> UIImage {
+        let side: CGFloat = 64
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 2.0
+        fmt.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: fmt).image { ctx in
+            let cg = ctx.cgContext
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let center = CGPoint(x: side * 0.5, y: side * 0.46)
+            let radius = side * 0.37
+
+            // Soft contact drop shadow baked into sprite
+            let shadowCenter = CGPoint(x: center.x, y: center.y + side * 0.09)
+            if let sg = CGGradient(colorsSpace: cs, colors: [UIColor.black.withAlphaComponent(0.32).cgColor, UIColor.clear.cgColor] as CFArray, locations: [0.0, 1.0]) {
+                cg.drawRadialGradient(sg, startCenter: shadowCenter, startRadius: 0, endCenter: shadowCenter, endRadius: radius * 1.12, options: [])
+            }
+
+            // 3D sphere shading clipped to circle
+            cg.saveGState()
+            cg.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+            cg.clip()
+            let lightPos = CGPoint(x: center.x - radius * 0.32, y: center.y - radius * 0.34)
+            if let g = CGGradient(colorsSpace: cs, colors: [highlight.cgColor, mid.cgColor, deep.cgColor] as CFArray, locations: [0.0, 0.56, 1.0]) {
+                cg.drawRadialGradient(g, startCenter: lightPos, startRadius: radius * 0.06, endCenter: center, endRadius: radius * 1.06, options: [.drawsAfterEndLocation])
+            }
+            // Subtle bottom-right ambient bounce rim
+            let bouncePos = CGPoint(x: center.x + radius * 0.38, y: center.y + radius * 0.42)
+            if let bg = CGGradient(colorsSpace: cs, colors: [rim.cgColor, UIColor.clear.cgColor] as CFArray, locations: [0.0, 1.0]) {
+                cg.drawRadialGradient(bg, startCenter: bouncePos, startRadius: 0, endCenter: bouncePos, endRadius: radius * 0.72, options: [])
+            }
+            // Crisp top-left specular gleam
+            if glossy {
+                cg.setFillColor(UIColor.white.withAlphaComponent(0.68).cgColor)
+                cg.fillEllipse(in: CGRect(x: center.x - radius * 0.52, y: center.y - radius * 0.54, width: radius * 0.46, height: radius * 0.32))
+            }
+            cg.restoreGState()
+        }
+    }
+
+    private static func renderFireflyOrb(core: UIColor, inner: UIColor, mid: UIColor, outer: UIColor) -> UIImage {
+        let side: CGFloat = 96
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 2.0
+        fmt.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: fmt).image { ctx in
+            let cg = ctx.cgContext
+            let cs = CGColorSpaceCreateDeviceRGB()
+            let center = CGPoint(x: side * 0.5, y: side * 0.5)
+            let maxR = side * 0.48
+            let colors = [core.cgColor, inner.cgColor, mid.cgColor, outer.cgColor] as CFArray
+            let locs: [CGFloat] = [0.0, 0.20, 0.52, 1.0]
+            if let g = CGGradient(colorsSpace: cs, colors: colors, locations: locs) {
+                cg.drawRadialGradient(g, startCenter: center, startRadius: 0, endCenter: center, endRadius: maxR, options: [])
+            }
         }
     }
 }

@@ -154,6 +154,9 @@ final class ToyboxAudioEngine {
     private var arpeggioTask: Task<Void, Never>?
     private var arpeggioToken: UUID?
     private var idleStopTask: Task<Void, Never>?
+    private var lastIdleScheduleAt: TimeInterval = 0
+    private var cachedEarSafeScale: Float = 1.0
+    private var lastEarSafeCheckAt: TimeInterval = 0
     private var observersRegistered = false
     private var isInterrupted = false
     private var sessionActivated = false
@@ -401,7 +404,10 @@ final class ToyboxAudioEngine {
         }
     }
 
-    private func scheduleIdleStop() {
+    private func scheduleIdleStop(force: Bool = false) {
+        let now = Date().timeIntervalSinceReferenceDate
+        if !force && idleStopTask != nil && (now - lastIdleScheduleAt) < 5.0 { return }
+        lastIdleScheduleAt = now
         idleStopTask?.cancel()
         idleStopTask = Task { @MainActor [weak self] in
             // Keep engine warm for 45s between interactions to avoid main-thread AVAudioSession restart hitches
@@ -411,10 +417,14 @@ final class ToyboxAudioEngine {
         }
     }
 
-    private func applyEarSafeGain(to engine: AVAudioEngine) {
-        let hw = AVAudioSession.sharedInstance().outputVolume
-        let scale = SoundscapeEngine.earSafeMultiplier(hardwareVolume: hw)
-        engine.mainMixerNode.outputVolume = 0.72 * scale
+    private func applyEarSafeGain(to engine: AVAudioEngine, force: Bool = false) {
+        let now = Date().timeIntervalSinceReferenceDate
+        if force || (now - lastEarSafeCheckAt) >= 1.5 {
+            lastEarSafeCheckAt = now
+            let hw = AVAudioSession.sharedInstance().outputVolume
+            cachedEarSafeScale = SoundscapeEngine.earSafeMultiplier(hardwareVolume: hw)
+            engine.mainMixerNode.outputVolume = 0.72 * cachedEarSafeScale
+        }
     }
 
     // MARK: - Audio Engine Pool
@@ -471,7 +481,7 @@ final class ToyboxAudioEngine {
                 e.connect(node, to: e.mainMixerNode, format: format)
                 pool.append(node)
             }
-            applyEarSafeGain(to: e)
+            applyEarSafeGain(to: e, force: true)
             try e.start()
             engine = e
             players = pool

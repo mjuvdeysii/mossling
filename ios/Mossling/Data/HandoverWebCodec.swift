@@ -27,7 +27,7 @@ struct HandoverWebPayload: Codable, Equatable, Sendable {
 /// Pure, testable URL-fragment encoder/decoder enabling instant Android & browser shift previews
 /// without sending any baby care data to a backend server.
 enum HandoverWebCodec {
-    static let defaultOrigin = "https://mossotto.pages.dev/"
+    static let defaultOrigin = "https://mostoworks.pages.dev/"
 
     private static let englishSensitiveRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"\b(?:temp|temperature|fever|fevers|feverish|tylenol|panadol|advil|motrin|calpol|nurofen|paracetamol|acetaminophen|ibuprofen|amoxicillin|azithromycin|cephalosporin|cefdinir|prednisolone|cetirizine|loratadine|benadryl|zyrtec|hydrocortisone|oseltamivir|antibiotic|antibiotics|saline|vitamin[\s\-]*[a-z0-9]+|vit[\s\.\-]*[a-z0-9]+|drops|ear\s*drops?|eye\s*drops?|nasal\s*spray|inhaler|nebuli[sz]er|suppository|probiotics?|steroid|ors|oral\s*rehydration|rash|rashes|diarrhea|diarrhoea|vomit|vomiting|vomited|vomits|constipat(?:ed|ion)|reflux|thrush|colic|medicine|medication|medications|meds|dose|doses|dosage|cough|coughed|coughing|allergy|allergies|eczema|jaundice|clinic|hospital|doctor|pediatrician|paediatrician|seizure|seizures|er)\b"#,

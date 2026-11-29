@@ -20,11 +20,11 @@
 </p>
 
 <p align="center">
-  <a href="https://mossotto.pages.dev/">官方网站</a> ·
+  <a href="https://mostoworks.pages.dev/">官方网站</a> ·
   <a href="https://apps.apple.com/cn/app/%E6%91%B8%E7%B4%A2%E5%8F%B0%E7%81%AF/id6825856138">App Store</a> ·
-  <a href="https://mossotto.pages.dev/privacy.html">隐私政策</a> ·
-  <a href="https://mossotto.pages.dev/terms.html">使用条款</a> ·
-  <a href="https://mossotto.pages.dev/support.html">在线支持</a>
+  <a href="https://mostoworks.pages.dev/privacy.html">隐私政策</a> ·
+  <a href="https://mostoworks.pages.dev/terms.html">使用条款</a> ·
+  <a href="https://mostoworks.pages.dev/support.html">在线支持</a>
 </p>
 
 ---
@@ -38,7 +38,7 @@
 | **摸索 (Moss)** | 孩子 | 对世界充满好奇的小石头，头顶不断长出新芽；每天陪孩子在低矮桌面和地垫上摸索。 |
 | **台灯 (Otto)** | 大人 | 不抢先手、只把光照亮的陪伴者；夜深喂睡时亮起温柔的暖光灯珠。 |
 
-> **母厂牌：磨石工坊 · Mosto Works**（旗下产品线：摸索台灯 · Mosto键盘；官网已统一收口至磨石工坊总站 `mossotto.pages.dev`）。
+> **母厂牌：磨石工坊 · Mosto Works**（旗下产品线：摸索台灯 · Mosto键盘；官网已统一收口至磨石工坊总站 `mostoworks.pages.dev`）。
 
 ---
 
@@ -105,6 +105,6 @@ cd ios && xcodegen generate
 ## 支持与反馈
 
 - 厂牌：磨石工坊 · Mosto Works
-- 官方网站：https://mossotto.pages.dev/
+- 官方网站：https://mostoworks.pages.dev/
 - 问题反馈：[GitHub Issues](https://github.com/mjuvdeysii/mossling/issues)
 - 支持邮箱：`lbuiuiysdeyzxl@yeah.net`

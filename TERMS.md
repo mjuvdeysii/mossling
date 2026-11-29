@@ -5,7 +5,7 @@
 出品厂牌：磨石工坊 · Mosto Works
 开发者：温树垚（磨石工坊 · Mosto Works）
 联系方式：电子邮件 lbuiuiysdeyzxl@yeah.net
-官方网站：https://mossotto.pages.dev/
+官方网站：https://mostoworks.pages.dev/
 
 生效日期：2026 年 11 月 27 日
 更新日期：2026 年 11 月 29 日
