@@ -856,7 +856,6 @@ private struct StudioColophonBar: View {
 
     var body: some View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         let layout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
@@ -866,12 +865,22 @@ private struct StudioColophonBar: View {
                 Duo(primary: app.companion, size: 36, cheer: hops, lit: lampLit)
                     .storyKnock(hops: $hops, lamp: $lampLit) { openStory() }
 
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(L10n.t("\(L10n.appName) · v\(v)（\(b)）", "Moss & Otto · v\(v) (\(b))"))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.t("\(L10n.appName) · v\(v)", "Moss & Otto · v\(v)"))
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(Palette.secondaryText)
                         .monospacedDigit()
                         .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Image("MostoWorksMark")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 22, height: 22)
+                            .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
+                        Text(L10n.t("磨石工坊出品", "By Mosto Works"))
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(Palette.secondaryText)
+                    }
                     if let icp = Bundle.main.infoDictionary?["MosslingICP"] as? String, !icp.isEmpty {
                         Link(destination: URL(string: "https://beian.miit.gov.cn/")!) {
                             HStack(spacing: 3) {
@@ -992,6 +1001,32 @@ struct StudioLegalSheet: View {
                     }
                     .printCard(radius: Radius.card)
 
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .center, spacing: 8) {
+                            Image("MostoWorksLockup")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 30, alignment: .leading)
+                                .accessibilityLabel(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
+                            Spacer(minLength: 0)
+                            Text(L10n.t("出品厂牌", "Studio"))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Palette.secondaryText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(DS.Surface.warmInset(dark: dark)))
+                        }
+                        Text(L10n.t(
+                            "独立离线软件工坊，专注纯本机运行、零追踪边界与温柔耐用的交互细节。同门作品包括《Mosto键盘》。",
+                            "An independent offline-first iOS studio crafting private, zero-tracking companions alongside Mosto Keyboard."
+                        ))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(14)
+                    .printCard(radius: Radius.card)
+
                     CalmAccordion(isExpanded: $pillarsExpanded, spacing: 10) { open in
                         HStack(spacing: 10) {
                             IconTile(symbol: "sparkles", color: Palette.bead, size: 28, round: true)
@@ -1017,9 +1052,6 @@ struct StudioLegalSheet: View {
             .navigationTitle(L10n.t("条款、工艺与帮助", "Legal, Craft & Help"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() }
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.t("完成", "Done"), systemImage: "checkmark") { dismiss() }
                 }
@@ -1845,10 +1877,18 @@ struct LicensesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
                 sectionCard(title: L10n.t("制作", "Craft")) {
-                    row(L10n.appName,
-                        L10n.t("由独立创作者构思与持续打磨，专注安静、离线、以孩子节奏为本的家庭陪伴体验。",
-                               "Independently designed and crafted as a quiet, offline companion paced to your child."),
-                        "Moss & Otto")
+                    HStack(alignment: .top, spacing: 10) {
+                        Image("MostoWorksMark")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 24, height: 24)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .padding(.top, 2)
+                        row(L10n.appName,
+                            L10n.t("由磨石工坊 · Mosto Works 独立构思与持续打磨，专注安静、离线、以孩子节奏为本的家庭陪伴体验。",
+                                   "Independently designed and crafted by Mosto Works as a quiet, offline companion paced to your child."),
+                            "© 2026 磨石工坊 · Mosto Works")
+                    }
                 }
                 sectionCard(title: L10n.t("数据", "Data")) {
                     row("WHO Child Growth Standards",

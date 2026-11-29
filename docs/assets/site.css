@@ -4714,3 +4714,57 @@ a {
   }
 }
 
+
+/* Unified Master Brand: 磨石工坊 · Mosto Works */
+.footer-studio-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.footer-studio-mark picture,
+.footer-studio-mark img {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .doc-header {
+    background: var(--night-card);
+    border-bottom-color: var(--night-line);
+    color: var(--night-ink);
+  }
+  .doc-header p { color: var(--night-ink-2); }
+  .doc-body {
+    background: var(--night-bg);
+    color: var(--night-ink);
+  }
+  .doc-column h2, .doc-column h3 { color: var(--night-ink); }
+  .doc-column p, .doc-column li { color: var(--night-ink-2); }
+  .doc-meta { color: var(--night-ink-2); border-bottom-color: var(--night-line); }
+  .doc-column table { border-color: var(--night-line); }
+  .doc-column th { background: var(--night-card); color: var(--night-ink); border-bottom-color: var(--night-line); }
+  .doc-column td { color: var(--night-ink-2); border-bottom-color: var(--night-line); }
+  .nav-subpage {
+    background: rgba(7, 11, 22, 0.88);
+    border-bottom-color: var(--night-line);
+    color: var(--night-ink);
+  }
+  .nav-subpage .nav-links { color: var(--night-ink-2); }
+  .nav-subpage .nav-links a:hover { color: var(--night-ink); }
+  .nav-subpage .lang-toggle {
+    background: var(--night-card);
+    border-color: var(--night-line);
+    color: var(--night-ink);
+  }
+  .site-footer:not(.site-footer-rich) {
+    background: var(--night-bg);
+    border-top-color: var(--night-line);
+    color: var(--night-ink-2);
+  }
+  .site-footer:not(.site-footer-rich) .footer-studio-mark { color: var(--night-ink-2); }
+  .site-footer:not(.site-footer-rich) .footer-links a:hover { color: var(--night-ink); }
+}
