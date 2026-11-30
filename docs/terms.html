@@ -12,14 +12,15 @@
 <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
   <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" href="assets/app-icon.png">
+  <link rel="apple-touch-icon" href="assets/apps/mossotto-day.png">
   <link rel="stylesheet" href="assets/site.css">
+<link rel="canonical" href="https://mostoworks.com/terms.html">
 </head>
 <body>
   <header class="nav nav-subpage">
     <div class="wrap">
-      <a class="brand" href="mossling.html">
-        <img src="assets/app-icon.png" alt="摸索台灯应用图标" width="28" height="28">
+      <a class="brand" href="mossotto.html">
+        <img src="assets/apps/mossotto-day.png" alt="摸索台灯应用图标" width="28" height="28">
         <span data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</span>
       </a>
       <nav class="nav-links" aria-label="文档导航">
@@ -46,8 +47,8 @@
   <main class="doc-body">
     <div class="wrap">
       <article class="doc-column">
-        <p class="doc-meta" data-zh="开发者：温树垚（磨石工坊 · Mosto Works） · 联系邮箱：lbuiuiysdeyzxl@yeah.net · 生效日期：2026 年 11 月 29 日" data-en="Publisher: 温树垚 (磨石工坊 · Mosto Works) · Contact: lbuiuiysdeyzxl@yeah.net · Effective Date: November 29, 2026">
-          开发者：温树垚（磨石工坊 · Mosto Works） · 联系邮箱：lbuiuiysdeyzxl@yeah.net · 生效日期：2026 年 11 月 29 日
+        <p class="doc-meta" data-zh="开发者：温树垚（磨石工坊 · Mosto Works） · 联系邮箱：hello@mostoworks.com · 生效日期：2026 年 11 月 29 日" data-en="Publisher: 温树垚 (磨石工坊 · Mosto Works) · Contact: hello@mostoworks.com · Effective Date: November 29, 2026">
+          开发者：温树垚（磨石工坊 · Mosto Works） · 联系邮箱：hello@mostoworks.com · 生效日期：2026 年 11 月 29 日
         </p>
 
         <h2 data-zh="一、买断方式与纯离线服务" data-en="1. One-Time Purchase &amp; Offline Service">一、买断方式与纯离线服务</h2>
@@ -68,8 +69,8 @@
         </p>
 
         <h2 data-zh="四、知识产权与联系" data-en="4. Intellectual Property &amp; Contact">四、知识产权与联系</h2>
-        <p data-zh="「磨石工坊 · Mosto Works」「摸索台灯」「Moss &amp; Otto」及角色形象、双画风插画归本应用权利人所有。对本条款有任何意见或修正建议，请联系 lbuiuiysdeyzxl@yeah.net。" data-en="磨石工坊 · Mosto Works, Moss &amp; Otto names, characters, and original illustrations belong to the app publisher. Direct questions to lbuiuiysdeyzxl@yeah.net.">
-          「磨石工坊 · Mosto Works」「摸索台灯」「Moss &amp; Otto」及角色形象、双画风插画归本应用权利人所有。对本条款有任何意见或修正建议，请联系 lbuiuiysdeyzxl@yeah.net。
+        <p data-zh="「磨石工坊 · Mosto Works」「摸索台灯」「Moss &amp; Otto」及角色形象、双画风插画归本应用权利人所有。对本条款有任何意见或修正建议，请联系 hello@mostoworks.com。" data-en="磨石工坊 · Mosto Works, Moss &amp; Otto names, characters, and original illustrations belong to the app publisher. Direct questions to hello@mostoworks.com.">
+          「磨石工坊 · Mosto Works」「摸索台灯」「Moss &amp; Otto」及角色形象、双画风插画归本应用权利人所有。对本条款有任何意见或修正建议，请联系 hello@mostoworks.com。
         </p>
       </article>
     </div>
@@ -80,7 +81,7 @@
       <span class="footer-studio-mark"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/mosto-works-mark-dark.svg"><img src="brand/mosto-works-mark.svg" alt="磨石工坊 · Mosto Works" width="20" height="20" style="border-radius:5px;"></picture><span>© 2026 磨石工坊 · Mosto Works</span></span>
       <div class="footer-links">
         <a href="index.html" data-zh="磨石工坊" data-en="Mosto Works">磨石工坊</a>
-        <a href="mossling.html" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</a>
+        <a href="mossotto.html" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</a>
         <a href="support.html" data-zh="支持与帮助" data-en="Support">支持与帮助</a>
         <a href="privacy.html" data-zh="隐私政策" data-en="Privacy">隐私政策</a>
         <a href="licenses.html" data-zh="来源与致谢" data-en="Sources">来源与致谢</a>
@@ -94,12 +95,12 @@
       var langBtn = document.getElementById("langBtn");
       function storageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
       function storageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-      var activeLang = storageGet("mossling-lang") === "en" ? "en" : "zh";
+      var activeLang = storageGet("mosto-lang") === "en" ? "en" : "zh";
       function applyLang(lang) {
         activeLang = lang === "en" ? "en" : "zh";
         html.setAttribute("data-lang", activeLang);
         html.setAttribute("lang", activeLang === "en" ? "en" : "zh-Hans");
-        storageSet("mossling-lang", activeLang);
+        storageSet("mosto-lang", activeLang);
         if (langBtn) langBtn.textContent = activeLang === "en" ? "中文" : "EN";
         document.querySelectorAll("[data-zh][data-en]").forEach(function (el) {
           el.textContent = el.getAttribute(activeLang === "en" ? "data-en" : "data-zh");

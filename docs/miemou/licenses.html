@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>公版谱源与致谢 · 咩哞（Mie &amp; Mou）</title>
+  <meta name="description" content="咩哞（Mie & Mou）公版室内乐谱源与音频架构致谢。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="磨石工坊 · Mosto Works">
+  <meta property="og:title" content="公版谱源与致谢 · 咩哞（Mie &amp; Mou）">
+  <meta property="og:description" content="咩哞（Mie & Mou）公版室内乐谱源与音频架构致谢。">
+  <meta name="twitter:card" content="summary">
+  <style>
+    :root {
+      --bg: #F5F7FA;
+      --surface: #E9EEF5;
+      --card: #FFFFFF;
+      --ink: #1C1D19;
+      --muted: #4E4A42;
+      --border: rgba(28, 29, 25, 0.14);
+      --accent: #2B6865;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0E1326;
+        --surface: #161D38;
+        --card: #1E2646;
+        --ink: #F4EEE2;
+        --muted: #C6CEE8;
+        --border: rgba(244, 238, 226, 0.16);
+        --accent: #7ECBC5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", sans-serif;
+      line-height: 1.72;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 28px 20px 56px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    .pill-link, .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.9rem; }
+    .meta { color: var(--muted); font-size: 0.92rem; margin-bottom: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 8px; font-size: 1.12rem; }
+    p { margin: 0 0 8px; color: var(--muted); }
+    footer {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.90rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: space-between;
+    }
+    footer a { color: var(--muted); font-weight: 600; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+  </style>
+<link rel="canonical" href="https://mostoworks.com/miemou/licenses.html">
+</head>
+<body>
+  <main class="wrap">
+    <div class="top-bar">
+      <a class="pill-link" href="index.html" data-zh="返回咩哞主页" data-en="Back to Home">返回咩哞主页</a>
+      <button id="langToggle" class="lang-btn" type="button">EN</button>
+    </div>
+    <h1 data-zh="公版谱源与音频架构致谢" data-en="Public-Domain Sources &amp; Credits">公版谱源与音频架构致谢</h1>
+    <p class="meta" data-zh="更新日期：2026-11-27 · 咩哞 Mie &amp; Mou" data-en="Updated: 2026-11-27 · Mie &amp; Mou">更新日期：2026-11-27 · 咩哞 Mie &amp; Mou</p>
+
+    <article class="card">
+      <h2 data-zh="一、零第三方依赖纯自研引擎" data-en="1. Zero Third-Party Binaries">一、零第三方依赖纯自研引擎</h2>
+      <p data-zh="「咩哞 · Mie &amp; Mou」不内置任何外部预训练模型或第三方闭源音频库。44 声部物理建模室乐合成引擎（FeltPianoSynth）、纯 Swift / Apple Accelerate vDSP 音高检测模块（YINvDSPPitchDetector）以及窑陶矢量角色徽章全部为项目原生代码实现。" data-en="Mie &amp; Mou bundles zero third-party SDKs, closed binaries, or pre-trained external weights. Its 44-voice chamber synth, pure Swift / Accelerate vDSP pitch detector, and ceramic vector illustrations are implemented natively.">「咩哞 · Mie &amp; Mou」不内置任何外部预训练模型或第三方闭源音频库。44 声部物理建模室乐合成引擎（FeltPianoSynth）、纯 Swift / Apple Accelerate vDSP 音高检测模块（YINvDSPPitchDetector）以及窑陶矢量角色徽章全部为项目原生代码实现。</p>
+    </article>
+
+    <article class="card">
+      <h2 data-zh="二、公版古典名作与原创室内乐精选" data-en="2. Public-Domain Classics &amp; Originals">二、公版古典名作与原创室内乐精选</h2>
+      <p data-zh="声库中收录的巴赫、帕赫贝尔、圣桑、德彪西、萨蒂与李斯特等经典室内乐范例均取材自确认处于全球公版领域（Public Domain）的早期版本旋律片段，并由本应用实时生成原创和声与织体渲染；现代夏日、星尘对谈与海岸夜色示范曲目为本作品 100% 原创制作。" data-en="Classical excerpts from Bach, Pachelbel, Saint-Saens, Debussy, Satie, Liszt, Tchaikovsky, Chopin, Schubert, Mozart, Dvorak, and Beethoven are drawn strictly from verified Public Domain works with custom real-time chamber realizations; all 8 contemporary studies are 100% original.">声库中收录的巴赫、帕赫贝尔、圣桑、德彪西、萨蒂与李斯特等经典室内乐范例均取材自确认处于全球公版领域（Public Domain）的早期版本旋律片段，并由本应用实时生成原创和声与织体渲染；现代夏日、星尘对谈与海岸夜色示范曲目为本作品 100% 原创制作。</p>
+    </article>
+
+    <article class="card">
+      <h2 data-zh="三、系统框架致谢" data-en="3. Apple Native Frameworks">三、系统框架致谢</h2>
+      <p data-zh="感谢 Apple iOS 原生框架生态：SwiftUI、AVFAudio、Accelerate/vDSP、CoreHaptics、MediaPlayer 与 Photos，支撑本应用在离线单机环境下实现低功耗与无障碍包容体验。" data-en="Built on native Apple frameworks: SwiftUI, AVFAudio, Accelerate/vDSP, CoreHaptics, MediaPlayer, and Photos.">感谢 Apple iOS 原生框架生态：SwiftUI、AVFAudio、Accelerate/vDSP、CoreHaptics、MediaPlayer 与 Photos，支撑本应用在离线单机环境下实现低功耗与无障碍包容体验。</p>
+    </article>
+
+    <footer>
+      <span style="display:inline-flex;align-items:center;gap:8px;"><picture><source media="(prefers-color-scheme: dark)" srcset="../brand/mosto-works-mark-dark.svg"><img src="../brand/mosto-works-mark.svg" alt="磨石工坊 · Mosto Works" width="18" height="18" style="border-radius:4.5px;display:block;"></picture><span data-zh="© 2026 磨石工坊 · Mosto Works · 咩哞 Mie &amp; Mou" data-en="© 2026 Mosto Works · Mie &amp; Mou">© 2026 磨石工坊 · Mosto Works · 咩哞 Mie &amp; Mou</span></span>
+      <div>
+        <a href="privacy.html" data-zh="隐私声明" data-en="Privacy Policy">隐私声明</a> ·
+        <a href="terms.html" data-zh="使用条款" data-en="Terms">使用条款</a>
+      </div>
+    </footer>
+  </main>
+  <script>
+    (() => {
+      let lang = "zh";
+      const btn = document.getElementById("langToggle");
+      function apply() {
+        document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
+        btn.textContent = lang === "zh" ? "EN" : "中文";
+        document.querySelectorAll("[data-zh]").forEach((el) => {
+          el.innerHTML = lang === "zh" ? el.dataset.zh : el.dataset.en;
+        });
+      }
+      btn.addEventListener("click", () => { lang = lang === "zh" ? "en" : "zh"; apply(); });
+    })();
+  </script>
+</body>
+</html>

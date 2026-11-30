@@ -1,0 +1,4 @@
+/mossling.html /mossotto.html 301
+/mossling /mossotto.html 301
+/chimmo /miemou/ 301
+/chimmo/* /miemou/:splat 301

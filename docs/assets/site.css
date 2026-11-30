@@ -44,7 +44,7 @@
   --shadow-phone: 0 30px 70px -24px rgba(11, 18, 32, 0.24);
   --shadow-phone-night: 0 30px 72px -18px rgba(0, 0, 0, 0.65);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
   --t-heading: 20px;
   --t-body: 16px;
   --t-small: 14px;
@@ -3470,9 +3470,7 @@ a {
   color: var(--accent);
 }
 
-.tab-more::after {
-  content: " \203A";
-}
+
 
 .tab-more:hover {
   text-decoration: underline;
@@ -4173,7 +4171,7 @@ a {
   display: grid;
   gap: 16px;
   align-content: start;
-  background: linear-gradient(155deg, #fffdf8 0%, #f6efe2 100%);
+  background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%);
 }
 
 .lamp-orb-row {
@@ -4401,12 +4399,12 @@ a {
   }
 }
 
-/* Collector Illustrated Wallpaper Gallery (#wallpaper-gallery) */
+
 .wallpaper-atelier {
   margin-top: 56px;
   padding: 36px;
   border-radius: var(--radius-xl);
-  background: linear-gradient(155deg, #fbf8ef 0%, #f1ead8 100%);
+  background: linear-gradient(155deg, #f6f8fb 0%, #ebf0f6 100%);
   border: 1px solid rgba(11, 18, 32, 0.08);
   box-shadow: var(--shadow-card);
   transition: background 0.35s ease, border-color 0.35s ease;
@@ -4521,7 +4519,7 @@ a {
   width: min(100%, 420px);
   aspect-ratio: 4 / 3;
   border-radius: 16px;
-  border: 10px solid #fcf8ee;
+  border: 10px solid #ffffff;
 }
 
 .wallpaper-atelier.is-lamp .wp-frame.mode-print {
@@ -4767,4 +4765,740 @@ a {
   }
   .site-footer:not(.site-footer-rich) .footer-studio-mark { color: var(--night-ink-2); }
   .site-footer:not(.site-footer-rich) .footer-links a:hover { color: var(--night-ink); }
+}
+
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+/* ==========================================================================
+   Edition V · High-Frequency Feed & Sleep Interactive Lab + Firsts Showcase
+   (Crisp Gallery White / Cool Mist / Deep Obsidian — Zero Warm Beige)
+   ========================================================================== */
+.fslab-section {
+  padding: 88px 0;
+  background: #f5f7fa;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.fslab-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+@media (max-width: 720px) {
+  .fslab-summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.fslab-stat {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.fslab-stat-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.fslab-stat-val {
+  display: block;
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fslab-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+@media (max-width: 960px) {
+  .fslab-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.fslab-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  padding: 26px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+.fslab-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fslab-card-head h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.fslab-badge {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Interactive Draggable Bottle */
+.bottle-stage {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 20px;
+  background: #f5f7fa;
+  border: 1px solid var(--line);
+}
+.bottle-drag-zone {
+  position: relative;
+  width: 100px;
+  height: 196px;
+  margin: 0 auto;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.bottle-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bottle-readout-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bottle-ml-big {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.bottle-ml-hint {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.bottle-type-row,
+.bottle-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fs-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.fs-chip.active {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+.fs-action-btn {
+  margin-top: auto;
+  min-height: 46px;
+  width: 100%;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+.fs-action-btn:hover { background: var(--accent-hover); }
+.fs-action-btn:active { transform: scale(0.98); }
+
+/* Interactive L/R Nursing Timer */
+.nurse-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.nurse-btn {
+  padding: 18px 12px;
+  border-radius: 20px;
+  border: 1.5px solid var(--line-strong);
+  background: #f5f7fa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.14s ease;
+}
+.nurse-btn.running {
+  background: rgba(8, 127, 117, 0.10);
+  border-color: var(--accent);
+}
+.nurse-letter {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.nurse-btn.running .nurse-letter {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+.nurse-time {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.nurse-sub {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.nurse-meta {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #f5f7fa;
+  border: 1px solid var(--line);
+}
+
+/* Interactive Sleep Timer Card (transitions cleanly to Obsidian Night mode when active) */
+.fslab-card.sleep-active {
+  background: #070b16;
+  color: #f4f7fc;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.fslab-card.sleep-active .fslab-badge {
+  background: rgba(245, 184, 65, 0.18);
+  color: #f5b841;
+}
+.sleep-dial {
+  padding: 22px 16px;
+  border-radius: 20px;
+  background: #f5f7fa;
+  border: 1px solid var(--line);
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+}
+.fslab-card.sleep-active .sleep-dial {
+  background: #0e1529;
+  border-color: rgba(245, 184, 65, 0.28);
+}
+.sleep-clock {
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.fslab-card.sleep-active .sleep-clock { color: #f5b841; }
+.sleep-state-note {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.fslab-card.sleep-active .sleep-state-note { color: #9aa7c0; }
+.sleep-diaper-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sleep-diaper-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.fslab-card.sleep-active .sleep-diaper-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f4f7fc;
+}
+
+.fslab-toast {
+  margin-top: 16px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Interactive "Firsts" Keepsake Showcase (#first-moments) */
+.firsts-section {
+  padding: 88px 0;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+}
+.firsts-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 44px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .firsts-layout { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+.firsts-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+.first-chip {
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: #f5f7fa;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.first-chip.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+.polaroid-card {
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  border-radius: 26px;
+  padding: 22px;
+  box-shadow: 0 22px 50px -18px rgba(11, 18, 32, 0.14);
+  display: grid;
+  gap: 16px;
+}
+.polaroid-photo-frame {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #f2f5f9;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--line);
+}
+.polaroid-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+.polaroid-stamp {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(11, 18, 32, 0.80);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+.polaroid-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.polaroid-meta h3 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.polaroid-age {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.polaroid-note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.polaroid-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 520px) {
+  .polaroid-flow { grid-template-columns: minmax(0, 1fr); }
+}
+.polaroid-flow-step {
+  background: #f5f7fa;
+  border-radius: 14px;
+  padding: 12px;
+}
+.polaroid-flow-step strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.polaroid-flow-step span {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.firsts-phones {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+.firsts-phones .iphone-frame {
+  width: 100%;
+  max-width: 232px;
+}
+.firsts-phones .iphone-frame:last-child {
+  margin-top: 44px;
+}
+@media (max-width: 520px) {
+  .firsts-phones .iphone-frame { max-width: 158px; }
+  .firsts-phones .iphone-frame:last-child { margin-top: 24px; }
+}
+
+/* ==========================================================================
+   Edition VI · Interactive Firsts Stamp Input + WHO Growth Curve Lab
+   ========================================================================== */
+.first-stamp-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+.first-note-input {
+  flex: 1 1 200px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: #f5f7fa;
+  font-size: 14px;
+  color: var(--ink);
+}
+.first-stamp-btn {
+  min-height: 42px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.first-stamp-btn:hover { background: var(--accent-hover); }
+.first-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.growth-section {
+  padding: 88px 0;
+  background: #f5f7fa;
+  border-bottom: 1px solid var(--line);
+}
+.growth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 28px;
+  align-items: stretch;
+}
+@media (max-width: 920px) {
+  .growth-layout { grid-template-columns: minmax(0, 1fr); }
+}
+.growth-chart-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  padding: 26px;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.growth-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.growth-btn-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f2f5f9;
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+.growth-tab-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.growth-tab-btn.active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.growth-svg-wrap {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 12px 8px;
+}
+.growth-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.growth-slider-row {
+  display: grid;
+  gap: 8px;
+}
+.growth-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.growth-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.growth-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.growth-readout-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: var(--card-shadow);
+  display: grid;
+  gap: 14px;
+}
+.growth-big-range {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.growth-p50-line {
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+.growth-feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+}
+.growth-feature-list li {
+  display: grid;
+  gap: 2px;
+}
+.growth-feature-list strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.growth-feature-list span {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Edition VII · Cohesive Titanium iPhone Framing & Anti-Wall-of-Text Polish
+   ========================================================================== */
+.iphone-frame {
+  background: linear-gradient(145deg, #3a3f47 0%, #1a1e26 48%, #0f1218 100%);
+  padding: 9px;
+  border-radius: 42px;
+  box-shadow: 0 32px 68px -22px rgba(11, 18, 32, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.iphone-frame::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 62px;
+  height: 17px;
+  border-radius: 999px;
+  background: #07080a;
+  z-index: 4;
+  box-shadow: 0 1px 2px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.iphone-frame::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 33px;
+  background: linear-gradient(132deg, rgba(255, 255, 255, 0.12) 0%, transparent 34%);
+  pointer-events: none;
+  z-index: 3;
+}
+.iphone-frame img {
+  border-radius: 33px;
+}
+.tab-phone {
+  padding: 7px;
+  border-radius: 34px;
+}
+.tab-phone::before {
+  top: 12px;
+  width: 46px;
+  height: 13px;
+}
+.tab-phone::after {
+  inset: 7px;
+  border-radius: 27px;
+}
+.tab-phone img {
+  border-radius: 27px;
+}
+.hero-triptych {
+  margin-top: 40px;
+  padding: 36px 24px 28px;
+  border-radius: 32px;
+  background: #f5f7fa;
+  border: 1px solid var(--line);
+  gap: 20px;
+  align-items: center;
+}
+.phone-side.left,
+.phone-side.right {
+  margin: 0;
+  transform: translateY(10px);
+  width: 228px;
+}
+.phone-center {
+  width: 268px;
+}
+@media (max-width: 820px) {
+  .hero-triptych {
+    padding: 24px 16px;
+    gap: 12px;
+  }
+  .phone-side.left,
+  .phone-side.right {
+    width: 168px;
+    transform: none;
+  }
+  .phone-center {
+    width: 210px;
+  }
+}
+.ico-inline {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  vertical-align: -2px;
+  margin-left: 4px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+
+/* === Pixel-Aligned iOS ChoiceTile & Diaper 3-Up (LogSheets.swift / LogStyle.swift) === */
+.fs-chip[data-milk="breast"].active {
+  background: rgba(255, 111, 145, 0.14);
+  border-color: #FF6F91;
+  color: #B82D52;
+}
+.fs-chip[data-milk="formula"].active {
+  background: rgba(255, 158, 122, 0.16);
+  border-color: #FF9E7A;
+  color: #A34806;
+}
+.sleep-diaper-row.three-up {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.growth-who-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
 }

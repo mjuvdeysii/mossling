@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" href="assets/app-icon.png">
+  <link rel="apple-touch-icon" href="assets/apps/mossotto-day.png">
   <link rel="stylesheet" href="assets/site.css">
   <style>
     body.card-night {
@@ -414,23 +414,24 @@
       color: var(--amber);
     }
   </style>
+<link rel="canonical" href="https://mostoworks.com/card.html">
 </head>
 <body>
   <header class="nav nav-subpage">
     <div class="wrap">
       <a class="brand" href="index.html">
-        <img src="assets/app-icon.png" alt="摸索台灯应用图标" width="28" height="28">
+        <img src="assets/apps/mossotto-day.png" alt="摸索台灯应用图标" width="28" height="28">
         <span data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</span>
       </a>
       <nav class="nav-links" aria-label="主导航">
         <a href="index.html" data-zh="首页" data-en="Home">首页</a>
-        <a href="mossling.html#spectrum-theater" data-zh="全光谱剧场" data-en="Theater">全光谱剧场</a>
+        <a href="mossotto.html#spectrum-theater" data-zh="全光谱剧场" data-en="Theater">全光谱剧场</a>
         <a href="handover.html" data-zh="传灯交接" data-en="Handover">传灯交接</a>
         <a href="charter.html" data-zh="光源宪章" data-en="Charter">光源宪章</a>
       </nav>
       <div class="nav-actions">
         <button class="lang-toggle" type="button" id="langBtn" aria-label="切换中英文">EN</button>
-        <a class="nav-cta" href="https://apps.apple.com/app/id6825856138" target="_blank" rel="noopener" data-zh="App Store 下载" data-en="App Store">App Store 下载</a>
+        <a class="nav-cta" href="mossotto.html" target="_blank" rel="noopener" data-zh="App Store 下载" data-en="App Store">App Store 下载</a>
       </div>
     </div>
   </header>
@@ -507,7 +508,7 @@
           </span>
           <div class="card-privacy-links">
             <a href="charter.html" data-zh="阅读光源透明宪章 &gt;" data-en="Light-Source Charter &gt;">阅读光源透明宪章 &gt;</a>
-            <a href="mossling.html#free-tools" data-zh="网页免费微工具 &gt;" data-en="Free Web Tools &gt;">网页免费微工具 &gt;</a>
+            <a href="mossotto.html#free-tools" data-zh="网页免费微工具 &gt;" data-en="Free Web Tools &gt;">网页免费微工具 &gt;</a>
           </div>
         </div>
       </div>
@@ -637,7 +638,7 @@
       var activeSample = "roll";
       var activeLang = livePayload && (livePayload.l === "en" || livePayload.l === "zh")
         ? livePayload.l
-        : (storageGet("mossling-lang") === "en" ? "en" : "zh");
+        : (storageGet("mosto-lang") === "en" ? "en" : "zh");
 
       function stopSpeech() {
         try {
@@ -772,7 +773,7 @@
       if (langBtn) {
         langBtn.addEventListener("click", function () {
           activeLang = activeLang === "zh" ? "en" : "zh";
-          storageSet("mossling-lang", activeLang);
+          storageSet("mosto-lang", activeLang);
           render();
         });
       }
