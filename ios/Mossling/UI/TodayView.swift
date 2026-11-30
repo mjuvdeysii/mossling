@@ -36,6 +36,8 @@ struct TodayView: View {
     @Binding var path: NavigationPath
     @State private var askBirth = false
     @State private var arranging = false
+    @State private var showDeepRead = false
+    @State private var showEarlySolids = false
     @State private var foods = FoodAtlasStore.shared
     private let shelfTip = ShelfTip()
 
@@ -67,8 +69,8 @@ struct TodayView: View {
                 if stage == .toddlerKeepsake {
                     toddlerKeepsakeStrip(dark: dark)
                 }
-                sensoryDiscoveryDock(stage: stage, dark: dark)
-                LampCardSpotlightCard(card: LampCardCatalog.spotlight(forMonth: baby, day: app.today), dark: dark)
+                sensoryDiscoveryDock(month: baby, stage: stage, dark: dark)
+                deepReadingDrawer(month: baby, dark: dark)
                 if baby >= 36 { StoryGoesOn(primary: app.companion) }
             }
             .padding(.top, 8)
@@ -211,20 +213,22 @@ struct TodayView: View {
     }
 
     @ViewBuilder
-    private func sensoryDiscoveryDock(stage: TodayAgeStage, dark: Bool) -> some View {
+    private func sensoryDiscoveryDock(month: Int, stage: TodayAgeStage, dark: Bool) -> some View {
         let cols = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
         let foodsTasted = foods.tastedCount
         let toyTodayCount = ToyboxUsage.todayCount(on: app.today)
+        let weekCount = app.weekShelf(month).plays.count
+        let showSolidsProminent = month >= 4
 
         let toyboxLink = NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
             discoveryTile(
                 color: Crayon.teal,
-                title: L10n.t("感官玩具盒", "Toybox"),
+                title: L10n.t("玩具箱互动", "Toybox"),
                 subtitle: toyTodayCount > 0
-                    ? L10n.t("今日玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
-                    : L10n.t("5 种感官玩具", "5 sensory toys"),
+                    ? L10n.t("今天玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
+                    : L10n.t("木琴、雨声棒等 5 个小玩具", "5 gentle sensory toys"),
                 dark: dark
             ) {
                 MiniXylophoneArt(dark: dark)
@@ -237,10 +241,10 @@ struct TodayView: View {
         let foodAtlasLink = NavigationLink(value: ExploreRoute.foodAtlas) {
             discoveryTile(
                 color: Crayon.leaf,
-                title: L10n.t("百味食盒", "First Foods"),
+                title: L10n.t("辅食怎么吃", "First Foods"),
                 subtitle: foodsTasted > 0
-                    ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count)", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
-                    : L10n.t("60 种辅食图鉴", "60 foods atlas"),
+                    ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count) 种", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
+                    : L10n.t("60 种常见食材安全切法", "60 safe first foods"),
                 dark: dark
             ) {
                 MiniFoodsWreathCanvas(foods: foods, dark: dark)
@@ -250,15 +254,89 @@ struct TodayView: View {
         }
         .buttonStyle(.toy)
 
-        LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-            if stage == .solidsExplorer {
-                foodAtlasLink
-                toyboxLink
-            } else {
-                toyboxLink
-                foodAtlasLink
+        let planLink = NavigationLink(value: ExploreRoute.plan) {
+            discoveryTile(
+                color: Crayon.tangerine,
+                title: L10n.t("本月发展计划", "This Month's Plan"),
+                subtitle: L10n.t("本周安排 \(weekCount) 个小游戏", "\(weekCount) plays picked this week"),
+                dark: dark
+            ) {
+                IconTile(symbol: "checklist", color: Crayon.tangerine, size: 30, round: true)
             }
         }
+        .buttonStyle(.toy)
+
+        VStack(alignment: .leading, spacing: LayoutSpec.gridGap) {
+            if showSolidsProminent {
+                if stage == .solidsExplorer {
+                    foodAtlasLink
+                    LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+                        toyboxLink
+                        planLink
+                    }
+                } else {
+                    LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+                        toyboxLink
+                        foodAtlasLink
+                    }
+                    planLink
+                }
+            } else {
+                LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+                    toyboxLink
+                    planLink
+                }
+
+                CalmAccordion(isExpanded: $showEarlySolids, spacing: 10) { open in
+                    HStack(spacing: 10) {
+                        IconTile(symbol: "fork.knife", color: Crayon.leaf, size: 26, round: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.t("辅食怎么吃（满 4 个月后再看）", "First Foods (ready from 4 mo)"))
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text(L10n.t("现在先安心喝奶，想提前了解也可点开", "No rush yet — tap anytime to preview"))
+                                .font(.caption2)
+                                .foregroundStyle(Palette.secondaryText)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.tertiary)
+                            .rotationEffect(.degrees(open ? 180 : 0))
+                    }
+                } content: {
+                    foodAtlasLink
+                }
+                .padding(12)
+                .printCard(radius: Radius.card)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func deepReadingDrawer(month: Int, dark: Bool) -> some View {
+        CalmAccordion(isExpanded: $showDeepRead, spacing: 10) { open in
+            HStack(spacing: 10) {
+                IconTile(symbol: "book.pages.fill", color: Crayon.sky, size: 28, round: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.t("顺手看一条育儿小知识", "Read a Short Parenting Tip"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.t("有空时再展开看，不影响现在陪宝宝玩", "Expand when you have a quiet minute"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(open ? 180 : 0))
+            }
+        } content: {
+            LampCardSpotlightCard(card: LampCardCatalog.spotlight(forMonth: month, day: app.today), dark: dark)
+        }
+        .padding(LayoutSpec.cardPad)
+        .printCard(radius: Radius.card)
     }
 
     private func discoveryTile<Art: View>(
@@ -437,7 +515,7 @@ struct ExploreGreetingStrip: View {
                         }
                     }
 
-                    Text(mo.title)
+                    Text((mo.focus?.isEmpty == false ? mo.focus! : mo.title))
                         .font(.footnote)
                         .foregroundStyle(Palette.secondaryText)
                         .lineLimit(type.isAccessibilitySize ? nil : 1)
@@ -449,7 +527,7 @@ struct ExploreGreetingStrip: View {
                 }
 
                 HStack(spacing: 3) {
-                    Text(L10n.t("旅程", "Journey"))
+                    Text(L10n.t("本月", "Month"))
                     Image(systemName: "chevron.right")
                         .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                 }
@@ -894,41 +972,80 @@ struct TodayPlayCard: View {
         }
     }
 
-    /// 今天一起玩; 醒了 40 分钟 · 一起玩 while the records say the baby woke within six hours (by day, records on);
-    /// 醒来后一起玩 while a sleep is being timed.
+    /// 今天一起玩 · 5 分钟; 醒了 40 分钟 · 玩 5 分钟 while awake; 醒来后一起玩 while sleeping.
     private func title(asleep: Bool, now: Date) -> String {
-        guard app.journal else { return L10n.t("今天一起玩", "Today's Play") }
-        if asleep { return L10n.t("醒来后一起玩", "Play After Nap") }
+        guard app.journal else { return L10n.t("今天一起玩 · 5 分钟", "Today's Play · 5 min") }
+        if asleep { return L10n.t("醒来后一起玩 · 5 分钟", "Play After Nap · 5 min") }
         if !night, let woke = j.logs.first(where: { $0.type == LogType.sleep && $0.end != nil })?.end {
             let s = (now.timeIntervalSince1970 * 1000 - woke) / 1000
-            if s >= 0 && s < 6 * 3600 { return L10n.t("醒了 " + durationValue(s) + " · 一起玩", "Awake " + L10n.duration(s) + " · Play") }
+            if s >= 0 && s < 6 * 3600 { return L10n.t("醒了 " + durationValue(s) + " · 玩 5 分钟", "Awake " + L10n.duration(s) + " · 5 min") }
         }
-        return L10n.t("今天一起玩", "Today's Play")
+        return L10n.t("今天一起玩 · 5 分钟", "Today's Play · 5 min")
     }
 
     private func route(_ p: Play) -> ExploreRoute { ExploreRoute.play(p.code, month) }
 
-    /// Today's play — clean crisp 4:3 picture-book hero stage with bold title & Step 1 cue below (zero stray floating orbs).
+    /// Today's play — single visual focal point with household props, how-to cue, expected baby reaction,
+    /// primary CTA 「现在和宝宝玩」, and 1-tap bead lighting after playing.
     private func lead(_ p: Play) -> some View {
         let big = size.isAccessibilitySize
         let times: Int = app.thisWeek(p, j)
         let last: String = lastPlayed(p)
+        let playedToday = j.logs(on: app.today).contains { $0.type == LogType.play && ($0.detail ?? "").hasPrefix(p.code) }
         let label: String = L10n.t("今天一起玩", "Today's Play") + ", " + p.name + ", " + (p.domains.first ?? "") + ", " + L10n.t("\(p.steps.count) 步", "\(p.steps.count) steps") + ", " + last
-        return NavigationLink(value: route(p)) {
-            VStack(alignment: .leading, spacing: 0) {
-                leadArt(p, big: big)
-                leadWords(p, last: last, times: times, big: big)
-                    .padding(.horizontal, LayoutSpec.cardPadHero)
-                    .padding(.top, 16)
-                    .padding(.bottom, 18)
+        return VStack(alignment: .leading, spacing: 0) {
+            NavigationLink(value: route(p)) {
+                VStack(alignment: .leading, spacing: 0) {
+                    leadArt(p, big: big)
+                    leadWords(p, last: last, times: times, big: big)
+                        .padding(.horizontal, LayoutSpec.cardPadHero)
+                        .padding(.top, 16)
+                        .padding(.bottom, 12)
+                }
+                .contentShape(Rectangle())
             }
-            .contentShape(Rectangle())
+            .buttonStyle(.toy)
+            .contextMenu { PlayActions(play: p, month: month) }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(label)
+            .accessibilityHint(L10n.t("打开，一步步跟着图玩", "Open step-by-step guide"))
+
+            VStack(spacing: 8) {
+                NavigationLink(value: route(p)) {
+                    Label(L10n.t("现在和宝宝玩", "Play with Baby Now"), systemImage: "play.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .background(Capsule().fill(Palette.accentFill))
+                }
+                .buttonStyle(.toy)
+
+                Button {
+                    guard app.mayKeep() else { return }
+                    TactileEngine.shared.goldChime()
+                    _ = app.didPlay(p, month: month, j)
+                } label: {
+                    HStack(spacing: 6) {
+                        GoldBead(size: 10)
+                        Text(playedToday
+                             ? L10n.t("今天已点亮一颗串珠 · 再记一次", "Today's bead is lit · Log again")
+                             : L10n.t("刚玩完了，顺手点亮今天的一颗串珠", "Just played — light up today's bead"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(playedToday ? Crayon.ink(Palette.bead) : Palette.secondaryText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.84)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background(
+                        Capsule().fill(playedToday ? Palette.bead.opacity(0.16) : Palette.fill.opacity(0.75))
+                    )
+                    .pillHitTarget()
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, LayoutSpec.cardPadHero)
+            .padding(.bottom, 16)
         }
-        .buttonStyle(.toy)
-        .contextMenu { PlayActions(play: p, month: month) }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(label)
-        .accessibilityHint(L10n.t("打开，一步步跟着图玩", "Open step-by-step guide"))
     }
 
     private func lastPlayed(_ p: Play) -> String {
@@ -1019,8 +1136,8 @@ struct TodayPlayCard: View {
 
     private func leadWords(_ p: Play, last: String, times: Int, big: Bool) -> some View {
         let key = Palette.areaKey(of: p)
-        let area: String = (p.domains.first ?? "") + " · " + L10n.t("\(p.steps.count) 步", "\(p.steps.count) steps")
-        return VStack(alignment: .leading, spacing: 6) {
+        let area: String = (p.domains.first ?? "") + " · " + L10n.t("约 5 分钟", "~5 min")
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 16)
                 Text(area)
@@ -1041,17 +1158,39 @@ struct TodayPlayCard: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-            if let step = p.steps.first {
-                Text(L10n.t("第 1 步 · ", "Step 1 · ") + step)
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(2)
-                    .lineLimit(big ? 3 : 1)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 5) {
+                if !p.prepare.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    playCueLine(label: L10n.t("现成道具", "Props"), text: p.prepare, tint: Crayon.teal, big: big)
+                }
+                if let step = p.steps.first, !step.isEmpty {
+                    playCueLine(label: L10n.t("怎么做", "How to"), text: step, tint: Palette.accent, big: big)
+                }
+                if !p.observe.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    playCueLine(label: L10n.t("宝宝反应", "Watch for"), text: p.observe, tint: Crayon.tangerine, big: big)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func playCueLine(label: String, text: String, tint: Color, big: Bool) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Text(label)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Crayon.ink(tint))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(tint.opacity(0.14)))
+                .fixedSize(horizontal: true, vertical: false)
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(Palette.secondaryText)
+                .lineSpacing(1.5)
+                .lineLimit(big ? 3 : 2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     /// One of the week's others: clean hairline list row with artwork thumb, title, domain metadata & gold beads.

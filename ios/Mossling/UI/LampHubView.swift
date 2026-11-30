@@ -126,7 +126,7 @@ struct LampHubView: View {
                     }
 
                     if app.journal {
-                        quietCareStrip(day: activeDay, isToday: isToday, dark: effectiveDark)
+                        topDualHeroActions(day: activeDay, isToday: isToday, dark: effectiveDark)
 
                         rhythmCollectionCard(
                             day: activeDay,
@@ -144,6 +144,8 @@ struct LampHubView: View {
                             entryCount: entryCount,
                             dark: effectiveDark
                         )
+
+                        handoverHighlightCard(day: activeDay, dark: effectiveDark)
 
                         ottoLampSection(dark: effectiveDark)
                     } else {
@@ -667,7 +669,7 @@ struct LampHubView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.lampInk)
                     .lineLimit(1)
-                Text(L10n.t("\(warmth.label) \(Int(brightness * 100))% · 6 组离线助眠声景", "\(warmth.label) \(Int(brightness * 100))% · 6 offline soundscapes"))
+                Text(L10n.t("\(warmth.label) \(Int(brightness * 100))% · 哄睡声波来自 Otto 的故乡 · 咩哞", "\(warmth.label) \(Int(brightness * 100))% · Sleep sounds from Otto's homeland, Mie & Mou"))
                     .font(.caption)
                     .foregroundStyle(Palette.lampInk.opacity(0.75))
                     .lineLimit(1)
@@ -756,7 +758,7 @@ struct LampHubView: View {
                         Text(
                             midnight?.nightStatusLine
                                 ?? soundscape.activeSummary
-                                ?? L10n.t("柔暖滤光 · 六组纯离线声景", "Warm glow · 6 offline soundscapes")
+                                ?? L10n.t("柔暖滤光 · 哄睡声波来自 Otto 的故乡 · 咩哞", "Warm glow · Sleep sounds from Otto's homeland, Mie & Mou")
                         )
                         .font(.footnote)
                         .foregroundStyle(Palette.lampInk.opacity(0.78))
@@ -1005,7 +1007,7 @@ struct LampHubView: View {
                         .scaleEffect(0.86)
                         .frame(width: 42, height: 42)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(isToday ? L10n.t("今日照护一览", "Today at a Glance") : L10n.t("\(dayLabel) · 照护一览", "\(dayLabel) at a Glance"))
+                        Text(isToday ? L10n.t("今日节律一眼看懂", "Today's Rhythm at a Glance") : L10n.t("\(dayLabel) · 节律一眼看懂", "\(dayLabel) · Rhythm at a Glance"))
                             .font(.headline.weight(.semibold))
                             .tracking(LayoutSpec.titleTracking)
                             .foregroundStyle(.primary)
@@ -1057,6 +1059,28 @@ struct LampHubView: View {
                     .disabled(!canStepForward)
                     .opacity(canStepForward ? 1 : 0.35)
                     .accessibilityLabel(L10n.t("后一天", "Next day"))
+                }
+            }
+
+            if isToday {
+                TimelineView(.periodic(from: .now, by: 60)) { tl in
+                    let insight = LampRhythmInsight.plainSummary(logs: j.logs, timers: j.timers, babyMonth: baby, now: tl.date)
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(Palette.accent)
+                            .frame(width: 7, height: 7)
+                        Text(insight)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                            .fill(Palette.accent.opacity(dark ? 0.16 : 0.08))
+                    )
                 }
             }
 
@@ -1144,7 +1168,202 @@ struct LampHubView: View {
         .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).inset(by: -4))
     }
 
-    // MARK: - Section 3: Low-Priority Quiet Care Strip & Collapsible Ledger
+    // MARK: - Section 3: Top Dual Thumb-Zone CTAs, Quick Care & Handover
+
+    private func topDualHeroActions(day: Day, isToday: Bool, dark: Bool) -> some View {
+        let lastNurseSide = j.logs.filter { $0.type == LogType.nurse }.max { $0.start < $1.start }?.side
+        let suggestedSideText = lastNurseSide == "l" ? L10n.t("上次左侧 · 换右", "Left last · Right") : (lastNurseSide == "r" ? L10n.t("上次右侧 · 换左", "Right last · Left") : L10n.t("亲喂 / 瓶喂", "Nurse / Bottle"))
+        let activeSleep = j.timers.first { $0.type == LogType.sleep }
+        let activeNurse = j.timers.first { $0.type == LogType.nurse }
+        let extraTypes = LogType.buttons.filter { ![LogType.nurse, LogType.sleep, LogType.diaper, LogType.growth].contains($0) }
+        let dualCols = type.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+        let quickCols = type.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+
+        return VStack(alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: dualCols, spacing: 10) {
+                Button {
+                    openBedsideLamp()
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "lamp.desk.fill")
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(warmth.primaryGlow)
+                            Spacer(minLength: 0)
+                            Image(systemName: "waveform")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(warmth.primaryGlow.opacity(0.85))
+                        }
+                        Text(L10n.t("开床头夜灯 + 哄睡声", "Nightlight + Sleep Sound"))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Palette.lampInk)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(soundscape.activeSummary ?? L10n.t("来自 Otto 的故乡 · 咩哞", "Sounds from Mie & Mou"))
+                            .font(.caption2)
+                            .foregroundStyle(Palette.lampInk.opacity(0.76))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .fill(LinearGradient(colors: [Color(hex: 0x161E3B), Color(hex: 0x0D1328)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .strokeBorder(warmth.primaryGlow.opacity(0.32), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.toy)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        IconTile(symbol: "hand.tap.fill", color: Palette.accent, size: 24, round: true)
+                        Spacer(minLength: 0)
+                        Menu {
+                            ForEach(extraTypes, id: \.self) { t in
+                                Button(LogType.name(t), systemImage: LogType.symbol(t)) {
+                                    handleTap(t, day: day, isToday: isToday)
+                                }
+                            }
+                        } label: {
+                            Text(L10n.t("更多", "More"))
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Palette.accent)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
+                        }
+                    }
+                    Text(isToday ? L10n.t("快速记一笔", "Quick Log") : L10n.t("补记 \(day.md)", "Log \(day.md)"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(L10n.t("单手盲点下方三个大按钮", "Tap feed, sleep or diaper below"))
+                        .font(.caption2)
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+                .printCard(radius: Radius.card)
+            }
+
+            LazyVGrid(columns: quickCols, spacing: 10) {
+                Button {
+                    TactileEngine.shared.beadClick()
+                    handleTap(LogType.nurse, day: day, isToday: isToday)
+                } label: {
+                    quickBigPad(
+                        symbol: LogType.symbol(LogType.nurse),
+                        title: activeNurse != nil ? L10n.t("喂奶中", "Nursing") : L10n.t("喂奶", "Feed"),
+                        subtitle: activeNurse != nil ? L10n.t("点此换侧/结束", "Switch / Done") : suggestedSideText,
+                        color: LogType.color(LogType.nurse),
+                        active: activeNurse != nil,
+                        dark: dark
+                    )
+                }
+                .buttonStyle(.toy)
+
+                Button {
+                    TactileEngine.shared.beadClick()
+                    handleTap(LogType.sleep, day: day, isToday: isToday)
+                } label: {
+                    quickBigPad(
+                        symbol: LogType.symbol(LogType.sleep),
+                        title: activeSleep != nil ? L10n.t("睡觉中", "Sleeping") : L10n.t("睡觉", "Sleep"),
+                        subtitle: activeSleep != nil ? L10n.t("点此记醒来", "Tap when awake") : L10n.t("一键开始计时", "1-tap timer"),
+                        color: LogType.color(LogType.sleep),
+                        active: activeSleep != nil,
+                        dark: dark
+                    )
+                }
+                .buttonStyle(.toy)
+
+                Button {
+                    TactileEngine.shared.beadClick()
+                    handleTap(LogType.diaper, day: day, isToday: isToday)
+                } label: {
+                    quickBigPad(
+                        symbol: LogType.symbol(LogType.diaper),
+                        title: L10n.t("换尿布", "Diaper"),
+                        subtitle: L10n.t("湿 / 便 / 都有", "Wet / Dirty"),
+                        color: LogType.color(LogType.diaper),
+                        active: false,
+                        dark: dark
+                    )
+                }
+                .buttonStyle(.toy)
+            }
+        }
+    }
+
+    private func quickBigPad(symbol: String, title: String, subtitle: String, color: Color, active: Bool, dark: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            IconTile(symbol: symbol, color: color, size: 30, round: true)
+            Text(title)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Text(subtitle)
+                .font(.caption2)
+                .foregroundStyle(active ? Crayon.ink(color) : Palette.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.76)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .fill(color.opacity(active ? (dark ? 0.28 : 0.20) : (dark ? 0.16 : 0.10)))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .strokeBorder(color.opacity(active ? 0.65 : (dark ? 0.26 : 0.20)), lineWidth: active ? 1.4 : 0.7)
+        )
+    }
+
+    private func handoverHighlightCard(day: Day, dark: Bool) -> some View {
+        Button {
+            TactileEngine.shared.beadClick()
+            showingHandover = true
+        } label: {
+            HStack(spacing: 12) {
+                IconTile(symbol: "person.2.wave.2.fill", color: Palette.amber, size: 38, round: true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L10n.t("一键交接卡", "1-Tap Care Handover"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.t("1 秒生成给家人或阿姨看的大白话摘要：上次几点吃、睡了多久一看就懂", "Instant plain-language summary for family or caregiver"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Text(L10n.t("生成", "Open"))
+                    .dsPill(.primary, height: 32, horizontalPadding: 12)
+            }
+            .padding(LayoutSpec.cardPad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                LinearGradient(
+                    colors: [Palette.amber.opacity(dark ? 0.18 : 0.14), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .printCard(radius: Radius.card)
+        }
+        .buttonStyle(.toy)
+    }
 
     private func quietCareStrip(day: Day, isToday: Bool, dark: Bool) -> some View {
         let diaperGraduated = app.graduatedModules.contains(CareGearEngine.diaperModule) && !app.careModeActive
@@ -1509,6 +1728,54 @@ struct LampHubView: View {
     }
 }
 
+/// Plain-language rhythm judgment turning scattered care logs into immediate 3-second clarity.
+enum LampRhythmInsight {
+    static func wakeWindowMinutes(for month: Int) -> Int {
+        switch month {
+        case ..<2: return 65
+        case 2..<4: return 90
+        case 4..<6: return 120
+        case 6..<9: return 150
+        case 9..<13: return 185
+        default: return 240
+        }
+    }
+
+    static func plainSummary(logs: [LogEntry], timers: [RunningTimer], babyMonth: Int, now: Date) -> String {
+        let nowMs = now.timeIntervalSince1970 * 1000
+        var parts: [String] = []
+
+        if let activeNurse = timers.first(where: { $0.type == LogType.nurse }) {
+            let side = activeNurse.side == "r" ? L10n.t("右侧", "Right") : L10n.t("左侧", "Left")
+            parts.append(L10n.t("正在亲喂\(side) \(minutesOf(activeNurse.total(nowMs)))", "Nursing \(side) \(minutesOf(activeNurse.total(nowMs)))"))
+        } else if let lastFeed = LastFact.of(LogType.nurse, in: logs) {
+            let elapsed = max(0, now.timeIntervalSince(lastFeed.at))
+            let lastSide = logs.filter { $0.type == LogType.nurse }.max { $0.start < $1.start }?.side
+            let sideHint = lastSide == "l" ? L10n.t("（上次左侧）", " (L last)") : (lastSide == "r" ? L10n.t("（上次右侧）", " (R last)") : "")
+            parts.append(L10n.t("距上次喝奶 \(minutesOf(elapsed))\(sideHint)", "Last feed \(minutesOf(elapsed)) ago\(sideHint)"))
+        }
+
+        if let activeSleep = timers.first(where: { $0.type == LogType.sleep }) {
+            parts.append(L10n.t("宝宝正在安睡 \(minutesOf(activeSleep.total(nowMs)))", "Asleep \(minutesOf(activeSleep.total(nowMs)))"))
+        } else if let lastWake = LastFact.of(LogType.sleep, in: logs) {
+            let awakeSec = max(0, now.timeIntervalSince(lastWake.at))
+            if awakeSec < 12 * 3600 {
+                let expected = lastWake.at.addingTimeInterval(Double(wakeWindowMinutes(for: babyMonth)) * 60)
+                if expected > now {
+                    parts.append(L10n.t("预计下一次困意约 \(hm(expected))", "Next sleepy cue around \(hm(expected))"))
+                } else {
+                    parts.append(L10n.t("已清醒 \(minutesOf(awakeSec))，留意揉眼打哈欠", "Awake \(minutesOf(awakeSec)) — watch for sleepy cues"))
+                }
+            }
+        }
+
+        if parts.isEmpty {
+            return L10n.t("记下第一笔喂奶或睡眠后，这里会自动帮你算出间隔和下一次困意", "Log your first feed or nap to see intervals and next sleepy window here")
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
 private struct LampAskWrap: Identifiable { let id: String }
 
 /// The day's four numbers a parent checks first — how long they slept, how many feeds and for how long in all, how
@@ -1527,6 +1794,8 @@ struct DaySummaryTiles: View {
 
     var body: some View {
         let nurseSec = logs.filter { $0.type == LogType.nurse }.reduce(0) { $0 + $1.seconds(on: day) }
+        let leftNurseSec = logs.filter { $0.type == LogType.nurse && $0.side == "l" }.reduce(0.0) { $0 + $1.seconds(on: day) }
+        let rightNurseSec = logs.filter { $0.type == LogType.nurse && $0.side == "r" }.reduce(0.0) { $0 + $1.seconds(on: day) }
         let bottleMl = logs.filter { $0.type == LogType.bottle }.compactMap(\.amount).reduce(0, +)
         let longest = logs.filter { $0.type == LogType.sleep }.map { $0.seconds(on: day) }.max() ?? 0
         let wet = logs.filter { $0.type == LogType.diaper && ($0.detail == "wet" || $0.detail == "both") }.count
@@ -1534,7 +1803,9 @@ struct DaySummaryTiles: View {
 
         let feedLines: [String] = {
             var lines: [String] = []
-            if nurseSec >= 60 {
+            if leftNurseSec >= 60 || rightNurseSec >= 60 {
+                lines.append(L10n.t("左 \(hoursValue(leftNurseSec)) · 右 \(hoursValue(rightNurseSec))", "L \(hoursValue(leftNurseSec)) · R \(hoursValue(rightNurseSec))"))
+            } else if nurseSec >= 60 {
                 lines.append(L10n.t("亲喂 \(hoursValue(nurseSec))", "Nursed \(hoursValue(nurseSec))"))
             }
             if bottleMl > 0 {

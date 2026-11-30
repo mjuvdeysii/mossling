@@ -65,6 +65,62 @@ enum JourneyKeepsakeMetrics {
     }
 }
 
+enum GrowthDigestPeriod: String, CaseIterable, Identifiable, Sendable {
+    case week, month
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .week: L10n.t("本周", "Week")
+        case .month: L10n.t("本月", "Month")
+        }
+    }
+    var daysCount: Int { self == .week ? 7 : 30 }
+}
+
+struct GrowthDigestSummary: Equatable, Sendable {
+    let period: GrowthDigestPeriod
+    let feedCount: Int
+    let playCount: Int
+    let longestNightSleepSec: Double
+    let newFirsts: [String]
+
+    static func build(logs: [LogEntry], firsts: [First], period: GrowthDigestPeriod, today: Day) -> GrowthDigestSummary {
+        let startDay = today.plus(days: -(period.daysCount - 1))
+        let startMs = startDay.date.timeIntervalSince1970 * 1000
+        let endMs = today.plus(days: 1).date.timeIntervalSince1970 * 1000
+        let recentLogs = logs.filter { $0.start >= startMs && $0.start < endMs }
+        let feeds = recentLogs.feedCount(from: startMs)
+        let plays = recentLogs.filter { $0.type == LogType.play }.count
+        let longestNight = recentLogs
+            .filter { entry in
+                guard entry.type == LogType.sleep, entry.end != nil else { return false }
+                let h = Day.cal.component(.hour, from: entry.startDate)
+                return h >= 19 || h < 7
+            }
+            .map(\.activeSeconds)
+            .max() ?? 0
+        let recentFirsts = firsts
+            .filter { $0.at >= startMs && $0.at < endMs }
+            .sorted { $0.at > $1.at }
+            .map(\.title)
+        return GrowthDigestSummary(
+            period: period,
+            feedCount: feeds,
+            playCount: plays,
+            longestNightSleepSec: longestNight,
+            newFirsts: recentFirsts
+        )
+    }
+
+    func warmHeadline(babyName: String) -> String {
+        let span = period == .week ? L10n.t("这 7 天", "These 7 days") : L10n.t("这 30 天", "These 30 days")
+        if feedCount == 0 && playCount == 0 && newFirsts.isEmpty {
+            return L10n.t("\(span)才刚刚开始，随手记下的每一笔都会悄悄变成回忆", "\(span) are just beginning — every little log becomes a keepsake")
+        }
+        return L10n.t("\(span)，你陪\(babyName)一起慢慢长大", "\(span) of growing gently with \(babyName)")
+    }
+}
+
 /// 4:3 Picture-Book Month Cover Postcard replacing the legacy square map vignette across Today & JourneyHub.
 struct MonthPostcardArt: View {
     let month: Int
@@ -293,6 +349,8 @@ struct JourneyHubView: View {
     @State private var capsules = CapsuleStore.shared
     @State private var photoVersion = FirstPhotoVersion.shared
     @State private var showingClinicSnapshot = false
+    @State private var digestPeriod: GrowthDigestPeriod = .week
+    @State private var renderedDigestImage: UIImage? = nil
 
     enum StationScope: String, CaseIterable, Identifiable {
         case all, lived
@@ -346,7 +404,16 @@ struct JourneyHubView: View {
                 VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
                     currentStationHero()
 
-                    keepsakeShelf
+                    growthDigestCard()
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(L10n.t("珍藏与成长档案", "Keepsakes & Growth Archive"))
+                            .font(.headline.weight(.bold))
+                            .tracking(LayoutSpec.sectionTracking)
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 2)
+                        keepsakeShelf
+                    }
 
                     if app.age != nil {
                         DueCard(month: app.actualAge?.bookMonth ?? baby)
@@ -586,12 +653,19 @@ struct JourneyHubView: View {
                         }
                     }
 
-                    Text(mo.title)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 2)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let a = app.age {
+                        Text(L10n.t("你们已经一起走过 \(a.lived) 个安稳的日子", "\(a.lived) calm days walked together"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.accent)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(mo.title)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.secondaryText)
+                            .lineLimit(type.isAccessibilitySize ? nil : 2)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 if !type.isAccessibilitySize {
@@ -629,7 +703,7 @@ struct JourneyHubView: View {
             HStack(spacing: 4) {
                 Image(systemName: "book.closed.fill")
                     .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
-                Text(L10n.t("月龄指南", "Guide"))
+                Text(L10n.t("本月成长册", "Month Guide"))
                 Image(systemName: "chevron.right")
                     .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
             }
@@ -637,6 +711,152 @@ struct JourneyHubView: View {
         }
         .buttonStyle(.toy)
         .accessibilityLabel(L10n.t("本月发育要点与活动", "This Month's Guide"))
+    }
+
+    // MARK: - Section 1.5: Weekly / Monthly Growth Digest Card (Auto-Aggregated & Saveable)
+
+    @ViewBuilder
+    private func growthDigestCard() -> some View {
+        let digest = GrowthDigestSummary.build(logs: j.logs, firsts: j.firsts, period: digestPeriod, today: app.today)
+        let babyName = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                IconTile(symbol: "newspaper.fill", color: Palette.bead, size: 28, round: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(digestPeriod == .week ? L10n.t("本周成长小报", "This Week's Keepsake") : L10n.t("本月成长小报", "This Month's Keepsake"))
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.t("自动汇总你零散记下的点滴，回头看满是成长", "Your daily logs gently woven into a keepsake"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                DSSegmentedControl(
+                    items: GrowthDigestPeriod.allCases,
+                    selection: $digestPeriod,
+                    dark: dark,
+                    compact: true,
+                    title: { $0.title },
+                    onSelect: { _ in renderedDigestImage = nil }
+                )
+            }
+
+            growthDigestPosterBody(digest: digest, babyName: babyName, dark: dark)
+
+            HStack(spacing: 8) {
+                if let img = renderedDigestImage {
+                    ShareLink(
+                        item: Image(uiImage: img),
+                        preview: SharePreview(
+                            L10n.t("\(babyName)的\(digestPeriod.title)成长小报", "\(babyName)'s \(digestPeriod.title) Keepsake"),
+                            image: Image(uiImage: img)
+                        )
+                    ) {
+                        Label(L10n.t("保存图片或发给家人", "Save or Share Poster"), systemImage: "square.and.arrow.up")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(Capsule().fill(Palette.accentFill))
+                    }
+                    .buttonStyle(.toy)
+                } else {
+                    Button {
+                        TactileEngine.shared.goldChime()
+                        let renderer = ImageRenderer(
+                            content: growthDigestPosterBody(digest: digest, babyName: babyName, dark: false)
+                                .padding(20)
+                                .frame(width: 360)
+                                .background(Color.white)
+                        )
+                        renderer.scale = 3.0
+                        renderedDigestImage = renderer.uiImage
+                    } label: {
+                        Label(L10n.t("生成小报图片留念", "Render Keepsake Image"), systemImage: "photo.badge.arrow.down")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
+                    }
+                    .buttonStyle(.toy)
+                }
+            }
+        }
+        .padding(LayoutSpec.cardPad)
+        .printCard(radius: Radius.card)
+    }
+
+    private func growthDigestPosterBody(digest: GrowthDigestSummary, babyName: String, dark: Bool) -> some View {
+        let cols = type.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(digest.warmHeadline(babyName: babyName))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            LazyVGrid(columns: cols, spacing: 8) {
+                digestMetricTile(
+                    title: L10n.t("夜里最安稳一觉", "Longest Night Sleep"),
+                    value: digest.longestNightSleepSec >= 60 ? minutesOf(digest.longestNightSleepSec) : L10n.t("记录后自动生成", "Log sleep to see"),
+                    tint: Crayon.lilac,
+                    dark: dark
+                )
+                digestMetricTile(
+                    title: L10n.t("一起玩了", "Played Together"),
+                    value: L10n.t("\(digest.playCount) 次", "\(digest.playCount) times"),
+                    tint: Crayon.teal,
+                    dark: dark
+                )
+                digestMetricTile(
+                    title: L10n.t("喂养陪伴", "Feeds Logged"),
+                    value: L10n.t("\(digest.feedCount) 顿", "\(digest.feedCount) feeds"),
+                    tint: Crayon.pink,
+                    dark: dark
+                )
+                digestMetricTile(
+                    title: L10n.t("新解锁的第一次", "New Firsts"),
+                    value: digest.newFirsts.isEmpty ? L10n.t("静待新惊喜", "Awaiting next") : L10n.t("\(digest.newFirsts.count) 个瞬间", "\(digest.newFirsts.count) moments"),
+                    tint: Palette.bead,
+                    dark: dark
+                )
+            }
+
+            if let latestFirst = digest.newFirsts.first {
+                Text(L10n.t("最新解锁：\(latestFirst)", "Latest first: \(latestFirst)"))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                .fill(Palette.bead.opacity(dark ? 0.12 : 0.08))
+        )
+    }
+
+    private func digestMetricTile(title: String, value: String, tint: Color, dark: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Palette.secondaryText)
+                .lineLimit(1)
+            Text(value)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                .fill(tint.opacity(dark ? 0.18 : 0.11))
+        )
     }
 
     // MARK: - Section 2: 2×2 Montessori Keepsake Cabinet (Zero Horizontal Scroll)
@@ -676,10 +896,10 @@ struct JourneyHubView: View {
 
             NavigationLink(value: KeepsakesRoute.firsts) {
                 shelfTile(
-                    title: L10n.t("第一次相纸", "Firsts"),
+                    title: L10n.t("第一次勋章墙", "Firsts Wall"),
                     detail: j.firsts.isEmpty
                         ? L10n.t("记下珍贵瞬间", "Keepsake moments")
-                        : L10n.t("已留存 \(j.firsts.count) 个", "\(j.firsts.count) captured"),
+                        : L10n.t("已点亮 \(j.firsts.count) 个第一次", "\(j.firsts.count) captured"),
                     tint: Crayon.pink
                 ) {
                     MiniPolaroidArtifact(latestFirst: j.firsts.first, dark: dark)

@@ -66,6 +66,7 @@ struct YouView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
+                studioSectionHeader(L10n.t("宝宝档案与陪伴偏好", "Baby Profile & Preferences"))
                 FamilyCard(dark: dark) { focusBirth in
                     if app.mayKeep() {
                         editingFocusBirth = focusBirth
@@ -77,6 +78,13 @@ struct YouView: View {
 
                 PreferenceStudioCard(app: app, face: face, dark: dark)
 
+                studioSectionHeader(L10n.t("100% 本地离线备份与导出", "100% Offline Backup & Export"))
+                offlineBackupCard(dark: dark)
+
+                studioSectionHeader(L10n.t("科学依据与权威参考文献", "Evidence & Pediatric Sources"))
+                evidenceSourcesCard(dark: dark)
+
+                studioSectionHeader(L10n.t("隐私合规与磨石工坊家族", "Privacy & Mosto Works Family"))
                 StudioPortalGrid(dark: dark)
 
                 atelierDoorwayCard(dark: dark)
@@ -107,6 +115,67 @@ struct YouView: View {
         .sheet(isPresented: $editing) { ProfileSheet(focusBirth: editingFocusBirth).lampPresented() }
         .sheet(isPresented: $showingLegalSheet) { StudioLegalSheet(dark: dark).lampPresented() }
         .sheet(isPresented: $showingWallpapers) { ActivityWallpaperSheet().lampPresented() }
+    }
+
+    @ViewBuilder
+    private func studioSectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Palette.secondaryText)
+            .padding(.horizontal, 6)
+            .padding(.top, 4)
+    }
+
+    @ViewBuilder
+    private func offlineBackupCard(dark: Bool) -> some View {
+        NavigationLink(value: StudioRoute.data) {
+            HStack(spacing: 12) {
+                StudioBadge(symbol: "externaldrive.fill", color: Crayon.teal, active: true, dark: dark, size: 32)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L10n.t("备份与导出宝宝记录", "Backup & Export Baby Logs"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.t("所有记录只存在你的手机里，不联网、不上传云端，随时一键导出带走", "Stored strictly on this iPhone, zero cloud upload, export anytime"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(LayoutSpec.cardPad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .printCard(radius: Radius.card)
+        }
+        .buttonStyle(.toy)
+    }
+
+    @ViewBuilder
+    private func evidenceSourcesCard(dark: Bool) -> some View {
+        NavigationLink(value: StudioRoute.sources) {
+            HStack(spacing: 12) {
+                StudioBadge(symbol: "books.vertical.fill", color: Crayon.caramel, active: true, dark: dark, size: 32)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L10n.t("科学依据与参考文献（\(app.content.sources.count + 1) 项）", "Pediatric Sources (\(app.content.sources.count + 1))"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.t("依据 CDC、AAP、WHO 与中国卫健委指南整理，每条建议均可溯源", "Grounded in CDC, AAP, WHO & NHC guidelines"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(LayoutSpec.cardPad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .printCard(radius: Radius.card)
+        }
+        .buttonStyle(.toy)
     }
 
     @ViewBuilder
@@ -584,7 +653,7 @@ private struct PreferenceStudioCard: View {
             }
 
             preferenceTile(
-                title: L10n.t("手感音效", "Tactile Audio"),
+                title: L10n.t("按键轻响与触感", "Gentle Audio"),
                 status: soundStatus,
                 symbol: "hand.tap.fill",
                 color: Crayon.teal,
@@ -596,7 +665,7 @@ private struct PreferenceStudioCard: View {
             }
 
             preferenceTile(
-                title: L10n.t("台灯下记录", "Care Log"),
+                title: L10n.t("喂奶与睡眠记录", "Care Log"),
                 status: logStatus,
                 symbol: "list.bullet.clipboard.fill",
                 color: Crayon.tangerine,
@@ -832,9 +901,10 @@ private struct StudioColophonBar: View {
                             .scaledToFit()
                             .frame(width: 22, height: 22)
                             .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
-                        Text(L10n.t("磨石工坊出品", "By Mosto Works"))
+                        Text(L10n.t("磨石工坊出品 · 哄睡声波来自 Otto 的故乡 · 咩哞", "By Mosto Works · Sleep sounds from Mie & Mou"))
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(Palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if let icp = Bundle.main.infoDictionary?["MosslingICP"] as? String, !icp.isEmpty {
                         Link(destination: URL(string: "https://beian.miit.gov.cn/")!) {
