@@ -840,16 +840,15 @@ struct JourneyHubView: View {
     }
 
     private func digestMetricTile(title: String, value: String, tint: Color, dark: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Palette.secondaryText)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             Text(value)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -953,19 +952,17 @@ struct JourneyHubView: View {
                     .foregroundStyle(.tertiary)
                     .padding(.top, 2)
             }
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.subheadline.weight(.bold))
                     .tracking(LayoutSpec.titleTracking)
                     .foregroundStyle(.primary)
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .lineSpacing(1.5)
                     .fixedSize(horizontal: false, vertical: true)
-                    .minimumScaleFactor(0.86)
             }
         }
         .padding(16)

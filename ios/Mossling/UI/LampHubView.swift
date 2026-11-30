@@ -664,15 +664,16 @@ struct LampHubView: View {
                 .contentShape(Circle())
                 .onTapGesture { openBedsideLamp() }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(L10n.t("Otto 床头夜灯 · 按需展开", "Otto's Bedside Lamp"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.lampInk)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(L10n.t("\(warmth.label) \(Int(brightness * 100))% · 哄睡声波来自 Otto 的故乡 · 咩哞", "\(warmth.label) \(Int(brightness * 100))% · Sleep sounds from Otto's homeland, Mie & Mou"))
                     .font(.caption)
-                    .foregroundStyle(Palette.lampInk.opacity(0.75))
-                    .lineLimit(1)
+                    .foregroundStyle(Palette.lampInk.opacity(0.78))
+                    .lineSpacing(1.5)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
 
@@ -1205,9 +1206,9 @@ struct LampHubView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Text(soundscape.activeSummary ?? L10n.t("来自 Otto 的故乡 · 咩哞", "Sounds from Mie & Mou"))
                             .font(.caption2)
-                            .foregroundStyle(Palette.lampInk.opacity(0.76))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.82)
+                            .foregroundStyle(Palette.lampInk.opacity(0.78))
+                            .lineSpacing(1.5)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
@@ -1311,12 +1312,12 @@ struct LampHubView: View {
             Text(title)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.primary)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             Text(subtitle)
                 .font(.caption2)
                 .foregroundStyle(active ? Crayon.ink(color) : Palette.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.76)
+                .lineSpacing(1.5)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
         .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
@@ -1886,13 +1887,12 @@ struct DaySummaryTiles: View {
                 }
             }
             Spacer(minLength: 2)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 ForEach(Array(lines.prefix(2).enumerated()), id: \.offset) { _, line in
                     Text(line)
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
-                        .minimumScaleFactor(0.86)
+                        .lineSpacing(1.5)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

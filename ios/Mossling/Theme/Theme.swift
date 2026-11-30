@@ -15,32 +15,30 @@ extension Color {
 /// page is a warm paper white in light mode and a warm near-black in dark; cards and rows are the system's grouped
 /// surfaces. One accent, leaf green (a darker value in light mode so text in it stays legible).
 enum Palette {
-    // brand, for the companions and small details
-    static let ink = Color(hex: 0x1C1D19)
-    static let paper = Color(hex: 0xFBF9F3)
-    static let moss = Color(hex: 0x55704A)
-    static let mossDeep = Color(hex: 0x3D5434)
-    static let mossLight = Color(hex: 0x88A06C)
-    static let mint = Color(hex: 0x4FAE7F)
-    static let mintLight = Color(hex: 0x7FCBA0)
-    static let mintPale = Color(hex: 0xA9E0C0)
-    static let mintVein = Color(hex: 0x2B6A4A)
-    static let rod = Color(hex: 0x2D4A8C)
-    static let rodDeep = Color(hex: 0x1F3566)
-    static let bead = Color(hex: 0xD4A21C)
-    static let beadLight = Color(hex: 0xEDCB6A)
+    // brand, calibrated to the locked 2.5D celadon-porcelain Moss & Otto IP asset
+    static let ink = Color(hex: 0x1A2421)
+    static let paper = Color(hex: 0xF5F9F7)
+    static let moss = Color(hex: 0x5A7448)
+    static let mossDeep = Color(hex: 0x3E5432)
+    static let mossLight = Color(hex: 0x84A16D)
+    static let mint = Color(hex: 0x52B086)
+    static let mintLight = Color(hex: 0x83CFA9)
+    static let mintPale = Color(hex: 0xBBE5D3)
+    static let mintVein = Color(hex: 0x2F7054)
+    static let rod = Color(hex: 0x294D9C)
+    static let rodDeep = Color(hex: 0x1C3775)
+    static let bead = Color(hex: 0xE29E1C)
+    static let beadLight = Color(hex: 0xFFD56B)
     static let stone = Color(uiColor: .systemGray4)
 
-    /// Teal: links, tints and controls. Deep enough for small text on paper and on a tinted page (≥ 5.9:1: on paper
-    /// 6.3, on the sunflower-washed home 5.9, on white 6.7).
-    static let accent = Color.dyn(0x08675F, 0x4FD8CB)
+    /// Teal: links, tints and controls. Deep enough for small text on porcelain and on a tinted page.
+    static let accent = Color.dyn(0x0B6E64, 0x5BE0CE)
     /// The fill behind white text on prominent buttons, in both modes.
-    static let accentFill = Color(hex: 0x0B7D74)
-    /// Paper: the warm white of the picture book's pages (a warm charcoal in dark mode).
-    // dark is the lamp (build 160: one dark appearance, Otto's — deep blue, amber light), wherever it shows
-    static let background = Color.dyn(0xF7F5EE, 0x0E1430)
-    static let card = Color.dyn(0xFFFFFF, 0x19213F)
-    static let fill = Color.dyn(0xEDEFF3, 0x212A4C)
+    static let accentFill = Color(hex: 0x0C7E73)
+    /// Cool celadon-porcelain surface matching the 2.5D IP disc (deep indigo-slate in dark mode).
+    static let background = Color.dyn(0xF2F7F5, 0x0B1124)
+    static let card = Color.dyn(0xFFFFFF, 0x161F3B)
+    static let fill = Color.dyn(0xE8F1ED, 0x202A4A)
     static let text = Color.primary
     /// Secondary text. The system's secondary label is 60 % of the primary, about 3.4:1 on white and under 3:1 on the
     /// tinted cards — below WCAG's 4.5:1 for the small captions that carry it here (the accessibility audit flagged
@@ -809,38 +807,48 @@ struct PrintCard: ViewModifier {
         let base = lamp ? Palette.lampCard : fill
         if ArtStyle.current == .flat || Perf.plainCards {
             content
-                .background { ZStack { base; Grain(dark: dark, strength: 0.14) }.clipShape(shape) }
+                .background { ZStack { base; Grain(dark: dark, strength: 0.10) }.clipShape(shape) }
                 .clipShape(shape)
                 .overlay {
-                    shape.strokeBorder(dark ? .white.opacity(0.08) : Color.black.opacity(0.055), lineWidth: 0.5)
+                    shape.strokeBorder(dark ? .white.opacity(0.10) : Color(hex: 0xB8D2C8).opacity(0.55), lineWidth: 0.75)
                         .allowsHitTesting(false)
                 }
-                .shadow(color: dark ? .clear : Color.black.opacity(0.055), radius: 12, y: 4)
+                .shadow(color: dark ? .clear : Color(hex: 0x1C3A33).opacity(0.06), radius: 12, y: 5)
         } else {
-        content
-            .background {
-                ZStack {
-                    base
-                    LinearGradient(
-                        colors: [.white.opacity(dark ? 0.03 : 0.09), .clear],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                    Grain(dark: dark, strength: 0.14)
+            // 2.5D Matte Celadon-Porcelain Soft-Sculpted Relief matching the locked Moss & Otto IP medallion
+            content
+                .background {
+                    ZStack {
+                        base
+                        LinearGradient(
+                            colors: dark
+                                ? [.white.opacity(0.055), .clear, Color.black.opacity(0.16)]
+                                : [.white.opacity(0.75), Color(hex: 0xEEF6F3).opacity(0.28), Color(hex: 0xD7EAE3).opacity(0.22)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    }
                 }
-            }
-            .clipShape(shape)
-            .background {
-                shape.fill(base)
-                    .shadow(color: dark ? .black.opacity(0.24) : Color.black.opacity(0.055), radius: 12, y: 4)
-            }
-            .overlay {
-                shape.strokeBorder(
-                    dark ? Palette.amber.opacity(0.14) : Color.black.opacity(0.055),
-                    lineWidth: 0.5
-                )
-                .allowsHitTesting(false)
-            }
-            .contentShape(shape)
+                .clipShape(shape)
+                .background {
+                    shape.fill(base)
+                        .shadow(color: dark ? .black.opacity(0.32) : Color(hex: 0x1E3D35).opacity(0.085), radius: 16, y: 7)
+                        .shadow(color: dark ? .clear : Color(hex: 0x1E3D35).opacity(0.04), radius: 3, y: 1.5)
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: dark
+                                ? [Palette.amber.opacity(0.22), Color.white.opacity(0.07), Color.black.opacity(0.22)]
+                                : [Color.white.opacity(0.95), Color(hex: 0xC6DDD5).opacity(0.52), Color(hex: 0xA8C7BC).opacity(0.38)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.1
+                    )
+                    .allowsHitTesting(false)
+                }
+                .contentShape(shape)
         }
     }
 }

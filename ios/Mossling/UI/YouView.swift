@@ -78,16 +78,11 @@ struct YouView: View {
 
                 PreferenceStudioCard(app: app, face: face, dark: dark)
 
-                studioSectionHeader(L10n.t("100% 本地离线备份与导出", "100% Offline Backup & Export"))
-                offlineBackupCard(dark: dark)
-
-                studioSectionHeader(L10n.t("科学依据与权威参考文献", "Evidence & Pediatric Sources"))
-                evidenceSourcesCard(dark: dark)
-
-                studioSectionHeader(L10n.t("隐私合规与磨石工坊家族", "Privacy & Mosto Works Family"))
-                StudioPortalGrid(dark: dark)
-
-                atelierDoorwayCard(dark: dark)
+                studioSectionHeader(L10n.t("数据、循证与原创画室", "Data, Sources & IP Studio"))
+                StudioPortalGrid(dark: dark, openWallpapers: {
+                    TactileEngine.shared.beadClick()
+                    showingWallpapers = true
+                })
 
                 StudioColophonBar(
                     dark: dark,
@@ -122,87 +117,9 @@ struct YouView: View {
         Text(title)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Palette.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 6)
             .padding(.top, 4)
-    }
-
-    @ViewBuilder
-    private func offlineBackupCard(dark: Bool) -> some View {
-        NavigationLink(value: StudioRoute.data) {
-            HStack(spacing: 12) {
-                StudioBadge(symbol: "externaldrive.fill", color: Crayon.teal, active: true, dark: dark, size: 32)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L10n.t("备份与导出宝宝记录", "Backup & Export Baby Logs"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                    Text(L10n.t("所有记录只存在你的手机里，不联网、不上传云端，随时一键导出带走", "Stored strictly on this iPhone, zero cloud upload, export anytime"))
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(LayoutSpec.cardPad)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .printCard(radius: Radius.card)
-        }
-        .buttonStyle(.toy)
-    }
-
-    @ViewBuilder
-    private func evidenceSourcesCard(dark: Bool) -> some View {
-        NavigationLink(value: StudioRoute.sources) {
-            HStack(spacing: 12) {
-                StudioBadge(symbol: "books.vertical.fill", color: Crayon.caramel, active: true, dark: dark, size: 32)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L10n.t("科学依据与参考文献（\(app.content.sources.count + 1) 项）", "Pediatric Sources (\(app.content.sources.count + 1))"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                    Text(L10n.t("依据 CDC、AAP、WHO 与中国卫健委指南整理，每条建议均可溯源", "Grounded in CDC, AAP, WHO & NHC guidelines"))
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(LayoutSpec.cardPad)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .printCard(radius: Radius.card)
-        }
-        .buttonStyle(.toy)
-    }
-
-    @ViewBuilder
-    private func atelierDoorwayCard(dark: Bool) -> some View {
-        Button {
-            TactileEngine.shared.beadClick()
-            showingWallpapers = true
-        } label: {
-            HStack(spacing: 8) {
-                StudioBadge(symbol: "photo.artframe", color: Crayon.caramel, active: true, dark: dark, size: 24)
-                Text(L10n.t("藏画壁纸", "Wallpapers"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(type.isAccessibilitySize ? 2 : 1)
-                    .minimumScaleFactor(0.84)
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.horizontal, 12)
-            .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Crayon.caramel.opacity(dark ? 0.16 : 0.10)))
-        }
-        .buttonStyle(.toy)
-        .padding(10)
-        .printCard(radius: Radius.card)
     }
 }
 
@@ -306,8 +223,7 @@ private struct FamilyCard: View {
                 Text("\(land.name) · \(L10n.livedDays(a.lived))")
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
-                    .minimumScaleFactor(0.9)
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } else {
@@ -722,16 +638,16 @@ private struct PreferenceStudioCard: View {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(resting ? Palette.secondaryText : .primary)
-                        .lineLimit(ax ? nil : 1)
-                        .minimumScaleFactor(0.84)
+                        .lineSpacing(2)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(status)
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(active ? ink : Palette.secondaryText)
                         .monospacedDigit()
-                        .lineLimit(ax ? nil : 1)
-                        .minimumScaleFactor(0.86)
+                        .lineSpacing(2)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -759,63 +675,63 @@ private struct PreferenceStudioCard: View {
     }
 }
 
-/// Grouped Headspace-style single PrintCard housing Sources, Local Data, Privacy & What's New with calm hairline rows.
+/// Single deduplicated 4-row PrintCard housing Local Backup, Evidence Sources, Original 2.5D Wallpaper Studio & Release Notes.
+/// Legal & Privacy docs live exclusively inside `StudioLegalSheet` so zero destinations repeat on `YouView`.
 private struct StudioPortalGrid: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var type
     let dark: Bool
+    let openWallpapers: () -> Void
 
     var body: some View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
-        let ax = type.isAccessibilitySize
 
         VStack(spacing: 0) {
-            NavigationLink(value: StudioRoute.sources) {
-                portalRow(
-                    title: L10n.t("循证来源", "Sources"),
-                    badge: "\(app.content.sources.count + 1)",
-                    symbol: "books.vertical.fill",
-                    color: Crayon.caramel,
-                    ax: ax
-                )
-            }
-            .buttonStyle(.toy)
-
-            Divider().padding(.leading, 54).opacity(0.45)
-
             NavigationLink(value: StudioRoute.data) {
                 portalRow(
-                    title: L10n.t("离线备份", "Local Data"),
+                    title: L10n.t("本地离线备份与导出", "Offline Backup & Export"),
+                    subtitle: L10n.t("所有记录只存在本机，随时一键导出", "Stored on this iPhone, export anytime"),
                     badge: L10n.t("纯本机", "Offline"),
                     symbol: "externaldrive.fill",
-                    color: Crayon.teal,
-                    ax: ax
+                    color: Crayon.teal
                 )
             }
             .buttonStyle(.toy)
 
-            Divider().padding(.leading, 54).opacity(0.45)
+            Divider().padding(.leading, 56).opacity(0.45)
 
-            NavigationLink(value: StudioRoute.doc("PRIVACY")) {
+            NavigationLink(value: StudioRoute.sources) {
                 portalRow(
-                    title: L10n.t("隐私保护", "Privacy"),
-                    badge: L10n.t("零上传", "Zero Data"),
-                    symbol: "hand.raised.fill",
-                    color: Crayon.sky,
-                    ax: ax
+                    title: L10n.t("科学依据与参考文献", "Pediatric Sources"),
+                    subtitle: L10n.t("CDC、AAP、WHO 与中国卫健委指南", "CDC, AAP, WHO & NHC guidelines"),
+                    badge: L10n.t("\(app.content.sources.count + 1) 项", "\(app.content.sources.count + 1)"),
+                    symbol: "books.vertical.fill",
+                    color: Crayon.caramel
                 )
             }
             .buttonStyle(.toy)
 
-            Divider().padding(.leading, 54).opacity(0.45)
+            Divider().padding(.leading, 56).opacity(0.45)
+
+            Button(action: openWallpapers) {
+                portalRow(
+                    title: L10n.t("2.5D 原创壁纸画室", "2.5D IP Wallpaper Studio"),
+                    subtitle: L10n.t("Moss & Otto 专属定稿资产，支持一键存图", "Original 2.5D / 3D / 2D Moss & Otto art"),
+                    badge: "2.5D",
+                    symbol: "photo.artframe",
+                    color: Crayon.leaf
+                )
+            }
+            .buttonStyle(.toy)
+
+            Divider().padding(.leading, 56).opacity(0.45)
 
             NavigationLink(value: StudioRoute.releaseNotes) {
                 portalRow(
                     title: L10n.t("更新志", "What's New"),
+                    subtitle: L10n.t("查看当前版本改进与细节", "Version notes and improvements"),
                     badge: "v\(v)",
                     symbol: "sparkles.rectangle.stack.fill",
-                    color: Crayon.lilac,
-                    ax: ax
+                    color: Crayon.lilac
                 )
             }
             .buttonStyle(.toy)
@@ -823,40 +739,37 @@ private struct StudioPortalGrid: View {
         .printCard(radius: Radius.card)
     }
 
-    private func portalRow(title: String, badge: String, symbol: String, color: Color, ax: Bool) -> some View {
-        HStack(spacing: LayoutSpec.iconTextGap) {
-            StudioBadge(symbol: symbol, color: color, active: true, dark: dark, size: 28)
+    private func portalRow(title: String, subtitle: String, badge: String, symbol: String, color: Color) -> some View {
+        HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
+            StudioBadge(symbol: symbol, color: color, active: true, dark: dark, size: 30)
 
-            if ax {
-                VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     if !badge.isEmpty {
                         Text(badge)
-                            .font(.footnote)
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(Palette.secondaryText)
                             .monospacedDigit()
-                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Palette.fill.opacity(dark ? 0.5 : 0.85)))
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                Spacer(minLength: 4)
-            } else {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 4)
-
-                Text(badge)
-                    .font(.footnote)
+                Text(subtitle)
+                    .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
-                    .monospacedDigit()
-                    .lineLimit(1)
+                    .lineSpacing(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+
+            Spacer(minLength: 4)
 
             Image(systemName: "chevron.right")
                 .font(.caption2.weight(.bold))

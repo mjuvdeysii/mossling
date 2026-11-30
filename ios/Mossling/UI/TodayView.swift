@@ -362,19 +362,19 @@ struct TodayView: View {
                     .foregroundStyle(.tertiary)
             }
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.subheadline.weight(.bold))
                     .tracking(LayoutSpec.titleTracking)
                     .foregroundStyle(.primary)
-                    .lineLimit(type.isAccessibilitySize ? nil : 2)
-                    .minimumScaleFactor(type.isAccessibilitySize ? 1.0 : 0.88)
+                    .lineSpacing(2)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(type.isAccessibilitySize ? nil : 2)
-                    .minimumScaleFactor(type.isAccessibilitySize ? 1.0 : 0.88)
+                    .lineSpacing(2)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -518,7 +518,8 @@ struct ExploreGreetingStrip: View {
                     Text((mo.focus?.isEmpty == false ? mo.focus! : mo.title))
                         .font(.footnote)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .lineSpacing(2)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -1032,12 +1033,16 @@ struct TodayPlayCard: View {
                              : L10n.t("刚玩完了，顺手点亮今天的一颗串珠", "Just played — light up today's bead"))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(playedToday ? Crayon.ink(Palette.bead) : Palette.secondaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.84)
+                            .lineSpacing(2)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 40)
                     .background(
-                        Capsule().fill(playedToday ? Palette.bead.opacity(0.16) : Palette.fill.opacity(0.75))
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(playedToday ? Palette.bead.opacity(0.16) : Palette.fill.opacity(0.75))
                     )
                     .pillHitTarget()
                 }
@@ -1186,8 +1191,7 @@ struct TodayPlayCard: View {
             Text(text)
                 .font(.footnote)
                 .foregroundStyle(Palette.secondaryText)
-                .lineSpacing(1.5)
-                .lineLimit(big ? 3 : 2)
+                .lineSpacing(2.5)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -1203,18 +1207,18 @@ struct TodayPlayCard: View {
                         .frame(width: 52, height: 39)
                         .zoomSource(route(p))
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(p.name)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
-                            .lineLimit(size.isAccessibilitySize ? 2 : 1)
+                            .lineSpacing(2)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                         if let d = p.domains.first {
                             Text(d)
                                 .font(.footnote)
                                 .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(1)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
