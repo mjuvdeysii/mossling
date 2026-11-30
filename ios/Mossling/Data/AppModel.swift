@@ -99,8 +99,8 @@ final class AppModel {
             if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         }
     }
-    /// Unified 2.5D celadon-porcelain visual style across the entire app (retires legacy 3D/2D split).
-    var artStyle: ArtStyle { didSet { d.set(ArtStyle.vinyl.rawValue, forKey: "artStyle"); ArtStyle.current = .vinyl } }
+    /// Dual-world visual style across the entire app: 3D soft vinyl or 2D picture-book paper.
+    var artStyle: ArtStyle { didSet { d.set(artStyle.rawValue, forKey: "artStyle"); ArtStyle.current = artStyle } }
     var onboarded: Bool { didSet { d.set(onboarded, forKey: "onboarded") } }
     /// Today's play when the parent chose another with 换一个: "<epoch day>|CODE", good for that day only.
     var pick: String { didSet { d.set(pick, forKey: "todayPick") } }
@@ -192,8 +192,9 @@ final class AppModel {
         companion = Kind(rawValue: d.string(forKey: "companion") ?? "") ?? .moss
         theme = ThemeMode(rawValue: d.string(forKey: "theme") ?? "") ?? .system
         language = L10n.preference
-        artStyle = .vinyl
-        ArtStyle.current = .vinyl
+        let savedStyle = ArtStyle(rawValue: d.string(forKey: "artStyle") ?? "") ?? .vinyl
+        artStyle = savedStyle
+        ArtStyle.current = savedStyle
         onboarded = d.bool(forKey: "onboarded")
         pick = d.string(forKey: "todayPick") ?? ""
         // old keys nothing reads any more (they were never in the record file)

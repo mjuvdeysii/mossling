@@ -18,28 +18,19 @@ enum YouViewportSpec {
     static let maxSingleViewportHeight: CGFloat = 655
 }
 
-/// Unified crisp circular vector icon badge across `YouView` (replaces mixed 3D/flat icon styles).
+/// Cohesive 3D/2D-aware icon badge delegating to `IconTile` so Studio and Legal screens share one unified icon system.
 private struct StudioBadge: View {
     let symbol: String
     let color: Color
     var active: Bool = true
     var dark: Bool = false
-    var size: CGFloat = 26
+    var size: CGFloat = 28
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(color.opacity(active ? (dark ? 0.28 : 0.16) : (dark ? 0.12 : 0.09)))
-                .overlay(
-                    Circle()
-                        .strokeBorder(color.opacity(active ? 0.42 : 0.20), lineWidth: 0.85)
-                )
-            Image(systemName: symbol)
-                .font(.system(size: size * 0.44, weight: .bold))
-                .foregroundStyle(active ? (dark ? color : Crayon.ink(color)) : Palette.secondaryText)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        IconTile(symbol: symbol, color: color, size: size, round: true)
+            .opacity(active ? 1.0 : 0.46)
+            .saturation(active ? 1.0 : 0.35)
+            .accessibilityHidden(true)
     }
 }
 
@@ -346,11 +337,13 @@ private struct StudioSegmentOption<Value: Hashable>: Identifiable, Equatable {
     let title: String
 }
 
-/// Compact unified Appearance (`日光 / 夜灯 / 自动`) & Language (`自动 / 中文 / EN`) segmented control card.
+/// Compact unified Appearance (`日光 / 夜灯 / 自动`), Language (`自动 / 中文 / EN`) & Art Style (`3D 软陶 / 2D 水彩`) card.
 private struct ThemeLanguageCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduce
     let dark: Bool
+    @State private var styleAnchor: CGRect = .zero
 
     var body: some View {
         let ax = type.isAccessibilitySize
@@ -364,6 +357,11 @@ private struct ThemeLanguageCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     langLabel
                     langPills
+                }
+                Divider().opacity(0.42)
+                VStack(alignment: .leading, spacing: 8) {
+                    styleLabel
+                    stylePills
                 }
             } else {
                 ViewThatFits(in: .horizontal) {
@@ -387,6 +385,18 @@ private struct ThemeLanguageCard: View {
                     VStack(alignment: .leading, spacing: 8) {
                         langLabel
                         langPills
+                    }
+                }
+                Divider().opacity(0.42)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        styleLabel
+                        Spacer(minLength: 4)
+                        stylePills
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        styleLabel
+                        stylePills
                     }
                 }
             }
@@ -484,7 +494,33 @@ private struct ThemeLanguageCard: View {
         .sensoryFeedback(.selection, trigger: app.language)
     }
 
+    private var styleLabel: some View {
+        HStack(spacing: 8) {
+            StudioBadge(symbol: "paintbrush.pointed.fill", color: Crayon.peach, active: true, dark: dark)
+            Text(L10n.t("画风", "Style"))
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: true, vertical: false)
+        }
+    }
 
+    private var stylePills: some View {
+        let options = ArtStyle.allCases.map { StudioSegmentOption(id: $0, title: $0.title) }
+        return DSSegmentedControl(
+            items: options,
+            selection: Binding(
+                get: { StudioSegmentOption(id: app.artStyle, title: app.artStyle.title) },
+                set: { next in
+                    guard next.id != app.artStyle else { return }
+                    StyleShift.shared.transition(to: next.id, from: styleAnchor, app: app, reduce: reduce)
+                }
+            ),
+            dark: dark,
+            compact: true,
+            title: { $0.title }
+        )
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { styleAnchor = $0 }
+        .sensoryFeedback(.selection, trigger: app.artStyle)
+    }
 }
 
 /// Compact 2×2 Control-Center Preference Tile Grid (halving vertical height vs. 4 full-width rows while keeping 1-tap toggles).
@@ -758,16 +794,17 @@ private struct StudioColophonBar: View {
                         .foregroundStyle(Palette.secondaryText)
                         .monospacedDigit()
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         Image("MostoWorksMark")
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 22, height: 22)
-                            .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
-                        Text(L10n.t("磨石工坊出品 · 哄睡声波来自 Otto 的故乡 · 咩哞", "By Mosto Works · Sleep sounds from Mie & Mou"))
+                            .frame(width: 18, height: 18)
+                            .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
+                        Text(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(Palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     if let icp = Bundle.main.infoDictionary?["MosslingICP"] as? String, !icp.isEmpty {
                         Link(destination: URL(string: "https://beian.miit.gov.cn/")!) {

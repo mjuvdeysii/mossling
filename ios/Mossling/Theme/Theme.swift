@@ -134,10 +134,21 @@ struct IconTile: View {
     @ScaledMetric private var scale: CGFloat = 1
 
     nonisolated static func sticker(_ symbol: String) -> String? {
-        // a few marks share one object (export and import in one row are still the parcel going out)
-        let alias = ["square.and.arrow.up.on.square": "square.and.arrow.up", "list.bullet.clipboard": "list.bullet.clipboard.fill"]
+        // Map UI symbols onto authored 3D/2D sticker pairs so Studio, Legal, and Care tabs share one cohesive icon language
+        let alias: [String: String] = [
+            "square.and.arrow.up.on.square": "square.and.arrow.up",
+            "list.bullet.clipboard": "list.bullet.clipboard.fill",
+            "moon.stars.fill": "moon.zzz.fill",
+            "hand.tap.fill": "hand.raised.fill",
+            "photo.artframe": "book.pages.fill",
+            "sparkles.rectangle.stack.fill": "doc.text.fill",
+            "questionmark.circle.fill": "info",
+            "sparkles": "lightbulb.fill",
+            "paintbrush.pointed.fill": "pencil",
+            "lock.shield.fill": "exclamationmark.shield.fill",
+            "circle.grid.3x3.fill": "square.grid.2x2.fill"
+        ]
         let n = "ic_" + (alias[symbol] ?? symbol).replacingOccurrences(of: ".", with: "_") + ".webp"
-        // in the hidden 2D world, only the stickers build 196 had; the rest are drawn as symbol tiles, as then
         if ArtStyle.current == .flat { return ArtIndex.shared.size["2d_" + n] == nil ? nil : n }
         return ArtIndex.shared.size[n] == nil ? nil : n
     }
@@ -145,21 +156,55 @@ struct IconTile: View {
     var body: some View {
         let s = size * min(scale, 1.6)
         if let n = Self.sticker(symbol) {
-            // the sticker's white edge makes it read smaller than a tile, so it is drawn a little larger
-            // (the 3D stickers are framed with room for the token's shadow, so they are drawn larger still)
             let k: CGFloat = ArtStyle.current == .flat ? 1.22 : 1.42
             Figure(name: n).frame(width: s * k, height: s * k).frame(width: s, height: s).accessibilityHidden(true)
+        } else if ArtStyle.current == .flat {
+            let shape = RoundedRectangle(cornerRadius: round ? s / 2 : s * 0.32, style: .continuous)
+            ZStack {
+                shape
+                    .fill(color.opacity(0.18))
+                    .overlay(shape.strokeBorder(color.opacity(0.45), lineWidth: 1.0))
+                Image(systemName: symbol)
+                    .font(.system(size: s * 0.48, weight: .semibold))
+                    .foregroundStyle(Crayon.ink(color))
+            }
+            .frame(width: s, height: s)
+            .accessibilityHidden(true)
         } else {
-            let shape = RoundedRectangle(cornerRadius: round ? s / 2 : s * 0.3, style: .continuous)
-            Image(systemName: symbol)
-                .font(.system(size: s * 0.48, weight: .bold))
-                .foregroundStyle(Crayon.glyph(on: color))
-                .frame(width: s, height: s)
-                .background {
-                    shape.fill(LinearGradient(colors: [color.mix(with: .white, by: 0.22), color, color.mix(with: .black, by: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .shadow(color: color.opacity(0.22), radius: s * 0.08, y: s * 0.05)
-                }
-                .accessibilityHidden(true)
+            // Soft-sculpted 3D matte-vinyl medallion matching neighboring 3D clay stickers (zero harsh black-glyph discs)
+            let shape = RoundedRectangle(cornerRadius: round ? s / 2 : s * 0.34, style: .continuous)
+            ZStack {
+                shape
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                color.mix(with: .white, by: 0.42),
+                                color.mix(with: .white, by: 0.08),
+                                color.mix(with: .black, by: 0.14)
+                            ],
+                            center: UnitPoint(x: 0.32, y: 0.24),
+                            startRadius: s * 0.04,
+                            endRadius: s * 0.72
+                        )
+                    )
+                    .shadow(color: color.mix(with: .black, by: 0.25).opacity(0.28), radius: s * 0.12, y: s * 0.08)
+                    .overlay(
+                        shape.strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.82), .white.opacity(0.18), .clear],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.0
+                        )
+                    )
+                Image(systemName: symbol)
+                    .font(.system(size: s * 0.46, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.96))
+                    .shadow(color: color.mix(with: .black, by: 0.35).opacity(0.35), radius: 1.2, y: 0.8)
+            }
+            .frame(width: s, height: s)
+            .accessibilityHidden(true)
         }
     }
 }

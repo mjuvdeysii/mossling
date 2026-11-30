@@ -3,14 +3,16 @@ import ImageIO
 
 // MARK: pictures
 
-/// Unified 2.5D celadon-porcelain art direction (retires legacy 3D clay & 2D flat split while preserving symbol compatibility).
+/// Dual-world art direction: 3D soft-vinyl (`3d`) and 2D picture-book watercolor (`2d`), resolving `"2d_"` assets automatically.
 enum ArtStyle: String, CaseIterable {
     case vinyl = "3d", flat = "2d"
     nonisolated(unsafe) static var current: ArtStyle = .vinyl
-    var title: String { "2.5D" }
+    var title: String { self == .vinyl ? L10n.t("3D 软陶", "3D Vinyl") : L10n.t("2D 水彩", "2D Paper") }
     static func resolve(_ name: String) -> String {
         if name.hasPrefix("3d:") { return String(name.dropFirst(3)) }
-        return name
+        guard current == .flat else { return name }
+        let p = "2d_" + name
+        return ArtIndex.shared.size[p] == nil ? name : p
     }
 }
 

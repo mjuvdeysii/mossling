@@ -668,7 +668,7 @@ final class LogicTests: XCTestCase {
         m.session = "A11|6|-3"
         XCTAssertEqual(m.playing?.step, 0)
         m.artStyle = .flat
-        XCTAssertEqual(ArtStyle.current, .vinyl)
+        XCTAssertEqual(ArtStyle.current, .flat)
         m.tactileSounds = false
         m.clearAll()
         XCTAssertEqual(m.artStyle, .vinyl)

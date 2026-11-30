@@ -20,10 +20,11 @@ import SwiftUI
     /// Where the colour fell, as a fraction of the picture.
     var impact = CGPoint(x: 0.45, y: 0.5)
 
-    /// Unified 2.5D shimmer bloom (retires legacy 3D/2D switching while keeping the tactile story bloom intact).
+    /// Toggles between 3D soft-vinyl and 2D watercolor worlds with the full-screen wash/bloom transition.
     @MainActor
     func toggleArtStyle(from anchorFrame: CGRect, impact: CGPoint = CGPoint(x: 0.5, y: 0.5), app: AppModel, reduce: Bool) {
-        transition(to: .vinyl, from: anchorFrame, impact: impact, app: app, reduce: reduce)
+        let next: ArtStyle = app.artStyle == .flat ? .vinyl : .flat
+        transition(to: next, from: anchorFrame, impact: impact, app: app, reduce: reduce)
     }
 
     @MainActor
@@ -31,11 +32,15 @@ import SwiftUI
         guard phase == .idle else { return }
         frame = anchorFrame
         self.impact = impact
-        app.artStyle = .vinyl
-        if reduce { return }
-        phase = .bloom(start: Date())
+        if reduce {
+            app.artStyle = target
+            return
+        }
+        phase = target == .flat ? .wash(start: Date()) : .bloom(start: Date())
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Int(Wash.length * 1000)))
+            try? await Task.sleep(for: .milliseconds(Int(Wash.covered * 1000)))
+            app.artStyle = target
+            try? await Task.sleep(for: .milliseconds(Int((Wash.length - Wash.covered) * 1000)))
             self.phase = .idle
         }
     }
@@ -86,7 +91,7 @@ struct StyleDoor<Content: View>: View {
                 return new >= Self.crackAt ? .impact(flexibility: .soft, intensity: min(1, 0.4 + Double(new - Self.crackAt) * 0.1)) : nil
             }
             .sensoryFeedback(.selection, trigger: ticks)
-            .accessibilityAction(named: L10n.t("点亮 2.5D 舞台光晕", "Trigger 2.5D stage shimmer")) {
+            .accessibilityAction(named: L10n.t("切换 3D / 2D 画风", "Switch 3D / 2D art style")) {
                 StyleShift.shared.toggleArtStyle(from: frame, app: app, reduce: reduce)
             }
     }

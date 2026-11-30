@@ -669,7 +669,7 @@ struct LampHubView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.lampInk)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(L10n.t("\(warmth.label) \(Int(brightness * 100))% · 哄睡声波来自 Otto 的故乡 · 咩哞", "\(warmth.label) \(Int(brightness * 100))% · Sleep sounds from Otto's homeland, Mie & Mou"))
+                Text(L10n.t("\(warmth.label) \(Int(brightness * 100))% · 柔暖护眼与 6 种离线声景", "\(warmth.label) \(Int(brightness * 100))% · Warm glow & 6 offline sounds"))
                     .font(.caption)
                     .foregroundStyle(Palette.lampInk.opacity(0.78))
                     .lineSpacing(1.5)
@@ -759,7 +759,7 @@ struct LampHubView: View {
                         Text(
                             midnight?.nightStatusLine
                                 ?? soundscape.activeSummary
-                                ?? L10n.t("柔暖滤光 · 哄睡声波来自 Otto 的故乡 · 咩哞", "Warm glow · Sleep sounds from Otto's homeland, Mie & Mou")
+                                ?? L10n.t("柔暖滤光 · 6 种离线哄睡声景", "Warm glow · 6 offline sleep sounds")
                         )
                         .font(.footnote)
                         .foregroundStyle(Palette.lampInk.opacity(0.78))
@@ -1019,14 +1019,15 @@ struct LampHubView: View {
                     Spacer(minLength: 4)
                 }
 
-                HStack(spacing: 6) {
+                HStack(spacing: 4) {
                     Button {
                         if canStepBack { moveDay(to: prevDay) }
                     } label: {
                         Image(systemName: "chevron.left")
                             .font(.caption2.weight(.bold))
-                            .frame(minWidth: 44, minHeight: 44)
+                            .frame(width: 34, height: 34)
                             .background(Circle().fill(Palette.fill))
+                            .hitTarget(LayoutSpec.hitMin)
                     }
                     .buttonStyle(.plain)
                     .disabled(!canStepBack)
@@ -1038,12 +1039,14 @@ struct LampHubView: View {
                             moveDay(to: app.today)
                         } label: {
                             Text(L10n.t("回今天", "Today"))
-                                .font(.caption2.weight(.bold))
+                                .font(.caption.weight(.bold))
                                 .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 10)
-                                .frame(minHeight: 44)
+                                .padding(.horizontal, 11)
+                                .frame(height: 34)
                                 .background(Capsule().fill(Palette.accentFill))
+                                .pillHitTarget()
                         }
                         .buttonStyle(.plain)
                     }
@@ -1053,14 +1056,17 @@ struct LampHubView: View {
                     } label: {
                         Image(systemName: "chevron.right")
                             .font(.caption2.weight(.bold))
-                            .frame(minWidth: 44, minHeight: 44)
+                            .frame(width: 34, height: 34)
                             .background(Circle().fill(Palette.fill))
+                            .hitTarget(LayoutSpec.hitMin)
                     }
                     .buttonStyle(.plain)
                     .disabled(!canStepForward)
                     .opacity(canStepForward ? 1 : 0.35)
                     .accessibilityLabel(L10n.t("后一天", "Next day"))
                 }
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
             }
 
             if isToday {
@@ -1204,7 +1210,7 @@ struct LampHubView: View {
                             .foregroundStyle(Palette.lampInk)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(soundscape.activeSummary ?? L10n.t("来自 Otto 的故乡 · 咩哞", "Sounds from Mie & Mou"))
+                        Text(soundscape.activeSummary ?? L10n.t("柔暖护眼 · 6 种离线哄睡声景", "Warm glow · 6 offline sleep sounds"))
                             .font(.caption2)
                             .foregroundStyle(Palette.lampInk.opacity(0.78))
                             .lineSpacing(1.5)
