@@ -111,11 +111,17 @@ struct LivingBookStage: View {
         let isFlat = forceFlat ?? (ArtStyle.current == .flat)
         let step = activeStep
 
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: isStatic)) { tl in
-            let elapsed = max(0, tl.date.timeIntervalSince(cycleStart))
-            let cyclicU = LivingMotionClock.cyclicProgress(elapsed: elapsed, duration: effectiveDuration)
-            let progress = permanentlyStatic ? effectivePosterPhase : cyclicU
-            stageFrame(now: tl.date, step: step, staticProgress: progress, isFlat: isFlat)
+        Group {
+            if permanentlyStatic {
+                stageFrame(now: .distantPast, step: step, staticProgress: effectivePosterPhase, isFlat: isFlat)
+                    .drawingGroup(opaque: false)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: isStatic)) { tl in
+                    let elapsed = max(0, tl.date.timeIntervalSince(cycleStart))
+                    let cyclicU = LivingMotionClock.cyclicProgress(elapsed: elapsed, duration: effectiveDuration)
+                    stageFrame(now: tl.date, step: step, staticProgress: cyclicU, isFlat: isFlat)
+                }
+            }
         }
         .aspectRatio(4.0 / 3.0, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: edgeToEdge ? 0 : (compact ? 9 : Radius.tile), style: .continuous))

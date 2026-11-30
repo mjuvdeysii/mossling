@@ -716,13 +716,10 @@ struct LampHubView: View {
     }
 
     private func ottoLampHeroCard(dark: Bool) -> some View {
-        TimelineView(.periodic(from: .now, by: 60)) { tl in
-            let midnight = app.journal ? MidnightCareSummary.build(logs: j.logs, timers: j.timers, now: tl.date) : nil
-            ottoLampHeroBody(midnight: midnight, dark: dark)
-        }
+        ottoLampHeroBody(dark: dark)
     }
 
-    private func ottoLampHeroBody(midnight: MidnightCareSummary?, dark: Bool) -> some View {
+    private func ottoLampHeroBody(dark: Bool) -> some View {
         let brightness = max(0.15, min(1.0, app.lampBrightness))
         let surfaceTop = Color(hex: 0x161E3B)
         let surfaceBottom = Color(hex: 0x0D1328)
@@ -754,16 +751,19 @@ struct LampHubView: View {
                         .foregroundStyle(Palette.lampInk)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text(
-                        midnight?.nightStatusLine
-                            ?? soundscape.activeSummary
-                            ?? L10n.t("柔暖滤光 · 六组纯离线声景", "Warm glow · 6 offline soundscapes")
-                    )
-                    .font(.footnote)
-                    .foregroundStyle(Palette.lampInk.opacity(0.78))
-                    .lineLimit(2)
-                    .lineSpacing(1.5)
-                    .fixedSize(horizontal: false, vertical: true)
+                    TimelineView(.periodic(from: .now, by: 60)) { tl in
+                        let midnight = app.journal ? MidnightCareSummary.build(logs: j.logs, timers: j.timers, now: tl.date) : nil
+                        Text(
+                            midnight?.nightStatusLine
+                                ?? soundscape.activeSummary
+                                ?? L10n.t("柔暖滤光 · 六组纯离线声景", "Warm glow · 6 offline soundscapes")
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(Palette.lampInk.opacity(0.78))
+                        .lineLimit(2)
+                        .lineSpacing(1.5)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     HStack(spacing: 8) {
                         Button {
@@ -916,7 +916,7 @@ struct LampHubView: View {
 
     @ViewBuilder
     private func ottoLivingStage(brightness: Double, playing: Bool) -> some View {
-        let freezeMotion = reduce || Perf.still || scrolling.moving || !heroOnScreen || scenePhase != .active
+        let freezeMotion = !playing || reduce || Perf.still || scrolling.moving || !heroOnScreen || scenePhase != .active
         if freezeMotion {
             ottoLivingStageFrame(brightness: brightness, playing: playing, breathTime: 0, isStatic: true)
         } else {
@@ -1004,16 +1004,11 @@ struct LampHubView: View {
                     MiniRhythmDialCanvas(sleepSlices: sleepSlices, feedFractions: feedFracs, dark: dark)
                         .scaleEffect(0.86)
                         .frame(width: 42, height: 42)
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(isToday ? L10n.t("今日照护一览", "Today at a Glance") : L10n.t("\(dayLabel) · 照护一览", "\(dayLabel) at a Glance"))
                             .font(.headline.weight(.semibold))
                             .tracking(LayoutSpec.titleTracking)
                             .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(L10n.t("睡眠 · 喂奶 · 尿布，一眼看清", "Feeds, sleep & diapers"))
-                            .font(.footnote)
-                            .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(type.isAccessibilitySize ? nil : 2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -1353,8 +1348,8 @@ struct LampHubView: View {
                                 )
                             } ?? (
                                 entryCount == 0
-                                    ? L10n.t("尚无条目，轻点展开或补记", "No entries yet · tap to add")
-                                    : L10n.t("共 \(entryCount) 条 · 轻点展开或点上方卡片筛一列", "\(entryCount) entries · tap tile above to filter")
+                                    ? L10n.t("尚无条目 · 轻点补记", "No entries yet")
+                                    : L10n.t("共 \(entryCount) 条记录", "\(entryCount) entries")
                             )
                         )
                         .font(.footnote)

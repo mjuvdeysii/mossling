@@ -440,8 +440,7 @@ struct ExploreGreetingStrip: View {
                     Text(mo.title)
                         .font(.footnote)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 2)
-                        .lineSpacing(2)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -811,87 +810,87 @@ struct TodayPlayCard: View {
         let rest = week.filter { $0.code != today?.code }
         let asleep = j.timers.contains { $0.type == LogType.sleep }
         if let p = today {
-            TimelineView(.periodic(from: .now, by: 60)) { tl in
-                VStack(alignment: .leading, spacing: LayoutSpec.sectionHeaderGap) {
-                    HStack(alignment: .center, spacing: 8) {
-                        GoldBead(size: 9)
+            VStack(alignment: .leading, spacing: LayoutSpec.sectionHeaderGap) {
+                HStack(alignment: .center, spacing: 8) {
+                    GoldBead(size: 9)
+                    TimelineView(.periodic(from: .now, by: 60)) { tl in
                         Text(title(asleep: asleep, now: tl.date))
                             .font(DS.TypeScale.sectionHeader)
                             .tracking(LayoutSpec.sectionTracking)
                             .accessibilityAddTraits(.isHeader)
                             .fixedSize(horizontal: false, vertical: true)
-                            .onTapGesture(count: 3) {
-                                TactileEngine.shared.beadClick()
-                                story()
+                    }
+                    .onTapGesture(count: 3) {
+                        TactileEngine.shared.beadClick()
+                        story()
+                    }
+                    Spacer(minLength: 4)
+                    if week.count > 1 {
+                        Button {
+                            guard app.mayKeep() else { return }
+                            withAnimation(reduce ? nil : .spring(response: 0.38, dampingFraction: 0.84)) {
+                                app.anotherToday(month, j)
                             }
-                        Spacer(minLength: 4)
-                        if week.count > 1 {
-                            Button {
-                                guard app.mayKeep() else { return }
-                                withAnimation(reduce ? nil : .spring(response: 0.38, dampingFraction: 0.84)) {
-                                    app.anotherToday(month, j)
-                                }
-                            } label: {
-                                Text(L10n.t("换一个", "Swap"))
-                                    .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 11)
+                        } label: {
+                            Text(L10n.t("换一个", "Swap"))
+                                .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 11)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(L10n.t("在这周的几个活动里换一个", "Swap to another play this week"))
+                    }
+                }
+                .padding(.horizontal, 2).padding(.top, 2)
+                VStack(spacing: 0) {
+                    lead(p)
+                        .id(p.code)
+                        .transition(reduce ? .identity : .asymmetric(
+                            insertion: .opacity.combined(with: .scale(scale: 0.97)).combined(with: .offset(y: 6)),
+                            removal: .opacity.combined(with: .scale(scale: 0.985))
+                        ))
+                    if !rest.isEmpty {
+                        Divider().padding(.horizontal, LayoutSpec.cardPadHero)
+                        HStack(alignment: .center) {
+                            Text(L10n.t("这周还有", "Also this week"))
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Palette.secondaryText)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: 4)
+                            Button(action: arrange) {
+                                Text(L10n.t("调整", "Edit"))
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Palette.accent)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .padding(.horizontal, 10)
+                                    .frame(minHeight: 30)
+                                    .pillHitTarget()
                             }
                             .buttonStyle(.plain)
-                            .accessibilityHint(L10n.t("在这周的几个活动里换一个", "Swap to another play this week"))
+                            .accessibilityHint(L10n.t("换这周的活动", "Adjust this week's plays"))
                         }
-                    }
-                    .padding(.horizontal, 2).padding(.top, 2)
-                    VStack(spacing: 0) {
-                        lead(p)
-                            .id(p.code)
-                            .transition(reduce ? .identity : .asymmetric(
-                                insertion: .opacity.combined(with: .scale(scale: 0.97)).combined(with: .offset(y: 6)),
-                                removal: .opacity.combined(with: .scale(scale: 0.985))
-                            ))
-                        if !rest.isEmpty {
-                            Divider().padding(.horizontal, LayoutSpec.cardPadHero)
-                            HStack(alignment: .center) {
-                                Text(L10n.t("这周还有", "Also this week"))
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(Palette.secondaryText)
-                                    .accessibilityAddTraits(.isHeader)
-                                Spacer(minLength: 4)
-                                Button(action: arrange) {
-                                    Text(L10n.t("调整", "Edit"))
-                                        .font(.footnote.weight(.semibold))
-                                        .foregroundStyle(Palette.accent)
-                                        .lineLimit(1)
-                                        .fixedSize()
-                                        .padding(.horizontal, 10)
-                                        .frame(minHeight: 30)
-                                        .pillHitTarget()
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityHint(L10n.t("换这周的活动", "Adjust this week's plays"))
-                            }
-                            .padding(.horizontal, LayoutSpec.cardPadHero)
-                            .padding(.top, 10)
-                            .padding(.bottom, 2)
+                        .padding(.horizontal, LayoutSpec.cardPadHero)
+                        .padding(.top, 10)
+                        .padding(.bottom, 2)
 
-                            VStack(spacing: 0) {
-                                ForEach(Array(rest.enumerated()), id: \.element.id) { idx, item in
-                                    other(item, isLast: idx == rest.count - 1)
-                                }
-                            }
-                            .padding(.bottom, 6)
-                        } else {
-                            Button(action: arrange) {
-                                Text(L10n.t("调整这周的活动", "Adjust this week's plays"))
-                                    .font(.footnote.weight(.semibold))
-                                    .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin)
-                                    .contentShape(Rectangle())
+                        VStack(spacing: 0) {
+                            ForEach(Array(rest.enumerated()), id: \.element.id) { idx, item in
+                                other(item, isLast: idx == rest.count - 1)
                             }
                         }
+                        .padding(.bottom, 6)
+                    } else {
+                        Button(action: arrange) {
+                            Text(L10n.t("调整这周的活动", "Adjust this week's plays"))
+                                .font(.footnote.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin)
+                                .contentShape(Rectangle())
+                        }
                     }
-                    .background(alignment: .top) { if night { LampPool() } }
-                    .printCard(radius: Radius.card)
                 }
-                .calmSensoryFeedback(.selection, trigger: p.code)
+                .background(alignment: .top) { if night { LampPool() } }
+                .printCard(radius: Radius.card)
             }
+            .calmSensoryFeedback(.selection, trigger: p.code)
         }
     }
 
@@ -1046,8 +1045,8 @@ struct TodayPlayCard: View {
                 Text(L10n.t("第 1 步 · ", "Step 1 · ") + step)
                     .font(.subheadline)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(3)
-                    .lineLimit(big ? 4 : 2)
+                    .lineSpacing(2)
+                    .lineLimit(big ? 3 : 1)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

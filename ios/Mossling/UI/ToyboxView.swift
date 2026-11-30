@@ -569,7 +569,7 @@ private struct XylophoneStudio: View {
 
                     // Acoustic wave rings & drifting note particles (strictly read-only inside Canvas draw)
                     if !reduce && !Perf.still {
-                        TimelineView(.animation(paused: !fxActive || scenePhase != .active)) { tl in
+                        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !fxActive || scenePhase != .active)) { tl in
                             Canvas { ctx, size in
                                 let now = tl.date.timeIntervalSinceReferenceDate
                                 for ring in fx.rings {

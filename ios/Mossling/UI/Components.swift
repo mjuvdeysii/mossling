@@ -646,10 +646,9 @@ struct Afterimage: ViewModifier {
     static let none = Afterimage(fade: 0, rise: 0, blur: 0, scale: 1, tint: nil)
     func body(content: Self.Content) -> some View {
         // one structure in every state (switching between a tinted and an untinted branch mid-transition left the
-        // text dimmed); the ghost keeps the text's own colour
+        // text dimmed); omit dynamic per-glyph Gaussian blur to keep live timer ticks offscreen-pass free
         content
         .scaleEffect(scale)
-        .blur(radius: blur)
         .offset(y: -rise)
         // the glyph is gone by a little under half the way, before the new one starts to show
         .opacity(Double(max(CGFloat(0), 1 - fade * 2.2)))

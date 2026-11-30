@@ -1966,7 +1966,7 @@ enum Owner {
     static var email: String { value("MosslingEmail") }
     static var website: String { value("MosslingWebsite") }
     static var websiteURL: URL? { website.isEmpty ? nil : URL(string: website) }
-    static var productURL: URL? { websiteURL?.appendingPathComponent("mossling.html") }
+    static var productURL: URL? { websiteURL?.appendingPathComponent("mossotto.html") }
     static var supportURL: URL? { websiteURL?.appendingPathComponent("support.html") }
     static var privacyURL: URL? { websiteURL?.appendingPathComponent("privacy.html") }
     static var termsURL: URL? { websiteURL?.appendingPathComponent("terms.html") }
