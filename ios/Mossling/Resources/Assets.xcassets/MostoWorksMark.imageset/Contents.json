@@ -1,25 +1,12 @@
 {
   "images" : [
     {
-      "filename" : "mosto-works-mark.svg",
-      "idiom" : "universal"
-    },
-    {
-      "appearances" : [
-        {
-          "appearance" : "luminosity",
-          "value" : "dark"
-        }
-      ],
-      "filename" : "mosto-works-mark-dark.svg",
+      "filename" : "mosto-1024.png",
       "idiom" : "universal"
     }
   ],
   "info" : {
     "author" : "xcode",
     "version" : 1
-  },
-  "properties" : {
-    "preserves-vector-representation" : true
   }
 }

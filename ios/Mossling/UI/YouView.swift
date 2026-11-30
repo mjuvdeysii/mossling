@@ -350,9 +350,7 @@ private struct StudioSegmentOption<Value: Hashable>: Identifiable, Equatable {
 private struct ThemeLanguageCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.accessibilityReduceMotion) private var reduce
     let dark: Bool
-    @State private var cardFrame: CGRect = .zero
 
     var body: some View {
         let ax = type.isAccessibilitySize
@@ -366,11 +364,6 @@ private struct ThemeLanguageCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     langLabel
                     langPills
-                }
-                Divider().opacity(0.42)
-                VStack(alignment: .leading, spacing: 8) {
-                    styleLabel
-                    stylePills
                 }
             } else {
                 ViewThatFits(in: .horizontal) {
@@ -396,23 +389,10 @@ private struct ThemeLanguageCard: View {
                         langPills
                     }
                 }
-                Divider().opacity(0.42)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        styleLabel
-                        Spacer(minLength: 4)
-                        stylePills
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        styleLabel
-                        stylePills
-                    }
-                }
             }
         }
         .padding(.horizontal, LayoutSpec.cardPad)
         .padding(.vertical, 12)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrame = $0 }
         .printCard(radius: Radius.card)
     }
 
@@ -504,37 +484,7 @@ private struct ThemeLanguageCard: View {
         .sensoryFeedback(.selection, trigger: app.language)
     }
 
-    private var styleLabel: some View {
-        HStack(spacing: 8) {
-            StudioBadge(symbol: "paintbrush.pointed.fill", color: Crayon.tangerine, active: true, dark: dark)
-            Text(L10n.t("画风", "Art Style"))
-                .font(.subheadline.weight(.semibold))
-                .fixedSize(horizontal: true, vertical: false)
-        }
-    }
 
-    private var stylePills: some View {
-        let options = [
-            StudioSegmentOption(id: ArtStyle.vinyl, title: L10n.t("3D 软陶", "3D Clay")),
-            StudioSegmentOption(id: ArtStyle.flat, title: L10n.t("2D 水彩", "2D Watercolor")),
-        ]
-        let currentTitle = app.artStyle == .flat ? L10n.t("2D 水彩", "2D Watercolor") : L10n.t("3D 软陶", "3D Clay")
-        return DSSegmentedControl(
-            items: options,
-            selection: Binding(
-                get: { StudioSegmentOption(id: app.artStyle, title: currentTitle) },
-                set: { next in
-                    guard next.id != app.artStyle else { return }
-                    TactileEngine.shared.beadClick()
-                    StyleShift.shared.transition(to: next.id, from: cardFrame, app: app, reduce: reduce)
-                }
-            ),
-            dark: dark,
-            compact: true,
-            title: { $0.title }
-        )
-        .sensoryFeedback(.selection, trigger: app.artStyle)
-    }
 }
 
 /// Compact 2×2 Control-Center Preference Tile Grid (halving vertical height vs. 4 full-width rows while keeping 1-tap toggles).
@@ -715,7 +665,7 @@ private struct StudioPortalGrid: View {
             Button(action: openWallpapers) {
                 portalRow(
                     title: L10n.t("2.5D 原创壁纸画室", "2.5D IP Wallpaper Studio"),
-                    subtitle: L10n.t("Moss & Otto 专属定稿资产，支持一键存图", "Original 2.5D / 3D / 2D Moss & Otto art"),
+                    subtitle: L10n.t("Moss & Otto 专属 2.5D 定稿资产，支持一键存图", "Original 2.5D Moss & Otto art"),
                     badge: "2.5D",
                     symbol: "photo.artframe",
                     color: Crayon.leaf
@@ -968,12 +918,32 @@ struct StudioLegalSheet: View {
                                     .background(Capsule().fill(DS.Surface.warmInset(dark: dark)))
                             }
                         }
+                        HStack(spacing: 10) {
+                            ForEach([
+                                ("CanonicalMossOtto25D", L10n.t("摸索台灯", "Moss & Otto")),
+                                ("CanonicalMosto25D", L10n.t("Mosto 键盘", "Mosto")),
+                                ("CanonicalMiemou25D", L10n.t("咩哞", "Mie & Mou"))
+                            ], id: \.0) { asset, name in
+                                HStack(spacing: 6) {
+                                    Image(asset)
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 28, height: 28)
+                                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                    Text(name)
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
                         Text(L10n.t(
-                            "独立离线软件工坊，专注纯本机运行、零追踪边界与温柔耐用的交互细节。同门作品包括《Mosto键盘》与《咩哞》。",
-                            "An independent offline-first iOS studio crafting private, zero-tracking companions alongside Mosto Keyboard and Mie & Mou (miemou)."
+                            "独立离线软件工坊，专注纯本机运行、零追踪边界与温柔耐用的 2.5D 交互细节。",
+                            "An independent offline-first iOS studio crafting private, zero-tracking 2.5D companions."
                         ))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
+                        .lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(14)

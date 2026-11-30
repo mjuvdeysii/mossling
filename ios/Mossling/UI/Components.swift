@@ -3,18 +3,14 @@ import ImageIO
 
 // MARK: pictures
 
-/// The two ways the app's pictures can be drawn. 立体: matte soft-vinyl 3D (tools/scene3d.py, icons3d.py), the
-/// default. 平面: the picture book's 2D drawings (tools/picturebook.py, stickers.py), kept under the same names with
-/// "2d_" in front; a picture with no 2D drawing shows its 3D one.
+/// Unified 2.5D celadon-porcelain art direction (retires legacy 3D clay & 2D flat split while preserving symbol compatibility).
 enum ArtStyle: String, CaseIterable {
     case vinyl = "3d", flat = "2d"
     nonisolated(unsafe) static var current: ArtStyle = .vinyl
-    var title: String { self == .vinyl ? L10n.t("立体", "3D") : L10n.t("平面", "Flat") }
+    var title: String { "2.5D" }
     static func resolve(_ name: String) -> String {
-        if name.hasPrefix("3d:") { return String(name.dropFirst(3)) }   // asked for the 3D drawing, whatever the style
-        guard current == .flat else { return name }
-        let n = "2d_" + name
-        return ArtIndex.shared.size[n] == nil ? name : n
+        if name.hasPrefix("3d:") { return String(name.dropFirst(3)) }
+        return name
     }
 }
 

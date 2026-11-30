@@ -1,11 +1,6 @@
 import SwiftUI
 
-// MARK: 平面 — the companions as they were drawn in build 196
-//
-// The hidden 2D world (关于摸索台灯: tap the two five times): Moss and Otto as the app icon's flat shapes
-// (tools/ios_icon.py, IP/Shapes.swift), exactly as in build 196. `Creature` and `Duo` hand over to these whenever
-// ArtStyle.current is .flat.
-
+/// Legacy 2D flat creature wrapper now unified onto the canonical 2.5D `Creature` renderer.
 struct FlatCreature: View {
     let kind: Kind
     var mood: Mood = .open
@@ -15,277 +10,26 @@ struct FlatCreature: View {
     var alive: Bool = true
     var poke: Bool = false
     var label: String? = nil
-    /// Otto's bead lit as a lamp (at night).
     var glow: Bool = false
-    /// Something new in front of them (see Creature.notice).
     var notice: Int = 0
 
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.colorScheme) private var scheme
-    @State private var blinkAt = Date.distantPast
-    @State private var doubleBlink = false
-    @State private var hopAt = Date.distantPast
-    @State private var hopSize = 1.0
-    @State private var leafAt = Date.distantPast
-    @State private var fleckAt = Date.distantPast
-    @State private var glanceTo = CGPoint.zero
-    @State private var glanceAt = Date.distantPast
-    @State private var lookFrom = CGPoint.zero
-    @State private var lookAt = Date.distantPast
-    @State private var leanFrom = 0.0
-    @State private var leanAt = Date.distantPast
-    @State private var taps = 0
-    @State private var lastTap = Date.distantPast
-    @State private var swingAt = Date.distantPast
-    @State private var pattedAt = Date.distantPast
-    @State private var pats = 0
-    @State private var yawnAt = Date.distantPast
-    @State private var stoneAt = Date.distantPast
-    @Environment(MascotDirector.self) private var director: MascotDirector?
-    @Environment(JournalStore.self) private var journal: JournalStore?
-
-    @State private var onScreen = true
-    @Environment(\.scrolling) private var scrolling
-    @Environment(\.scenePhase) private var scenePhase
-    private var still: Bool { !alive || reduce || Perf.noCreatures || Perf.still }
-    private var paused: Bool { still || !onScreen || scrolling.moving || scenePhase != .active }
-
     var body: some View {
-        // paused while off screen (a page of them scrolling costs nothing) and drawn off the main thread
-        TimelineView(.animation(minimumInterval: 1.0 / Motion.creatureFPS, paused: paused)) { tl in
-            Canvas(rendersAsynchronously: false) { ctx, size in draw(&ctx, size, still ? Date.distantPast : tl.date) }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .onScrollVisibilityChange(threshold: 0.01) { onScreen = $0 }
-        .accessibilityElement()
-        .accessibilityLabel(label ?? "")
-        .accessibilityHidden(label == nil)
-        .contentShape(Rectangle())
-        .onTapGesture { if poke { tapped() } }
-        .onLongPressGesture(minimumDuration: 0.35) { if poke { pattedAt = Date(); pats += 1 } }
-        .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: taps)
-        .sensoryFeedback(.success, trigger: pats)
-        .allowsHitTesting(poke)
-        .task(id: still || scenePhase != .active) { await blinks() }
-        .task(id: still || scenePhase != .active) { await glances() }
-        .onChange(of: mood) { old, new in if new == .happy && old != .happy && !still { hopSize = 1; hopAt = Date() } }
-        .modifier(CreatureCues(notice: notice, sleeps: journal?.sleepsStarted ?? 0, setbacks: director?.setbacks ?? 0,
-            onNotice: {
-                guard !still else { return }
-                if kind == .moss { doubleBlink = true; blinkAt = Date().addingTimeInterval(0.08) }
-                else { glanceTo = CGPoint(x: -0.8, y: 0.45); glanceAt = Date() }
-            },
-            // a sleep begins: Otto answers with his slow yawn — the mouth opening tall, the heavy lid coming down
-            onSleep: { if kind == .otto && !still { yawnAt = Date().addingTimeInterval(0.3) } },
-            // a save that failed: Moss, thwarted, presses flat to the ground, "a stone again", and comes back up
-            onSetback: { if kind == .moss && !still { stoneAt = Date() } }))
-        .onChange(of: look) { old, _ in lookFrom = old; lookAt = Date() }
-        .onChange(of: lean) { old, _ in leanFrom = old; leanAt = Date() }
-    }
-
-    private func tapped() {
-        let now = Date()
-        taps = now.timeIntervalSince(lastTap) < 0.9 ? taps + 1 : 1
-        lastTap = now
-        blinkAt = now; doubleBlink = false
-        hopSize = 0.7; hopAt = now
-        leafAt = now; swingAt = now
-        if taps >= 5 { taps = 0; fleckAt = now }   // 小薄荷
-    }
-
-    /// Irregular blinks, sometimes two.
-    private func blinks() async {
-        guard !still, scenePhase == .active else { return }
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(2600 + Int.random(in: 0...4200)))
-            guard !Task.isCancelled else { return }
-            if mood == .open || mood == .wow { doubleBlink = Int.random(in: 0..<5) == 0; blinkAt = Date() }
-        }
-    }
-    /// A glance away now and then, held, and back.
-    private func glances() async {
-        guard !still, scenePhase == .active else { return }
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(7000 + Int.random(in: 0...7000)))
-            guard !Task.isCancelled else { return }
-            guard mood != .sleep else { continue }
-            glanceTo = CGPoint(x: Double.random(in: -0.6...0.6) - look.x * 0.6, y: Double.random(in: -0.5...0.3) - look.y * 0.6)
-            glanceAt = Date()
-        }
-    }
-
-    // MARK: curves
-
-    private static func ease(_ x: Double) -> Double { let t = max(0, min(1, x)); return t * t * (3 - 2 * t) }
-    /// A damped bounce: 0 → up → settles, over about 0.7 s.
-    private static func bounce(_ t: Double) -> Double { t < 0 || t > 1.2 ? 0 : exp(-5 * t) * sin(t * 11) }
-
-    private func blinkValue(_ now: Date) -> Double {
-        let t = now.timeIntervalSince(blinkAt)
-        func one(_ t: Double) -> Double { t < 0 ? 0 : t < 0.07 ? t / 0.07 : t < 0.2 ? 1 - (t - 0.07) / 0.13 : 0 }
-        return max(one(t), doubleBlink ? one(t - 0.36) : 0)
-    }
-    private func glanceValue(_ now: Date) -> CGPoint {
-        let t = now.timeIntervalSince(glanceAt)
-        let k: Double = t < 0.38 ? Self.ease(t / 0.38) : t < 1.5 ? 1 : 1 - Self.ease((t - 1.5) / 0.52)
-        return CGPoint(x: glanceTo.x * k, y: glanceTo.y * k)
-    }
-    private func lookValue(_ now: Date) -> CGPoint {
-        let k = Self.ease(now.timeIntervalSince(lookAt) / 0.42)
-        return CGPoint(x: lookFrom.x + (look.x - lookFrom.x) * k, y: lookFrom.y + (look.y - lookFrom.y) * k)
-    }
-
-    // MARK: drawing
-
-    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ now: Date) {
-        let s = min(size.width, size.height) / 100
-        let t = now.timeIntervalSinceReferenceDate
-        let period = mood == .sleep ? 4.2 : 3.2
-        let b = still ? 0 : (1 - cos(t / period * 2 * .pi)) / 2
-        let amp = mood == .sleep ? 0.022 : 0.012
-        let hop = still ? 0 : max(0, Self.bounce(now.timeIntervalSince(hopAt))) * hopSize
-        let leaf = still ? 0 : 14 * Self.bounce(now.timeIntervalSince(leafAt) * 0.6)
-        let leanNow = leanFrom + (lean - leanFrom) * Self.ease(now.timeIntervalSince(leanAt) / 0.5)
-
-        ctx.translateBy(x: (size.width - 100 * s) / 2, y: (size.height - 100 * s) / 2 - hop * 7 * s)
-        ctx.scaleBy(x: s, y: s)
-        // squash and stretch from the feet
-        let stone = Creature.stoneValue(still ? -1 : now.timeIntervalSince(stoneAt))
-        let sx: Double = (1 - b * amp * 0.5) * (1 + 0.12 * stone)
-        let sy: Double = (1 + b * amp) * (1 - 0.2 * stone)
-        ctx.translateBy(x: 50, y: 88); ctx.scaleBy(x: sx, y: sy); ctx.rotate(by: .degrees(leanNow)); ctx.translateBy(x: -50, y: -88)
-
-        let patted = !still && now.timeIntervalSince(pattedAt) < 1.6
-        let rest = lid ?? (kind == .otto ? 0.34 : 0)
-        // Otto's yawn: slow, the mouth opening tall while the heavy lid comes down, then both back (two seconds)
-        let yt = now.timeIntervalSince(yawnAt)
-        let yawn = still || kind != .otto || yt < 0 || yt > 2.2 ? 0 : Foundation.sin(min(1, yt / 2.2) * .pi)
-        let l = max(rest, still ? 0 : blinkValue(now), yawn * 0.9)
-        let face: Mood = patted ? .happy : mood
-        let wave: Double = still ? 0 : sin(t * 9) * 16
-        let swingK = still ? 0 : Self.bounce(now.timeIntervalSince(swingAt) * 0.45) * 26
-        let e0 = lookValue(still ? .distantFuture : now), g = still ? .zero : glanceValue(now)
-        let e = CGPoint(x: e0.x + g.x, y: e0.y + g.y)
-        let squeeze: Double = patted && !still ? 0.04 * sin(min(1.0, now.timeIntervalSince(pattedAt) / 0.3) * Double.pi) : 0
-        if squeeze > 0 { ctx.translateBy(x: 50, y: 88); ctx.scaleBy(x: 1 + squeeze, y: 1 - squeeze); ctx.translateBy(x: -50, y: -88) }
-        if kind == .moss { drawMoss(&ctx, e, patted ? 1 : l, face, sway: (b - 0.5) * 6 + leaf) }
-        else { drawOtto(&ctx, e, patted ? 1 : l, face, swing: (b - 0.5) * 5 + leaf * 0.4 + swingK, yawning: yawn, now: now) }
-
-        // the mint leaves drifting up
-        let f = now.timeIntervalSince(fleckAt) / 1.6
-        if f > 0 && f < 1 {
-            let a = f < 0.2 ? f / 0.2 : 1 - (f - 0.2) / 0.8
-            for (x, dx, d) in [(36.0, -8.0, 0.0), (58, 6, 0.12), (47, -2, 0.24)] {
-                let gg = max(0, min(1, (f - d) / (1 - d)))
-                var c = ctx
-                c.translateBy(x: x + dx * gg, y: 14 - gg * 26)
-                c.translateBy(x: 3, y: 2); c.rotate(by: .degrees(gg * 120 + dx * 4)); c.translateBy(x: -3, y: -2)
-                c.fill(Shapes.mintFleck, with: .color(Palette.mint.opacity(a)))
-            }
-        }
-    }
-
-    private func shadow(_ ctx: inout GraphicsContext, _ rx: CGFloat) {
-        // a soft contact shadow, darkest right under the feet, as under the figures in the pictures
-        var g = ctx; g.translateBy(x: 50, y: 90.5); g.scaleBy(x: 1, y: 0.2)
-        g.fill(Path(ellipseIn: CGRect(x: -rx * 1.1, y: -rx * 1.1, width: rx * 2.2, height: rx * 2.2)),
-               with: .radialGradient(Gradient(colors: [Palette.ink.opacity(0.2), Palette.ink.opacity(0)]), center: .zero, startRadius: 0, endRadius: rx * 1.1))
-    }
-    private func leg(_ ctx: inout GraphicsContext, _ x: CGFloat) {
-        ctx.fill(Path(roundedRect: CGRect(x: x, y: 80, width: 6.5, height: 10), cornerRadius: 3.2), with: .color(Palette.ink))
-    }
-    /// The icon's body: one flat colour, and the underside in a flat deeper colour (as Otto's dip on the icon).
-    private func body(_ ctx: inout GraphicsContext, _ p: Path, _ fill: Color, under: Path, _ deep: Color) {
-        // on the dark page a thin lighter rim keeps the silhouette (navy Otto would sink into black); no gloss
-        if scheme == .dark { ctx.stroke(p, with: .color(fill.mix(with: .white, by: 0.35)), lineWidth: 2.4) }
-        // matte volume, lit from the top left as in the picture book: a soft light side and a soft shade side, the
-        // icon's flat underside, then a little bounce light from the floor along the bottom edge — clay, not glass:
-        // no specular highlight, no reflection
-        let b = p.boundingRect
-        ctx.fill(p, with: .linearGradient(Gradient(stops: [.init(color: fill.mix(with: .white, by: 0.2), location: 0),
-                                                           .init(color: fill, location: 0.45),
-                                                           .init(color: fill.mix(with: deep, by: 0.45), location: 1)]),
-                                          startPoint: CGPoint(x: b.minX + b.width * 0.15, y: b.minY), endPoint: CGPoint(x: b.maxX, y: b.maxY)))
-        var c = ctx; c.clip(to: p)
-        c.fill(under, with: .color(deep.opacity(0.5)))
-        c.fill(Path(ellipseIn: CGRect(x: b.minX + b.width * 0.08, y: b.minY + b.height * 0.05, width: b.width * 0.55, height: b.height * 0.5)),
-               with: .radialGradient(Gradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0)]),
-                                     center: CGPoint(x: b.minX + b.width * 0.32, y: b.minY + b.height * 0.25), startRadius: 0, endRadius: b.width * 0.32))
-        c.fill(Path(CGRect(x: b.minX, y: b.maxY - b.height * 0.14, width: b.width, height: b.height * 0.14)),
-               with: .linearGradient(Gradient(colors: [Color(hex: 0xFFE7B8).opacity(0), Color(hex: 0xFFE7B8).opacity(0.14)]),
-                                     startPoint: CGPoint(x: 0, y: b.maxY - b.height * 0.14), endPoint: CGPoint(x: 0, y: b.maxY)))
-    }
-    private func eye(_ ctx: inout GraphicsContext, _ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ look: CGPoint, _ lid: Double, _ skin: Color, _ face: Mood) {
-        if face == .sleep || (face == .happy && lid >= 1) {
-            // closed: asleep (a gentle downward curve) or delighted (an upward arch)
-            var p = Path(); p.move(to: CGPoint(x: cx - rx * 0.9, y: cy))
-            p.addQuadCurve(to: CGPoint(x: cx + rx * 0.9, y: cy), control: CGPoint(x: cx, y: face == .sleep ? cy + ry * 0.9 : cy - ry * 0.9))
-            ctx.stroke(p, with: .color(Palette.ink), style: StrokeStyle(lineWidth: max(1.8, ry * 0.34), lineCap: .round)); return
-        }
-        let r = CGRect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2)
-        var c = ctx
-        c.clip(to: Path(ellipseIn: r))
-        c.fill(Path(r), with: .color(Palette.paper))
-        let pr = min(rx, ry) * (face == .wow ? 0.5 : 0.62)
-        let px = cx + max(-1, min(1, look.x)) * (rx - pr - 0.3), py = cy + max(-1, min(1, look.y)) * (ry - pr - 0.3)
-        c.fill(Path(ellipseIn: CGRect(x: px - pr, y: py - pr, width: pr * 2, height: pr * 2)), with: .color(Palette.ink))
-        c.fill(Path(ellipseIn: CGRect(x: px - pr * 0.55, y: py - pr * 0.6, width: pr * 0.4, height: pr * 0.4)), with: .color(.white.opacity(0.9)))
-        if face == .happy { c.fill(Path(ellipseIn: CGRect(x: cx - rx * 1.3, y: cy + ry * 0.2, width: rx * 2.6, height: ry * 2)), with: .color(skin)) }
-        if lid > 0 { c.fill(Path(CGRect(x: cx - rx - 0.6, y: cy - ry - 0.6, width: rx * 2 + 1.2, height: (ry * 2 + 1.2) * lid)), with: .color(skin)) }
-        // the anti-aliased edge of the white would leave a pale ring under the lid: cover it with the skin
-        if lid > 0 { ctx.stroke(Path(ellipseIn: r.insetBy(dx: -0.4, dy: -0.4)), with: .color(skin), lineWidth: 1.2) }
-    }
-    private func mouth(_ ctx: inout GraphicsContext, _ at: CGPoint, _ face: Mood) {
-        switch face {
-        case .wow: ctx.fill(Path(ellipseIn: CGRect(x: at.x - 2.2, y: at.y - 2.6, width: 4.4, height: 5.6)), with: .color(Palette.ink))
-        case .happy:
-            var p = Path(); p.move(to: CGPoint(x: at.x - 4, y: at.y - 1)); p.addQuadCurve(to: CGPoint(x: at.x + 4, y: at.y - 1), control: CGPoint(x: at.x, y: at.y + 4))
-            ctx.stroke(p, with: .color(Palette.ink), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-        default: break
-        }
-    }
-    private func drawMoss(_ ctx: inout GraphicsContext, _ look: CGPoint, _ lid: Double, _ face: Mood, sway: Double) {
-        shadow(&ctx, 31)
-        ctx.stroke(Shapes.mossStem, with: .color(Palette.mossDeep), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
-        var leaves = ctx
-        leaves.translateBy(x: 49.6, y: 25); leaves.rotate(by: .degrees(sway)); leaves.translateBy(x: -49.6, y: -25)
-        leaves.fill(Shapes.mintB, with: .color(Palette.mintLight))
-        leaves.fill(Shapes.mintA, with: .color(Palette.mint))
-        leaves.fill(Shapes.mintD, with: .color(Palette.mintPale))
-        leaves.fill(Shapes.mintC, with: .color(Palette.mintPale))
-        leaves.stroke(Shapes.mintVeins, with: .color(Palette.mintVein.opacity(0.45)), style: StrokeStyle(lineWidth: 0.6, lineCap: .round))
-        leg(&ctx, 33); leg(&ctx, 59)
-        body(&ctx, Shapes.mossBody, Palette.moss, under: Shapes.mossUnder, Palette.mossDeep)
-        ctx.fill(Shapes.mossTufts, with: .color(Palette.mossLight.opacity(0.70)))
-        eye(&ctx, 43, 55, 6.4, 7.4, look, lid, Palette.moss, face)
-        eye(&ctx, 58, 55, 6.4, 7.4, look, lid, Palette.moss, face)
-        mouth(&ctx, CGPoint(x: 50.5, y: 68), face)
-    }
-
-    private func drawOtto(_ ctx: inout GraphicsContext, _ look: CGPoint, _ lid: Double, _ face: Mood, swing: Double, yawning: Double, now: Date) {
-        shadow(&ctx, 23)
-        // the rod curves forward and the golden bead hangs from it, as on the icon
-        var rod = ctx
-        rod.translateBy(x: 50, y: 16.5); rod.rotate(by: .degrees(swing)); rod.translateBy(x: -50, y: -16.5)
-        rod.stroke(Shapes.ottoRod, with: .color(Palette.rodDeep), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-        if glow {
-            let pulse = still ? 1 : 0.85 + 0.15 * sin(now.timeIntervalSinceReferenceDate * 2)
-            rod.fill(Path(ellipseIn: CGRect(x: 20 - 14 * pulse, y: 11.5 - 14 * pulse, width: 28 * pulse, height: 28 * pulse)),
-                     with: .radialGradient(Gradient(colors: [Palette.amber.opacity(0.75), Palette.amber.opacity(0)]), center: CGPoint(x: 20, y: 11.5), startRadius: 2, endRadius: 14 * pulse))
-        }
-        rod.fill(Path(ellipseIn: CGRect(x: 15, y: 6.5, width: 10, height: 10)), with: .color(glow ? Palette.amber : Palette.bead))
-        rod.fill(Path(ellipseIn: CGRect(x: 17, y: 8.3, width: 3.2, height: 3.2)), with: .color(Palette.beadLight))
-        leg(&ctx, 38); leg(&ctx, 56)
-        body(&ctx, Shapes.ottoBody, Palette.rod, under: Shapes.ottoDip, Palette.rodDeep)
-        eye(&ctx, 51, 44, 12.5, 11.5, look, face == .wow ? 0 : lid, Palette.rod, face)
-        if yawning > 0.02 {
-            ctx.fill(Path(ellipseIn: CGRect(x: 51 - 2.6 * yawning, y: 63 - 4 * yawning, width: 5.2 * yawning, height: 9 * yawning)), with: .color(Palette.ink))
-        } else { mouth(&ctx, CGPoint(x: 51, y: 64), face) }
+        Creature(
+            kind: kind,
+            mood: mood,
+            look: look,
+            lid: lid,
+            lean: lean,
+            alive: alive,
+            poke: poke,
+            label: label,
+            glow: glow,
+            notice: notice
+        )
     }
 }
 
-/// Moss and Otto together: the chosen one in front, the other a step behind and smaller. Every few seconds the one
-/// behind leans in, the one in front turns to it, and both brighten.
+/// Legacy 2D flat duo wrapper now unified onto the canonical 2.5D `Duo` renderer.
 struct FlatDuo: View {
     let primary: Kind
     var size: CGFloat = 112
@@ -294,65 +38,30 @@ struct FlatDuo: View {
     var lid: Double? = nil
     var poke = true
     var together = true
-    /// Change it to make both cheer (a joyful hop) for a moment.
     var cheer = 0
-    /// Night: Otto's bead is a lamp, and Moss sleeps unless Moss is the one in front.
     var night = false
     var briefLamp = false
     var reacts = false
     var label: String? = nil
     var notice = 0
     var lit = false
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(MascotDirector.self) private var mascot: MascotDirector?
-    @State private var beat = 0
-    @State private var cheering = false
-    @State private var observing = false
 
     var body: some View {
-        let small = size * 0.72
-        let asleep = mood == .sleep
-        ZStack(alignment: .bottomLeading) {
-            FlatCreature(kind: primary.other, mood: asleep || (night && primary.other == .moss) ? .sleep : cheering || beat == 2 ? .happy : .open,
-                     look: beat >= 1 ? CGPoint(x: -0.9, y: 0.5) : CGPoint(x: -0.7, y: 0.1), lean: beat == 1 ? -9 : primary.other == .otto && !asleep ? -6 : 0, alive: !reduce, poke: poke,
-                     glow: (night || lit) && primary.other == .otto, notice: notice)
-                .frame(width: small, height: small)
-                .offset(x: size - small * 0.38, y: -2)
-            FlatCreature(kind: primary, mood: cheering ? .happy : beat == 2 && mood == .open ? .happy : mood,
-                     look: observing ? CGPoint(x: -0.3, y: 1) : beat >= 1 ? CGPoint(x: 0.95, y: -0.35) : look, lid: beat >= 1 ? nil : lid, poke: poke,
-                     label: label, glow: (night || lit) && primary == .otto, notice: notice)
-                .frame(width: size, height: size)
-        }
-        .frame(width: size + small * 0.62, height: size, alignment: .bottomLeading)
-        .accessibilityElement(children: label == nil ? .ignore : .combine)
-        .accessibilityLabel(label ?? "")
-        .accessibilityHidden(label == nil)
-        .onChange(of: cheer) { _, _ in answer() }
-        .onChange(of: mascot?.acknowledgements ?? 0) { _, _ in if reacts { answer() } }
-        .onChange(of: mascot?.observations ?? 0) { _, _ in
-            guard reacts, !reduce else { return }
-            observing = true
-            let ms = MascotStyle.of(primary).observeMs
-            Task { try? await Task.sleep(for: .milliseconds(ms)); observing = false }
-        }
-        .task(id: "\(reduce)\(asleep)\(together)\(night)\(scenePhase == .active)") {
-            beat = 0
-            guard !reduce, !asleep, together, !night, scenePhase == .active else { return }
-            try? await Task.sleep(for: .milliseconds(1800 + Int.random(in: 0...1600)))
-            guard !Task.isCancelled else { return }
-            while !Task.isCancelled {
-                beat = 1; try? await Task.sleep(for: .milliseconds(900)); guard !Task.isCancelled else { return }
-                beat = 2; try? await Task.sleep(for: .milliseconds(1500)); guard !Task.isCancelled else { return }
-                beat = 0; try? await Task.sleep(for: .milliseconds(6500 + Int.random(in: 0...5000)))
-            }
-        }
-    }
-
-    private func answer() {
-        guard !reduce else { return }
-        cheering = true
-        let ms = MascotStyle.of(primary).acknowledgeMs
-        Task { try? await Task.sleep(for: .milliseconds(ms)); cheering = false }
+        Duo(
+            primary: primary,
+            size: size,
+            mood: mood,
+            look: look,
+            lid: lid,
+            poke: poke,
+            together: together,
+            cheer: cheer,
+            night: night,
+            briefLamp: briefLamp,
+            reacts: reacts,
+            label: label,
+            notice: notice,
+            lit: lit
+        )
     }
 }
