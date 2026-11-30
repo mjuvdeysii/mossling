@@ -17,8 +17,8 @@ settings:
     # email for questions, complaints and the children's information officer; until set, the documents point to the
     # developer name and 「App 支持」 link on the App Store page, and 反馈问题 is hidden
     MOSSLING_DEVELOPER: "温树垚（磨石工坊 · Mosto Works）"
-    MOSSLING_EMAIL: "lbuiuiysdeyzxl@yeah.net"
-    MOSSLING_WEBSITE: "https://mostoworks.pages.dev/"
+    MOSSLING_EMAIL: "support@mostoworks.com"
+    MOSSLING_WEBSITE: "https://mostoworks.com/"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     TARGETED_DEVICE_FAMILY: "1"

@@ -987,7 +987,7 @@ struct StudioLegalSheet: View {
                         }
                         Text(L10n.t(
                             "独立离线软件工坊，专注纯本机运行、零追踪边界与温柔耐用的交互细节。同门作品包括《Mosto键盘》与《咩哞》。",
-                            "An independent offline-first iOS studio crafting private, zero-tracking companions alongside Mosto Keyboard and Chimmo."
+                            "An independent offline-first iOS studio crafting private, zero-tracking companions alongside Mosto Keyboard and Mie & Mou (miemou)."
                         ))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
