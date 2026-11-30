@@ -314,11 +314,11 @@
       </a>
 
       <nav class="nav-actions" id="primaryNav" aria-label="主导航">
+        <a class="nav-link" href="../index.html" style="font-weight:700;color:var(--ink);" data-i18n="navStudio">← 磨石工坊</a>
         <a class="nav-link active" href="#field" data-i18n="navField">声场试听</a>
         <a class="nav-link" href="#preview" data-i18n="navPreview">实机预览</a>
         <a class="nav-link" href="#pillars" data-i18n="navPillars">三页架构</a>
         <a class="nav-link" href="#safety" data-i18n="navSafety">非医疗声明</a>
-        <a class="nav-link" href="../index.html" data-i18n="navStudio">磨石工坊</a>
         <button id="langToggle" class="pill-btn" type="button" aria-label="Switch to English">EN</button>
         <button id="themeToggle" class="pill-btn" type="button" aria-pressed="false" aria-label="切换夜色主题">
           <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
@@ -333,12 +333,12 @@
     <section class="hero" id="field">
       <div>
         <div class="hero-icon-row">
-          <img class="hero-app-icon miemou-icon-sync" src="../assets/apps/miemou-day.png" data-day="../assets/apps/miemou-day.png" data-dark="../assets/apps/miemou-dark.png" alt="咩哞冷白瓷共振盘图标" width="54" height="54">
-          <div class="eyebrow"><span data-i18n="eyebrow">断网也能听 · 舒缓声波与轻音乐</span></div>
+          <img class="hero-app-icon miemou-icon-sync" src="../assets/apps/miemou-day.png" data-day="../assets/apps/miemou-day.png" data-dark="../assets/apps/miemou-dark.png" alt="咩哞应用图标" width="54" height="54">
+          <div class="eyebrow"><span data-i18n="eyebrow">iOS 纯离线助眠白噪音与轻音乐</span></div>
         </div>
-        <h1 data-i18n="heroTitle">冷白瓷盘之上，听见属于自己的平稳节律。</h1>
+        <h1 data-i18n="heroTitle">纯离线助眠声波与轻音乐，睡前专注随时听。</h1>
         <p class="lead" data-i18n="heroLead">
-          不用注册、不连网，点开就能听见柔和的声波与 28 首钢琴大提琴轻音乐。对着手机轻哼一声，本机即刻配出舒服音调，陪你白昼专注、夜晚放空。
+          不用注册、不连网，点开就能听见柔和的舒缓声波与 28 首钢琴大提琴纯音乐。对着手机轻哼一声，本机即刻配出舒服音调，陪你白天专注、睡前放松。
         </p>
         <div class="hero-meta">
           <span class="meta-tag" data-i18n="metaOffline">100% 离线运行</span>
@@ -437,20 +437,20 @@
               <!-- Panel 2: Library -->
               <div class="ios-screen-panel" data-mock-panel="library">
                 <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;opacity:.7">
-                  <span>声库 · Library</span><span>28 首离线</span>
+                  <span>声库 · Library</span><span>点曲目试听</span>
                 </div>
-                <div class="mock-track-row">
+                <button type="button" class="mock-track-row" data-track-hz="261.6" style="width:100%;text-align:left;">
                   <div><strong>毛毡钢琴 · 暮色前奏</strong><small>Felt Piano · 44 声部实时合成</small></div>
                   <span style="color:var(--accent);font-weight:700">04:12</span>
-                </div>
-                <div class="mock-track-row">
+                </button>
+                <button type="button" class="mock-track-row" data-track-hz="196.0" style="width:100%;text-align:left;">
                   <div><strong>大提琴独奏 · 静夜赋格</strong><small>Cello · 低频温润共振</small></div>
                   <span style="color:var(--accent);font-weight:700">05:28</span>
-                </div>
-                <div class="mock-track-row">
+                </button>
+                <button type="button" class="mock-track-row" data-track-hz="329.6" style="width:100%;text-align:left;">
                   <div><strong>竖琴泛音 · 檐下细雨</strong><small>Harp · 定时渐弱伴眠</small></div>
                   <span style="color:var(--accent);font-weight:700">03:45</span>
-                </div>
+                </button>
               </div>
 
               <!-- Panel 3: Atelier -->
@@ -467,9 +467,9 @@
               </div>
 
               <div class="ios-tabbar" id="iosMockTabbar">
-                <span class="on" data-mock-ind="field">声场</span>
-                <span data-mock-ind="library">声库</span>
-                <span data-mock-ind="atelier">工坊</span>
+                <button type="button" class="on" data-mock-ind="field" style="font-weight:700;font-size:11px;padding:4px 0;">声场</button>
+                <button type="button" data-mock-ind="library" style="font-weight:700;font-size:11px;padding:4px 0;">声库</button>
+                <button type="button" data-mock-ind="atelier" style="font-weight:700;font-size:11px;padding:4px 0;">工坊</button>
               </div>
             </div>
           </div>
@@ -508,7 +508,9 @@
         <span data-i18n="footerCopy">© 2026 磨石工坊 · Mosto Works · 咩哞 Mie &amp; Mou</span>
       </div>
       <div class="footer-links">
-        <a href="../index.html" data-i18n="linkStudio">磨石工坊总站</a>
+        <a href="../index.html" data-i18n="linkStudio">← 磨石工坊总站</a>
+        <a href="../mossotto.html">摸索台灯</a>
+        <a href="../keyboard/">Mosto键盘</a>
         <a href="privacy.html" data-i18n="linkPrivacy">隐私声明</a>
         <a href="terms.html" data-i18n="linkTerms">使用条款</a>
         <a href="licenses.html" data-i18n="linkLicenses">公版致谢</a>
@@ -579,9 +581,9 @@
           brandTitle: "咩哞 · Mie & Mou",
           navField: "声场试听", navPreview: "实机预览", navPillars: "三页架构", navSafety: "非医疗声明", navStudio: "磨石工坊", tfNav: "TestFlight",
           themeBtn: "夜色", themeDayBtn: "昼瓷",
-          eyebrow: "断网也能听 · 舒缓声波与轻音乐",
-          heroTitle: "冷白瓷盘之上，听见属于自己的平稳节律。",
-          heroLead: "不用注册、不连网，点开就能听见柔和的声波与 28 首钢琴大提琴轻音乐。对着手机轻哼一声，本机即刻配出舒服音调，陪你白昼专注、夜晚放空。",
+          eyebrow: "iOS 纯离线助眠白噪音与轻音乐",
+          heroTitle: "纯离线助眠声波与轻音乐，睡前专注随时听。",
+          heroLead: "不用注册、不连网，点开就能听见柔和的舒缓声波与 28 首钢琴大提琴纯音乐。对着手机轻哼一声，本机即刻配出舒服音调，陪你白天专注、睡前放松。",
           metaOffline: "100% 离线运行", metaAudio: "28 首室内乐 · 44 声部", metaLamp: "OLED 琥珀暗屏",
           tfBtn: "加入 TestFlight 公测", previewBtn: "查看三页实机预览", dragHint: "左右拖动调频 · 1.5–42 Hz",
           subDelta: "睡前放松", subTheta: "午休放空", subAlpha: "看书专注", subGamma: "清醒提神",
@@ -741,23 +743,49 @@
         syncWashButtons();
       }
 
-      /* Interactive 3-Tab iOS Device Preview Switcher */
+      /* Interactive 3-Tab iOS Device Preview Switcher (left cards + bottom tabbar + track preview) */
       const iosScreen = $("iosMockScreen");
+      function switchMockTab(tab) {
+        document.querySelectorAll("[data-mock]").forEach((b) => {
+          const on = b.getAttribute("data-mock") === tab;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        });
+        document.querySelectorAll("[data-mock-panel]").forEach((p) => {
+          p.classList.toggle("active", p.getAttribute("data-mock-panel") === tab);
+        });
+        document.querySelectorAll("[data-mock-ind]").forEach((s) => {
+          s.classList.toggle("on", s.getAttribute("data-mock-ind") === tab);
+        });
+        if (iosScreen) iosScreen.classList.toggle("oled-night", tab === "atelier");
+      }
       document.querySelectorAll("[data-mock]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const tab = btn.getAttribute("data-mock");
-          document.querySelectorAll("[data-mock]").forEach((b) => {
-            const on = b === btn;
-            b.classList.toggle("active", on);
-            b.setAttribute("aria-selected", String(on));
-          });
-          document.querySelectorAll("[data-mock-panel]").forEach((p) => {
-            p.classList.toggle("active", p.getAttribute("data-mock-panel") === tab);
-          });
-          document.querySelectorAll("[data-mock-ind]").forEach((s) => {
-            s.classList.toggle("on", s.getAttribute("data-mock-ind") === tab);
-          });
-          if (iosScreen) iosScreen.classList.toggle("oled-night", tab === "atelier");
+        btn.addEventListener("click", () => switchMockTab(btn.getAttribute("data-mock")));
+      });
+      document.querySelectorAll("[data-mock-ind]").forEach((btn) => {
+        btn.addEventListener("click", () => switchMockTab(btn.getAttribute("data-mock-ind")));
+      });
+      document.querySelectorAll("[data-track-hz]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const freq = parseFloat(row.getAttribute("data-track-hz") || "261.6");
+          document.querySelectorAll("[data-track-hz]").forEach((r) => { r.style.borderColor = r === row ? "var(--accent)" : "var(--border)"; });
+          ensureAudioGraph();
+          if (state.ctx && state.ctx.state === "suspended") state.ctx.resume().catch(() => {});
+          if (state.ctx && state.master) {
+            [1, 1.25, 1.5].forEach((m, idx) => {
+              const t = state.ctx.currentTime + idx * 0.08;
+              const o = state.ctx.createOscillator(), g = state.ctx.createGain();
+              o.type = "sine"; o.frequency.value = freq * m;
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.exponentialRampToValueAtTime(0.07 / (idx + 1), t + 0.05);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+              o.connect(g).connect(state.master); o.start(t); o.stop(t + 1.15);
+            });
+            if (!state.playing) {
+              state.master.gain.setTargetAtTime(0.85, state.ctx.currentTime, 0.03);
+              setTimeout(() => { if (!state.playing && state.ctx && state.master) state.master.gain.setTargetAtTime(0.0001, state.ctx.currentTime, 0.12); }, 1150);
+            }
+          }
         });
       });
 

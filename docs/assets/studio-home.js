@@ -200,7 +200,22 @@
     });
   });
 
-  /* Mosto Keyboard honest interaction */
+  /* Mosto Keyboard real interactive typing + autocorrect */
+  var kbDict = {
+    "nihap": ["你好", "你好吗", "你好呀", "邻键容错：p 偏按自动校正为 o", "Adjacent-key: p corrected to o"],
+    "nihao": ["你好", "你好吗", "你好呀", "全拼直出：本机毫秒级匹配", "Full Pinyin matched locally"],
+    "woxiangg": ["我想", "我想说", "我想去", "多按容错：重复尾键 g 自动去抖", "Double-tap g debounced"],
+    "woxiang": ["我想", "我想说", "我想去", "全拼整句：高频联想", "Full Pinyin phrase"],
+    "xianzai": ["现在", "现在就", "现在开始", "高频整句：断网毫秒出词", "Offline lexicon ranked"],
+    "bzd": ["不知道", "不知情", "标志着", "简拼直出：三键联想高频短语", "Initials shorthand"],
+    "mingtian": ["明天", "明天见", "明天去", "全拼直出：常用日程短语", "Common phrase locally"],
+    "xiexie": ["谢谢", "谢谢你", "谢谢啦", "全拼直出：高频礼貌用语", "Common phrase locally"],
+    "wanan": ["晚安", "晚安啦", "晚安好梦", "全拼直出：睡前问候", "Evening greeting"],
+    "haode": ["好的", "好的呢", "好地方", "全拼直出：高频回复", "Quick reply"]
+  };
+  var kbBuffer = "nihap";
+  var kbCommitted = "";
+
   function animateKeys(keys) {
     document.querySelectorAll(".kb-cap").forEach(function (c) { c.classList.remove("lit"); });
     keys.forEach(function (ch, idx) {
@@ -213,6 +228,36 @@
     });
   }
 
+  function updateKbFromBuffer() {
+    var rawText = (kbCommitted ? kbCommitted + " " : "") + (kbBuffer || "");
+    setText("kb-raw", rawText || (lang === "en" ? "Tap keys..." : "点击键位打字..."));
+    var hit = kbDict[kbBuffer];
+    if (!hit && kbBuffer) {
+      var keys = Object.keys(kbDict);
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].indexOf(kbBuffer) === 0) { hit = kbDict[keys[i]]; break; }
+      }
+    }
+    if (hit) {
+      setText("kb-c1", hit[0]);
+      setText("kb-c2", hit[1]);
+      setText("kb-c3", hit[2]);
+      setText("kb-vs-bad", kbBuffer);
+      setText("kb-vs-good", hit[0]);
+      setText("kb-hint-line", lang === "en" ? hit[4] : hit[3]);
+    } else if (kbBuffer) {
+      setText("kb-c1", kbBuffer);
+      setText("kb-c2", "你好");
+      setText("kb-c3", "好的");
+      setText("kb-hint-line", lang === "en" ? "Try typing: nihap / bzd / xiexie / wanan" : "试试拼写：nihap / bzd / xiexie / wanan，或点候选词上屏");
+    } else {
+      setText("kb-c1", "你好");
+      setText("kb-c2", "谢谢");
+      setText("kb-c3", "晚安");
+      setText("kb-hint-line", lang === "en" ? "Committed! Tap more keys or a preset below." : "已上屏！可继续点击字母键或下方词条。");
+    }
+  }
+
   document.querySelectorAll(".kb-pill").forEach(function (btn) {
     btn.addEventListener("click", function () {
       document.querySelectorAll(".kb-pill").forEach(function (b) {
@@ -223,6 +268,8 @@
       btn.setAttribute("aria-pressed", "true");
       var raw = btn.getAttribute("data-raw") || "";
       var c1 = btn.getAttribute("data-c1") || "";
+      kbBuffer = raw;
+      kbCommitted = "";
       setText("kb-raw", raw);
       setText("kb-c1", c1);
       setText("kb-c2", btn.getAttribute("data-c2") || "");
@@ -235,17 +282,31 @@
     });
   });
 
+  ["kb-c1", "kb-c2", "kb-c3"].forEach(function (cid) {
+    var cel = $id(cid);
+    if (!cel) return;
+    cel.addEventListener("click", function () {
+      var word = cel.textContent || "";
+      if (!word) return;
+      kbCommitted = (kbCommitted + word).slice(-12);
+      kbBuffer = "";
+      updateKbFromBuffer();
+    });
+  });
+
   document.querySelectorAll(".kb-cap").forEach(function (btn) {
     btn.addEventListener("click", function () {
       btn.classList.add("lit");
-      setTimeout(function () { btn.classList.remove("lit"); }, 200);
-      var k = (btn.getAttribute("data-k") || "").toUpperCase();
-      setText(
-        "kb-hint-line",
-        lang === "en"
-          ? ("Tactile key check: " + k + " — tap a preset below for full-word autocorrect.")
-          : ("键帽手感试按：" + k + "（点下方词条可体验完整纠错）")
-      );
+      setTimeout(function () { btn.classList.remove("lit"); }, 180);
+      var k = btn.getAttribute("data-k") || "";
+      if (k === "back") {
+        if (kbBuffer.length > 0) kbBuffer = kbBuffer.slice(0, -1);
+        else if (kbCommitted.length > 0) kbCommitted = kbCommitted.slice(0, -1);
+      } else {
+        if (kbBuffer === "nihap" && !kbCommitted) kbBuffer = "";
+        kbBuffer = (kbBuffer + k).slice(0, 12);
+      }
+      updateKbFromBuffer();
     });
   });
 

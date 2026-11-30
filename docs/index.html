@@ -1,616 +1,792 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hans">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="磨石工坊 · Mosto Works — 孩子摸索，大人点灯。专注纯本机离线、零追踪与细腻手感的独立 iOS 软件工坊。旗下作品：摸索台灯、Mosto键盘、咩哞。">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="磨石工坊 · Mosto Works">
-<meta property="og:url" content="https://mostoworks.com/">
-<meta property="og:title" content="磨石工坊 · Mosto Works — 独立 iOS 软件工坊">
-<meta property="og:description" content="磨石工坊 · Mosto Works — 孩子摸索，大人点灯。旗下作品：摸索台灯、Mosto键盘、咩哞。">
-<meta name="twitter:card" content="summary">
-<link rel="canonical" href="https://mostoworks.com/">
-<title>磨石工坊 · Mosto Works</title>
-<link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
-<link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="assets/apps/mossotto-day.png">
-<script src="assets/theme-init.js?v=20261130r2"></script>
-<link rel="stylesheet" href="assets/studio-home.css?v=20261130r2">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>磨石工坊 · Mosto Works | 三款纯离线 iPhone 应用</title>
+  <meta name="description" content="磨石工坊 · Mosto Works：专注纯本机离线、零追踪与细腻手感的独立 iOS 软件工坊。旗下三款作品：摸索台灯（0–3岁育儿记录与夜灯）、Mosto键盘（离线中文输入法）、咩哞（助眠声波与轻音乐）。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="磨石工坊 · Mosto Works">
+  <meta property="og:url" content="https://mostoworks.com/">
+  <meta property="og:title" content="磨石工坊 · Mosto Works | 三款纯离线 iPhone 应用">
+  <meta property="og:description" content="0–3 岁育儿记录与床头夜灯、防误触离线中文输入法、离线助眠白噪音与轻音乐。不注册、不联网、数据全留本机。">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://mostoworks.com/">
+  <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="assets/apps/mossotto-day.png">
+  <style>
+    :root {
+      --bg: #F5F7FA;
+      --surface: #FFFFFF;
+      --surface-2: #EBF0F6;
+      --ink: #0F172A;
+      --ink-2: #475569;
+      --ink-3: #64748B;
+      --line: rgba(15, 23, 42, 0.10);
+      --moss: #0D7A72;
+      --moss-ink: #FFFFFF;
+      --kb: #633EBF;
+      --kb-ink: #FFFFFF;
+      --miemou: #2B6865;
+      --miemou-ink: #FFFFFF;
+      --amber: #D69A34;
+      --shadow: 0 20px 50px -20px rgba(15, 23, 42, 0.11);
+      --phone-shadow: 0 34px 70px -20px rgba(15, 23, 42, 0.28), 0 8px 20px rgba(15, 23, 42, 0.10);
+    }
+    [data-theme="dark"] {
+      --bg: #070C15;
+      --surface: #0F1624;
+      --surface-2: #162033;
+      --ink: #F1F5F9;
+      --ink-2: #B6C3D9;
+      --ink-3: #8393AE;
+      --line: rgba(241, 245, 249, 0.12);
+      --moss: #4FD1C5;
+      --moss-ink: #070C15;
+      --kb: #A78BFA;
+      --kb-ink: #130F21;
+      --miemou: #7ECBC5;
+      --miemou-ink: #070C15;
+      --amber: #F5B841;
+      --shadow: 0 24px 58px -18px rgba(0, 0, 0, 0.56);
+      --phone-shadow: 0 38px 80px -18px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: var(--moss); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { font-family: inherit; cursor: pointer; }
+    :focus-visible { outline: 2.5px solid var(--moss); outline-offset: 2px; border-radius: 8px; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+    section { padding: 72px 0; scroll-margin-top: 68px; }
+
+    /* Unified Studio Top Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; min-height: 62px; flex-wrap: wrap; padding: 8px 0;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; }
+    .brand img { height: 26px; width: auto; display: block; }
+    .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .nav-links a {
+      padding: 7px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--ink-2);
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--ink); background: var(--surface-2); text-decoration: none;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .chip-btn {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600;
+    }
+    .chip-btn:hover { border-color: var(--moss); }
+
+    /* Hero */
+    .hero { padding: 56px 0 44px; text-align: center; }
+    .hero-mark {
+      width: 64px; height: 64px; border-radius: 16px; display: block; margin: 0 auto 16px;
+      box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.22);
+    }
+    .eyebrow {
+      margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--moss); letter-spacing: 0.04em;
+    }
+    .hero h1 {
+      margin: 0 auto 14px; max-width: 18ch;
+      font-size: clamp(2.2rem, 5vw, 3.5rem); line-height: 1.13; letter-spacing: -0.032em;
+    }
+    .hero-sub {
+      margin: 0 auto 38px; max-width: 56ch; font-size: clamp(1rem, 1.8vw, 1.13rem); color: var(--ink-2);
+    }
+
+    /* 3-App Instant Recognition Hub Cards */
+    .hub-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; text-align: left;
+    }
+    @media (max-width: 880px) { .hub-grid { grid-template-columns: 1fr; } }
+    .hub-card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 26px; padding: 24px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+      transition: transform 180ms ease, border-color 180ms ease;
+    }
+    .hub-card:hover { transform: translateY(-4px); border-color: var(--moss); }
+    .hub-top { display: flex; align-items: center; gap: 14px; }
+    .hub-icon {
+      width: 58px; height: 58px; border-radius: 15px; display: block; flex-shrink: 0;
+      border: 1px solid var(--line); box-shadow: 0 10px 22px -8px rgba(15, 23, 42, 0.22);
+    }
+    .hub-cat { display: block; font-size: 12px; font-weight: 700; color: var(--moss); margin-bottom: 2px; }
+    .hub-card.is-kb .hub-cat { color: var(--kb); }
+    .hub-card.is-mm .hub-cat { color: var(--miemou); }
+    .hub-title { margin: 0; font-size: 20px; line-height: 1.25; }
+    .hub-desc { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+    .hub-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; border: none;
+      transition: transform 140ms ease, opacity 140ms ease, border-color 140ms ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-moss { background: var(--moss); color: var(--moss-ink); }
+    .btn-kb { background: var(--kb); color: var(--kb-ink); }
+    .btn-mm { background: var(--miemou); color: var(--miemou-ink); }
+    .btn-ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+    .btn-ghost:hover { border-color: var(--moss); }
+
+    /* Shared Spotlight Section Layout */
+    .spot-band { border-top: 1px solid var(--line); }
+    .spot-band.alt { background: var(--surface); }
+    .spot-grid {
+      display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+      gap: 40px; align-items: center;
+    }
+    @media (max-width: 860px) { .spot-grid { grid-template-columns: 1fr; gap: 28px; } }
+    .spot-badge {
+      display: inline-flex; align-items: center; gap: 10px; margin-bottom: 12px;
+      font-size: 13px; font-weight: 700; color: var(--moss);
+    }
+    .spot-badge img { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); }
+    .spot-title { margin: 0 0 10px; font-size: clamp(1.7rem, 3.2vw, 2.35rem); letter-spacing: -0.028em; line-height: 1.18; }
+    .spot-lead { margin: 0 0 20px; font-size: 15.5px; color: var(--ink-2); max-width: 50ch; }
+    .spot-points {
+      margin: 0 0 24px; padding: 0; list-style: none; display: grid; gap: 10px;
+    }
+    .spot-points li {
+      padding-left: 16px; position: relative; font-size: 14.5px; color: var(--ink-2);
+    }
+    .spot-points li::before {
+      content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--moss);
+    }
+    .is-kb-sec .spot-badge, .is-kb-sec .spot-points li::before { color: var(--kb); }
+    .is-kb-sec .spot-points li::before { background: var(--kb); }
+    .is-mm-sec .spot-badge, .is-mm-sec .spot-points li::before { color: var(--miemou); }
+    .is-mm-sec .spot-points li::before { background: var(--miemou); }
+
+    .spot-cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+    /* Moss & Otto Real Phone Stage */
+    .phone-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .phone-halo-row { display: flex; align-items: flex-end; justify-content: center; gap: 16px; }
+    .phone-halo-row .ip-side {
+      width: 62px; height: 62px; object-fit: contain;
+      filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.16));
+    }
+    @media (max-width: 540px) { .phone-halo-row .ip-side { display: none; } }
+    .phone-frame {
+      width: 248px; background: linear-gradient(145deg, #2D3442, #12161F);
+      padding: 9px; border-radius: 38px; box-shadow: var(--phone-shadow);
+    }
+    .phone-frame img {
+      width: 100%; aspect-ratio: 9 / 19.5; object-fit: cover; display: block; border-radius: 30px;
+    }
+    .seg-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .seg-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--bg); color: var(--ink-2); font-size: 13px; font-weight: 600;
+    }
+    .seg-btn.active { background: var(--moss); color: var(--moss-ink); border-color: var(--moss); }
+
+    /* Mosto Keyboard Real Interactive Stage */
+    .kb-box {
+      background: #0F1320; color: #F4F1FA; border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 26px; padding: 22px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .kb-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: #171C2E; border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 14px; padding: 10px 14px;
+    }
+    .kb-buf { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 700; color: #C4B5FD; }
+    .kb-cands { display: flex; gap: 8px; flex-wrap: wrap; }
+    .kb-cand-btn {
+      background: #232A42; border: 1px solid rgba(255, 255, 255, 0.10); color: #F4F1FA;
+      padding: 4px 10px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    }
+    .kb-cand-btn:first-child { background: #633EBF; border-color: transparent; }
+    .kb-note { margin: 0; font-size: 12.5px; color: #A7A1B8; }
+    .kb-rows { display: flex; flex-direction: column; gap: 5px; }
+    .kb-r { display: grid; gap: 4px; }
+    .kb-r.r10 { grid-template-columns: repeat(10, 1fr); }
+    .kb-r.r9 { grid-template-columns: repeat(9, 1fr); padding: 0 12px; }
+    .kb-r.r8 { grid-template-columns: repeat(8, 1fr); padding: 0 20px; }
+    .kcap {
+      height: 36px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.10);
+      background: #1D2338; color: #F4F1FA; font-size: 13.5px; font-weight: 600;
+    }
+    .kcap.lit { background: #7C5AE2; border-color: transparent; }
+    .kb-presets { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .kb-preset {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #171C2E; color: #CBD5E1; font-size: 12px; font-weight: 600;
+    }
+    .kb-preset.active { background: #A78BFA; color: #130F21; border-color: transparent; }
+
+    /* Mie & Mou Live Acoustic Stage */
+    .mm-box {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: 26px; padding: 22px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 14px;
+      transition: background 280ms ease, color 280ms ease;
+    }
+    .mm-box.amber-night { background: #000000; color: #F2C97D; border-color: rgba(242, 201, 125, 0.25); }
+    .mm-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mm-hz { font-family: ui-monospace, monospace; font-size: 26px; font-weight: 800; }
+    .mm-sub { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+    .mm-box.amber-night .mm-sub { color: rgba(242, 201, 125, 0.80); }
+    #mmCanvas { width: 100%; height: 140px; display: block; border-radius: 16px; background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+    .mm-box.amber-night #mmCanvas { background: #0A0D14; }
+    .mm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mm-btn {
+      padding: 8px 13px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600;
+    }
+    .mm-btn.active { background: var(--miemou); color: var(--miemou-ink); border-color: var(--miemou); }
+    .mm-box.amber-night .mm-btn { background: #141923; color: #F2C97D; border-color: rgba(242, 201, 125, 0.25); }
+    .mm-box.amber-night .mm-btn.active { background: #F2C97D; color: #000000; border-color: #F2C97D; }
+
+    /* World 4-Light Trio */
+    .world-box {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 28px; padding: 30px; box-shadow: var(--shadow);
+      transition: background 320ms ease, color 320ms ease;
+    }
+    .world-box[data-light="dark"] { background: #060A13; color: #F1F5F9; border-color: rgba(255, 255, 255, 0.14); }
+    .world-box[data-light="dark"] p { color: #B6C3D9; }
+    .trio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 22px; }
+    @media (max-width: 760px) { .trio-grid { grid-template-columns: 1fr; } }
+    .trio-card {
+      padding: 20px; border-radius: 20px; background: var(--bg); border: 1px solid var(--line); text-align: center;
+    }
+    .world-box[data-light="dark"] .trio-card { background: #0F1624; border-color: rgba(255, 255, 255, 0.10); }
+    .trio-card img { width: 84px; height: 84px; object-fit: contain; margin-bottom: 10px; }
+    .trio-card h3 { margin: 0 0 4px; font-size: 17px; }
+    .trio-card p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+    .world-bar { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+    footer {
+      padding: 36px 0 54px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-3);
+    }
+    .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .footer-brand { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .footer-brand img { height: 24px; width: auto; display: block; }
+    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .footer-links a { color: var(--ink-2); font-weight: 500; }
+    .footer-links a:hover { color: var(--ink); }
+  </style>
 </head>
 <body>
-<a class="skip-link" href="#main" data-zh="跳至正文" data-en="Skip to content">跳至正文</a>
-
-<header class="nav-bar">
-  <div class="container nav-inner">
-    <a class="nav-brand" href="index.html" aria-label="磨石工坊 · Mosto Works">
-      <img id="nav-lockup" src="brand/mosto-works-lockup.svg" alt="磨石工坊 · Mosto Works" width="140" height="26">
-    </a>
-    <nav class="nav-links" aria-label="主导航">
-      <a href="#moss-otto" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</a>
-      <a href="#keyboard" data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</a>
-      <a href="#miemou" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</a>
-      <a href="#world" data-zh="磨石世界" data-en="Our World">磨石世界</a>
-      <a href="support.html" data-zh="支持" data-en="Support">支持</a>
-    </nav>
-    <div class="nav-actions">
-      <button class="nav-chip" id="lang-btn" type="button" aria-label="切换语言">
-        <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M2.8 10h14.4M10 2.5c2.2 2.1 3.4 4.7 3.4 7.5s-1.2 5.4-3.4 7.5M10 2.5C7.8 4.6 6.6 7.2 6.6 10s1.2 5.4 3.4 7.5"/></svg>
-        <span id="lang-label">EN</span>
-      </button>
-      <button class="nav-chip" id="theme-btn" type="button" aria-label="切换晨雾与月夜" aria-pressed="false">
-        <svg class="ico ico-sm theme-ico-day" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v1.8M10 16v1.8M2.2 10H4M16 10h1.8M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3"/></svg>
-        <svg class="ico ico-sm theme-ico-night" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 12.6A6.6 6.6 0 0 1 7.4 4.2a6.8 6.8 0 1 0 8.4 8.4z"/></svg>
-        <span id="theme-label">月夜</span>
-      </button>
-    </div>
-  </div>
-  <nav class="mobile-subnav" aria-label="移动端快捷导航">
-    <a href="#moss-otto" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</a>
-    <a href="#keyboard" data-zh="Mosto键盘" data-en="Keyboard">Mosto键盘</a>
-    <a href="#miemou" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</a>
-    <a href="#world" data-zh="磨石世界" data-en="World">磨石世界</a>
-  </nav>
-</header>
-
-<main id="main">
-  <section class="hero-band" id="hero-band">
-    <div class="lantern-cone" id="lantern-cone" style="left: 50%; top: 34%;"></div>
-    <div class="container">
-      <div class="hero-content">
-        <div class="hero-mark-wrap">
-          <img id="hero-mark" class="theme-img" width="68" height="68" data-day="brand/mosto-works-mark.svg" data-dark="brand/mosto-works-mark-dark.svg" src="brand/mosto-works-mark.svg" alt="磨石工坊主标">
-        </div>
-        <p class="hero-eyebrow" data-zh="磨石工坊 · MOSTO WORKS" data-en="MOSTO WORKS · INDEPENDENT iOS STUDIO">磨石工坊 · MOSTO WORKS</p>
-        <h1 class="hero-title" data-zh="留在手边的三件小器物。" data-en="Three quiet iOS tools, kept on your device.">留在手边的三件小器物。</h1>
-        <p class="hero-sub" data-zh="深夜哄睡、地铁单手打字、睡前听声，所有数据都留在你的 iPhone 本地。" data-en="Bedside care, one-handed typing, and evening acoustics, running entirely on your iPhone.">
-          深夜哄睡、地铁单手打字、睡前听声，所有数据都留在你的 iPhone 本地。
-        </p>
-        <div class="hero-cta-row">
-          <a class="btn-solid" href="mossotto.html">
-            <span data-zh="探索摸索台灯" data-en="Explore Moss &amp; Otto">探索摸索台灯</span>
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg>
-          </a>
-          <a class="btn-ghost" href="#moss-otto">
-            <span data-zh="看三款作品演示" data-en="Try Live Demos">看三款作品演示</span>
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </a>
-        </div>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html" aria-label="磨石工坊 · Mosto Works">
+        <img class="theme-img" src="brand/mosto-works-lockup.svg" data-day="brand/mosto-works-lockup.svg" data-dark="brand/mosto-works-lockup-dark.svg" alt="磨石工坊 · Mosto Works" height="26">
+      </a>
+      <nav class="nav-links" aria-label="三款软件直达导航">
+        <a href="mossotto.html" data-zh="摸索台灯官网" data-en="Moss &amp; Otto">摸索台灯官网</a>
+        <a href="keyboard/" data-zh="Mosto键盘官网" data-en="Mosto Keyboard">Mosto键盘官网</a>
+        <a href="miemou/" data-zh="咩哞官网" data-en="Mie &amp; Mou">咩哞官网</a>
+        <a href="#world" data-zh="磨石世界" data-en="Our World">磨石世界</a>
+        <a href="support.html" data-zh="支持" data-en="Support">支持</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="chip-btn" type="button" id="langBtn">EN</button>
+        <button class="chip-btn" type="button" id="themeBtn">月夜</button>
       </div>
+    </div>
+  </header>
 
-      <div class="hero-scenes">
-        <a class="scene-card" href="#moss-otto">
-          <div class="scene-visual scene-visual-moss">
-            <span class="scene-time-pill">
-              <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 12.4A6.4 6.4 0 0 1 7.6 4.4a6.6 6.6 0 1 0 8 8z"/></svg>
-              <span data-zh="凌晨 3:00 · 床头" data-en="3:00 AM · Bedside">凌晨 3:00 · 床头</span>
-            </span>
-            <div class="mini-phone">
-              <img id="hero-moss-thumb" src="assets/screens/scr-lamp-zh.jpg" alt="摸索台灯床头夜灯实机画面">
-            </div>
-            <img class="mini-ip-float" src="assets/ip/ip_moss_hop.webp" alt="" aria-hidden="true" width="56" height="56">
-          </div>
-          <div class="scene-body">
-            <span class="scene-app-row">
-              <img class="scene-app-icon theme-img" width="46" height="46" data-day="assets/apps/mossotto-day.png" data-dark="assets/apps/mossotto-dark.png" src="assets/apps/mossotto-day.png" alt="摸索台灯图标">
-              <span class="scene-text">
-                <span class="scene-title" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</span>
-                <span class="scene-punch" data-zh="单手滑亮一盏暖灯，顺手记下喂奶与睡眠" data-en="Warm one-hand bedside lamp and care log">单手滑亮一盏暖灯，顺手记下喂奶与睡眠</span>
-              </span>
-            </span>
-            <svg class="ico scene-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </div>
-        </a>
+  <main>
+    <!-- 1. Hero: 3-Second Positioning + Direct Entry to All 3 Product Websites -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <img class="hero-mark theme-img" src="brand/mosto-works-mark.svg" data-day="brand/mosto-works-mark.svg" data-dark="brand/mosto-works-mark-dark.svg" alt="磨石工坊主标" width="64" height="64">
+        <p class="eyebrow" data-zh="磨石工坊 · MOSTO WORKS · 独立 iOS 软件工坊" data-en="MOSTO WORKS · INDEPENDENT iOS STUDIO">磨石工坊 · MOSTO WORKS · 独立 iOS 软件工坊</p>
+        <h1 data-zh="三款纯离线 iPhone 应用" data-en="Three 100% offline iPhone apps.">三款纯离线 iPhone 应用</h1>
+        <p class="hero-sub" data-zh="0–3 岁育儿记录与床头夜灯、防误触中文输入法、离线助眠声波与轻音乐。不注册、不联网、不按年续费，数据全留本机。" data-en="0–3y baby care &amp; bedside lamp, offline Chinese keyboard, and sleep/focus soundscapes. No accounts, no tracking.">
+          0–3 岁育儿记录与床头夜灯、防误触中文输入法、离线助眠声波与轻音乐。不注册、不联网、不按年续费，数据全留本机。
+        </p>
 
-        <a class="scene-card" href="#keyboard">
-          <div class="scene-visual scene-visual-kb">
-            <span class="scene-time-pill">
-              <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="5" width="14" height="10" rx="2"/><path d="M6 9h2M10 9h2M14 9h.5M7 12h6"/></svg>
-              <span data-zh="早高峰 · 地铁单手" data-en="Commute · One-Hand">早高峰 · 地铁单手</span>
-            </span>
-            <div class="mini-kb-demo" aria-hidden="true">
-              <div class="mini-kb-transform">
-                <span class="mini-kb-typo">nihap</span>
-                <svg class="ico ico-sm" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
-                <span class="mini-kb-fix">你好</span>
+        <div class="hub-grid">
+          <article class="hub-card">
+            <div>
+              <div class="hub-top">
+                <img class="hub-icon theme-img" src="assets/apps/mossotto-day.png" data-day="assets/apps/mossotto-day.png" data-dark="assets/apps/mossotto-dark.png" alt="摸索台灯图标" width="58" height="58">
+                <div>
+                  <span class="hub-cat" data-zh="0–3 岁育儿记录 · 床头夜灯" data-en="0–3y Baby Care &amp; Night Lamp">0–3 岁育儿记录 · 床头夜灯</span>
+                  <h2 class="hub-title" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</h2>
+                </div>
               </div>
-              <div class="mini-kb-keys">
-                <span>n</span><span>i</span><span>h</span><span>a</span><span class="hit">p</span>
+              <p class="hub-desc" style="margin-top:14px;" data-zh="单手记喂奶睡觉尿布、凌晨纯黑护眼夜灯、WHO 生长曲线与 46 场每日陪玩，一次买断。" data-en="One-hand feed/sleep/diaper logs, 3 AM OLED bedside lamp, WHO growth curves &amp; 46 plays. Buy once.">
+                单手记喂奶睡觉尿布、凌晨纯黑护眼夜灯、WHO 生长曲线与 46 场每日陪玩，一次买断。
+              </p>
+            </div>
+            <div class="hub-actions">
+              <a class="btn btn-moss" href="mossotto.html" data-zh="进入摸索台灯官网 →" data-en="Open Moss &amp; Otto →">进入摸索台灯官网 →</a>
+              <a class="btn btn-ghost" href="#moss-otto" data-zh="本页预览" data-en="Preview">本页预览</a>
+            </div>
+          </article>
+
+          <article class="hub-card is-kb">
+            <div>
+              <div class="hub-top">
+                <img class="hub-icon theme-img" src="assets/apps/keyboard-day.png" data-day="assets/apps/keyboard-day.png" data-dark="assets/apps/keyboard-dark.png" alt="Mosto键盘图标" width="58" height="58">
+                <div>
+                  <span class="hub-cat" data-zh="离线中文输入法 · iOS 键盘" data-en="Offline Chinese iOS Keyboard">离线中文输入法 · iOS 键盘</span>
+                  <h2 class="hub-title" data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</h2>
+                </div>
               </div>
+              <p class="hub-desc" style="margin-top:14px;" data-zh="26 键全拼、单手九宫格与小鹤双拼三合一，34.6 万本机词库，手滑按偏自动纠对，免开完全访问。" data-en="Pinyin, T9 &amp; Shuangpin with 346k local lexicon and touch-geometry autocorrect. No Full Access needed.">
+                26 键全拼、单手九宫格与小鹤双拼三合一，34.6 万本机词库，手滑按偏自动纠对，免开完全访问。
+              </p>
+            </div>
+            <div class="hub-actions">
+              <a class="btn btn-kb" href="keyboard/" data-zh="进入 Mosto键盘官网 →" data-en="Open Keyboard Site →">进入 Mosto键盘官网 →</a>
+              <a class="btn btn-ghost" href="#keyboard" data-zh="在线试打" data-en="Try Typing">在线试打</a>
+            </div>
+          </article>
+
+          <article class="hub-card is-mm">
+            <div>
+              <div class="hub-top">
+                <img class="hub-icon theme-img" src="assets/apps/miemou-day.png" data-day="assets/apps/miemou-day.png" data-dark="assets/apps/miemou-dark.png" alt="咩哞冷白瓷共振盘图标" width="58" height="58">
+                <div>
+                  <span class="hub-cat" data-zh="离线助眠白噪音 · 轻音乐" data-en="Offline Sleep &amp; Focus Audio">离线助眠白噪音 · 轻音乐</span>
+                  <h2 class="hub-title" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</h2>
+                </div>
+              </div>
+              <p class="hub-desc" style="margin-top:14px;" data-zh="1.5–42 Hz 舒缓声波与 28 首钢琴大提琴室内乐，轻哼即配专属音调，配 OLED 纯黑琥珀夜灯。" data-en="1.5–42 Hz calm resonance, local hum tuning, 28 offline chamber pieces &amp; OLED amber night lamp.">
+                1.5–42 Hz 舒缓声波与 28 首钢琴大提琴室内乐，轻哼即配专属音调，配 OLED 纯黑琥珀夜灯。
+              </p>
+            </div>
+            <div class="hub-actions">
+              <a class="btn btn-mm" href="miemou/" data-zh="进入咩哞官网 →" data-en="Open Mie &amp; Mou →">进入咩哞官网 →</a>
+              <a class="btn btn-ghost" href="#miemou" data-zh="声波试听" data-en="Hear Sound">声波试听</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Spotlight 1: Moss & Otto -->
+    <section class="spot-band alt" id="moss-otto">
+      <div class="wrap spot-grid">
+        <div>
+          <div class="spot-badge">
+            <img class="theme-img" src="assets/apps/mossotto-day.png" data-day="assets/apps/mossotto-day.png" data-dark="assets/apps/mossotto-dark.png" alt="摸索台灯图标" width="34" height="34">
+            <span data-zh="0–3 岁育儿记录与床头夜灯 · App Store 已上架" data-en="0–3y Baby Care &amp; Lamp · On App Store">0–3 岁育儿记录与床头夜灯 · App Store 已上架</span>
+          </div>
+          <h2 class="spot-title" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</h2>
+          <p class="spot-lead" data-zh="白天按月龄推荐一场手边亲子共玩，半夜自动切入纯黑护眼夜灯单手记喂睡，所有回忆和照片只存在你的 iPhone 里。" data-en="Age-matched daytime play and pure-black 3 AM one-hand care logging, stored strictly on your iPhone.">
+            白天按月龄推荐一场手边亲子共玩，半夜自动切入纯黑护眼夜灯单手记喂睡，所有回忆和照片只存在你的 iPhone 里。
+          </p>
+          <ul class="spot-points">
+            <li data-zh="拉奶瓶记 5–300 ml、左右侧亲喂、湿/便/都有尿布与 24h 节律盘" data-en="5–300 ml bottle gauge, L/R nursing, one-tap diapers &amp; 24h rhythm dial">拉奶瓶记 5–300 ml、左右侧亲喂、湿/便/都有尿布与 24h 节律盘</li>
+            <li data-zh="凌晨 0–5 点自动纯黑 OLED 夜灯 + 6 种双层白噪音 + 轻拍节律" data-en="Auto 3 AM pure-black OLED lamp + 2-layer soundscapes + tap-synced pulse">凌晨 0–5 点自动纯黑 OLED 夜灯 + 6 种双层白噪音 + 轻拍节律</li>
+            <li data-zh="40 份 WHO/CDC/AAP 指南、早产矫正月龄与免安装微信交班页" data-en="40 pediatric references, preterm corrected age &amp; serverless handover card">40 份 WHO/CDC/AAP 指南、早产矫正月龄与免安装微信交班页</li>
+          </ul>
+          <div class="spot-cta">
+            <a class="btn btn-moss" href="mossotto.html" data-zh="进入摸索台灯官网 →" data-en="Visit Moss &amp; Otto →">进入摸索台灯官网 →</a>
+            <a class="btn btn-ghost" href="mossotto.html#midnight-stage" data-zh="体验凌晨 3 点夜灯" data-en="Try 3 AM Lamp">体验凌晨 3 点夜灯</a>
+          </div>
+        </div>
+
+        <div class="phone-stage">
+          <div class="phone-halo-row">
+            <img class="ip-side" src="assets/ip/ip_moss_hop.webp" alt="Moss 3D 形象" width="62" height="62">
+            <div class="phone-frame">
+              <img id="mossPreviewImg" src="assets/screens/scr-lamp-zh.jpg" alt="摸索台灯真机界面">
+            </div>
+            <img class="ip-side" src="assets/ip/ip_otto_idle.webp" alt="Otto 3D 形象" width="62" height="62">
+          </div>
+          <div class="seg-bar" role="group" aria-label="切换摸索台灯真机截图">
+            <button class="seg-btn active" type="button" data-mscr="lamp" data-zh="3AM 夜灯" data-en="3 AM Lamp">3AM 夜灯</button>
+            <button class="seg-btn" type="button" data-mscr="journal" data-zh="照护中枢" data-en="Care Hub">照护中枢</button>
+            <button class="seg-btn" type="button" data-mscr="home" data-zh="今日陪玩" data-en="Today Play">今日陪玩</button>
+            <button class="seg-btn" type="button" data-mscr="storybook" data-zh="成长绘本" data-en="Storybook">成长绘本</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Spotlight 2: Mosto Keyboard -->
+    <section class="spot-band is-kb-sec" id="keyboard">
+      <div class="wrap spot-grid">
+        <div class="kb-box" aria-label="Mosto键盘在线试打">
+          <div class="kb-bar">
+            <div style="display:inline-flex;align-items:center;gap:8px;">
+              <img src="assets/ip/mosto_night.png" alt="Mosto" width="24" height="24" style="object-fit:contain;">
+              <span class="kb-buf" id="kbRaw">nihap</span>
+            </div>
+            <div class="kb-cands">
+              <button class="kb-cand-btn" type="button" id="kbC1">你好</button>
+              <button class="kb-cand-btn" type="button" id="kbC2">你好吗</button>
+              <button class="kb-cand-btn" type="button" id="kbC3">你好呀</button>
             </div>
           </div>
-          <div class="scene-body">
-            <span class="scene-app-row">
-              <img class="scene-app-icon theme-img" width="46" height="46" data-day="assets/apps/keyboard-day.png" data-dark="assets/apps/keyboard-dark.png" src="assets/apps/keyboard-day.png" alt="Mosto键盘图标">
-              <span class="scene-text">
-                <span class="scene-title" data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</span>
-                <span class="scene-punch" data-zh="拇指按到邻键，照样稳稳打出想说的词" data-en="Local touch correction for one-handed typing">拇指按到邻键，照样稳稳打出想说的词</span>
-              </span>
-            </span>
-            <svg class="ico scene-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </div>
-        </a>
-
-        <a class="scene-card" href="#miemou">
-          <div class="scene-visual scene-visual-miemou">
-            <span class="scene-time-pill">
-              <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h3l2-4 3 8 3-6 2 2h3"/></svg>
-              <span data-zh="晚上 10:45 · 书桌" data-en="10:45 PM · Desk">晚上 10:45 · 书桌</span>
-            </span>
-            <div class="mini-wave-wrap" aria-hidden="true">
-              <svg class="mini-wave-svg" viewBox="0 0 220 64">
-                <path d="M4 32 C 26 8, 44 56, 66 32 C 88 8, 106 56, 128 32 C 150 8, 168 56, 190 32 C 202 20, 210 26, 216 32" stroke-width="2.2" stroke-linecap="round"/>
-                <path d="M4 32 C 30 18, 52 46, 78 32 C 104 18, 126 46, 152 32 C 178 18, 196 42, 216 32" stroke-width="1.2" opacity="0.35" stroke-linecap="round"/>
-              </svg>
-              <span class="mini-wave-hz">432 Hz</span>
+          <p class="kb-note" id="kbNote" data-zh="直接点击下方字母键试打，或点上方候选词上屏" data-en="Tap keys below to type, or tap a candidate to commit">直接点击下方字母键试打，或点上方候选词上屏</p>
+          <div class="kb-rows">
+            <div class="kb-r r10">
+              <button type="button" class="kcap" data-k="q">q</button><button type="button" class="kcap" data-k="w">w</button><button type="button" class="kcap" data-k="e">e</button><button type="button" class="kcap" data-k="r">r</button><button type="button" class="kcap" data-k="t">t</button><button type="button" class="kcap" data-k="y">y</button><button type="button" class="kcap" data-k="u">u</button><button type="button" class="kcap" data-k="i">i</button><button type="button" class="kcap" data-k="o">o</button><button type="button" class="kcap lit" data-k="p">p</button>
+            </div>
+            <div class="kb-r r9">
+              <button type="button" class="kcap" data-k="a">a</button><button type="button" class="kcap" data-k="s">s</button><button type="button" class="kcap" data-k="d">d</button><button type="button" class="kcap" data-k="f">f</button><button type="button" class="kcap" data-k="g">g</button><button type="button" class="kcap" data-k="h">h</button><button type="button" class="kcap" data-k="j">j</button><button type="button" class="kcap" data-k="k">k</button><button type="button" class="kcap" data-k="l">l</button>
+            </div>
+            <div class="kb-r r8">
+              <button type="button" class="kcap" data-k="z">z</button><button type="button" class="kcap" data-k="x">x</button><button type="button" class="kcap" data-k="c">c</button><button type="button" class="kcap" data-k="v">v</button><button type="button" class="kcap" data-k="b">b</button><button type="button" class="kcap" data-k="n">n</button><button type="button" class="kcap" data-k="m">m</button><button type="button" class="kcap" data-k="back" style="font-size:12px;">删</button>
             </div>
           </div>
-          <div class="scene-body">
-            <span class="scene-app-row">
-              <img class="scene-app-icon theme-img" width="46" height="46" data-day="assets/apps/miemou-day.png" data-dark="assets/apps/miemou-dark.png" src="assets/apps/miemou-day.png" alt="咩哞图标">
-              <span class="scene-text">
-                <span class="scene-title" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</span>
-                <span class="scene-punch" data-zh="点开一段 432 Hz 柔和泛音，陪你慢慢静下来" data-en="On-device 432 Hz harmonics and chamber pieces">点开一段 432 Hz 柔和泛音，陪你慢慢静下来</span>
-              </span>
-            </span>
-            <svg class="ico scene-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
+          <div class="kb-presets" role="group" aria-label="纠错快捷示例">
+            <button type="button" class="kb-preset active" data-p="nihap">nihap → 你好</button>
+            <button type="button" class="kb-preset" data-p="woxiangg">woxiangg → 我想</button>
+            <button type="button" class="kb-preset" data-p="bzd">bzd → 不知道</button>
+            <button type="button" class="kb-preset" data-p="mingtian">mingtian → 明天见</button>
           </div>
-        </a>
-      </div>
-
-      <div class="trust-strip" aria-label="工坊运行方式">
-        <div class="trust-cell">
-          <span class="trust-num" data-zh="断网照常用" data-en="100% On-Device">断网照常用</span>
-          <span class="trust-lbl" data-zh="坐飞机、进电梯全功能可用" data-en="Full features in Airplane Mode">坐飞机、进电梯全功能可用</span>
-        </div>
-        <div class="trust-cell">
-          <span class="trust-num" data-zh="只存自己手机" data-en="Sandbox Storage">只存自己手机</span>
-          <span class="trust-lbl" data-zh="不传云端，随时导出或清空" data-en="Stays on iPhone, export anytime">不传云端，随时导出或清空</span>
-        </div>
-        <div class="trust-cell">
-          <span class="trust-num" data-zh="白天黑夜都舒服" data-en="Day &amp; Night Tuned">白天黑夜都舒服</span>
-          <span class="trust-lbl" data-zh="白天清透，凌晨打开不刺眼" data-en="Calibrated for daylight and 3 AM">白天清透，凌晨打开不刺眼</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter band-mossotto" id="moss-otto">
-    <div class="container chapter-grid reveal">
-      <div>
-        <div class="chapter-eyebrow">
-          <img class="chapter-icon theme-img" width="48" height="48" data-day="assets/apps/mossotto-day.png" data-dark="assets/apps/mossotto-dark.png" src="assets/apps/mossotto-day.png" alt="摸索台灯图标">
-          <span class="scene-badge" data-zh="0–3 岁亲子 · App Store 已上架" data-en="0–3y Parenting · On App Store">0–3 岁亲子 · App Store 已上架</span>
-        </div>
-        <h2 class="chapter-title" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</h2>
-        <p class="chapter-punch" data-zh="单手拉奶瓶记喂睡，珍藏每一个「第一次」与 WHO 生长曲线。" data-en="Drag-to-log bottle feeds, baby firsts keepsakes, and WHO growth curves.">
-          单手拉奶瓶记喂睡，珍藏每一个「第一次」与 WHO 生长曲线。
-        </p>
-
-        <div class="screen-strip" role="group" aria-label="快速切换摸索台灯实机截图">
-          <button class="screen-thumb active" type="button" data-screen-jump="lamp" aria-pressed="true">
-            <img src="assets/screens/scr-lamp-zh.jpg" data-src-zh="assets/screens/scr-lamp-zh.jpg" data-src-en="assets/screens/scr-lamp-en.jpg" alt="深夜夜灯界面" loading="lazy">
-            <span data-zh="深夜夜灯" data-en="Lamp">深夜夜灯</span>
-          </button>
-          <button class="screen-thumb" type="button" data-screen-jump="play" aria-pressed="false">
-            <img src="assets/screens/scr-play-zh.jpg" data-src-zh="assets/screens/scr-play-zh.jpg" data-src-en="assets/screens/scr-play-en.jpg" alt="今日陪玩界面" loading="lazy">
-            <span data-zh="今日陪玩" data-en="Play">今日陪玩</span>
-          </button>
-          <button class="screen-thumb" type="button" data-screen-jump="journal" aria-pressed="false">
-            <img src="assets/screens/scr-journal-zh.jpg" data-src-zh="assets/screens/scr-journal-zh.jpg" data-src-en="assets/screens/scr-journal-en.jpg" alt="成长手账界面" loading="lazy">
-            <span data-zh="成长手账" data-en="Journal">成长手账</span>
-          </button>
-          <button class="screen-thumb" type="button" data-screen-jump="toybox" aria-pressed="false">
-            <img src="assets/screens/scr-toybox-zh.jpg" data-src-zh="assets/screens/scr-toybox-zh.jpg" data-src-en="assets/screens/scr-toybox-en.jpg" alt="感官玩具盒界面" loading="lazy">
-            <span data-zh="玩具盒" data-en="Toybox">玩具盒</span>
-          </button>
         </div>
 
-        <div class="stat-chips">
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 2"/></svg>
-            <span data-zh="拉奶瓶与亲喂睡眠" data-en="Bottle &amp; Sleep">拉奶瓶与亲喂睡眠</span>
-          </span>
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v2M10 15v2M4 10H2M18 10h-2"/><circle cx="10" cy="10" r="3.5"/></svg>
-            <span data-zh="「第一次」纪念相纸" data-en="Baby Firsts Cards">「第一次」纪念相纸</span>
-          </span>
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6 2.5v4.5c0 3.8-2.5 6.8-6 8.2-3.5-1.4-6-4.4-6-8.2V5l6-2.5z"/></svg>
-            <span data-zh="WHO 生长曲线" data-en="WHO Growth Curves">WHO 生长曲线</span>
-          </span>
-        </div>
-
-        <details class="craft-drawer">
-          <summary>
-            <span data-zh="展开看更多细节（给较真的你）" data-en="Technical &amp; Curriculum Specs">展开看更多细节（给较真的你）</span>
-            <svg class="ico ico-sm drawer-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </summary>
-          <dl class="spec-dl">
-            <div class="spec-row"><dt data-zh="月龄覆盖" data-en="Ages">月龄覆盖</dt><dd data-zh="0–36 个月（大运动、精细动作、语言与作息节律）" data-en="0–36 months across motor, language, and daily rhythm">0–36 个月（大运动、精细动作、语言与作息节律）</dd></div>
-            <div class="spec-row"><dt data-zh="画面渲染" data-en="Graphics">画面渲染</dt><dd data-zh="两套画风随时切换，玩具盒画面丝滑跟手不卡顿" data-en="Synced 2D watercolor &amp; 3D warm clay; 60/120fps Toybox">两套画风随时切换，玩具盒画面丝滑跟手不卡顿</dd></div>
-            <div class="spec-row"><dt data-zh="数据位置" data-en="Storage">数据位置</dt><dd data-zh="所有照片和记录只留在你的 iPhone 里，随时导出或一键清空" data-en="100% local iPhone sandbox with full export and reset">所有照片和记录只留在你的 iPhone 里，随时导出或一键清空</dd></div>
-            <div class="spec-row"><dt data-zh="无障碍" data-en="A11y">无障碍</dt><dd data-zh="完整适配动态字体、旁白（VoiceOver）与减弱动态效果" data-en="Dynamic Type, VoiceOver, and Reduce Motion supported">完整适配动态字体、旁白（VoiceOver）与减弱动态效果</dd></div>
-          </dl>
-        </details>
-
-        <div class="chapter-links">
-          <a class="link-arrow" style="color: var(--moss);" href="mossotto.html">
-            <span data-zh="进入摸索台灯官网" data-en="Visit Moss &amp; Otto">进入摸索台灯官网</span>
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg>
-          </a>
-          <a class="link-arrow" href="mossotto.html#feed-sleep-lab">
-            <span data-zh="在线试滑奶瓶与夜灯" data-en="Try Bottle &amp; Lamp Lab">在线试滑奶瓶与夜灯</span>
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </a>
-          <a class="link-muted" href="privacy.html" data-zh="隐私政策" data-en="Privacy">隐私政策</a>
+        <div>
+          <div class="spot-badge">
+            <img class="theme-img" src="assets/apps/keyboard-day.png" data-day="assets/apps/keyboard-day.png" data-dark="assets/apps/keyboard-dark.png" alt="Mosto键盘图标" width="34" height="34">
+            <span data-zh="iOS 纯离线中文输入法 · TestFlight 公测中" data-en="Offline Chinese iOS Keyboard · TestFlight">iOS 纯离线中文输入法 · TestFlight 公测中</span>
+          </div>
+          <h2 class="spot-title" data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</h2>
+          <p class="spot-lead" data-zh="地铁单手打字按偏半个键，本机触点几何引擎照样把字纠对。不用开「允许完全访问」，不联网也不偷看剪贴板。" data-en="Touch-geometry autocorrect for one-handed Chinese typing. Works completely offline without Full Access.">
+            地铁单手打字按偏半个键，本机触点几何引擎照样把字纠对。不用开「允许完全访问」，不联网也不偷看剪贴板。
+          </p>
+          <ul class="spot-points">
+            <li data-zh="原生支持 26 键全拼、单手九宫格与小鹤双拼随时切换" data-en="26-key Pinyin, one-hand T9 &amp; Xiaohe Shuangpin built in">原生支持 26 键全拼、单手九宫格与小鹤双拼随时切换</li>
+            <li data-zh="34.6 万条本机词库（9.70 MB 紧凑索引），断网毫秒出词" data-en="346k local entries (9.70 MB compact index) with instant ranking">34.6 万条本机词库（9.70 MB 紧凑索引），断网毫秒出词</li>
+            <li data-zh="免开启「允许完全访问」，个人词频与触点习惯可一键清空" data-en="Zero Full Access needed; clear learned words anytime">免开启「允许完全访问」，个人词频与触点习惯可一键清空</li>
+          </ul>
+          <div class="spot-cta">
+            <a class="btn btn-kb" href="keyboard/" data-zh="进入 Mosto键盘官网 →" data-en="Visit Keyboard Site →">进入 Mosto键盘官网 →</a>
+            <a class="btn btn-ghost" href="keyboard/#support" data-zh="三步启用与公测" data-en="Setup &amp; Beta">三步启用与公测</a>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="moss-showcase">
-        <div class="moss-stage-halo">
-          <img class="moss-ip-left" src="assets/ip/ip_moss_hop.webp" alt="Moss 3D 软石形象" width="72" height="72" loading="lazy">
-          <div class="iphone-pro">
-            <div class="iphone-island" aria-hidden="true"></div>
-            <div class="iphone-pro-screen">
-              <img id="moss-screen" src="assets/screens/scr-lamp-zh.jpg" alt="摸索台灯 iOS 实机界面" decoding="async">
+    <!-- 4. Spotlight 3: Mie & Mou -->
+    <section class="spot-band alt is-mm-sec" id="miemou">
+      <div class="wrap spot-grid">
+        <div>
+          <div class="spot-badge">
+            <img class="theme-img" src="assets/apps/miemou-day.png" data-day="assets/apps/miemou-day.png" data-dark="assets/apps/miemou-dark.png" alt="咩哞冷白瓷共振盘图标" width="34" height="34">
+            <span data-zh="iOS 纯离线助眠声波与轻音乐 · TestFlight 公测中" data-en="Offline Sleep &amp; Focus Audio · TestFlight">iOS 纯离线助眠声波与轻音乐 · TestFlight 公测中</span>
+          </div>
+          <h2 class="spot-title" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</h2>
+          <p class="spot-lead" data-zh="不用注册、不连网，点开就能听见实时合成的舒缓声波与 28 首钢琴大提琴纯音乐；睡前可一键切纯黑 OLED 琥珀暗屏。" data-en="Real-time on-device soothing harmonics and 28 offline chamber pieces with a pure-black OLED night screen.">
+            不用注册、不连网，点开就能听见实时合成的舒缓声波与 28 首钢琴大提琴纯音乐；睡前可一键切纯黑 OLED 琥珀暗屏。
+          </p>
+          <ul class="spot-points">
+            <li data-zh="1.5–42 Hz 四重声波频段，戴耳机双耳立体声、外放柔和脉动" data-en="1.5–42 Hz four resonance bands with binaural stereo &amp; speaker pulse">1.5–42 Hz 四重声波频段，戴耳机双耳立体声、外放柔和脉动</li>
+            <li data-zh="对着手机轻哼两秒即可匹配专属音调，不录音、不上传" data-en="Hum for 2 seconds to tune locally in RAM, never recorded">对着手机轻哼两秒即可匹配专属音调，不录音、不上传</li>
+            <li data-zh="28 首毛毡钢琴、大提琴与竖琴纯离线作品 + 静态明信片导出" data-en="28 offline felt piano, cello &amp; harp pieces + PNG postcards">28 首毛毡钢琴、大提琴与竖琴纯离线作品 + 静态明信片导出</li>
+          </ul>
+          <div class="spot-cta">
+            <a class="btn btn-mm" href="miemou/" data-zh="进入咩哞官网 →" data-en="Visit Mie &amp; Mou →">进入咩哞官网 →</a>
+            <a class="btn btn-ghost" href="miemou/#preview" data-zh="查看三页实机预览" data-en="Preview iOS Tabs">查看三页实机预览</a>
+          </div>
+        </div>
+
+        <div class="mm-box" id="mmBox">
+          <div class="mm-top">
+            <span class="mm-hz" id="mmHz">432 Hz</span>
+            <button class="chip-btn" type="button" id="mmAmberBtn" data-zh="切换琥珀暗屏" data-en="Amber Night">切换琥珀暗屏</button>
+          </div>
+          <p class="mm-sub" id="mmSub" data-zh="点下方频段直接在浏览器试听柔和共振" data-en="Tap any frequency below to hear live soft resonance">点下方频段直接在浏览器试听柔和共振</p>
+          <canvas id="mmCanvas" width="600" height="140" aria-label="声波共振波形"></canvas>
+          <div class="mm-btns" role="group" aria-label="频段试听">
+            <button type="button" class="mm-btn" data-hz="174" data-zh="174 Hz · 沉静低音" data-en="174 Hz · Deep">174 Hz · 沉静低音</button>
+            <button type="button" class="mm-btn active" data-hz="432" data-zh="432 Hz · 柔和泛音" data-en="432 Hz · Warm">432 Hz · 柔和泛音</button>
+            <button type="button" class="mm-btn" data-hz="528" data-zh="528 Hz · 清亮余韵" data-en="528 Hz · Clear">528 Hz · 清亮余韵</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Our World: 4-State Light Trio -->
+    <section class="spot-band" id="world">
+      <div class="wrap">
+        <div class="world-box" id="worldBox" data-light="bright">
+          <p class="eyebrow" style="margin-bottom:6px;" data-zh="磨石世界 · 四种光与三位 3D 伙伴" data-en="THE MOSTO WORKS WORLD">磨石世界 · 四种光与三位 3D 伙伴</p>
+          <h2 class="spot-title" style="margin-bottom:20px;" data-zh="小孩摸索 · 大人点灯" data-en="The child explores; the grown-up holds the lamp.">小孩摸索 · 大人点灯</h2>
+          <div class="trio-grid">
+            <div class="trio-card">
+              <img id="trioMoss" src="assets/ip/ip_moss_hop.webp" alt="Moss 3D 形象" width="84" height="84">
+              <h3>Moss · <span data-zh="摸索" data-en="Curiosity">摸索</span></h3>
+              <p data-zh="苔绿软石，代表孩子看见新世界时的好奇与轻快。" data-en="Moss pebble representing a child's natural curiosity.">苔绿软石，代表孩子看见新世界时的好奇与轻快。</p>
+            </div>
+            <div class="trio-card">
+              <img id="trioOtto" src="assets/ip/ip_otto_glee.webp" alt="Otto 3D 形象" width="84" height="84">
+              <h3>Otto · <span data-zh="台灯" data-en="Presence">台灯</span></h3>
+              <p data-zh="深蓝夜灯，在清晨与凌晨三点留出刚刚好的暖光。" data-en="Deep-blue lamp holding a steady warm glow at 3 AM.">深蓝夜灯，在清晨与凌晨三点留出刚刚好的暖光。</p>
+            </div>
+            <div class="trio-card">
+              <img id="trioMosto" src="assets/ip/mosto_day.png" alt="Mosto 3D 形象" width="84" height="84">
+              <h3>Mosto · <span data-zh="小魔王" data-en="The Shadow">小魔王</span></h3>
+              <p data-zh="住在键盘底栏的紫色伙伴，安静陪你打完每一句话。" data-en="Quiet purple companion living on your keyboard bar.">住在键盘底栏的紫色伙伴，安静陪你打完每一句话。</p>
             </div>
           </div>
-          <img class="moss-ip-right" src="assets/ip/ip_otto_idle.webp" alt="Otto 3D 台灯形象" width="78" height="78" loading="lazy">
-        </div>
-        <div class="seg-pill" role="tablist" aria-label="切换摸索台灯界面">
-          <button class="seg-btn active" type="button" role="tab" aria-selected="true" data-screen="lamp" data-zh="深夜夜灯" data-en="Lamp">深夜夜灯</button>
-          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-screen="play" data-zh="今日陪玩" data-en="Play">今日陪玩</button>
-          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-screen="journal" data-zh="成长手账" data-en="Journal">成长手账</button>
-          <button class="seg-btn" type="button" role="tab" aria-selected="false" data-screen="toybox" data-zh="玩具盒" data-en="Toybox">玩具盒</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter band-keyboard" id="keyboard">
-    <div class="container chapter-grid reveal">
-      <div class="kb-stage">
-        <div class="kb-top-bar" aria-live="polite">
-          <span class="kb-typo-pill" id="kb-raw">nihap</span>
-          <span class="kb-cands">
-            <span class="kb-c1" id="kb-c1">你好</span>
-            <span class="kb-c2" id="kb-c2">你好吗</span>
-            <span class="kb-c3" id="kb-c3">你好呀</span>
-          </span>
-        </div>
-        <p class="kb-hint-line" id="kb-hint-line" data-zh="邻键容错：p 偏按自动校正为 o" data-en="Adjacent-key tolerance: p corrected to o">邻键容错：p 偏按自动校正为 o</p>
-        <div class="kb-matrix" aria-label="Mosto键盘触点纠错模拟">
-          <div class="kb-row">
-            <button class="kb-cap" type="button" data-k="q">q</button>
-            <button class="kb-cap" type="button" data-k="w">w</button>
-            <button class="kb-cap" type="button" data-k="e">e</button>
-            <button class="kb-cap" type="button" data-k="r">r</button>
-            <button class="kb-cap" type="button" data-k="t">t</button>
-            <button class="kb-cap" type="button" data-k="y">y</button>
-            <button class="kb-cap" type="button" data-k="u">u</button>
-            <button class="kb-cap" type="button" data-k="i">i</button>
-            <button class="kb-cap" type="button" data-k="o">o</button>
-            <button class="kb-cap" type="button" data-k="p">p</button>
-          </div>
-          <div class="kb-row">
-            <button class="kb-cap" type="button" data-k="a">a</button>
-            <button class="kb-cap" type="button" data-k="s">s</button>
-            <button class="kb-cap" type="button" data-k="d">d</button>
-            <button class="kb-cap" type="button" data-k="f">f</button>
-            <button class="kb-cap" type="button" data-k="g">g</button>
-            <button class="kb-cap" type="button" data-k="h">h</button>
-            <button class="kb-cap" type="button" data-k="j">j</button>
-            <button class="kb-cap" type="button" data-k="k">k</button>
-            <button class="kb-cap" type="button" data-k="l">l</button>
-          </div>
-          <div class="kb-row">
-            <button class="kb-cap" type="button" data-k="z">z</button>
-            <button class="kb-cap" type="button" data-k="x">x</button>
-            <button class="kb-cap" type="button" data-k="c">c</button>
-            <button class="kb-cap" type="button" data-k="v">v</button>
-            <button class="kb-cap" type="button" data-k="b">b</button>
-            <button class="kb-cap" type="button" data-k="n">n</button>
-            <button class="kb-cap" type="button" data-k="m">m</button>
-          </div>
-        </div>
-        <div class="kb-footer-bar">
-          <div class="kb-presets" role="group" aria-label="纠错示例词条">
-            <button class="kb-pill active" type="button" aria-pressed="true" data-raw="nihap" data-bad="泥哈拍" data-c1="你好" data-c2="你好吗" data-c3="你好呀" data-keys="n,i,h,a,p" data-zh-note="邻键容错：p 偏按自动校正为 o" data-en-note="Adjacent-key tolerance: p corrected to o">nihap</button>
-            <button class="kb-pill" type="button" aria-pressed="false" data-raw="woxiangg" data-bad="我先广告" data-c1="我想" data-c2="我想说" data-c3="我想去" data-keys="w,o,x,i,a,n,g" data-zh-note="多按容错：重复尾键自动去抖" data-en-note="Double-tap debounce on trailing key">woxiangg</button>
-            <button class="kb-pill" type="button" aria-pressed="false" data-raw="xianzai" data-bad="先栽" data-c1="现在" data-c2="现在就" data-c3="现在开始" data-keys="x,i,a,n,z,a,i" data-zh-note="高频整句：本机毫秒级出词" data-en-note="Offline lexicon ranked in milliseconds">xianzai</button>
-            <button class="kb-pill" type="button" aria-pressed="false" data-raw="bzd" data-bad="bz的" data-c1="不知道" data-c2="不知情" data-c3="标志着" data-keys="b,z,d" data-zh-note="简拼直出：三键联想高频短语" data-en-note="Initials shorthand expansion">bzd</button>
-          </div>
-          <span class="kb-mosto-tag">
-            <img src="assets/ip/mosto_night.png" alt="Mosto 3D 小魔王形象" width="28" height="28" loading="lazy">
-            <span data-zh="点左侧词条试纠错" data-en="Tap presets to test">点左侧词条试纠错</span>
-          </span>
-        </div>
-      </div>
-
-      <div>
-        <div class="chapter-eyebrow">
-          <img class="chapter-icon" src="assets/apps/keyboard-dark.png" alt="Mosto键盘图标" width="48" height="48">
-          <span class="scene-badge" data-zh="离线中文输入法 · 不用开联网权限" data-en="iOS Chinese Keyboard · No Full Access">离线中文输入法 · 不用开联网权限</span>
-        </div>
-        <h2 class="chapter-title" data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</h2>
-        <p class="chapter-punch" data-zh="拇指按偏半个键，本机引擎照样把字纠对。" data-en="Hit half a key off and the on-device engine still lands the right word.">
-          拇指按偏半个键，本机引擎照样把字纠对。
-        </p>
-
-        <div class="kb-vs-bar" aria-label="纠错前后对比">
-          <div class="kb-vs-side">
-            <span class="kb-vs-lbl" data-zh="误触直出" data-en="Raw typo">误触直出</span>
-            <span class="kb-vs-bad" id="kb-vs-bad">泥哈拍</span>
-          </div>
-          <span class="kb-vs-mid" aria-hidden="true">
-            <svg class="ico" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
-          </span>
-          <div class="kb-vs-side">
-            <span class="kb-vs-lbl" data-zh="Mosto键盘校正" data-en="Mosto corrected">Mosto键盘校正</span>
-            <span class="kb-vs-good" id="kb-vs-good">你好</span>
-          </div>
-        </div>
-
-        <div class="stat-chips">
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6 2.5v4.5c0 3.8-2.5 6.8-6 8.2-3.5-1.4-6-4.4-6-8.2V5l6-2.5z"/></svg>
-            <span data-zh="不用开联网权限" data-en="No Full Access">不用开联网权限</span>
-          </span>
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="5" width="14" height="10" rx="2"/><path d="M6 9h2M10 9h2M14 9h.5M7 12h6"/></svg>
-            <span data-zh="全拼 · 九宫格 · 双拼" data-en="Pinyin · T9 · Shuangpin">全拼 · 九宫格 · 双拼</span>
-          </span>
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 14l4-4 3 3 5-6"/></svg>
-            <span data-zh="34.6 万条本机词库" data-en="346k Local Lexicon">34.6 万条本机词库</span>
-          </span>
-        </div>
-
-        <details class="craft-drawer">
-          <summary>
-            <span data-zh="展开看纠错原理与词库（给较真的你）" data-en="Lexicon &amp; Touch-Geometry Specs">展开看纠错原理与词库（给较真的你）</span>
-            <svg class="ico ico-sm drawer-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </summary>
-          <dl class="spec-dl">
-            <div class="spec-row"><dt data-zh="内置词库" data-en="Lexicon">内置词库</dt><dd data-zh="346,621 条本机高频词（9.7 MB 紧凑索引）" data-en="346,621 local entries in a 9.7 MB compact index">346,621 条本机高频词（9.7 MB 紧凑索引）</dd></div>
-            <div class="spec-row"><dt data-zh="纠错引擎" data-en="Correction">纠错引擎</dt><dd data-zh="按手指常按偏的位置自动帮纠错（支持相邻错按与多按去抖）" data-en="Touch-coordinate geometry model and neighbor re-ranking">按手指常按偏的位置自动帮纠错（支持相邻错按与多按去抖）</dd></div>
-            <div class="spec-row"><dt data-zh="布局支持" data-en="Layouts">布局支持</dt><dd data-zh="26 键全拼、单手九宫格与可选双拼方案" data-en="26-key Full Pinyin, one-hand T9, and optional Shuangpin">26 键全拼、单手九宫格与可选双拼方案</dd></div>
-            <div class="spec-row"><dt data-zh="权限边界" data-en="Permissions">权限边界</dt><dd data-zh="系统里不用开「允许完全访问」，不联网也不读剪贴板" data-en="Works without Full Access; zero network or clipboard access">系统里不用开「允许完全访问」，不联网也不读剪贴板</dd></div>
-          </dl>
-        </details>
-
-        <div class="chapter-links">
-<a class="link-arrow" style="color: #D8C7FF;" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">
-  <span data-zh="加入 TestFlight 公测" data-en="Join TestFlight">加入 TestFlight 公测</span>
-  <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg>
-</a>
-          <a class="link-arrow" style="color: #F4F2FA;" href="keyboard/">
-            <span data-zh="查看 Mosto键盘启用指南" data-en="View Setup Guide">查看 Mosto键盘启用指南</span>
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </a>
-          <a class="link-muted" href="keyboard/#support" data-zh="启用与支持" data-en="Support">启用与支持</a>
-          <a class="link-muted" href="keyboard/privacy.html" data-zh="隐私政策" data-en="Privacy">隐私政策</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter band-miemou" id="miemou">
-    <div class="container chapter-grid reveal">
-      <div>
-        <div class="chapter-eyebrow">
-          <img class="chapter-icon theme-img" width="48" height="48" data-day="assets/apps/miemou-day.png" data-dark="assets/apps/miemou-dark.png" src="assets/apps/miemou-day.png" alt="咩哞图标">
-          <span class="scene-badge" data-zh="离线轻音乐与舒缓声波" data-en="Resonance &amp; Chamber Audio · On-Device">离线轻音乐与舒缓声波</span>
-        </div>
-        <h2 class="chapter-title" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</h2>
-        <p class="chapter-punch" data-zh="点一下就能听的舒缓背景声，陪你静下来。" data-en="Four harmonic bands synthesized live on your iPhone.">
-          点一下就能听的舒缓背景声，陪你静下来。
-        </p>
-
-        <div class="stat-chips">
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h3l2-4 3 8 3-6 2 2h3"/></svg>
-            <span data-zh="四种舒缓背景声" data-en="4-Band Live Synth">四种舒缓背景声</span>
-          </span>
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 10a5 5 0 0 0 10 0M10 15v2.5"/></svg>
-            <span data-zh="轻哼一下自动配音调" data-en="Local Hum-to-Tune">轻哼一下自动配音调</span>
-          </span>
-          <span class="stat-chip">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 12.4A6.4 6.4 0 0 1 7.6 4.4a6.6 6.6 0 1 0 8 8z"/></svg>
-            <span data-zh="睡前不刺眼暖黄暗屏" data-en="Amber Night Screen">睡前不刺眼暖黄暗屏</span>
-          </span>
-        </div>
-
-        <details class="craft-drawer">
-          <summary>
-            <span data-zh="展开看声音原理与隐私（给较真的你）" data-en="Acoustic Synthesis &amp; Privacy Specs">展开看声音原理与隐私（给较真的你）</span>
-            <svg class="ico ico-sm drawer-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </summary>
-          <dl class="spec-dl">
-            <div class="spec-row"><dt data-zh="声音引擎" data-en="Synth">声音引擎</dt><dd data-zh="声音由手机现场生成，一直听也没有生硬的循环断点" data-en="Real-time additive sine and soft harmonic envelopes with seamless decay">声音由手机现场生成，一直听也没有生硬的循环断点</dd></div>
-            <div class="spec-row"><dt data-zh="轻哼调频" data-en="Hum Tune">轻哼调频</dt><dd data-zh="对着手机轻哼一下即可配出舒服音调，声音不录音、不保存、不上传" data-en="Transient in-memory pitch estimation with zero saved audio files">对着手机轻哼一下即可配出舒服音调，声音不录音、不保存、不上传</dd></div>
-            <div class="spec-row"><dt data-zh="曲目收录" data-en="Chamber">曲目收录</dt><dd data-zh="精选公版室内乐作品，支持定时渐弱结束" data-en="Curated public-domain chamber recordings with gentle fade-out">精选公版室内乐作品，支持定时渐弱结束</dd></div>
-            <div class="spec-row"><dt data-zh="夜间护眼" data-en="Night UI">夜间护眼</dt><dd data-zh="低蓝光琥珀暗屏模式，适配夜间床头伴听" data-en="Low-blue-light amber dark screen tuned for evening listening">低蓝光琥珀暗屏模式，适配夜间床头伴听</dd></div>
-          </dl>
-        </details>
-
-        <div class="chapter-links">
-<a class="link-arrow" style="color: var(--miemou);" href="https://testflight.apple.com/join/n47przmf" target="_blank" rel="noopener noreferrer">
-  <span data-zh="加入 TestFlight 公测" data-en="Join TestFlight">加入 TestFlight 公测</span>
-  <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14L14 6M8 6h6v6"/></svg>
-</a>
-          <a class="link-arrow" href="miemou/">
-            <span data-zh="查看咩哞声学清单" data-en="Explore Mie &amp; Mou">查看咩哞声学清单</span>
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5"/></svg>
-          </a>
-          <a class="link-muted" href="miemou/privacy.html" data-zh="隐私声明" data-en="Privacy">隐私声明</a>
-          <a class="link-muted" href="miemou/terms.html" data-zh="使用条款" data-en="Terms">使用条款</a>
-        </div>
-      </div>
-
-      <div class="miemou-stage" id="miemou-stage">
-        <div class="miemou-top-row">
-          <div class="miemou-freq-row">
-            <svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 4 10 3-7 2 2h4"/></svg>
-            <div class="miemou-freq-display" id="tone-readout">432 Hz</div>
-          </div>
-          <button class="amber-btn" id="amber-toggle" type="button" aria-pressed="false">
-            <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 12.4A6.4 6.4 0 0 1 7.6 4.4a6.6 6.6 0 1 0 8 8z"/></svg>
-            <span id="amber-label">切换琥珀暗屏</span>
-          </button>
-        </div>
-        <p class="miemou-subtitle" id="tone-note" data-zh="柔和泛音 · 点下方频段直接试听" data-en="Warm harmonic · Tap any band to hear">柔和泛音 · 点下方频段直接试听</p>
-        <canvas id="miemou-wave" width="820" height="288" aria-label="声波共振波形"></canvas>
-        <div class="miemou-controls" role="group" aria-label="声波频段试听">
-          <button class="tone-btn" type="button" aria-pressed="false" data-hz="174" data-zh-note="沉静低音 · 174 Hz 温润基音" data-en-note="Warm low tone · 174 Hz fundamental" data-zh="174 Hz · 沉静低音" data-en="174 Hz · Deep">174 Hz · 沉静低音</button>
-          <button class="tone-btn active" type="button" aria-pressed="true" data-hz="432" data-zh-note="柔和泛音 · 432 Hz 平衡共振" data-en-note="Warm harmonic · 432 Hz resonance" data-zh="432 Hz · 柔和泛音" data-en="432 Hz · Warm">432 Hz · 柔和泛音</button>
-          <button class="tone-btn" type="button" aria-pressed="false" data-hz="528" data-zh-note="清亮余韵 · 528 Hz 轻盈高音" data-en-note="Clear overtone · 528 Hz soft decay" data-zh="528 Hz · 清亮余韵" data-en="528 Hz · Clear">528 Hz · 清亮余韵</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter band-world" id="world">
-    <div class="container reveal">
-      <div class="world-header">
-        <p class="hero-eyebrow" data-zh="磨石世界 · 四种光与三位伙伴" data-en="THE MOSTO WORKS WORLD">磨石世界 · 四种光与三位伙伴</p>
-        <h2 class="world-quote" data-zh="小孩摸索·大人点灯" data-en="The child explores; the grown-up holds the lamp.">小孩摸索·大人点灯</h2>
-        <p class="world-intro" data-zh="切换右下角四种光线，感受磨石工坊的昼夜光影层次。" data-en="Switch the four light states below to experience our day and night light craft.">
-          切换右下角四种光线，感受磨石工坊的昼夜光影层次。
-        </p>
-      </div>
-
-      <div class="light-theater" id="light-theater" data-state="bright">
-        <div class="light-beam" aria-hidden="true"></div>
-        <div class="trio-stage">
-          <div class="trio-card trio-moss">
-            <img class="trio-avatar" id="trio-moss-img" src="assets/ip/ip_moss_hop.webp" alt="Moss 3D 软石形象" width="96" height="96" loading="lazy">
-            <h3 class="trio-name">Moss · <span data-zh="摸索" data-en="Curiosity">摸索</span></h3>
-            <p class="trio-role" data-zh="苔绿软石 · 孩子的好奇心" data-en="Moss stone · Curiosity">苔绿软石 · 孩子的好奇心</p>
-            <p class="trio-desc" data-zh="看见新东西就想摸一摸，回头望见灯光便安心继续玩。" data-en="Explores every new object, reassured by a glance back at the lamp.">看见新东西就想摸一摸，回头望见灯光便安心继续玩。</p>
-          </div>
-          <div class="trio-card trio-otto">
-            <img class="trio-avatar" id="trio-otto-img" src="assets/ip/ip_otto_glee.webp" alt="Otto 3D 台灯形象" width="96" height="96" loading="lazy">
-            <h3 class="trio-name">Otto · <span data-zh="台灯" data-en="Presence">台灯</span></h3>
-            <p class="trio-role" data-zh="深蓝夜灯 · 大人的陪伴" data-en="Deep-blue lamp · Presence">深蓝夜灯 · 大人的陪伴</p>
-            <p class="trio-desc" data-zh="灯头慢半拍跟着照亮，留出刚刚好的安全光圈。" data-en="Follows half a beat behind, holding a steady warm circle of light.">灯头慢半拍跟着照亮，留出刚刚好的安全光圈。</p>
-          </div>
-          <div class="trio-card trio-mosto">
-            <img class="trio-avatar" id="trio-mosto-img" src="assets/ip/mosto_night.png" alt="Mosto 3D 小魔王形象" width="96" height="96" loading="lazy">
-            <h3 class="trio-name">Mosto · <span data-zh="小魔王" data-en="The Shadow">小魔王</span></h3>
-            <p class="trio-role" data-zh="歪金冠 · 共同的情绪影子" data-en="Tilted crown · Shared shadow">歪金冠 · 共同的情绪影子</p>
-            <p class="trio-desc" data-zh="光偏开时戴着歪金冠站出来，被认出后安静躺回影子里。" data-en="Steps up in slanted light and rests quietly once recognized.">光偏开时戴着歪金冠站出来，被认出后安静躺回影子里。</p>
-          </div>
-        </div>
-
-        <div class="light-bar">
-          <span class="light-caption" id="light-caption" data-zh="亮态：暖光罩着桌面，Moss 开心蹦跳探索。" data-en="Bright: Warm glow over the desk while Moss hops to explore.">亮态：暖光罩着桌面，Moss 开心蹦跳探索。</span>
-          <div class="light-pills" role="group" aria-label="切换光的状态">
-            <button class="light-pill active" type="button" aria-pressed="true" data-light="bright" data-zh-cap="亮态：暖光罩着桌面，Moss 开心蹦跳探索。" data-en-cap="Bright: Warm glow over the desk while Moss hops to explore.">
-              <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2"/></svg>
-              <span data-zh="亮" data-en="Bright">亮</span>
-            </button>
-            <button class="light-pill" type="button" aria-pressed="false" data-light="tilted" data-zh-cap="偏态：光圈偏开半拍，Mosto 戴着歪金冠站了起来。" data-en-cap="Tilted: The beam shifts; Mosto steps up from the shadow.">
-              <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15L14 6M14 6H8.5M14 6v5.5"/></svg>
-              <span data-zh="偏" data-en="Tilted">偏</span>
-            </button>
-            <button class="light-pill" type="button" aria-pressed="false" data-light="low" data-zh-cap="低态：Otto 累得打哈欠，Moss 走近一步照样玩。" data-en-cap="Low: Otto yawns dimly; Moss simply moves a step closer.">
-              <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 13a6 6 0 0 1 12 0M2.5 15.5h15"/></svg>
-              <span data-zh="低" data-en="Low">低</span>
-            </button>
-            <button class="light-pill" type="button" aria-pressed="false" data-light="dark" data-zh-cap="月光：大家都歇下了，窗缝月光照着桌角。" data-en-cap="Moonlit: Everyone rests while moonlight touches the desk.">
-              <svg class="ico ico-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 12.4A6.4 6.4 0 0 1 7.6 4.4a6.6 6.6 0 1 0 8 8z"/></svg>
-              <span data-zh="月光" data-en="Moonlit">月光</span>
-            </button>
+          <div class="world-bar">
+            <span id="worldCap" style="font-size:14px;color:var(--ink-2);" data-zh="亮态：暖光照着桌面，Moss 开心蹦跳探索。" data-en="Bright: Warm glow over the desk while Moss hops to explore.">亮态：暖光照着桌面，Moss 开心蹦跳探索。</span>
+            <div class="seg-bar" role="group" aria-label="切换四种光线">
+              <button class="seg-btn active" type="button" data-light="bright" data-zh="亮" data-en="Bright">亮</button>
+              <button class="seg-btn" type="button" data-light="tilted" data-zh="偏" data-en="Tilted">偏</button>
+              <button class="seg-btn" type="button" data-light="low" data-zh="低" data-en="Low">低</button>
+              <button class="seg-btn" type="button" data-light="dark" data-zh="月光" data-en="Moonlit">月光</button>
+            </div>
           </div>
         </div>
       </div>
+    </section>
+  </main>
 
-      <div class="principles-row">
-        <div class="principle">
-          <div class="principle-top">
-            <span class="principle-icon" aria-hidden="true">
-              <svg class="ico ico-lg" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 17h4"/></svg>
-            </span>
-            <span class="principle-tag" data-zh="飞行模式可用" data-en="Airplane Mode">飞行模式可用</span>
-          </div>
-          <h3 data-zh="本地独立运行" data-en="Offline Native">本地独立运行</h3>
-          <p data-zh="词库、手账与声波合成全在 iPhone 本地完成。" data-en="Lexicon, journals, and acoustic synthesis run directly on iPhone.">词库、手账与声波合成全在 iPhone 本地完成。</p>
-        </div>
-        <div class="principle">
-          <div class="principle-top">
-            <span class="principle-icon" aria-hidden="true">
-              <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9.5 12.2l1.8 1.8 3.6-3.8"/></svg>
-            </span>
-            <span class="principle-tag" data-zh="免注册使用" data-en="No Sign-Up">免注册使用</span>
-          </div>
-          <h3 data-zh="不越界要权限" data-en="Minimal Permissions">不越界要权限</h3>
-          <p data-zh="照片、记录和打字习惯只留在自己手机里，随时可导出或清空。" data-en="Personal data stays in the device sandbox—export or clear anytime.">照片、记录和打字习惯只留在自己手机里，随时可导出或清空。</p>
-        </div>
-        <div class="principle">
-          <div class="principle-top">
-            <span class="principle-icon" aria-hidden="true">
-              <svg class="ico ico-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 8.5a3.5 3.5 0 0 1 0 7"/></svg>
-            </span>
-            <span class="principle-tag" data-zh="全天舒适" data-en="Day &amp; Night">全天舒适</span>
-          </div>
-          <h3 data-zh="昼夜双套调色" data-en="Dual Calibration">昼夜双套调色</h3>
-          <p data-zh="清晨桌面与凌晨床头分别校准对比度与亮度层次。" data-en="Independent contrast and luminance calibration for morning and 3 AM.">清晨桌面与凌晨床头分别校准对比度与亮度层次。</p>
-        </div>
+  <footer>
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img class="theme-img" src="brand/mosto-works-lockup.svg" data-day="brand/mosto-works-lockup.svg" data-dark="brand/mosto-works-lockup-dark.svg" alt="磨石工坊 · Mosto Works" height="24">
+        <span>© 2026 磨石工坊 · Mosto Works · <a href="mailto:hello@mostoworks.com">hello@mostoworks.com</a></span>
+      </div>
+      <div class="footer-links">
+        <a href="mossotto.html" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</a>
+        <a href="keyboard/" data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</a>
+        <a href="miemou/" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</a>
+        <a href="support.html" data-zh="支持与帮助" data-en="Support">支持与帮助</a>
+        <a href="privacy.html" data-zh="隐私政策" data-en="Privacy">隐私政策</a>
       </div>
     </div>
-  </section>
-</main>
+  </footer>
 
-<footer>
-  <div class="container footer-grid">
-    <div class="footer-brand">
-      <img id="footer-lockup" src="brand/mosto-works-lockup.svg" alt="磨石工坊 · Mosto Works" width="140" height="26">
-      <p class="footer-meta">
-        © 2026 磨石工坊 · Mosto Works<br>
-        <span data-zh="联系邮箱：" data-en="Contact: ">联系邮箱：</span><a href="mailto:hello@mostoworks.com">hello@mostoworks.com</a>
-      </p>
-    </div>
-    <div class="footer-col">
-      <h4 data-zh="作品" data-en="Apps">作品</h4>
-      <ul>
-        <li><a href="mossotto.html" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</a></li>
-        <li><a href="keyboard/" data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</a></li>
-        <li><a href="miemou/" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4 data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</h4>
-      <ul>
-        <li><a href="privacy.html" data-zh="隐私政策" data-en="Privacy Policy">隐私政策</a></li>
-        <li><a href="terms.html" data-zh="使用条款" data-en="Terms of Use">使用条款</a></li>
-        <li><a href="licenses.html" data-zh="来源与致谢" data-en="Licenses">来源与致谢</a></li>
-        <li><a href="support.html" data-zh="支持与帮助" data-en="Support">支持与帮助</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4 data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</h4>
-      <ul>
-        <li><a href="keyboard/privacy.html" data-zh="隐私政策" data-en="Privacy Policy">隐私政策</a></li>
-        <li><a href="keyboard/terms.html" data-zh="用户协议" data-en="Terms of Use">用户协议</a></li>
-        <li><a href="keyboard/notices.html" data-zh="第三方致谢" data-en="Third-Party Notices">第三方致谢</a></li>
-        <li><a href="keyboard/#support" data-zh="启用与支持" data-en="Setup &amp; Support">启用与支持</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h4 data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</h4>
-      <ul>
-        <li><a href="miemou/privacy.html" data-zh="隐私声明" data-en="Privacy Policy">隐私声明</a></li>
-        <li><a href="miemou/terms.html" data-zh="使用条款" data-en="Terms of Use">使用条款</a></li>
-        <li><a href="miemou/licenses.html" data-zh="开源许可" data-en="Open Source Licenses">开源许可</a></li>
-        <li><a href="miemou/" data-zh="产品主页" data-en="Product Page">产品主页</a></li>
-      </ul>
-    </div>
-  </div>
-</footer>
+  <script>
+    (function () {
+      function getS(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+      function setS(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 
-<script src="assets/studio-home.js?v=20261130r2" defer></script>
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var isDark = getS("mosto-theme") ? getS("mosto-theme") === "dark" : prefersDark;
+      var lang = getS("mosto-lang") === "en" ? "en" : "zh";
+      var mossScr = "lamp";
+
+      var langBtn = document.getElementById("langBtn");
+      var themeBtn = document.getElementById("themeBtn");
+      var mossImg = document.getElementById("mossPreviewImg");
+
+      function syncMoss() {
+        if (mossImg) mossImg.src = "assets/screens/scr-" + mossScr + "-" + (lang === "en" ? "en" : "zh") + ".jpg";
+      }
+      document.querySelectorAll("[data-mscr]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          mossScr = btn.getAttribute("data-mscr") || "lamp";
+          document.querySelectorAll("[data-mscr]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          syncMoss();
+        });
+      });
+
+      /* Real Keyboard Demo */
+      var kbDict = {
+        "nihap": ["你好", "你好吗", "你好呀", "按偏 p 自动纠为 o"],
+        "nihao": ["你好", "你好吗", "你好呀", "全拼毫秒出词"],
+        "woxiangg": ["我想", "我想说", "我想去", "多按尾键 g 自动去抖"],
+        "woxiang": ["我想", "我想说", "我想去", "全拼高频联想"],
+        "bzd": ["不知道", "不知情", "标志着", "三键简拼直出高频词"],
+        "mingtian": ["明天见", "明天", "明天去", "断网整句联想"],
+        "xiexie": ["谢谢", "谢谢你", "谢谢啦", "全拼高频匹配"],
+        "wanan": ["晚安", "晚安啦", "晚安好梦", "睡前问候"]
+      };
+      var buf = "nihap", committed = "";
+      var kbRaw = document.getElementById("kbRaw"), kbNote = document.getElementById("kbNote");
+      var kbC1 = document.getElementById("kbC1"), kbC2 = document.getElementById("kbC2"), kbC3 = document.getElementById("kbC3");
+
+      function syncKb() {
+        if (kbRaw) kbRaw.textContent = (committed ? committed + " " : "") + (buf || (lang === "en" ? "Tap keys..." : "点击键位打字"));
+        var h = kbDict[buf];
+        if (!h && buf) {
+          Object.keys(kbDict).some(function (k) { if (k.indexOf(buf) === 0) { h = kbDict[k]; return true; } return false; });
+        }
+        if (h) {
+          kbC1.textContent = h[0]; kbC2.textContent = h[1]; kbC3.textContent = h[2];
+          if (kbNote) kbNote.textContent = h[3];
+        } else if (buf) {
+          kbC1.textContent = buf; kbC2.textContent = "你好"; kbC3.textContent = "好的";
+          if (kbNote) kbNote.textContent = lang === "en" ? "Try nihap / bzd / xiexie" : "试试拼写 nihap / bzd / xiexie，或点候选词上屏";
+        } else {
+          kbC1.textContent = "你好"; kbC2.textContent = "谢谢"; kbC3.textContent = "晚安";
+          if (kbNote) kbNote.textContent = lang === "en" ? "Committed! Keep typing." : "已上屏，可继续点字母键或下方词条。";
+        }
+      }
+      document.querySelectorAll(".kcap").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var k = btn.getAttribute("data-k") || "";
+          btn.classList.add("lit");
+          setTimeout(function () { btn.classList.remove("lit"); }, 180);
+          if (k === "back") {
+            if (buf.length) buf = buf.slice(0, -1);
+            else if (committed.length) committed = committed.slice(0, -1);
+          } else {
+            if (buf === "nihap" && !committed) buf = "";
+            buf = (buf + k).slice(0, 12);
+          }
+          syncKb();
+        });
+      });
+      [kbC1, kbC2, kbC3].forEach(function (b) {
+        if (!b) return;
+        b.addEventListener("click", function () {
+          if (!b.textContent) return;
+          committed = (committed + b.textContent).slice(-12);
+          buf = "";
+          syncKb();
+        });
+      });
+      document.querySelectorAll(".kb-preset").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".kb-preset").forEach(function (x) { x.classList.toggle("active", x === btn); });
+          committed = "";
+          buf = btn.getAttribute("data-p") || "nihap";
+          syncKb();
+        });
+      });
+
+      /* Mie & Mou Live Wave + Web Audio */
+      var mmCanvas = document.getElementById("mmCanvas");
+      var mmCtx = mmCanvas ? mmCanvas.getContext("2d") : null;
+      var mmBox = document.getElementById("mmBox");
+      var mmHzEl = document.getElementById("mmHz");
+      var mmAmberBtn = document.getElementById("mmAmberBtn");
+      var curHz = 432, phase = 0, amp = 0.45, ac = null;
+
+      function drawMm() {
+        if (!mmCtx || !mmCanvas) return;
+        var w = mmCanvas.width, h = mmCanvas.height;
+        mmCtx.clearRect(0, 0, w, h);
+        var amber = mmBox && mmBox.classList.contains("amber-night");
+        var col = amber ? "#F2C97D" : (isDark ? "#7ECBC5" : "#2B6865");
+        var cyc = curHz === 174 ? 2.2 : (curHz === 432 ? 3.8 : 5.4);
+        mmCtx.strokeStyle = col;
+        mmCtx.lineWidth = 2.4;
+        mmCtx.beginPath();
+        for (var x = 0; x <= w; x += 3) {
+          var t = x / w;
+          var env = Math.sin(t * Math.PI);
+          var y = h / 2 + Math.sin(t * Math.PI * 2 * cyc + phase) * (h * 0.34 * amp) * env;
+          if (x === 0) mmCtx.moveTo(x, y); else mmCtx.lineTo(x, y);
+        }
+        mmCtx.stroke();
+      }
+      function playChime(freq) {
+        curHz = freq; amp = 0.95;
+        if (mmHzEl) mmHzEl.textContent = freq + " Hz";
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            if (!ac) ac = new AC();
+            if (ac.state === "suspended") ac.resume();
+            var now = ac.currentTime;
+            var o = ac.createOscillator(), g = ac.createGain();
+            o.type = "sine"; o.frequency.value = freq;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(0.11, now + 0.05);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+            o.connect(g).connect(ac.destination);
+            o.start(now); o.stop(now + 1.35);
+          }
+        } catch (_) {}
+        var frames = 0;
+        function anim() {
+          phase += 0.08; amp = Math.max(0.45, amp * 0.96);
+          drawMm();
+          if (++frames < 48) requestAnimationFrame(anim);
+        }
+        anim();
+      }
+      document.querySelectorAll(".mm-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".mm-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          playChime(parseInt(btn.getAttribute("data-hz") || "432", 10));
+        });
+      });
+      if (mmAmberBtn && mmBox) {
+        mmAmberBtn.addEventListener("click", function () {
+          var on = mmBox.classList.toggle("amber-night");
+          mmAmberBtn.textContent = lang === "en" ? (on ? "Day Canvas" : "Amber Night") : (on ? "恢复浅色" : "切换琥珀暗屏");
+          drawMm();
+        });
+      }
+
+      /* 4-State Light World */
+      var worldBox = document.getElementById("worldBox");
+      var worldCap = document.getElementById("worldCap");
+      var tMoss = document.getElementById("trioMoss"), tOtto = document.getElementById("trioOtto"), tMosto = document.getElementById("trioMosto");
+      var lightData = {
+        bright: { m: "assets/ip/ip_moss_hop.webp", o: "assets/ip/ip_otto_glee.webp", s: "assets/ip/mosto_day.png", zh: "亮态：暖光照着桌面，Moss 开心蹦跳探索。", en: "Bright: Warm glow over the desk while Moss hops to explore." },
+        tilted: { m: "assets/ip/ip_moss_right.webp", o: "assets/ip/ip_otto_left.webp", s: "assets/ip/mosto_night.png", zh: "偏态：光圈偏开半拍，Mosto 戴着歪金冠站了起来。", en: "Tilted: Beam shifts and Mosto steps up." },
+        low: { m: "assets/ip/ip_moss_idle.webp", o: "assets/ip/ip_otto_yawn.webp", s: "assets/ip/mosto_day.png", zh: "低态：Otto 累得打哈欠，Moss 走近一步照样玩。", en: "Low: Otto yawns softly while Moss moves closer." },
+        dark: { m: "assets/ip/ip_moss_sleep.webp", o: "assets/ip/ip_otto_sleep.webp", s: "assets/ip/mosto_night.png", zh: "月光：大家都歇下了，窗缝月光照着桌角。", en: "Moonlit: Everyone rests under quiet moonlight." }
+      };
+      var curLight = "bright";
+      document.querySelectorAll("[data-light]").forEach(function (btn) {
+        if (btn.id === "worldBox") return;
+        btn.addEventListener("click", function () {
+          curLight = btn.getAttribute("data-light") || "bright";
+          document.querySelectorAll(".world-bar [data-light]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+          var d = lightData[curLight];
+          if (worldBox) worldBox.setAttribute("data-light", curLight);
+          if (tMoss) tMoss.src = d.m; if (tOtto) tOtto.src = d.o; if (tMosto) tMosto.src = d.s;
+          if (worldCap) worldCap.textContent = lang === "en" ? d.en : d.zh;
+        });
+      });
+
+      function applyTheme(dark) {
+        isDark = dark; setS("mosto-theme", dark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        if (themeBtn) themeBtn.textContent = lang === "en" ? (dark ? "Day" : "Night") : (dark ? "晨雾" : "月夜");
+        document.querySelectorAll(".theme-img").forEach(function (img) {
+          img.src = dark ? img.getAttribute("data-dark") : img.getAttribute("data-day");
+        });
+        drawMm();
+      }
+      function applyLang(next) {
+        lang = next === "en" ? "en" : "zh"; setS("mosto-lang", lang);
+        document.documentElement.lang = lang === "en" ? "en" : "zh-Hans";
+        if (langBtn) langBtn.textContent = lang === "en" ? "中文" : "EN";
+        if (themeBtn) themeBtn.textContent = lang === "en" ? (isDark ? "Day" : "Night") : (isDark ? "晨雾" : "月夜");
+        document.querySelectorAll("[data-zh][data-en]").forEach(function (el) {
+          var t = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
+          if (t !== null) el.textContent = t;
+        });
+        syncMoss();
+        if (worldCap && lightData[curLight]) worldCap.textContent = lang === "en" ? lightData[curLight].en : lightData[curLight].zh;
+      }
+
+      if (themeBtn) themeBtn.addEventListener("click", function () { applyTheme(!isDark); });
+      if (langBtn) langBtn.addEventListener("click", function () { applyLang(lang === "zh" ? "en" : "zh"); });
+
+      applyTheme(isDark);
+      applyLang(lang);
+      drawMm();
+    })();
+  </script>
 </body>
 </html>
