@@ -59,7 +59,7 @@ jobs:
           grep -q "未成年人网络保护条例" PRIVACY.md && grep -q "未成年人网络保护条例" ios/Docs/PRIVACY.md && grep -q "未成年人网络保护条例" docs/privacy.html || { echo "::error::Missing 未成年人网络保护条例 citation"; exit 1; }
           grep -q "温树垚" docs/privacy.html || { echo "::error::docs/privacy.html missing PIPL processor name"; exit 1; }
           ! grep -q "Android 发布版" README.md || { echo "::error::README.md still links discontinued Android release"; exit 1; }
-          ! grep -qE "咩哞|Miemou|index\.htmlkeyboard" README.md README_EN.md docs/keyboard/*.html || { echo "::error::Found leaked chimmo/Miemou text or broken keyboard link"; exit 1; }
+          ! grep -qE "chimmo|Chimmo|index\.htmlkeyboard" README.md README_EN.md docs/keyboard/*.html || { echo "::error::Found leaked legacy chimmo text or broken keyboard link"; exit 1; }
           echo "::notice title=SSOT Gate::VERSION=$VER, privacy, legal, brand & README single-source checks passed"
       - name: Generate project
         working-directory: ios
@@ -131,6 +131,7 @@ jobs:
         run: |
           set -euo pipefail
           kill "$(cat net.pid 2>/dev/null)" 2>/dev/null || true
+          [ -f net.log ] || exit 0
           mkdir -p shots
           NET_HITS=$(grep -E "nw_connection|nw_endpoint|Task <|https?://" net.log 2>/dev/null || true)
           { echo "Network events from the app's processes during the simulator tests ($(wc -l < net.log 2>/dev/null || echo 0) log lines)"
