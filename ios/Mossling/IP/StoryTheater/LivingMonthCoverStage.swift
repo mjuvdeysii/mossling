@@ -223,7 +223,6 @@ struct LivingMonthCoverStage: View {
             TactileEngine.shared.vinylPop()
         }
         .allowsHitTesting(interactive)
-        .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: giggles)
     }
 
     @ViewBuilder
@@ -252,7 +251,8 @@ struct LivingMonthCoverStage: View {
             flat: isFlat,
             compact: compact || exportSafe,
             lightDirection: CGPoint(x: 0.78, y: -0.62),
-            secondaryLagDegrees: -lean * 0.35
+            secondaryLagDegrees: -lean * 0.35,
+            showGroundShadow: false
         )
     }
 }

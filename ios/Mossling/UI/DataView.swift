@@ -45,7 +45,7 @@ struct DataView: View {
             case .summary: L10n.t("孩子的资料、生长测量与百分位、百味食盒辅食记录、每天汇总、每月记下的事与全部记录", "Child profile, growth measurements with percentiles, First Foods tasting log, daily totals, monthly notes, and every entry")
             case .yearbook: L10n.t("图文并排的多页纪念册 PDF（含每月足迹、第一次相纸与辅食护照；未启封未来胶囊严格保密）", "Multi-page printable keepsake PDF with monthly milestones, Firsts photos, and Food Passport (locked capsules stay sealed)")
             case .backup: L10n.t("结构化设置、日志、测量、百味食盒记录与时光胶囊信件（原图与童声录音留在手机本地，可随整机迁移带走）", "Structured settings, logs, measurements, First Foods, and sealed letters (original photos & voice clips stay on this iPhone across device transfer)")
-            case .table: L10n.t("每一条记录一行，可用 Numbers 或 Excel 打开", "One entry per row, ready to open in Numbers or Excel")
+            case .table: L10n.t("每一条记录一行，可用 Numbers 或常用电子表格软件打开", "One entry per row, ready to open in Numbers or spreadsheet apps")
             }
         }
         var symbol: String {

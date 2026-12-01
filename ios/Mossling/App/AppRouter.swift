@@ -27,6 +27,7 @@ enum LampRoute: Hashable, Sendable {
 /// Routes pushed strictly inside Tab 2 (`留念 / Keepsakes`).
 enum KeepsakesRoute: Hashable, Sendable {
     case month(Int)
+    case play(String, Int)
     case observe(Int)
     case areas(Int)
     case care(Int)

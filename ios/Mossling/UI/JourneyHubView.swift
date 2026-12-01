@@ -102,7 +102,7 @@ struct GrowthDigestSummary: Equatable, Sendable {
         let recentFirsts = firsts
             .filter { $0.at >= startMs && $0.at < endMs }
             .sorted { $0.at > $1.at }
-            .map(\.title)
+            .map { Firsts.displayTitle($0) }
         return GrowthDigestSummary(
             period: period,
             feedCount: feeds,
@@ -642,7 +642,8 @@ struct JourneyHubView: View {
         let featuredPhoto: UIImage? = latestPhotoPair?.1
         let memoryMonth: Int? = featuredFirst.map { f in
             if let b = app.birth {
-                return JourneyStripMetrics.clampedMonth(Age.on(birth: b, today: Day(f.date)).bookMonth)
+                let refBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? b) : b
+                return JourneyStripMetrics.clampedMonth(Age.on(birth: refBirth, today: Day(f.date)).bookMonth)
             }
             return baby
         }
@@ -1347,7 +1348,7 @@ struct JourneyHubView: View {
                         .multilineTextAlignment(.leading)
 
                     if let birth = app.birth {
-                        let baseBirth = (m < 24 && app.isUsingCorrectedAge) ? (app.developmentalBirth ?? birth) : birth
+                        let baseBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? birth) : birth
                         let d = baseBirth.plus(months: m)
                         Text(L10n.t("\(d.mdOrYmd) · \(playsCount) 个活动", "\(d.mdOrYmd) · \(playsCount) plays"))
                             .font(.caption2)

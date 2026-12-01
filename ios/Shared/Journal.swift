@@ -604,9 +604,14 @@ enum JournalFile {
 
     static func read() -> Body { (try? load()) ?? Body() }
 
+    /// Strict payload for startup orphan-media pruning: fails closed if `"firsts"` is absent or any single `First` fails decoding.
+    private struct StrictFirstsEnvelope: Decodable {
+        let firsts: [First]
+    }
+
     /// Strictly reads an existing journal inside the App Group container (or `testDir` in DEBUG) for media pruning.
-    /// Never falls back to Documents and returns `nil` when the container or file is missing or unreadable so startup
-    /// pruning never deletes local photos or voice clips due to a transient container lookup failure.
+    /// Never falls back to Documents, never uses lossy decoding for `firsts`, and returns `nil` when the container,
+    /// file, or any `First` element is missing or unreadable so startup pruning never deletes local photos or voice clips.
     static func loadExistingForPrune() -> Body? {
         guard let container = groupDir else { return nil }
         let targetURL = container.appendingPathComponent("journal.json")
@@ -616,9 +621,11 @@ enum JournalFile {
         NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: targetURL, options: [], error: &coordError) { target in
             guard FileManager.default.fileExists(atPath: target.path),
                   let data = try? Data(contentsOf: target),
-                  let body = try? JSONDecoder().decode(Body.self, from: data) else {
+                  let strict = try? JSONDecoder().decode(StrictFirstsEnvelope.self, from: data),
+                  var body = try? JSONDecoder().decode(Body.self, from: data) else {
                 return
             }
+            body.firsts = strict.firsts
             decoded = body
         }
         return coordError == nil ? decoded : nil
@@ -872,10 +879,14 @@ enum JournalFile {
         var b = b0
         guard let i = b.timers.firstIndex(where: { $0.type == type }) else { return b }
         let t = b.timers.remove(at: i)
-        // the end is now, or a time chosen afterwards; ended while paused without an explicit end, the entry ends where the pause began
-        let end = explicitEnd ? max(t.start, n) : min(t.pausedAt ?? n, n)
-        let effectiveEnd = max(t.start + 60_000, end)
-        let paused = min(t.pausedTotal, max(0, effectiveEnd - t.start - 60_000))
+        // the end is now, or a time chosen afterwards; ended while paused without an explicit end, the entry ends where the pause began.
+        // Never write a future end timestamp (> n) even for sub-minute stops.
+        let rawEnd = explicitEnd ? max(t.start, n) : min(t.pausedAt ?? n, n)
+        let effectiveEnd = max(t.start, min(n, rawEnd))
+        let elapsed = max(0, effectiveEnd - t.start)
+        let explicitPauseTail: Double = (explicitEnd && t.pausedAt != nil) ? max(0, effectiveEnd - (t.pausedAt ?? effectiveEnd)) : 0
+        let minActive = min(elapsed, 60_000)
+        let paused = min(t.pausedTotal + explicitPauseTail, max(0, elapsed - minActive))
         let detail = t.type == LogType.nurse
             ? nurseDetail(pausedMs: paused, separate: t.detached && t.sessionEntryIDs.isEmpty)
             : (paused > 0 ? "paused:\(Int(paused))" : nil)

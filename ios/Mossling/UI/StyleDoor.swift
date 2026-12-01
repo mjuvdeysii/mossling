@@ -86,11 +86,6 @@ struct StyleDoor<Content: View>: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0; size = $0.size }
             .onTapGesture(coordinateSpace: .local) { loc in if !flat { tapped(at: loc) } }
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in if flat { moved() } }.onEnded { _ in if flat { reset() } })
-            .sensoryFeedback(trigger: taps) { old, new in
-                guard new > old else { return nil }
-                return new >= Self.crackAt ? .impact(flexibility: .soft, intensity: min(1, 0.4 + Double(new - Self.crackAt) * 0.1)) : nil
-            }
-            .sensoryFeedback(.selection, trigger: ticks)
             .accessibilityAction(named: L10n.t("切换 3D / 2D 画风", "Switch 3D / 2D art style")) {
                 StyleShift.shared.toggleArtStyle(from: frame, app: app, reduce: reduce)
             }
@@ -365,7 +360,6 @@ private struct StoryKnock: ViewModifier {
                     }
                 }
             })
-            .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: hops)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.t("Moss 和 Otto", "Moss and Otto"))
             .accessibilityAction(named: L10n.t("他们的故事", "Their story")) { open() }

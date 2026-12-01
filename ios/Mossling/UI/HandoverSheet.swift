@@ -354,6 +354,22 @@ struct HandoverSheet: View {
                                 .buttonStyle(.vinyl(copiedWebLink ? Crayon.leaf : Crayon.sky))
                                 .accessibilityLabel(L10n.t("复制免下载网页交接链接", "Copy browser handover link"))
                             }
+                            if !snap.careAlerts.isEmpty {
+                                HStack(alignment: .top, spacing: 6) {
+                                    Image(systemName: "exclamationmark.shield.fill")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(Crayon.ink(Crayon.tangerine))
+                                        .padding(.top, 1)
+                                    Text(L10n.t("为保护隐私，免下载网页链接已自动隐去发热与用药详情；如需交接体温与药量，请发送上方长图或口头核对。", "For privacy, web links omit fever and medication details. Share the image card above or confirm doses verbally."))
+                                        .font(.caption2.weight(.medium))
+                                        .foregroundStyle(Palette.secondaryText)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous).fill(Crayon.tangerine.opacity(dark ? 0.16 : 0.10)))
+                            }
                         }
 
                         Text(L10n.t("图片与文字在本机生成；网页灯牌数据以未加密 base64url 编码在网址 # 锚点内，不经服务器上传，但收件人打开网页或聊天软件预读链接时会向静态托管页发起请求，持链接者可读，请仅发给可信赖的家人。", "Images and text stay on-device. Web beacons encode care data as unencrypted base64url in the # URL anchor with zero server upload (opening or messaging previews fetch the static web page, and anyone with the link can read it)."))

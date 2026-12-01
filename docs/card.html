@@ -11,29 +11,49 @@
 <meta property="og:description" content="摸索台灯（Moss &amp; Otto）零服务器长辈摸索卡与手边共玩卡：无需下载 App 或注册账号，支持特大字体与语音朗读，微信点开即看。">
 <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
-<link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" href="assets/apps/mossotto-day.png">
-  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/theme-init.js?v=20261201a1"></script>
+  <link rel="stylesheet" href="assets/mosto-aaa.css?v=20261201a3">
   <style>
+    :root {
+      --surface: var(--mw-bg);
+      --line: var(--mw-line);
+      --line-strong: var(--mw-line-strong);
+      --ink: var(--mw-ink);
+      --ink-2: var(--mw-ink-2);
+      --ink-3: var(--mw-ink-3);
+      --amber: var(--mw-amber);
+      --t-small: var(--text-sm);
+      --radius-pill: 999px;
+      --radius-md: 18px;
+      --radius-xl: 28px;
+      --night-bg: #000000;
+      --night-card: #0C121E;
+      --night-line: rgba(242, 246, 250, 0.14);
+      --night-ink: #F2F6FA;
+      --night-ink-2: #A6B6CC;
+    }
+
     body.card-night {
       background: var(--night-bg);
       color: var(--night-ink);
     }
 
-    body.card-night .nav {
-      background: rgba(7, 11, 22, 0.94);
+    body.card-night .site-nav {
+      background: rgba(5, 8, 15, 0.94);
       border-bottom-color: var(--night-line);
     }
 
-    body.card-night .brand,
-    body.card-night .nav-links a {
+    body.card-night .site-brand,
+    body.card-night .site-links a,
+    body.card-night .ctrl-btn {
       color: var(--night-ink);
     }
 
-    body.card-night .lang-toggle {
+    body.card-night .ctrl-btn {
       background: var(--night-card);
       border-color: var(--night-line);
-      color: var(--night-ink);
     }
 
     body.card-night .site-footer {
@@ -48,8 +68,8 @@
 
     .card-page {
       min-height: calc(100vh - 130px);
-      padding: 40px 0 72px;
-      background: var(--surface);
+      padding: 96px 0 72px;
+      background: var(--mw-bg);
       transition: background-color 0.28s ease, color 0.28s ease;
     }
 
@@ -84,7 +104,7 @@
       min-height: 44px;
       border-radius: var(--radius-pill);
       border: 1px solid var(--line-strong);
-      background: #ffffff;
+      background: var(--mw-surface);
       color: var(--ink);
       font-size: var(--t-small);
       font-weight: 600;
@@ -99,7 +119,7 @@
     .card-ctrl-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #ffffff;
+      color: var(--accent-ink);
     }
 
     body.card-night .card-ctrl-btn {
@@ -109,8 +129,8 @@
     }
 
     body.card-night .card-ctrl-btn.active {
-      background: var(--amber);
-      border-color: var(--amber);
+      background: #F5B841;
+      border-color: #F5B841;
       color: #070b16;
     }
 
@@ -121,7 +141,7 @@
       padding: 7px 14px;
       min-height: 44px;
       border-radius: var(--radius-pill);
-      background: #ffffff;
+      background: var(--mw-surface);
       border: 1px solid var(--line);
       font-size: var(--t-small);
       font-weight: 600;
@@ -138,12 +158,12 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: var(--amber);
+      background: #F5B841;
       box-shadow: 0 0 10px rgba(245, 184, 65, 0.85);
     }
 
     .lamp-paper {
-      background: #ffffff;
+      background: var(--mw-surface);
       border: 1px solid var(--line);
       border-radius: var(--radius-xl);
       padding: clamp(22px, 4vw, 34px);
@@ -207,7 +227,7 @@
     .say-box {
       padding: 18px 20px;
       border-radius: var(--radius-md);
-      background: #fcfaf3;
+      background: var(--mw-surface-soft);
       border-left: 4px solid var(--amber);
       display: grid;
       gap: 6px;
@@ -358,7 +378,7 @@
       gap: 8px;
       padding: 12px 16px;
       border-radius: var(--radius-md);
-      background: #ffffff;
+      background: var(--mw-surface);
       border: 1px solid var(--line);
     }
 
@@ -386,7 +406,7 @@
       gap: 12px;
       padding: 16px 20px;
       border-radius: var(--radius-md);
-      background: #ffffff;
+      background: var(--mw-surface);
       border: 1px solid var(--line);
       font-size: var(--t-small);
       color: var(--ink-2);
@@ -417,26 +437,27 @@
 <link rel="canonical" href="https://mostoworks.com/card.html">
 </head>
 <body>
-  <header class="nav nav-subpage">
-    <div class="wrap">
-      <a class="brand" href="index.html">
-        <img src="assets/apps/mossotto-day.png" alt="摸索台灯应用图标" width="28" height="28">
-        <span data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</span>
+  <a class="skip-link" href="#main" data-zh="跳至正文" data-en="Skip to main content">跳至正文</a>
+  <header class="site-nav is-scrolled">
+    <div class="wrap site-nav-inner">
+      <a class="site-brand" href="mossotto.html">
+        <img class="app-mark" src="assets/apps/mossotto-day.png" alt="摸索台灯应用图标" width="30" height="30">
+        <span><span data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</span><span class="brand-sub" data-zh=" · 长辈摸索卡" data-en=" · Family Cards"> · 长辈摸索卡</span></span>
       </a>
-      <nav class="nav-links" aria-label="主导航">
-        <a href="index.html" data-zh="首页" data-en="Home">首页</a>
-        <a href="mossotto.html#spectrum-theater" data-zh="全光谱剧场" data-en="Theater">全光谱剧场</a>
+      <nav class="site-links" aria-label="主导航">
+        <a class="back-home" href="mossotto.html" data-zh="← 摸索台灯" data-en="← Moss &amp; Otto">← 摸索台灯</a>
+        <a href="mossotto.html#story" data-zh="一天沉浸" data-en="A Day With It">一天沉浸</a>
         <a href="handover.html" data-zh="传灯交接" data-en="Handover">传灯交接</a>
         <a href="charter.html" data-zh="光源宪章" data-en="Charter">光源宪章</a>
       </nav>
-      <div class="nav-actions">
-        <button class="lang-toggle" type="button" id="langBtn" aria-label="切换中英文">EN</button>
-        <a class="nav-cta" href="mossotto.html" target="_blank" rel="noopener" data-zh="App Store 下载" data-en="App Store">App Store 下载</a>
+      <div class="site-actions">
+        <button class="ctrl-btn" type="button" id="langBtn" aria-label="切换中英文">EN</button>
+        <a class="nav-pill-cta" href="mossotto.html#download" data-zh="获取摸索台灯" data-en="Get Moss &amp; Otto">获取摸索台灯</a>
       </div>
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <div class="card-page">
       <div class="wrap card-shell">
         <div class="card-toolbar">
@@ -508,7 +529,7 @@
           </span>
           <div class="card-privacy-links">
             <a href="charter.html" data-zh="阅读光源透明宪章 &gt;" data-en="Light-Source Charter &gt;">阅读光源透明宪章 &gt;</a>
-            <a href="mossotto.html#free-tools" data-zh="网页免费微工具 &gt;" data-en="Free Web Tools &gt;">网页免费微工具 &gt;</a>
+            <a href="mossotto.html#midnight-stage" data-zh="体验 3AM 夜灯声景 &gt;" data-en="Try 3 AM Lamp &gt;">体验 3AM 夜灯声景 &gt;</a>
           </div>
         </div>
       </div>
@@ -516,10 +537,14 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap">
-      <span class="footer-studio-mark"><picture><source srcset="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)"><img src="brand/mosto-works-mark.svg" alt="磨石工坊" width="20" height="20"></picture><span data-zh="© 2026 磨石工坊 · Mosto Works · 摸索台灯 Moss &amp; Otto" data-en="© 2026 Moss &amp; Otto">© 2026 磨石工坊 · Mosto Works · 摸索台灯 Moss &amp; Otto</span></span>
+    <div class="wrap footer-row">
+      <div class="footer-brand">
+        <picture><source srcset="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)"><img src="brand/mosto-works-mark.svg" alt="磨石工坊" width="20" height="20"></picture>
+        <span data-zh="© 2026 磨石工坊 · Mosto Works · 摸索台灯 Moss &amp; Otto" data-en="© 2026 Mosto Works · Moss &amp; Otto">© 2026 磨石工坊 · Mosto Works · 摸索台灯 Moss &amp; Otto</span>
+      </div>
       <div class="footer-links">
-        <a href="index.html" data-zh="返回首页" data-en="Home">返回首页</a>
+        <a href="mossotto.html" data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</a>
+        <a href="index.html" data-zh="磨石工坊" data-en="Mosto Works">磨石工坊</a>
         <a href="handover.html" data-zh="传灯交接" data-en="Handover">传灯交接</a>
         <a href="charter.html" data-zh="光源宪章" data-en="Charter">光源宪章</a>
         <a href="privacy.html" data-zh="隐私政策" data-en="Privacy">隐私政策</a>
@@ -548,8 +573,8 @@
           },
           en: {
             v: 1, l: "en", k: "lamp", id: "3_6m_roll", st: "3–6m · Body & Voice",
-            ti: "Not rolling at 4m is normal—the 75% benchmark sits at 6 months",
-            sa: "Reach toward the wooden spoon on the side—feel your core twist!",
+            ti: "Not rolling at 4m is normal; the 75% benchmark sits at 6 months",
+            sa: "Reach toward the wooden spoon on the side and feel your core twist!",
             ac: "Place a large wooden spoon just past side reach on a firm mat; let baby initiate the twist.",
             tr: "CDC 2022 moved tummy-to-back rolling to the 6m (75%) list to curb unnecessary parent panic.",
             gp: "Floor mat freedom builds core strength far faster than propping in seats.",
@@ -569,7 +594,7 @@
           en: {
             v: 1, l: "en", k: "lamp", id: "who_walk_band", st: "6–18m · WHO Spectrum",
             ti: "About 4.3% of healthy babies walk without classic hands-and-knees crawling",
-            sa: "Cruise along the sofa edge at your own pace—I am right behind you.",
+            sa: "Cruise along the sofa edge at your own pace, I am right behind you.",
             ac: "Keep low, steady furniture safe for cruising without walkers or propping.",
             tr: "WHO MGRS (2006) shows independent walking spans 8.2 to 17.6 months across healthy children.",
             gp: "Skip comparisons on milestone dates; check with your pediatrician if not walking by 18 months.",
@@ -601,7 +626,7 @@
               "While baby watches, drape the cloth loosely over half the rattle and wait quietly.",
               "Smile and say 'You found it!' when they lift the cloth, then tuck it fully."
             ],
-            tr: "Stop as soon as baby turns away—one calm round is already plenty.",
+            tr: "Stop as soon as baby turns away; one calm round is already plenty.",
             gp: "Keep every prop larger than a choking-tube test and stay within arm's reach.",
             src: "Moss & Otto Play Library (09-A)"
           }
@@ -610,14 +635,15 @@
 
       function decodeFragment() {
         var h = window.location.hash || "";
-        var clean = h.replace(/^#/, "");
-        if (!clean) return { status: "none", payload: null };
+        var clean = h.replace(/^#/, "").split("#")[0];
+        if (!clean || clean === "wechat_redirect") return { status: "none", payload: null };
+        try { clean = decodeURIComponent(clean); } catch (_) {}
         var parts = clean.split("&");
         var raw = parts.find(function (p) { return p === "d" || p.indexOf("d=") === 0; });
         if (!raw) return { status: "none", payload: null };
         if (raw === "d" || raw.length <= 2) return { status: "invalid", payload: null };
         try {
-          var b64 = raw.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+          var b64 = raw.slice(2).replace(/#.*$/, "").replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
           while (b64.length % 4) b64 += "=";
           var bin = atob(b64);
           var bytes = new Uint8Array(bin.length);

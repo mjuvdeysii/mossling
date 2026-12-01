@@ -291,12 +291,15 @@ final class ToyboxAudioEngine {
     }
 
     /// Plays one xylophone bar in the selected timbre with polyphonic overlap (up to 6 simultaneous voices).
+    /// Synthesizes/fetches the PCM buffer BEFORE verifying `engine.isRunning` so route/config changes cannot race `player.play()`.
     func playNote(_ note: ToyboxNote, timbre: ToyboxTimbre = .marimba, userInitiated: Bool = true) {
         guard !isTestHost else { return }
-        guard let player = nextPlayer(userInitiated: userInitiated), let buf = buffer(for: note, timbre: timbre) else { return }
+        guard let buf = buffer(for: note, timbre: timbre),
+              let player = nextPlayer(userInitiated: userInitiated),
+              engine?.isRunning == true else { return }
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
-        player.play()
+        if engine?.isRunning == true { player.play() }
     }
 
     /// Plays a gentle wooden rainstick bead click, rate-limited so cascades sound silky and natural.
@@ -305,11 +308,13 @@ final class ToyboxAudioEngine {
         let now = Date().timeIntervalSinceReferenceDate
         guard now - lastBeadSoundAt >= 0.062 else { return }
         lastBeadSoundAt = now
-        guard let player = nextPlayer(userInitiated: false), let buf = randomBeadBuffer() else { return }
+        guard let buf = randomBeadBuffer(),
+              let player = nextPlayer(userInitiated: false),
+              engine?.isRunning == true else { return }
         player.volume = Float(max(0.25, min(0.85, intensity)))
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
-        player.play()
+        if engine?.isRunning == true { player.play() }
     }
 
     /// Plays a soft height-mapped pentatonic rainstick peg chime when Chime sound mode is enabled.
@@ -318,11 +323,13 @@ final class ToyboxAudioEngine {
         let now = Date().timeIntervalSinceReferenceDate
         guard now - lastRainChimeAt >= 0.075 else { return }
         lastRainChimeAt = now
-        guard let player = nextPlayer(userInitiated: false), let buf = chimeBuffer(normalizedY: normalizedY) else { return }
+        guard let buf = chimeBuffer(normalizedY: normalizedY),
+              let player = nextPlayer(userInitiated: false),
+              engine?.isRunning == true else { return }
         player.volume = Float(max(0.22, min(0.68, intensity * 0.75)))
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
-        player.play()
+        if engine?.isRunning == true { player.play() }
     }
 
     /// Pure deterministic pentatonic wind-chime / celesta sparkle in `[-1, 1]` for the Firefly Lantern Jar.
@@ -349,11 +356,13 @@ final class ToyboxAudioEngine {
         let now = Date().timeIntervalSinceReferenceDate
         guard now - lastChimeSoundAt >= 0.14 else { return }
         lastChimeSoundAt = now
-        guard let player = nextPlayer(userInitiated: true), let buf = chimeBuffer(normalizedY: normalizedY) else { return }
+        guard let buf = chimeBuffer(normalizedY: normalizedY),
+              let player = nextPlayer(userInitiated: true),
+              engine?.isRunning == true else { return }
         player.volume = 0.72
         player.stop()
         player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
-        player.play()
+        if engine?.isRunning == true { player.play() }
     }
 
     /// Plays a gentle 4-note cascading pentatonic arpeggio for Firefly swirls & formation shifts.
@@ -373,11 +382,13 @@ final class ToyboxAudioEngine {
             }
             for y in steps {
                 guard !Task.isCancelled, let self, !self.routeSilenced, !self.isInterrupted else { break }
-                if let player = self.nextPlayer(userInitiated: false), let buf = self.chimeBuffer(normalizedY: y) {
+                if let buf = self.chimeBuffer(normalizedY: y),
+                   let player = self.nextPlayer(userInitiated: false),
+                   self.engine?.isRunning == true {
                     player.volume = 0.54
                     player.stop()
                     player.scheduleBuffer(buf, at: nil, options: [], completionHandler: nil)
-                    player.play()
+                    if self.engine?.isRunning == true { player.play() }
                 }
                 try? await Task.sleep(for: .milliseconds(85))
             }
@@ -399,7 +410,11 @@ final class ToyboxAudioEngine {
         players = []
         sessionActivated = false
         startedOnExternalRoute = false
-        if shouldDeactivate && !SoundscapeEngine.shared.ownsPlaybackSession && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+        if shouldDeactivate
+            && !SoundscapeEngine.shared.ownsPlaybackSession
+            && !FirstVoiceController.shared.isRecording
+            && FirstVoiceController.shared.playingID == nil
+            && SpeechReader.activeReader?.isSpeaking != true {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }

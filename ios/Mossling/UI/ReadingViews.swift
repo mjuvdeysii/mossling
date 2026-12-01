@@ -133,6 +133,8 @@ struct SearchView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.scenePhase) private var scenePhase
     @Binding var path: NavigationPath
     var initialQuery: String = ""
     @State private var q: String
@@ -499,10 +501,11 @@ struct SearchView: View {
 
     @ViewBuilder
     private func emptyView(query: String, quick: [String], dark: Bool) -> some View {
+        let paused = reduce || Perf.still || scenePhase != .active
         VStack(spacing: 10) {
-            TimelineView(.periodic(from: .now, by: 1.3)) { tl in
-                let side: Double = Int(tl.date.timeIntervalSinceReferenceDate / 1.3) % 2 == 0 ? -0.9 : 0.9
-                Creature(kind: app.companion, look: CGPoint(x: side, y: 0.1), alive: true, lookSeconds: 0.5)
+            TimelineView(.animation(minimumInterval: 1.3, paused: paused)) { tl in
+                let side: Double = paused ? 0 : (Int(tl.date.timeIntervalSinceReferenceDate / 1.3) % 2 == 0 ? -0.9 : 0.9)
+                Creature(kind: app.companion, look: CGPoint(x: side, y: 0.1), alive: !paused, lookSeconds: 0.5)
                     .frame(width: 64 * app.companion.scale, height: 64 * app.companion.scale)
             }
             .frame(height: 72).accessibilityHidden(true)
@@ -682,7 +685,7 @@ struct PlanView: View {
                                 }
                             }
                             .font(.caption.weight(.bold))
-                            .buttonStyle(.vinyl(Palette.accentFill))
+                            .buttonStyle(.vinyl(Palette.accent))
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -968,7 +971,7 @@ struct PlanView: View {
                     .foregroundStyle(Palette.secondaryText)
                 Text(L10n.t(codes.isEmpty ? "从下方轻点摆上" : "可再摆 1 个", codes.isEmpty ? "Tap below to add" : "Room for 1 more"))
                     .font(.caption2)
-                    .foregroundStyle(Palette.secondaryText.opacity(0.8))
+                    .foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)
             }
             .padding(10)

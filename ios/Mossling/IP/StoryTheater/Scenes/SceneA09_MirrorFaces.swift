@@ -100,9 +100,59 @@ struct SceneA09_MirrorFaces: View {
                     )
                 }
 
+                // Authentic reflected Otto & Moss sprites clipped inside the mirror glass (zero hand-drawn IP)
+                ZStack {
+                    StoryTheaterActorView(
+                        kind: .otto,
+                        size: os * 0.56,
+                        mood: ottoMood,
+                        look: CGPoint(x: -ottoLook.x, y: 0.10),
+                        lid: dark ? 0.36 : 0.22,
+                        lean: -ottoLean * 0.7,
+                        breathTime: ctx.breathTime,
+                        isStatic: ctx.isStatic,
+                        dark: dark,
+                        flat: flat,
+                        compact: true,
+                        lightDirection: CGPoint(x: -0.4, y: -0.6)
+                    )
+                    .scaleEffect(x: -1, y: 1)
+                    .opacity(dark ? 0.74 : 0.80)
+                    .position(x: mirrorFrame.minX + mirrorFrame.width * 0.30, y: mirrorFrame.maxY - mirrorFrame.height * 0.28)
+
+                    StoryTheaterActorView(
+                        kind: .moss,
+                        size: ms * 0.62,
+                        mood: mossMood,
+                        look: CGPoint(x: -mossLook.x, y: 0.12),
+                        lid: dark ? 0.16 : 0,
+                        lean: -mossLean * 0.7,
+                        hopLift: mossHopLift / max(1, ms),
+                        hopping: step == 1 && p.isContactWindow,
+                        breathTime: ctx.breathTime,
+                        isStatic: ctx.isStatic,
+                        dark: dark,
+                        flat: flat,
+                        compact: true,
+                        lightDirection: CGPoint(x: 0.4, y: -0.6)
+                    )
+                    .scaleEffect(x: -1, y: 1)
+                    .opacity(dark ? 0.76 : 0.84)
+                    .position(
+                        x: mirrorMossFace.x,
+                        y: mirrorFrame.maxY - mirrorFrame.height * 0.26 - (mossHopLift / max(1, ms)) * mirrorFrame.height * 0.22
+                    )
+                }
+                .mask(
+                    RoundedRectangle(cornerRadius: 8)
+                        .frame(width: mirrorFrame.width, height: mirrorFrame.height)
+                        .position(x: mirrorFrame.midX, y: mirrorFrame.midY)
+                )
+                .allowsHitTesting(false)
+
                 LampLightRig(
                     beadPos: beadWorld,
-                    targetPoint: mirrorMossFace,
+                    targetPoint: CGPoint(x: w * 0.50, y: groundY - 2),
                     phase: p,
                     dark: dark,
                     flat: flat,
@@ -218,57 +268,9 @@ struct SceneA09_MirrorFaces: View {
             )
         )
 
-        // Clipped mirrored reflections of Otto & Moss inside mirror glass
+        // Clipped mirror interior trim & specular glass sheen (authentic actor sprites render above in ZStack)
         var glassCtx = ctx
         glassCtx.clip(to: glassPath)
-
-        // Reflected Otto dome & smiling eye
-        let rOttoX = mirrorFrame.minX + mirrorFrame.width * 0.30
-        let rOttoY = mirrorFrame.maxY - mirrorFrame.height * 0.14
-        let roR = mirrorFrame.height * 0.28
-        let rOttoBody = CGRect(x: rOttoX - roR, y: rOttoY - roR * 1.15, width: roR * 2, height: roR * 2.1)
-        glassCtx.fill(Path(ellipseIn: rOttoBody), with: .color(Palette.rod.opacity(dark ? 0.70 : 0.58)))
-        glassCtx.fill(
-            Path(ellipseIn: CGRect(x: rOttoX - roR * 0.28, y: rOttoY - roR * 0.55, width: roR * 0.56, height: roR * 0.50)),
-            with: .color(Color(hex: 0xFCF8EE).opacity(0.85))
-        )
-        if ottoMood == .happy {
-            var sm = Path()
-            sm.move(to: CGPoint(x: rOttoX - 4, y: rOttoY - roR * 0.08))
-            sm.addQuadCurve(to: CGPoint(x: rOttoX + 4, y: rOttoY - roR * 0.08), control: CGPoint(x: rOttoX, y: rOttoY - roR * 0.02))
-            glassCtx.stroke(sm, with: .color(Color(hex: 0x1E2638).opacity(0.7)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-        }
-
-        // Reflected Moss pebble & twin mirror eyes + sprout leaves
-        let rMossX = mirrorMossFace.x
-        let rMossY = mirrorFrame.maxY - mirrorFrame.height * 0.12 - mossHop * mirrorFrame.height * 0.22
-        let rmR = mirrorFrame.height * 0.26
-        glassCtx.fill(
-            Path(ellipseIn: CGRect(x: rMossX - rmR * 1.05, y: rMossY - rmR * 0.9, width: rmR * 2.1, height: rmR * 1.75)),
-            with: .color(Palette.moss.opacity(dark ? 0.72 : 0.62))
-        )
-        // Reflected tiny sprout leaf pair
-        glassCtx.fill(
-            Path(ellipseIn: CGRect(x: rMossX - rmR * 0.50, y: rMossY - rmR * 1.32, width: rmR * 0.52, height: rmR * 0.28)),
-            with: .color(Palette.mint.opacity(0.70))
-        )
-        glassCtx.fill(
-            Path(ellipseIn: CGRect(x: rMossX + rmR * 0.04, y: rMossY - rmR * 1.32, width: rmR * 0.52, height: rmR * 0.28)),
-            with: .color(Palette.mintLight.opacity(0.70))
-        )
-        // Mirror eyes
-        let eyeCol = Color(hex: 0x222A38).opacity(0.78)
-        if mossMood == .happy {
-            for ex in [rMossX - rmR * 0.30, rMossX + rmR * 0.30] {
-                var arc = Path()
-                arc.move(to: CGPoint(x: ex - 4, y: rMossY - rmR * 0.18))
-                arc.addQuadCurve(to: CGPoint(x: ex + 4, y: rMossY - rmR * 0.18), control: CGPoint(x: ex, y: rMossY - rmR * 0.30))
-                glassCtx.stroke(arc, with: .color(eyeCol), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-            }
-        } else {
-            glassCtx.fill(Path(ellipseIn: CGRect(x: rMossX - rmR * 0.36, y: rMossY - rmR * 0.28, width: 5, height: 6)), with: .color(eyeCol))
-            glassCtx.fill(Path(ellipseIn: CGRect(x: rMossX + rmR * 0.16, y: rMossY - rmR * 0.28, width: 5, height: 6)), with: .color(eyeCol))
-        }
 
         // Heirloom brass inner mirror beading + diagonal reflection highlight streaks + skylight bokeh
         let innerTrim = mirrorFrame.insetBy(dx: 4, dy: 4)

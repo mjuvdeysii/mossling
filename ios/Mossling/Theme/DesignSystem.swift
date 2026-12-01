@@ -84,7 +84,7 @@ struct DSCraftCapsuleSurface: View {
 
     private var baseFill: Color {
         switch role {
-        case .primary: Palette.accentFill
+        case .primary: Palette.accentFill.mix(with: Color(hex: 0x04342F), by: 0.14)
         case .secondary: DS.Surface.warmInset(dark: dark)
         case .tinted(let c): c.opacity(dark ? 0.24 : 0.14)
         case .warm(let c): Crayon.fill(c, dark)
@@ -112,9 +112,9 @@ struct DSCraftCapsuleSurface: View {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    baseFill.mix(with: .white, by: 0.10),
+                                    baseFill.mix(with: .white, by: 0.03),
                                     baseFill,
-                                    baseFill.mix(with: Palette.bead, by: 0.08)
+                                    baseFill.mix(with: Palette.bead, by: 0.06)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -157,9 +157,9 @@ struct DSCraftCapsuleSurface: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(isProminent ? (dark ? 0.12 : 0.20) : (dark ? 0.07 : 0.58)),
+                                Color.white.opacity(isProminent ? (dark ? 0.06 : 0.07) : (dark ? 0.07 : 0.58)),
                                 Color.clear,
-                                Color.black.opacity(isProminent ? 0.12 : 0.04)
+                                Color.black.opacity(isProminent ? 0.14 : 0.04)
                             ],
                             startPoint: .top,
                             endPoint: .bottom
@@ -694,8 +694,9 @@ struct LampBeadSlider: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .gesture(
-                DragGesture(minimumDistance: 0)
+                DragGesture(minimumDistance: 8)
                     .onChanged { drag in
+                        guard abs(drag.translation.width) >= abs(drag.translation.height) else { return }
                         let frac = min(1.0, max(0.0, Double((drag.location.x - knobSize * 0.5) / usable)))
                         let raw = range.lowerBound + frac * span
                         let next: Double
@@ -710,7 +711,7 @@ struct LampBeadSlider: View {
                     }
             )
         }
-        .frame(height: 36)
+        .frame(height: LayoutSpec.hitMin)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabelText)
         .accessibilityValue(step == 1 ? "\(Int(value.rounded()))" : "\(Int((progress * 100).rounded()))%")

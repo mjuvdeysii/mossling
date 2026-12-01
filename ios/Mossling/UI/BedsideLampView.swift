@@ -333,6 +333,7 @@ struct BedsideLampView: View {
     @State private var volumeMonitor: EarSafeVolumeMonitor
     @State private var countedPresentation = false
     @State private var emberResting = false
+    @State private var selectedTimerType: String? = nil
     @State private var awakeOwnerID = "bedside-lamp-\(UUID().uuidString)"
     @State private var quickCareMode: MidnightQuickCareMode?
     @State private var bottleMilkKind: String = "formula"
@@ -403,7 +404,12 @@ struct BedsideLampView: View {
         return min(clampedSaved, ceiling)
     }
 
-    private var activeTimer: RunningTimer? { j.timers.first }
+    private var activeTimer: RunningTimer? {
+        if let chosen = selectedTimerType, let match = j.timers.first(where: { $0.type == chosen }) {
+            return match
+        }
+        return j.timers.first
+    }
     private var isSleeping: Bool { j.timers.contains { $0.type == LogType.sleep && $0.pausedAt == nil } }
     private var lastNurseSide: String? { j.logs.filter { $0.type == LogType.nurse }.max { $0.start < $1.start }?.side }
     private var suggestedSide: String { lastNurseSide == "l" ? "r" : "l" }
@@ -714,110 +720,131 @@ struct BedsideLampView: View {
     // MARK: - Top Bar
 
     private var topBar: some View {
-        HStack(alignment: .center) {
+        let closeButton = Button {
+            TactileEngine.shared.beadClick()
+            dismiss()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Palette.lampInk.opacity(0.86))
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Color(hex: 0x1A2346).opacity(0.75)))
+                .overlay(Circle().strokeBorder(warmth.primaryGlow.opacity(0.22), lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.toy)
+        .accessibilityLabel(L10n.t("关闭夜灯", "Close Bedside Lamp"))
+
+        let clockTitle = TimelineView(.periodic(from: .now, by: 30)) { tl in
+            VStack(spacing: 2) {
+                Text(hm(previewClock ?? tl.date))
+                    .font(Typeface.numerals(20, relativeTo: .title3, weight: .bold))
+                    .foregroundStyle(Palette.lampInk.opacity(0.55 + 0.4 * displayedBrightness))
+                Text(
+                    dragStartBrightness != nil
+                        ? L10n.t("暖光 \(Int((brightness * 100).rounded()))%", "Warmth \(Int((brightness * 100).rounded()))%")
+                        : (emberResting
+                            ? L10n.t("声景已随夜色轻褪", "Ember rest · sound faded")
+                            : (soundscape.activeSummary ?? L10n.t("Otto 的床头夜灯", "Otto's Bedside Lamp")))
+                )
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(warmth.primaryGlow.opacity(0.82))
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.78)
+                .multilineTextAlignment(.center)
+                .contentTransition(.opacity)
+            }
+        }
+
+        let soothingControls = HStack(spacing: 6) {
             Button {
                 TactileEngine.shared.beadClick()
-                dismiss()
+                rekindleFromEmber()
+                withAnimation(reduce ? nil : .spring(response: 0.35, dampingFraction: 0.82)) {
+                    palmPatActive.toggle()
+                    if palmPatActive {
+                        breathingGuide = false
+                        palmPatStartedAt = Date()
+                        palmPatTapLog = []
+                    }
+                }
+                if palmPatActive {
+                    TactileEngine.shared.palmPatPulse(intensity: 0.54)
+                }
             } label: {
-                Image(systemName: "xmark")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Palette.lampInk.opacity(0.86))
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color(hex: 0x1A2346).opacity(0.75)))
-                    .overlay(Circle().strokeBorder(warmth.primaryGlow.opacity(0.22), lineWidth: 1))
-                    .contentShape(Circle())
+                HStack(spacing: 5) {
+                    Image(systemName: palmPatActive ? "hand.tap.fill" : "hand.tap")
+                        .font(.footnote.weight(.semibold))
+                    Text(L10n.t("轻拍", "Pat"))
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .foregroundStyle(palmPatActive ? warmth.onPrimaryInk : warmth.primaryGlow.opacity(0.92))
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .frame(minHeight: 34)
+                .background(Capsule().fill(palmPatActive ? warmth.primaryGlow : Color(hex: 0x1A2346).opacity(0.75)))
+                .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(palmPatActive ? 0.85 : 0.28), lineWidth: 1))
+                .pillHitTarget()
             }
             .buttonStyle(.toy)
-            .accessibilityLabel(L10n.t("关闭夜灯", "Close Bedside Lamp"))
+            .accessibilityLabel(L10n.t(palmPatActive ? "关闭无声掌心轻拍安抚" : "开启无声掌心轻拍安抚", palmPatActive ? "Turn off silent palm-pat soother" : "Turn on silent palm-pat soother"))
+            .accessibilityAddTraits(palmPatActive ? .isSelected : [])
 
-            Spacer()
-
-            TimelineView(.periodic(from: .now, by: 30)) { tl in
-                VStack(spacing: 2) {
-                    Text(hm(previewClock ?? tl.date))
-                        .font(Typeface.numerals(20, relativeTo: .title3, weight: .bold))
-                        .foregroundStyle(Palette.lampInk.opacity(0.55 + 0.4 * displayedBrightness))
-                    Text(
-                        dragStartBrightness != nil
-                            ? L10n.t("暖光 \(Int((brightness * 100).rounded()))%", "Warmth \(Int((brightness * 100).rounded()))%")
-                            : (emberResting
-                                ? L10n.t("声景已随夜色轻褪", "Ember rest · sound faded")
-                                : (soundscape.activeSummary ?? L10n.t("Otto 的床头夜灯", "Otto's Bedside Lamp")))
-                    )
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(warmth.primaryGlow.opacity(0.82))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-                    .contentTransition(.opacity)
+            Button {
+                TactileEngine.shared.beadClick()
+                rekindleFromEmber()
+                withAnimation(reduce ? nil : .spring(response: 0.35, dampingFraction: 0.82)) {
+                    breathingGuide.toggle()
+                    if breathingGuide {
+                        palmPatActive = false
+                    }
                 }
+                commitLampPreferences()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: breathingGuide ? "circle.circle.fill" : "circle.circle")
+                        .font(.footnote.weight(.semibold))
+                    Text(L10n.t("4–6 呼吸", "4–6"))
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .foregroundStyle(breathingGuide ? warmth.onPrimaryInk : warmth.primaryGlow.opacity(0.92))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
+                .frame(minWidth: 44, minHeight: 34)
+                .background(Capsule().fill(breathingGuide ? warmth.primaryGlow : Color(hex: 0x1A2346).opacity(0.75)))
+                .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(breathingGuide ? 0.85 : 0.28), lineWidth: 1))
+                .pillHitTarget()
             }
+            .buttonStyle(.toy)
+            .accessibilityLabel(L10n.t(breathingGuide ? "关闭 4–6 慢呼吸光晕" : "开启 4–6 哄睡慢呼吸光晕", breathingGuide ? "Turn off calm breathing halo" : "Start 4–6 calm breathing halo"))
+            .accessibilityAddTraits(breathingGuide ? .isSelected : [])
+        }
 
-            Spacer()
-
-            // Right soothing controls: Silent Palm-Pat & 4-6 Calm Breathing Halo
-            HStack(spacing: 6) {
-                Button {
-                    TactileEngine.shared.beadClick()
-                    rekindleFromEmber()
-                    withAnimation(reduce ? nil : .spring(response: 0.35, dampingFraction: 0.82)) {
-                        palmPatActive.toggle()
-                        if palmPatActive {
-                            breathingGuide = false
-                            palmPatStartedAt = Date()
-                            palmPatTapLog = []
-                        }
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(spacing: 8) {
+                    HStack(alignment: .center) {
+                        closeButton
+                        Spacer(minLength: 8)
+                        clockTitle
+                        Spacer(minLength: 8)
                     }
-                    if palmPatActive {
-                        TactileEngine.shared.palmPatPulse(intensity: 0.54)
+                    FlowRow(spacing: 8, lineSpacing: 8) {
+                        soothingControls
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: palmPatActive ? "hand.tap.fill" : "hand.tap")
-                            .font(.footnote.weight(.semibold))
-                        Text(L10n.t("轻拍", "Pat"))
-                            .font(.footnote.weight(.semibold))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    .foregroundStyle(palmPatActive ? warmth.onPrimaryInk : warmth.primaryGlow.opacity(0.92))
-                    .padding(.horizontal, 11)
-                    .frame(height: 34)
-                    .background(Capsule().fill(palmPatActive ? warmth.primaryGlow : Color(hex: 0x1A2346).opacity(0.75)))
-                    .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(palmPatActive ? 0.85 : 0.28), lineWidth: 1))
-                    .pillHitTarget()
                 }
-                .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t(palmPatActive ? "关闭无声掌心轻拍安抚" : "开启无声掌心轻拍安抚", palmPatActive ? "Turn off silent palm-pat soother" : "Turn on silent palm-pat soother"))
-
-                Button {
-                    TactileEngine.shared.beadClick()
-                    rekindleFromEmber()
-                    withAnimation(reduce ? nil : .spring(response: 0.35, dampingFraction: 0.82)) {
-                        breathingGuide.toggle()
-                        if breathingGuide {
-                            palmPatActive = false
-                        }
-                    }
-                    commitLampPreferences()
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: breathingGuide ? "circle.circle.fill" : "circle.circle")
-                            .font(.footnote.weight(.semibold))
-                        Text(L10n.t("4–6 呼吸", "4–6"))
-                            .font(.footnote.weight(.semibold))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    .foregroundStyle(breathingGuide ? warmth.onPrimaryInk : warmth.primaryGlow.opacity(0.92))
-                    .padding(.horizontal, 11)
-                    .frame(height: 34)
-                    .frame(minWidth: 44)
-                    .background(Capsule().fill(breathingGuide ? warmth.primaryGlow : Color(hex: 0x1A2346).opacity(0.75)))
-                    .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(breathingGuide ? 0.85 : 0.28), lineWidth: 1))
-                    .pillHitTarget()
+            } else {
+                HStack(alignment: .center) {
+                    closeButton
+                    Spacer()
+                    clockTitle
+                    Spacer()
+                    soothingControls
                 }
-                .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t(breathingGuide ? "关闭 4–6 慢呼吸光晕" : "开启 4–6 哄睡慢呼吸光晕", breathingGuide ? "Turn off calm breathing halo" : "Start 4–6 calm breathing halo"))
             }
         }
     }
@@ -1069,20 +1096,28 @@ struct BedsideLampView: View {
     }
 
     private func palmPatBadgeContent(bpm: Double) -> some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(warmth.primaryGlow)
-                .frame(width: 6, height: 6)
-            Text(L10n.t("无声轻拍 \(Int(bpm.rounded())) · 点灯定拍", "Silent Pat \(Int(bpm.rounded()))"))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(warmth.primaryGlow.opacity(0.95))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.76)
+        Button {
+            rekindleFromEmber()
+            recordPalmPatTap()
+        } label: {
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(warmth.primaryGlow)
+                    .frame(width: 6, height: 6)
+                Text(L10n.t("无声轻拍 \(Int(bpm.rounded())) · 点灯定拍", "Silent Pat \(Int(bpm.rounded()))"))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(warmth.primaryGlow.opacity(0.95))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(warmth.primaryGlow.opacity(0.15)))
+            .pillHitTarget()
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(warmth.primaryGlow.opacity(0.15)))
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.t("按节奏轻点设定每分钟轻拍次数，当前 \(Int(bpm.rounded())) 次每分", "Tap to set palm-pat tempo, currently \(Int(bpm.rounded())) beats per minute"))
     }
 
     @ViewBuilder
@@ -1152,6 +1187,8 @@ struct BedsideLampView: View {
                         .pillHitTarget()
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L10n.t("设定轻拍频率每分钟 \(preset.rawValue) 次", "Set palm-pat tempo to \(preset.rawValue) beats per minute"))
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
 
             Button {
@@ -1389,6 +1426,7 @@ struct BedsideLampView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(isPrimary ? .isSelected : [])
 
                         if soundscape.isPlaying && !isPrimary {
                             Button {
@@ -1407,6 +1445,7 @@ struct BedsideLampView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSecondary ? .isSelected : [])
                             .accessibilityLabel(isSecondary ? L10n.t("移除叠层\(kind.title)", "Remove \(kind.title) layer") : L10n.t("叠加\(kind.title)", "Blend \(kind.title)"))
                         }
                     }
@@ -1479,8 +1518,9 @@ struct BedsideLampView: View {
                             .frame(maxHeight: .infinity)
                             .contentShape(Rectangle())
                             .gesture(
-                                DragGesture(minimumDistance: 0)
+                                DragGesture(minimumDistance: 8)
                                     .onChanged { v in
+                                        guard abs(v.translation.width) >= abs(v.translation.height) else { return }
                                         let ratio = max(0, min(1, v.location.x / w))
                                         soundscape.volume = 0.1 + ratio * 0.9
                                     }
@@ -1538,20 +1578,22 @@ struct BedsideLampView: View {
             Spacer(minLength: 4)
 
             if toast.restore != nil || toast.deltaUndo != nil {
-                Button(L10n.t("撤销", "Undo")) {
+                Button {
                     TactileEngine.shared.beadClick()
                     rekindleFromEmber()
                     withAnimation(reduce ? nil : .snappy) {
                         j.undo(toast)
                     }
+                } label: {
+                    Text(L10n.t("撤销", "Undo"))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(warmth.onPrimaryInk)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(warmth.primaryGlow))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .font(.caption.weight(.bold))
-                .foregroundStyle(warmth.onPrimaryInk)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(warmth.primaryGlow))
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
                 .buttonStyle(.plain)
             }
         }
@@ -1603,6 +1645,34 @@ struct BedsideLampView: View {
                 }
 
                 if let t = activeTimer {
+                    if j.timers.count > 1 {
+                        HStack(spacing: 8) {
+                            ForEach(j.timers, id: \.type) { item in
+                                let selected = item.type == t.type
+                                Button {
+                                    TactileEngine.shared.beadClick()
+                                    rekindleFromEmber()
+                                    selectedTimerType = item.type
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Circle()
+                                            .fill(selected ? warmth.onPrimaryInk : warmth.primaryGlow)
+                                            .frame(width: 6, height: 6)
+                                        Text(L10n.logName(item.type))
+                                            .font(.caption.weight(.bold))
+                                    }
+                                    .foregroundStyle(selected ? warmth.onPrimaryInk : Palette.lampInk)
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 36)
+                                    .background(Capsule().fill(selected ? warmth.primaryGlow : Color.white.opacity(0.10)))
+                                    .contentShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(selected ? .isSelected : [])
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
                     if let previewClock {
                         activeTimerCard(t, now: previewClock.timeIntervalSince1970 * 1000, summary: summary)
                     } else {
@@ -1665,100 +1735,122 @@ struct BedsideLampView: View {
 
     private func activeTimerCard(_ t: RunningTimer, now: Double, summary: MidnightCareSummary) -> some View {
         let paused = t.pausedAt != nil
-        return VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: LogType.symbol(t.type))
-                    .font(.headline.weight(.bold))
+        let ax = typeSize.isAccessibilitySize
+        let timerReadout = HStack(spacing: 8) {
+            Image(systemName: LogType.symbol(t.type))
+                .font(.headline.weight(.bold))
+                .foregroundStyle(warmth.primaryGlow)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(warmth.primaryGlow.opacity(0.16)))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.timerStatus(t.type, side: t.side, paused: paused))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.lampInk)
+                    .lineLimit(ax ? 2 : 1)
+                    .minimumScaleFactor(0.8)
+                Text(clock(t.total(now)))
+                    .font(Typeface.numerals(32, relativeTo: .title, weight: .bold))
+                    .monospacedDigit()
                     .foregroundStyle(warmth.primaryGlow)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(warmth.primaryGlow.opacity(0.16)))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.timerStatus(t.type, side: t.side, paused: paused))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Palette.lampInk)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(clock(t.total(now)))
-                        .font(Typeface.numerals(34, relativeTo: .largeTitle, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(warmth.primaryGlow)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.68)
+            }
+            .layoutPriority(2)
+        }
+        let timerControls = HStack(spacing: 8) {
+            Button {
+                TactileEngine.shared.beadClick()
+                rekindleFromEmber()
+                withAnimation(reduce ? nil : .snappy) {
+                    quickCareMode = quickCareMode == .diaper ? nil : .diaper
                 }
-                Spacer(minLength: 4)
+            } label: {
+                Image(systemName: LogType.symbol(LogType.diaper))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(quickCareMode == .diaper ? warmth.onPrimaryInk : warmth.primaryGlow)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(quickCareMode == .diaper ? warmth.primaryGlow : Color(hex: 0x222D54)))
+                    .hitTarget(LayoutSpec.hitMin)
+            }
+            .buttonStyle(.toy)
+            .accessibilityLabel(L10n.t("顺手记尿布", "Quick log diaper"))
 
+            if t.type == LogType.sleep {
                 Button {
                     TactileEngine.shared.beadClick()
                     rekindleFromEmber()
+                    bottleMilkKind = summary.defaultMilkKind
                     withAnimation(reduce ? nil : .snappy) {
-                        quickCareMode = quickCareMode == .diaper ? nil : .diaper
+                        quickCareMode = quickCareMode == .bottle ? nil : .bottle
                     }
                 } label: {
-                    Image(systemName: LogType.symbol(LogType.diaper))
+                    Image(systemName: LogType.symbol(LogType.bottle))
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(quickCareMode == .diaper ? warmth.onPrimaryInk : warmth.primaryGlow)
+                        .foregroundStyle(quickCareMode == .bottle ? warmth.onPrimaryInk : warmth.primaryGlow)
                         .frame(width: 36, height: 36)
-                        .background(Circle().fill(quickCareMode == .diaper ? warmth.primaryGlow : Color(hex: 0x222D54)))
+                        .background(Circle().fill(quickCareMode == .bottle ? warmth.primaryGlow : Color(hex: 0x222D54)))
                         .hitTarget(LayoutSpec.hitMin)
                 }
                 .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t("顺手记尿布", "Quick log diaper"))
+                .accessibilityLabel(L10n.t("顺手记瓶喂", "Quick log bottle"))
+            }
 
-                if t.type == LogType.sleep {
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        rekindleFromEmber()
-                        bottleMilkKind = summary.defaultMilkKind
-                        withAnimation(reduce ? nil : .snappy) {
-                            quickCareMode = quickCareMode == .bottle ? nil : .bottle
-                        }
-                    } label: {
-                        Image(systemName: LogType.symbol(LogType.bottle))
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(quickCareMode == .bottle ? warmth.onPrimaryInk : warmth.primaryGlow)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(quickCareMode == .bottle ? warmth.primaryGlow : Color(hex: 0x222D54)))
-                            .hitTarget(LayoutSpec.hitMin)
+            Button {
+                guard app.mayKeep() else { return }
+                TactileEngine.shared.beadClick()
+                rekindleFromEmber()
+                withAnimation(.snappy) { j.togglePause(t.type) }
+            } label: {
+                Image(systemName: paused ? "play.fill" : "pause.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Palette.lampInk)
+                    .frame(width: 40, height: 40)
+                    .background(Capsule().fill(Color(hex: 0x222D54)))
+                    .hitTarget(LayoutSpec.hitMin)
+            }
+            .buttonStyle(.toy)
+            .accessibilityLabel(paused ? L10n.t("继续\(LogType.name(t.type))计时", "Resume \(LogType.name(t.type)) timer") : L10n.t("暂停\(LogType.name(t.type))计时", "Pause \(LogType.name(t.type)) timer"))
+        }
+
+        let finishButton = Button {
+            guard app.mayKeep() else { return }
+            TactileEngine.shared.goldChime()
+            rekindleFromEmber()
+            withAnimation(.snappy) { j.stop(t.type) }
+        } label: {
+            Label(
+                t.type == LogType.sleep ? L10n.t("醒了 · 记下睡眠", "Awake — Save Sleep") : L10n.t("喂完了 · 记下", "Done — Save"),
+                systemImage: "checkmark.circle.fill"
+            )
+            .font(.headline.weight(.bold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+            .foregroundStyle(warmth.actionInk)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(
+                Capsule().fill(warmth.actionFill.opacity(0.95))
+            )
+            .overlay(
+                Capsule().strokeBorder(warmth.primaryGlow.opacity(0.36), lineWidth: 1.0)
+            )
+        }
+        .buttonStyle(.toy)
+
+        return VStack(spacing: 8) {
+            if ax {
+                VStack(alignment: .leading, spacing: 8) {
+                    timerReadout
+                    FlowRow(spacing: 8, lineSpacing: 6) {
+                        timerControls
                     }
-                    .buttonStyle(.toy)
-                    .accessibilityLabel(L10n.t("顺手记瓶喂", "Quick log bottle"))
                 }
-
-                if t.type == LogType.nurse {
-                    Button {
-                        guard app.mayKeep() else { return }
-                        TactileEngine.shared.beadClick()
-                        rekindleFromEmber()
-                        withAnimation(.snappy) { j.switchSide(t.type) }
-                    } label: {
-                        Label(t.side == "l" ? L10n.t("换右侧", "Right") : L10n.t("换左侧", "Left"), systemImage: "arrow.left.arrow.right")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(Palette.lampInk)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 40)
-                            .background(Capsule().fill(Color(hex: 0x222D54)))
-                            .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.24), lineWidth: 0.9))
-                            .pillHitTarget(LayoutSpec.hitMin)
-                    }
-                    .buttonStyle(.toy)
+            } else {
+                HStack(spacing: 8) {
+                    timerReadout
+                    Spacer(minLength: 4)
+                    timerControls
                 }
-
-                Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.beadClick()
-                    rekindleFromEmber()
-                    withAnimation(.snappy) { j.togglePause(t.type) }
-                } label: {
-                    Image(systemName: paused ? "play.fill" : "pause.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Palette.lampInk)
-                        .frame(width: 40, height: 40)
-                        .background(Capsule().fill(Color(hex: 0x222D54)))
-                        .hitTarget(LayoutSpec.hitMin)
-                }
-                .buttonStyle(.toy)
-                .accessibilityLabel(paused ? L10n.t("继续计时", "Resume timer") : L10n.t("暂停计时", "Pause timer"))
             }
 
             if quickCareMode == .diaper {
@@ -1769,29 +1861,47 @@ struct BedsideLampView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
             }
 
-            Button {
-                guard app.mayKeep() else { return }
-                TactileEngine.shared.goldChime()
-                rekindleFromEmber()
-                withAnimation(.snappy) { j.stop(t.type) }
-            } label: {
-                Label(
-                    t.type == LogType.sleep ? L10n.t("醒了 · 记下睡眠", "Awake — Save Sleep") : L10n.t("喂完了 · 记下亲喂", "Done — Save Feed"),
-                    systemImage: "checkmark.circle.fill"
-                )
-                .font(.headline.weight(.bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.86)
-                .foregroundStyle(warmth.actionInk)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(
-                    Capsule().fill(warmth.actionFill.opacity(0.95))
-                )
-                .overlay(
-                    Capsule().strokeBorder(warmth.primaryGlow.opacity(0.36), lineWidth: 1.0)
-                )
+            if t.type == LogType.nurse && !ax {
+                HStack(spacing: 8) {
+                    Button {
+                        guard app.mayKeep() else { return }
+                        TactileEngine.shared.beadClick()
+                        rekindleFromEmber()
+                        withAnimation(.snappy) { j.switchSide(t.type) }
+                    } label: {
+                        Label(t.side == "l" ? L10n.t("换右侧", "Right") : L10n.t("换左侧", "Left"), systemImage: "arrow.left.arrow.right")
+                            .font(.subheadline.weight(.bold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .foregroundStyle(Palette.lampInk)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 50)
+                            .background(Capsule().fill(Color(hex: 0x222D54)))
+                            .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.28), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.toy)
+
+                    finishButton
+                }
+            } else {
+                if t.type == LogType.nurse {
+                    Button {
+                        guard app.mayKeep() else { return }
+                        TactileEngine.shared.beadClick()
+                        rekindleFromEmber()
+                        withAnimation(.snappy) { j.switchSide(t.type) }
+                    } label: {
+                        Label(t.side == "l" ? L10n.t("换右侧", "Right") : L10n.t("换左侧", "Left"), systemImage: "arrow.left.arrow.right")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Palette.lampInk)
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .background(Capsule().fill(Color(hex: 0x222D54)))
+                            .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.28), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.toy)
+                }
+                finishButton
             }
-            .buttonStyle(.toy)
         }
         .padding(14)
         .background(
@@ -1972,6 +2082,7 @@ struct BedsideLampView: View {
                         .pillHitTarget()
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
 
             Spacer(minLength: 4)

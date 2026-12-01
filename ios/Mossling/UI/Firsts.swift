@@ -217,7 +217,6 @@ struct FirstSheet: View {
             }
         }
         .presentationDetents([.large])
-        .sensoryFeedback(.success, trigger: cheers)
         .onAppear {
             failed = false
             voiceController.clearError()
@@ -718,7 +717,7 @@ struct FirstsView: View {
         let photoEntries = FirstsStudioMetrics.photoEntries(in: j.firsts)
         let voiceCount = FirstVoiceStore.count(in: j.firsts.map(\.id))
         let who = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
-        let ageStr = app.age.map { L10n.ageText($0) } ?? ""
+        let ageStr = app.age != nil ? app.displayAgeText() : ""
         let photoMap = Dictionary(photoEntries.map { ($0.first.id, $0.image) }, uniquingKeysWith: { first, _ in first })
         let posterItem = RenderedPoster {
             let poster = FirstsPrintPoster(

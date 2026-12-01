@@ -59,6 +59,7 @@ struct PixarActorRenderer: View {
     var lightDirection: CGPoint = CGPoint(x: 0.75, y: -0.65)
     var compact: Bool = false
     var postureScale: CGSize = CGSize(width: 1, height: 1)
+    var showGroundShadow: Bool = true
 
     var body: some View {
         let period = kind == .moss ? 2.6 : 3.8
@@ -85,26 +86,29 @@ struct PixarActorRenderer: View {
             : Color(hex: kind == .moss ? 0xFFF2C8 : 0xFFE9BA)
 
         ZStack {
-            // Double-layer Contact AO: outer soft ambient ground bounce + tight crisp core under soles
-            Ellipse()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Palette.ink.opacity((dark ? 0.46 : 0.22) * Double(liftShrink)),
-                            Palette.ink.opacity(0)
-                        ],
-                        center: .center,
-                        startRadius: 0,
-                        endRadius: rx * 1.18
+            if showGroundShadow {
+                let groundY = size * feetFrac + hopLift * size
+                // Double-layer Contact AO: outer soft ambient ground bounce + tight crisp core under soles
+                Ellipse()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                Palette.ink.opacity((dark ? 0.46 : 0.22) * Double(liftShrink)),
+                                Palette.ink.opacity(0)
+                            ],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: rx * 1.18
+                        )
                     )
-                )
-                .frame(width: rx * 2.36, height: rx * 0.46)
-                .position(x: size * 0.5, y: size * feetFrac + 1.5)
+                    .frame(width: rx * 2.36, height: rx * 0.46)
+                    .position(x: size * 0.5, y: groundY + 1.5)
 
-            Ellipse()
-                .fill(Palette.ink.opacity((dark ? 0.34 : 0.16) * Double(liftShrink)))
-                .frame(width: rx * 1.32, height: rx * 0.22)
-                .position(x: size * 0.5, y: size * feetFrac + 0.5)
+                Ellipse()
+                    .fill(Palette.ink.opacity((dark ? 0.34 : 0.16) * Double(liftShrink)))
+                    .frame(width: rx * 1.32, height: rx * 0.22)
+                    .position(x: size * 0.5, y: groundY + 0.5)
+            }
 
             ZStack {
                 if let img {

@@ -15,7 +15,7 @@
 | **Dark Interface (深色界面与纯黑 3AM 夜灯)** | Supported | Automatic Dark Mode (`ThemeMode.dark` / `.system`) + 19:00–06:00 Lamplight + 00:00–04:59 zero-glare 3AM OLED mode reducing screen luminance without harsh blue spikes. |
 | **Differentiate Without Color Alone (不单靠颜色区分)** | Supported | State chips pair iconography (`checkmark.circle`, `clock.badge`, `stethoscope`, `waveform`, `photo.fill`, `circle.bottomhalf.filled`) and explicit text badges alongside Crayon tints. |
 | **Sufficient Contrast (足够对比度)** | Supported | Adaptive `Crayon.ink(...)` foreground inks, high-contrast candle/amber text on `#050507` OLED surfaces, and automated contrast checks via `AccessibilityAuditTests`. |
-| **Reduced Motion (减弱动态效果)** | Supported | `@Environment(\.accessibilityReduceMotion)` honored across Bedside Lamp glow, Rainstick particles, Polaroid tilt, Storybook spread springs, and Bead Journey transitions. |
+| **Reduced Motion (减弱动态效果)** | Supported | `@Environment(\.accessibilityReduceMotion)` honored across Bedside Lamp glow, Rainstick particles, keepsake-print tilt, Storybook spread springs, and Bead Journey transitions. |
 | **Offline Speech Read-Aloud & Grandparent Web Card Large Print** | Supported | Built-in offline `AVSpeechSynthesizer` (`SpeechReader`) on L1–L3 Evidence cards + Web `card.html` Large Print Elder Mode toggle & browser speech synthesis. |
 
 ---

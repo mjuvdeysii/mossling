@@ -6,7 +6,8 @@ Developer: {{DEVELOPER}}
 Contact: {{CONTACT}}
 Official Website: {{WEBSITE}}
 
-Effective date: November 27, 2026 (v2.0 alignment)
+Effective date: November 27, 2026
+Last updated: December 1, 2026 (v2.0 alignment)
 
 ## 1. Scope and Acceptance
 
@@ -51,7 +52,7 @@ Information you enter is processed solely on your device. The developer does not
 
 ## 8. Changes to These Terms
 
-If these Terms are updated, the revised version will be published with an app update, made available in "Studio › Legal & Help," and given an updated effective date. Continuing to use the App after an update constitutes acceptance of the revised Terms.
+If these Terms are updated, the revised version will be published with an app update, made available in "Studio › Legal & About," and given an updated effective date. Continuing to use the App after an update constitutes acceptance of the revised Terms.
 
 ## 9. Governing Law and Contact
 

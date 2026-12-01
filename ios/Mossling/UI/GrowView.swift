@@ -80,7 +80,7 @@ struct MonthView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 if let b = app.birth {
-                                    let baseBirth = (app.isUsingCorrectedAge && m < 24) ? (app.developmentalBirth ?? b) : b
+                                    let baseBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? b) : b
                                     let d = baseBirth.plus(months: m)
                                     let dateStr = L10n.isEnglish ? "\(d.m)/\(d.d)" : d.md
                                     Label(dateStr + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Current chapter") : ""), systemImage: "calendar")
@@ -109,7 +109,7 @@ struct MonthView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 if let b = app.birth {
-                                    let baseBirth = (app.isUsingCorrectedAge && m < 24) ? (app.developmentalBirth ?? b) : b
+                                    let baseBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? b) : b
                                     let d = baseBirth.plus(months: m)
                                     let dateStr = L10n.isEnglish ? "\(d.m)/\(d.d)" : d.md
                                     Label(dateStr + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Current chapter") : ""), systemImage: "calendar")
@@ -140,10 +140,12 @@ struct MonthView: View {
                     }
                 } label: { Image(systemName: "calendar") }
                 .accessibilityLabel(L10n.t("选一个月", "Choose month"))
-                Button(L10n.t("下个月", "Next"), systemImage: "chevron.right") { withAnimation(.snappy) { month += 1 } }.disabled(m >= 36)
+                Button(L10n.t("下个月", "Next"), systemImage: "chevron.right") {
+                    TactileEngine.shared.beadClick()
+                    withAnimation(.snappy) { month += 1 }
+                }.disabled(m >= 36)
             }
         }
-        .sensoryFeedback(.selection, trigger: month)
     }
 }
 
@@ -237,9 +239,12 @@ private struct MonthKeepsakeEchoCard: View {
         let _ = photoVersion.tick
         let dark = lamp || scheme == .dark
         let items: [First] = {
-            guard let birth = app.birth else { return [] }
+            guard let birth = app.birth else {
+                return month == 0 ? j.firsts : []
+            }
+            let baseBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? birth) : birth
             return j.firsts.filter { f in
-                JourneyStripMetrics.clampedMonth(Age.on(birth: birth, today: Day(f.date)).bookMonth) == month
+                JourneyStripMetrics.clampedMonth(Age.on(birth: baseBirth, today: Day(f.date)).bookMonth) == month
             }
         }()
 
@@ -448,10 +453,9 @@ struct MonthTile<Accessory: View>: View {
     }
 }
 
-/// A play tile that switches cleanly to its canonical Explore home (`Tab 0`) with context.
+/// A play tile that pushes `PlayView` in-stack within Keepsakes so Back returns straight to the Month chapter.
 struct PlayTileLink: View {
     @Environment(AppModel.self) private var app
-    @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(JournalStore.self) private var j
     @Environment(\.aloneInRow) private var alone
     let play: Play, month: Int
@@ -459,10 +463,7 @@ struct PlayTileLink: View {
     var body: some View {
         // alone across a row: the wide form (picture beside the words), not a tile pulled out of shape
         let f: PlayTile.Form = alone && (form == .cell || form == .mini) ? .row : form
-        Button {
-            TactileEngine.shared.beadClick()
-            router?.openExplore(.play(play.code, month))
-        } label: {
+        NavigationLink(value: KeepsakesRoute.play(play.code, month)) {
             PlayTile(play: play, times: app.record(play, j).count, form: f)
         }
         .buttonStyle(.toy)
@@ -811,10 +812,7 @@ struct AreasView: View {
                         .foregroundStyle(dark ? col : Crayon.ink(col))
 
                     ForEach(linkedPlays.prefix(2)) { p in
-                        Button {
-                            TactileEngine.shared.beadClick()
-                            router?.openExplore(.play(p.code, month))
-                        } label: {
+                        NavigationLink(value: KeepsakesRoute.play(p.code, month)) {
                             HStack(spacing: 10) {
                                 ActivityPreviewThumb(play: p, color: col, flat: ArtStyle.current == .flat)
                                     .frame(width: 44, height: 33)
@@ -1114,7 +1112,7 @@ struct CareView: View {
                         .printCard(radius: Radius.card)
                 } else if region == .cn && (monthTotal > 0 || !earlier.isEmpty) && filteredEarlier.isEmpty && filteredVaccines.isEmpty && filteredCheckups.isEmpty {
                     Text(filter == .done
-                         ? L10n.t("还没有勾完的项目，轻点下方状态切换到待完成查看。", "Nothing logged yet — switch filter to see items due.")
+                         ? L10n.t("还没有勾完的项目，轻点上方状态切换到待完成查看。", "Nothing logged yet — switch filter above to see items due.")
                          : L10n.t("本月项目均已记下。", "All items for this month are checked off."))
                         .font(.subheadline)
                         .foregroundStyle(Palette.secondaryText)
@@ -1488,9 +1486,9 @@ struct ObserveView: View {
                                 dark: dark,
                                 last: ii == g.items.count - 1
                             ) { nextState in
+                                TactileEngine.shared.beadClick()
                                 app.setObservationState(month, "\(gi)-\(ii)", t, to: nextState)
                             }
-                            .sensoryFeedback(.selection, trigger: st)
                         }
                     }
                 }

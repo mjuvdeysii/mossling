@@ -3,895 +3,905 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>摸索台灯 Moss &amp; Otto | 0–3 岁育儿记录、床头夜灯与亲子陪玩</title>
-  <meta name="description" content="摸索台灯（Moss &amp; Otto）：0–3 岁纯离线 iPhone 育儿应用。单手记喂奶睡觉尿布、凌晨 3 点纯黑护眼床头灯、WHO 生长曲线与 46 场每日亲子陪玩，一次买断无订阅。">
+  <title>摸索台灯 · Moss &amp; Otto | 0–3 岁纯离线育儿记录与 3AM 床头夜灯</title>
+  <meta name="description" content="摸索台灯（Moss &amp; Otto）：0–3 岁纯本机离线育儿陪伴与 3AM 床头夜灯。46 场手边共玩、护耳木琴、24 小时节律盘、60 种辅食与一次买断。">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="磨石工坊 · Mosto Works">
-  <meta property="og:title" content="摸索台灯 Moss &amp; Otto | 0–3 岁育儿记录、床头夜灯与亲子陪玩">
-  <meta property="og:description" content="从清晨陪玩到凌晨 3 点喂睡，纯离线 iPhone 育儿伴侣，一次买断无订阅。">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:url" content="https://mostoworks.com/mossotto.html">
+  <meta property="og:title" content="摸索台灯 · Moss &amp; Otto | 0–3 岁纯离线育儿记录与 3AM 床头夜灯">
+  <meta property="og:description" content="从清晨陪玩到凌晨三点纯黑夜灯。不设云端账号、一次买断永久解锁。">
   <link rel="canonical" href="https://mostoworks.com/mossotto.html">
-  <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
-  <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="assets/apps/mossotto-day.png?v=20261130i2">
   <link rel="apple-touch-icon" href="assets/apps/mossotto-day.png?v=20261130i2">
+  <script src="assets/theme-init.js?v=20261201c1"></script>
+  <link rel="stylesheet" href="assets/mosto-aaa.css?v=20261201c1">
   <style>
-    :root {
-      --bg: #F5F7FA;
-      --surface: #FFFFFF;
-      --surface-2: #EBF0F6;
-      --ink: #0F172A;
-      --ink-2: #475569;
-      --ink-3: #64748B;
-      --line: rgba(15, 23, 42, 0.10);
-      --accent: #0D7A72;
-      --accent-soft: rgba(13, 122, 114, 0.11);
-      --accent-ink: #FFFFFF;
-      --amber: #D69A34;
-      --shadow: 0 20px 50px -20px rgba(15, 23, 42, 0.12);
-      --phone-shadow: 0 36px 76px -22px rgba(15, 23, 42, 0.30), 0 8px 22px rgba(15, 23, 42, 0.12);
-    }
-    [data-theme="dark"] {
-      --bg: #070C15;
-      --surface: #0F1624;
-      --surface-2: #162033;
-      --ink: #F1F5F9;
-      --ink-2: #B6C3D9;
-      --ink-3: #8393AE;
-      --line: rgba(241, 245, 249, 0.12);
-      --accent: #4FD1C5;
-      --accent-soft: rgba(79, 209, 197, 0.14);
-      --accent-ink: #070C15;
-      --amber: #F5B841;
-      --shadow: 0 24px 58px -18px rgba(0, 0, 0, 0.58);
-      --phone-shadow: 0 40px 84px -18px rgba(0, 0, 0, 0.80), 0 0 0 1px rgba(255, 255, 255, 0.09);
-    }
+    :root { --accent: var(--mw-moss); --accent-soft: var(--mw-moss-soft); --accent-ink: var(--mw-moss-ink); }
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
-      line-height: 1.65;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: clip;
-    }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    button { font-family: inherit; cursor: pointer; }
-    :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
-    section { padding: 76px 0; scroll-margin-top: 70px; }
-
-    /* Apple-style Sticky Nav */
-    .nav {
-      position: sticky; top: 0; z-index: 50;
-      background: color-mix(in srgb, var(--bg) 86%, transparent);
-      backdrop-filter: blur(20px) saturate(170%);
-      -webkit-backdrop-filter: blur(20px) saturate(170%);
-      border-bottom: 1px solid var(--line);
-    }
-    .nav-inner {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 14px; min-height: 60px; flex-wrap: wrap; padding: 8px 0;
-    }
-    .brand {
-      display: inline-flex; align-items: center; gap: 10px;
-      color: var(--ink); font-weight: 700; font-size: 15.5px; letter-spacing: -0.01em;
-    }
-    .brand:hover { text-decoration: none; }
-    .brand img { width: 28px; height: 28px; border-radius: 7px; display: block; }
-    .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-    .nav-links a {
-      padding: 7px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--ink-2);
-      transition: background 150ms ease, color 150ms ease;
-    }
-    .nav-links a:hover, .nav-links a.active {
-      color: var(--ink); background: var(--surface-2); text-decoration: none;
-    }
-    .nav-actions { display: flex; align-items: center; gap: 8px; }
-    .chip-btn {
-      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
-      background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600;
-    }
-    .chip-btn:hover { border-color: var(--accent); }
-    .nav-cta {
-      padding: 7px 15px; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
-      font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
-    }
-    .nav-cta:hover { text-decoration: none; opacity: 0.92; }
-
-    /* Hero */
-    .hero { padding: 58px 0 44px; text-align: center; }
-    .hero-duo {
-      display: inline-flex; align-items: flex-end; justify-content: center; gap: 16px; margin-bottom: 18px;
-    }
-    .hero-duo .ip-char {
-      width: 54px; height: 54px; object-fit: contain;
-      filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.16));
-    }
-    .hero-duo .app-icon {
-      width: 76px; height: 76px; border-radius: 19px; display: block;
-      box-shadow: 0 16px 32px -10px rgba(15, 23, 42, 0.28); border: 1px solid var(--line);
-    }
-    .kicker {
-      margin: 0 0 12px; font-size: 13.5px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em;
-    }
-    .hero h1 {
-      margin: 0 auto 14px; max-width: 19ch;
-      font-size: clamp(2.15rem, 5vw, 3.45rem); line-height: 1.13; letter-spacing: -0.032em;
-    }
-    .hero-sub {
-      margin: 0 auto 28px; max-width: 54ch; font-size: clamp(1rem, 1.8vw, 1.14rem); color: var(--ink-2);
-    }
-    .hero-cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 46px; }
-    .btn-primary {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 13px 24px; border-radius: 14px; background: var(--accent); color: var(--accent-ink);
-      font-size: 15.5px; font-weight: 700; border: none;
-      transition: transform 140ms ease, opacity 140ms ease;
-    }
-    .btn-primary:hover { text-decoration: none; transform: translateY(-1px); opacity: 0.94; }
-    .btn-secondary {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 13px 22px; border-radius: 14px; background: var(--surface); color: var(--ink);
-      border: 1px solid var(--line); font-size: 15.5px; font-weight: 600;
-      transition: transform 140ms ease, border-color 140ms ease;
-    }
-    .btn-secondary:hover { text-decoration: none; transform: translateY(-1px); border-color: var(--accent); }
-
-    /* Hero 3-Phone Stage */
-    .triptych {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 246px));
-      justify-content: center; align-items: end; gap: 22px; margin-bottom: 38px;
-    }
-    @media (max-width: 780px) {
-      .triptych { grid-template-columns: minmax(0, 260px); }
-      .triptych .phone-side { display: none; }
-    }
-    .phone-card {
-      padding: 0; border: none; background: none; text-align: center; color: inherit;
-      transition: transform 220ms ease;
-    }
-    .phone-card:hover { transform: translateY(-6px); }
-    .phone-frame {
-      background: linear-gradient(145deg, #2D3442, #12161F);
-      padding: 9px; border-radius: 40px; box-shadow: var(--phone-shadow);
-    }
-    .phone-frame img {
-      width: 100%; aspect-ratio: 9 / 19.5; object-fit: cover; display: block; border-radius: 31px;
-    }
-    .phone-side { transform: scale(0.92); opacity: 0.94; }
-    .phone-side:hover { transform: scale(0.95) translateY(-5px); opacity: 1; }
-    .phone-cap { display: block; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-
-    .facts {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; text-align: left;
-      padding: 20px 24px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line);
-    }
-    @media (max-width: 780px) { .facts { grid-template-columns: repeat(2, 1fr); } }
-    .fact strong { display: block; font-size: 15.5px; color: var(--ink); margin-bottom: 2px; }
-    .fact span { font-size: 13.5px; color: var(--ink-2); }
-
-    /* Section Head */
-    .sec-head { margin-bottom: 32px; }
-    .sec-eyebrow {
-      margin: 0 0 8px; font-size: 12.5px; font-weight: 700; color: var(--accent);
-      letter-spacing: 0.04em; text-transform: uppercase;
-    }
-    .sec-head h2 { margin: 0 0 8px; font-size: clamp(1.65rem, 3.2vw, 2.35rem); letter-spacing: -0.028em; line-height: 1.2; }
-    .sec-head p { margin: 0; color: var(--ink-2); max-width: 58ch; font-size: 15.5px; }
-
-    /* Section 2: Scroll-Driven Day-to-3AM Story Stage */
-    .story-band {
-      transition: background 450ms ease, color 450ms ease;
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      background: var(--surface);
-    }
-    .story-band.is-night-step {
-      background: #000000;
-      color: #F1F5F9;
-      border-color: rgba(245, 184, 65, 0.20);
-    }
-    .story-band.is-night-step .sec-head p,
-    .story-band.is-night-step .story-step p { color: #B8C3D6; }
-    .story-band.is-night-step .sec-eyebrow { color: #F5B841; }
-
-    .story-grid {
-      display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-      gap: 44px; align-items: start;
-    }
-    @media (max-width: 860px) { .story-grid { grid-template-columns: 1fr; gap: 28px; } }
-
-    .story-steps { display: flex; flex-direction: column; gap: 16px; }
-    .story-step {
-      text-align: left; width: 100%; padding: 22px 24px; border-radius: 22px;
-      background: var(--bg); border: 1.5px solid var(--line); color: inherit;
-      transition: border-color 220ms ease, transform 220ms ease, background 300ms ease, box-shadow 220ms ease;
-    }
-    .story-step:hover { border-color: var(--accent); transform: translateX(3px); }
-    .story-step.active {
-      border-color: var(--accent); background: var(--surface);
-      box-shadow: 0 16px 36px -18px rgba(13, 122, 114, 0.28);
-    }
-    .story-band.is-night-step .story-step {
-      background: #0D1119; border-color: rgba(255, 255, 255, 0.12);
-    }
-    .story-band.is-night-step .story-step.active {
-      background: #141923; border-color: #F5B841;
-      box-shadow: 0 18px 40px -16px rgba(245, 184, 65, 0.25);
-    }
-    .step-time {
-      display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--accent);
-      margin-bottom: 6px; font-variant-numeric: tabular-nums;
-    }
-    .story-band.is-night-step .story-step.active .step-time { color: #F5B841; }
-    .story-step h3 { margin: 0 0 6px; font-size: 19px; line-height: 1.3; }
-    .story-step p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
-
-    .story-sticky {
-      position: sticky; top: 88px; display: flex; flex-direction: column; align-items: center; gap: 16px;
-    }
-    .story-phone-wrap {
-      position: relative; width: 100%; max-width: 288px;
-    }
-    .story-amber-halo {
-      position: absolute; inset: -28px; border-radius: 50%; pointer-events: none;
-      background: radial-gradient(circle, rgba(245, 184, 65, 0.30) 0%, rgba(245, 184, 65, 0) 68%);
-      opacity: 0; transition: opacity 450ms ease;
-    }
-    .story-band.is-night-step .story-amber-halo { opacity: 1; }
-    .story-phone-wrap .phone-frame { position: relative; z-index: 2; }
-    .story-phone-wrap img { transition: opacity 220ms ease; }
-
-    .sub-screens {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
-    }
-    .sub-scr-btn {
-      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line);
-      background: var(--bg); color: var(--ink-2); font-size: 13px; font-weight: 600;
-      transition: all 140ms ease;
-    }
-    .sub-scr-btn:hover { border-color: var(--accent); color: var(--ink); }
-    .sub-scr-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-    .story-band.is-night-step .sub-scr-btn {
-      background: #141923; border-color: rgba(255, 255, 255, 0.16); color: #CBD5E1;
-    }
-    .story-band.is-night-step .sub-scr-btn.active {
-      background: #F5B841; color: #0B1220; border-color: #F5B841;
-    }
-    .story-caption {
-      margin: 0; font-size: 13.5px; color: var(--ink-2); text-align: center; max-width: 34ch;
-    }
-    .story-band.is-night-step .story-caption { color: #CBD5E1; }
-
-    /* Section 3: Authentic 3AM OLED Sensory Stage (Web-Only Value) */
-    .midnight-band {
-      background: #000000; color: #F1F5F9;
+    /* Hero Atmosphere */
+    .mo-hero-atmosphere {
       position: relative; overflow: hidden;
-      --lamp-rgb: 245, 184, 65;
+      background:
+        radial-gradient(64% 48% at 50% 0%, rgba(11, 120, 109, 0.16) 0%, transparent 72%),
+        linear-gradient(to right, rgba(10, 20, 24, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(10, 20, 24, 0.025) 1px, transparent 1px),
+        var(--mw-bg);
+      background-size: 100% 100%, 64px 64px, 64px 64px, 100% 100%;
     }
-    .midnight-glow {
-      position: absolute; inset: 0; pointer-events: none;
-      background: radial-gradient(circle at 26% 48%, rgba(var(--lamp-rgb), 0.22) 0%, rgba(var(--lamp-rgb), 0) 56%);
-      transition: background 300ms ease;
+    [data-theme="dark"] .mo-hero-atmosphere {
+      background:
+        radial-gradient(64% 48% at 50% 0%, rgba(78, 216, 201, 0.16) 0%, transparent 72%),
+        linear-gradient(to right, rgba(242, 246, 250, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(242, 246, 250, 0.03) 1px, transparent 1px),
+        var(--mw-bg);
+      background-size: 100% 100%, 64px 64px, 64px 64px, 100% 100%;
     }
-    .midnight-band .wrap { position: relative; z-index: 2; }
-    .midnight-band .sec-eyebrow { color: rgb(var(--lamp-rgb)); }
-    .midnight-band .sec-head p { color: #B6C3D9; }
+    .mo-hero { padding: 34px 0 0; text-align: center; }
+    .mo-hero-crest { display: inline-flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+    .mo-hero-crest .char { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(10, 20, 24, 0.18)); }
+    .mo-hero-icon-ring {
+      padding: 5px; border-radius: 26px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.32));
+      border: 1px solid var(--mw-line-strong);
+      box-shadow: 0 22px 48px -12px rgba(10, 20, 24, 0.28), var(--mw-specular);
+    }
+    [data-theme="dark"] .mo-hero-icon-ring {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+      box-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.72), 0 0 36px -10px rgba(78, 216, 201, 0.30);
+    }
+    .mo-hero-crest .app-icon { width: 88px; height: 88px; border-radius: 22px; display: block; }
+    .mo-hero h1 {
+      font-size: clamp(2.4rem, 5.6vw, 4.35rem); font-weight: 800; line-height: 1.07;
+      letter-spacing: -0.04em; margin: 0 auto 10px;
+    }
+    .mo-hero-actions { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; margin: 20px 0 34px; }
+    .mo-hero-link { font-size: var(--text-body); font-weight: 700; color: var(--mw-ink); padding: 10px 14px; }
 
-    .midnight-grid {
-      display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      gap: 36px; align-items: center;
+    /* Interactive 3-Phone Real Screenshot Triptych */
+    .hero-triptych {
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: 20px; max-width: 900px; margin: 0 auto; padding-bottom: 10px;
     }
-    @media (max-width: 840px) { .midnight-grid { grid-template-columns: 1fr; } }
+    .tri-slot {
+      border: none; background: transparent; padding: 0; color: inherit;
+      transition: transform 280ms var(--ease-out), opacity 280ms var(--ease-out);
+      display: block; text-align: center;
+    }
+    .tri-slot.is-side { width: 228px; opacity: 0.90; transform: translateY(28px); }
+    .tri-slot.is-center { width: 274px; z-index: 2; }
+    .tri-slot:hover { transform: translateY(10px) scale(1.02); opacity: 1; }
+    .tri-slot.is-center:hover { transform: translateY(-6px) scale(1.015); }
+    .tri-slot .titanium-phone { padding: 8px; border-radius: 40px; }
+    .tri-slot .titanium-phone img.screen-shot { border-radius: 32px; }
 
-    .lamp-console {
-      background: #0B0F18; border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 26px; padding: 26px; display: flex; flex-direction: column; gap: 22px;
+    /* Section 1: App-Faithful Native iOS Interactive Experience Deck (Zero Clip-Art) */
+    .ios-lab-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
     }
-    .console-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
-    .console-label { font-size: 13.5px; font-weight: 700; color: #E2E8F0; }
-    .dark-seg { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-    .dark-seg button {
-      padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16);
-      background: #141A26; color: #CBD5E1; font-size: 13px; font-weight: 600;
-    }
-    .dark-seg button.active {
-      background: rgb(var(--lamp-rgb)); color: #0B1220; border-color: transparent;
-    }
-
-    .orb-box {
-      display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
-      padding: 18px 20px; border-radius: 20px; background: #060910; border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .orb-btn {
-      width: 96px; height: 96px; border-radius: 50%; border: none; flex-shrink: 0;
-      background: radial-gradient(circle at 38% 34%, #FFF6DC 0%, rgb(var(--lamp-rgb)) 56%, rgba(var(--lamp-rgb), 0.25) 100%);
-      color: #0B1220; font-size: 13px; font-weight: 800;
-      box-shadow: 0 0 36px rgba(var(--lamp-rgb), 0.50);
-      animation: lampPulse var(--pulse-ms, 1000ms) ease-in-out infinite;
-    }
-    .orb-btn:active { transform: scale(0.94); }
-    @keyframes lampPulse {
-      0%, 100% { transform: scale(0.96); box-shadow: 0 0 26px rgba(var(--lamp-rgb), 0.36); }
-      50% { transform: scale(1.03); box-shadow: 0 0 46px rgba(var(--lamp-rgb), 0.62); }
-    }
-    .orb-meta strong { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
-    .orb-meta span { display: block; font-size: 13.5px; color: #A6B4CC; margin: 2px 0 10px; }
-
-    .audio-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.10);
-    }
-    .audio-play-btn {
-      padding: 10px 18px; border-radius: 12px; border: none;
-      background: rgb(var(--lamp-rgb)); color: #0B1220; font-size: 14px; font-weight: 700;
-    }
-    .audio-play-btn.playing { background: #4FD1C5; }
-
-    /* Section 4: Apple-Style Narrative Bento Grid */
-    .bento {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
-    }
-    @media (max-width: 860px) { .bento { grid-template-columns: 1fr; } }
-    .bento-card {
-      background: var(--surface); border: 1px solid var(--line);
-      border-radius: 26px; padding: 26px 28px; box-shadow: var(--shadow);
+    .ios-card {
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-radius: 30px; padding: 22px;
+      box-shadow: var(--shadow-md), var(--mw-specular);
       display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
     }
-    .bento-wide { grid-column: span 2; }
-    @media (max-width: 860px) { .bento-wide { grid-column: span 1; } }
-    .bento-tag { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
-    .bento-card h3 { margin: 4px 0 8px; font-size: 20px; line-height: 1.3; }
-    .bento-card p { margin: 0; font-size: 14.5px; color: var(--ink-2); }
-    .bento-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; font-weight: 600; }
+    .ios-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .ios-card-title { display: flex; align-items: center; gap: 10px; }
+    .ios-card-title img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+    .ios-card-head h3 { margin: 0; font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; }
+    .ios-badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+      background: var(--mw-moss-soft); color: var(--accent); white-space: nowrap;
+    }
+    .ios-badge.is-amber { background: rgba(245, 184, 65, 0.16); color: #C98518; }
+    [data-theme="dark"] .ios-badge.is-amber { color: #F5B841; }
 
-    /* Interactive 3-Year Cost Anchor inside Bento */
-    .cost-calc {
-      margin-top: 8px; padding: 18px 20px; border-radius: 18px;
-      background: var(--bg); border: 1px solid var(--line);
+    /* Widget 1: Real Ear-Safe Rainbow Xylophone (Faithful to scr-toybox-zh.jpg) */
+    .xylo-stage {
+      background: var(--mw-bg); border: 1px solid var(--mw-line);
+      border-radius: 22px; padding: 14px 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      position: relative;
     }
-    .cost-head {
-      display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px;
+    .xylo-bar {
+      height: 30px; border-radius: 999px; border: none; color: #FFFFFF;
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.02em;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+      box-shadow: 0 4px 10px -2px rgba(10, 20, 24, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+      transition: transform 110ms var(--ease-out), filter 120ms var(--ease-out), box-shadow 120ms var(--ease-out);
     }
-    .cost-head label { font-size: 13.5px; font-weight: 700; color: var(--ink); }
-    .cost-months { font-size: 15px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .xylo-bar::before, .xylo-bar::after {
+      content: ""; width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(255, 244, 200, 0.85); box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.28);
+    }
+    .xylo-bar:hover { filter: brightness(1.06); }
+    .xylo-bar.hit { transform: scale(0.965) translateY(1px); filter: brightness(1.18); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5), 0 8px 18px -2px rgba(10, 20, 24, 0.35); }
+    .xylo-b8 { width: 58%; background: linear-gradient(180deg, #D95F95, #C2457C); }
+    .xylo-b7 { width: 64%; background: linear-gradient(180deg, #986BE0, #7D4EC9); }
+    .xylo-b6 { width: 70%; background: linear-gradient(180deg, #4789E0, #2E6EC7); }
+    .xylo-b5 { width: 76%; background: linear-gradient(180deg, #25A49B, #16867E); }
+    .xylo-b4 { width: 82%; background: linear-gradient(180deg, #56A85B, #3F8D45); }
+    .xylo-b3 { width: 88%; background: linear-gradient(180deg, #E5B946, #CC9C28); }
+    .xylo-b2 { width: 94%; background: linear-gradient(180deg, #E6873C, #CC6D24); }
+    .xylo-b1 { width: 100%; background: linear-gradient(180deg, #DF575A, #C43B3E); }
+    .xylo-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .xylo-note-readout { font-size: 0.82rem; font-weight: 700; color: var(--mw-ink-2); }
+    .xylo-demo-btn {
+      padding: 7px 14px; border-radius: 999px; border: none;
+      background: var(--accent); color: var(--accent-ink);
+      font-size: 0.8rem; font-weight: 800;
+    }
+
+    /* Widget 2: Real iOS Care Summary + 7-Day Rhythm Dial (Faithful to scr-journal + scr-rhythm) */
+    .ios-kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .ios-kpi {
+      border-radius: 14px; padding: 9px 8px; text-align: center;
+      border: 1px solid rgba(10, 20, 24, 0.05);
+      transition: transform 180ms var(--ease-out);
+    }
+    .ios-kpi.pop { transform: scale(1.06); }
+    .ios-kpi.is-feed { background: #FFF0F3; color: #9E2A4B; }
+    .ios-kpi.is-sleep { background: #F2EEFE; color: #5238A8; }
+    .ios-kpi.is-diaper { background: #EDF6FE; color: #1E5D8F; }
+    [data-theme="dark"] .ios-kpi.is-feed { background: rgba(244, 106, 142, 0.16); color: #FF9DB6; }
+    [data-theme="dark"] .ios-kpi.is-sleep { background: rgba(165, 138, 245, 0.16); color: #CBB9FF; }
+    [data-theme="dark"] .ios-kpi.is-diaper { background: rgba(71, 160, 232, 0.16); color: #8AC8FF; }
+    .ios-kpi small { display: block; font-size: 0.72rem; font-weight: 700; opacity: 0.84; }
+    .ios-kpi strong { display: block; font-size: 1.02rem; font-weight: 800; margin-top: 2px; }
+
+    .rhythm-dial-box {
+      background: var(--mw-bg); border: 1px solid var(--mw-line);
+      border-radius: 20px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .rhythm-dial-box svg { width: 176px; height: 176px; display: block; }
+    .rhythm-filters { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+    .rhythm-chip {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--mw-line);
+      background: var(--mw-surface); color: var(--mw-ink-2); font-size: 0.75rem; font-weight: 700;
+    }
+    .rhythm-chip.active { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .care-quick-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .care-tap-btn {
+      padding: 8px 10px; border-radius: 12px; border: 1px solid var(--mw-line-strong);
+      background: var(--mw-surface-soft); color: var(--mw-ink); font-size: 0.78rem; font-weight: 800;
+      transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+    }
+    .care-tap-btn:hover { border-color: var(--accent); background: var(--mw-surface); }
+
+    /* Widget 3: 3AM Glare vs Otto OLED Draggable Before/After Curtain (Contrast Effect) */
+    .ba-stage {
+      position: relative; height: 278px; border-radius: 22px; overflow: hidden;
+      border: 1px solid var(--mw-line-strong); background: #04070E;
+      user-select: none; -webkit-user-select: none;
+    }
+    .ba-layer-after {
+      position: absolute; inset: 0; background: #060912;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ba-layer-after img { width: 100%; height: 100%; object-fit: cover; object-position: center 14%; display: block; }
+    .ba-layer-before {
+      position: absolute; inset: 0; width: 50%; overflow: hidden;
+      background: linear-gradient(180deg, #FFFFFF 0%, #EDF3F8 100%);
+      border-right: 2.5px solid #FFFFFF;
+      box-shadow: 6px 0 24px rgba(0, 0, 0, 0.32);
+    }
+    .ba-glare-ui {
+      width: 340px; height: 100%; padding: 44px 16px 16px; color: #0F172A;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .ba-glare-bar { height: 26px; border-radius: 8px; background: #DDE7F2; display: flex; align-items: center; padding: 0 10px; font-size: 0.74rem; font-weight: 800; color: #DC2626; }
+    .ba-glare-card { flex: 1; border-radius: 14px; background: #FFFFFF; border: 1.5px solid #CBD5E1; padding: 12px; box-shadow: 0 0 28px rgba(59, 130, 246, 0.35); display: flex; flex-direction: column; justify-content: space-between; }
+    .ba-glare-card strong { font-size: 0.92rem; color: #0F172A; }
+    .ba-glare-lines i { display: block; height: 9px; border-radius: 99px; background: #E2E8F0; margin-bottom: 7px; }
+    .ba-glare-lines i:nth-child(2) { width: 76%; }
+    .ba-glare-lines i:nth-child(3) { width: 58%; background: #FCA5A5; }
+    .ba-tag {
+      position: absolute; top: 10px; z-index: 4; padding: 4px 9px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 800; pointer-events: none;
+    }
+    .ba-tag.is-l { left: 10px; background: rgba(220, 38, 38, 0.92); color: #FFFFFF; }
+    .ba-tag.is-r { right: 10px; background: rgba(11, 16, 32, 0.88); color: #F5B841; border: 1px solid rgba(245, 184, 65, 0.40); }
+    .ba-knob {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 36px; height: 36px; border-radius: 50%; z-index: 5; pointer-events: none;
+      background: #FFFFFF; color: #0A1418; font-weight: 900; font-size: 0.82rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .ba-range {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+      cursor: ew-resize; z-index: 6; margin: 0;
+    }
+    .ba-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .ba-presets button {
+      padding: 7px 6px; border-radius: 10px; border: 1px solid var(--mw-line);
+      background: var(--mw-surface-soft); color: var(--mw-ink-2); font-size: 0.74rem; font-weight: 700;
+    }
+    .ba-presets button.active { background: var(--mw-ink); color: var(--mw-bg); border-color: transparent; }
+
+    /* Section 2: 11-Screen Bilingual Clock-Phase Gallery */
+    .story-band { transition: background-color 520ms var(--ease-out), color 420ms var(--ease-out); }
+    .story-band.is-night-stage { background: #000000; color: #F2F6FA; border-color: rgba(255, 255, 255, 0.08); }
+    .story-grid { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: 48px; align-items: center; }
+    .story-rail { display: grid; gap: 10px; }
+    .story-step {
+      text-align: left; padding: 18px 20px; border-radius: 22px;
+      background: var(--mw-surface); border: 1.5px solid var(--mw-line); color: inherit;
+      display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center;
+      transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out), background-color 220ms var(--ease-out);
+    }
+    .story-band.is-night-stage .story-step { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.10); color: #D8E2F0; }
+    .story-step:hover { transform: translateX(3px); border-color: var(--accent); }
+    .story-step.active { border-color: var(--accent); box-shadow: 0 18px 36px -20px color-mix(in srgb, var(--accent) 55%, transparent); }
+    .story-band.is-night-stage .story-step.active { border-color: #F5B841; background: rgba(245, 184, 65, 0.10); color: #FFFFFF; }
+    .step-clock {
+      width: 56px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 0.84rem; font-weight: 800; background: var(--mw-surface-soft); color: var(--accent);
+    }
+    .story-band.is-night-stage .step-clock { background: rgba(245, 184, 65, 0.16); color: #F5B841; }
+    .story-step h3 { margin: 0 0 2px; font-size: 1.06rem; font-weight: 800; }
+    .story-step span { font-size: 0.8125rem; color: var(--mw-ink-2); display: block; }
+    .story-band.is-night-stage .story-step span { color: #9FB0C7; }
+
+    .story-phone-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .story-phone { width: 292px; max-width: 100%; }
+    .story-phone img.screen-shot { transition: opacity 220ms var(--ease-out); }
+    .sub-screens { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .sub-pill {
+      border: 1px solid var(--mw-line-strong); background: var(--mw-surface); color: var(--mw-ink-2);
+      padding: 7px 14px; border-radius: 999px; font-size: 0.8125rem; font-weight: 700;
+    }
+    .sub-pill.active { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .story-band.is-night-stage .sub-pill { background: rgba(255, 255, 255, 0.07); color: #C2CEE0; border-color: rgba(255, 255, 255, 0.14); }
+    .story-band.is-night-stage .sub-pill.active { background: #F5B841; color: #05080F; }
+
+    /* Section 3: App-Faithful Otto 3AM Bedside Console (Matches scr-lamp-zh.jpg) */
+    .lamp-stage {
+      background: radial-gradient(640px 420px at 26% 32%, var(--lamp-glow, rgba(245, 184, 65, 0.24)), transparent 70%), #060912;
+      color: #F2F6FA; position: relative; overflow: hidden;
+      transition: background 360ms var(--ease-out);
+    }
+    .lamp-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 38px; align-items: center; }
+    .lamp-console {
+      background: rgba(16, 22, 40, 0.88); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 30px; padding: 26px; display: flex; flex-direction: column; gap: 18px;
+      box-shadow: 0 36px 84px -20px rgba(0, 0, 0, 0.85);
+    }
+    .otto-lamp-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+      padding: 16px 18px; border-radius: 22px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .otto-orb-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .otto-halo-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: radial-gradient(circle, var(--lamp-glow, rgba(245, 184, 65, 0.42)) 0%, transparent 72%);
+      border: 1.5px solid var(--lamp-ring, rgba(245, 184, 65, 0.55));
+      opacity: var(--lamp-dim, 0.85);
+      animation: ottoPulse var(--bpm-period, 1s) ease-in-out infinite;
+    }
+    @keyframes ottoPulse { 0%, 100% { transform: scale(0.95); } 50% { transform: scale(1.09); } }
+    .otto-tap-btn {
+      position: relative; z-index: 2; width: 76px; height: 76px; border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.22); background: rgba(12, 18, 34, 0.82);
+      display: flex; align-items: center; justify-content: center; padding: 8px;
+      box-shadow: 0 0 28px var(--lamp-glow, rgba(245, 184, 65, 0.45));
+    }
+    .otto-tap-btn img { width: 54px; height: 54px; object-fit: contain; display: block; }
+    .otto-meta { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 8px; }
+    .otto-meta-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .otto-meta-top strong { font-size: 1.35rem; font-weight: 800; color: #F5B841; }
+    .otto-meta-top span { font-size: 0.8rem; color: #9FB0C7; font-weight: 700; }
+
+    .dark-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10); flex-wrap: wrap; }
+    .dark-seg button { border: none; background: transparent; color: #B5C3D6; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .dark-seg button.active { background: #F5B841; color: #05080F; }
+    .dimmer-row { display: flex; align-items: center; gap: 12px; }
+    .dimmer-row label { font-size: 0.8125rem; color: #A6B6CC; font-weight: 700; white-space: nowrap; }
+    .dimmer-row input[type="range"] { flex: 1; accent-color: #F5B841; cursor: pointer; }
+    .dimmer-pct { min-width: 44px; text-align: right; font-size: 0.875rem; font-weight: 800; color: #F5B841; }
+
+    /* Authentic 2-Layer Soundscape Mixer Grid (Matches scr-lamp-zh.jpg) */
+    .mixer-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.8125rem; font-weight: 700; color: #C2CEE0; }
+    .mixer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .mix-pad {
+      padding: 10px 12px; border-radius: 14px; text-align: left;
+      background: rgba(255, 255, 255, 0.04); border: 1.5px solid rgba(255, 255, 255, 0.10);
+      color: #D2DCEB; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 0.82rem; font-weight: 700;
+      transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+    .mix-pad small { display: block; font-size: 0.7rem; color: #8A9BB5; font-weight: 600; }
+    .mix-pad.active { border-color: #F5B841; background: rgba(245, 184, 65, 0.14); color: #FFFFFF; }
+    .mix-pad.active small { color: #F5D07E; }
+    .mix-badge { min-width: 28px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 800; background: rgba(255, 255, 255, 0.08); flex-shrink: 0; }
+    .mix-pad.active .mix-badge { background: #F5B841; color: #05080F; }
+
+    .audio-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.10); }
+    .audio-play-btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 999px;
+      background: var(--mw-moss); color: var(--mw-moss-ink); border: none; font-size: 0.875rem; font-weight: 800;
+    }
+    .audio-play-btn.playing { background: #F5B841; color: #05080F; }
+    .audio-viz { display: inline-flex; align-items: flex-end; gap: 3px; height: 16px; }
+    .audio-viz i { display: block; width: 3px; height: 4px; border-radius: 99px; background: currentColor; opacity: 0.45; }
+    .audio-viz.playing i { opacity: 1; animation: barBounce 620ms ease-in-out infinite alternate; }
+    .audio-viz.playing i:nth-child(2) { animation-delay: 110ms; }
+    .audio-viz.playing i:nth-child(3) { animation-delay: 220ms; }
+    .audio-viz.playing i:nth-child(4) { animation-delay: 330ms; }
+    .audio-viz.playing i:nth-child(5) { animation-delay: 160ms; }
+    @keyframes barBounce { 0% { height: 4px; } 100% { height: 16px; } }
+    .sleep-timer-chip { font-size: 0.84rem; font-weight: 800; color: #F5B841; padding: 6px 12px; border-radius: 999px; background: rgba(245, 184, 65, 0.12); border: 1px solid rgba(245, 184, 65, 0.25); }
+
+    /* Section 4: Loss-Aversion Savings Calculator + Apple Privacy Nutrition Card */
+    .bento-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .bento-card {
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-radius: 28px; padding: 28px; box-shadow: var(--shadow-md), var(--mw-specular);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+    }
+    .bento-card h3 { margin: 0; font-size: 1.24rem; font-weight: 800; letter-spacing: -0.025em; }
+    .save-hero {
+      padding: 14px 16px; border-radius: 18px;
+      background: var(--mw-moss-soft); border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .save-hero span { font-size: 0.84rem; font-weight: 700; color: var(--mw-ink-2); }
+    .save-hero strong { font-size: 1.6rem; font-weight: 800; color: var(--accent); letter-spacing: -0.03em; }
+    .cost-calc { display: flex; flex-direction: column; gap: 14px; }
+    .cost-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .cost-months { font-size: 1.08rem; font-weight: 800; color: var(--accent); }
     .cost-calc input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .cost-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-    @media (max-width: 520px) { .cost-bars { grid-template-columns: 1fr; } }
-    .cost-pill {
-      padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line);
-    }
-    .cost-pill strong { display: block; font-size: 18px; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .cost-pill span { font-size: 12.5px; color: var(--ink-2); }
-    .cost-pill.ours { border-color: var(--accent); background: var(--accent-soft); }
-    .cost-pill.ours strong { color: var(--accent); }
+    .cost-row { display: flex; flex-direction: column; gap: 6px; }
+    .cost-row-top { display: flex; justify-content: space-between; font-size: 0.875rem; font-weight: 700; gap: 8px; }
+    .cost-track { height: 13px; border-radius: 999px; background: var(--mw-surface-soft); overflow: hidden; }
+    .cost-fill { height: 100%; border-radius: 999px; transition: width 260ms var(--ease-out); }
+    .cost-row.ours .cost-fill { width: 14%; background: var(--accent); }
+    .cost-row.sub .cost-fill { width: 100%; background: var(--mw-coral); }
 
-    /* Comparison + FAQ */
-    .table-wrap {
-      background: var(--surface); border: 1px solid var(--line);
-      border-radius: 22px; overflow-x: auto; margin-bottom: 42px;
+    /* Apple App Store Privacy Label Graphic */
+    .privacy-apple-box {
+      background: var(--mw-bg); border: 1px solid var(--mw-line);
+      border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
     }
-    table { width: 100%; border-collapse: collapse; min-width: 580px; }
-    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--line); font-size: 14.5px; }
-    th { font-size: 13px; color: var(--ink-3); background: var(--surface-2); }
-    tr:last-child td { border-bottom: none; }
-    td.col-hi { font-weight: 600; color: var(--ink); }
-    td.col-dim { color: var(--ink-2); }
+    .privacy-shield-row { display: flex; align-items: center; gap: 14px; }
+    .privacy-shield-icon {
+      width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+      background: var(--mw-moss-soft); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .privacy-shield-icon svg { width: 26px; height: 26px; }
+    .privacy-shield-row strong { display: block; font-size: 1.04rem; font-weight: 800; }
+    .privacy-shield-row span { display: block; font-size: 0.8rem; color: var(--mw-ink-2); }
+    .flow-box { background: var(--mw-surface); border: 1px solid var(--mw-line); border-radius: 16px; padding: 12px; }
+    .flow-box svg { width: 100%; height: auto; display: block; }
+    .link-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .link-pill { padding: 7px 13px; border-radius: 999px; background: var(--mw-surface-soft); color: var(--mw-ink); font-size: 0.8125rem; font-weight: 700; }
+    .link-pill:hover { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
 
-    .faq-list {
-      background: var(--surface); border: 1px solid var(--line);
-      border-radius: 22px; padding: 8px 24px;
-    }
-    details { border-bottom: 1px solid var(--line); padding: 16px 0; }
-    details:last-child { border-bottom: none; }
-    summary {
-      font-weight: 700; font-size: 15.5px; cursor: pointer; list-style: none;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    }
+    /* Comparison Matrix + Compact FAQ */
+    .matrix-wrap { background: var(--mw-surface); border: 1px solid var(--mw-line); border-radius: 28px; overflow: hidden; box-shadow: var(--shadow-sm); margin-bottom: 24px; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--mw-line); }
+    thead th { background: var(--mw-surface-soft); font-weight: 800; color: var(--mw-ink); }
+    tbody tr:last-child td { border-bottom: none; }
+    td:first-child { font-weight: 800; width: 20%; }
+    .dot-yes { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--mw-ink); }
+    .dot-yes::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .dot-no { display: inline-flex; align-items: center; gap: 8px; color: var(--mw-ink-3); }
+    .dot-no::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--mw-line-strong); flex-shrink: 0; }
+
+    .faq-list { background: var(--mw-surface); border: 1px solid var(--mw-line); border-radius: 26px; padding: 6px 26px; box-shadow: var(--shadow-sm); }
+    details { border-bottom: 1px solid var(--mw-line); padding: 15px 0; }
+    details:last-of-type { border-bottom: none; }
+    summary { cursor: pointer; font-weight: 700; font-size: var(--text-body); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     summary::-webkit-details-marker { display: none; }
-    summary::after { content: "+"; font-size: 20px; font-weight: 500; color: var(--accent); line-height: 1; }
+    summary::after { content: "+"; font-size: 1.3rem; color: var(--accent); line-height: 1; }
     details[open] summary::after { content: "−"; }
-    details p { margin: 10px 0 0; color: var(--ink-2); font-size: 14.5px; }
+    details p { margin: 8px 0 0; color: var(--mw-ink-2); font-size: var(--text-sm); }
 
-    /* Download & Studio Family Band */
-    .dl-card {
-      background: #0B1220; color: #F1F5F9; border-radius: 28px; padding: 38px 34px;
-      display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap;
+    /* Peak-End Download Vault */
+    .dl-vault {
+      background: radial-gradient(620px 300px at 84% 18%, rgba(245, 184, 65, 0.18), transparent 65%), #070B13;
+      color: #F2F6FA; border-radius: 34px; padding: 38px 42px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: grid; grid-template-columns: minmax(0, 1.15fr) auto; gap: 32px; align-items: center;
+      box-shadow: var(--shadow-lg);
     }
-    .dl-left { display: flex; align-items: center; gap: 18px; max-width: 50ch; }
-    .dl-left img { width: 74px; height: 74px; border-radius: 18px; flex-shrink: 0; }
-    .dl-left h2 { margin: 0 0 6px; font-size: clamp(1.45rem, 2.8vw, 1.95rem); }
-    .dl-left p { margin: 0; color: #B6C3D9; font-size: 15px; }
-    .dl-right { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .qr-box {
-      background: #FFFFFF; padding: 10px; border-radius: 16px; width: 112px; text-align: center;
-    }
-    .qr-box svg { width: 92px; height: 92px; display: block; }
-    .qr-box span { display: block; margin-top: 6px; font-size: 11px; font-weight: 700; color: #0F172A; }
+    .dl-left { display: flex; align-items: center; gap: 20px; }
+    .dl-left img { width: 82px; height: 82px; border-radius: 21px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); flex-shrink: 0; }
+    .dl-left h2 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 6px; }
+    .dl-left p { margin: 0; color: #9FB0C7; font-size: var(--text-sm); }
+    .dl-right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .qr-box { background: #FFFFFF; padding: 12px; border-radius: 20px; text-align: center; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45); }
+    .qr-svg { width: 100px; height: 100px; display: block; }
+    .qr-box span { display: block; margin-top: 5px; font-size: 0.72rem; font-weight: 800; color: #0A1418; }
     .dl-btns { display: flex; flex-direction: column; gap: 10px; }
-    .btn-ghost-dark {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: 11px 18px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #F1F5F9; font-size: 14px; font-weight: 600;
-    }
-    .btn-ghost-dark:hover { text-decoration: none; border-color: #4FD1C5; }
 
-    /* Floating Sticky Conversion Pill */
-    .sticky-cta {
-      position: fixed; left: 50%; bottom: 18px; z-index: 45;
-      transform: translate(-50%, 110px); opacity: 0; pointer-events: none;
-      transition: transform 240ms ease, opacity 240ms ease;
-      display: inline-flex; align-items: center; gap: 14px;
-      padding: 8px 10px 8px 18px; border-radius: 999px;
-      background: rgba(11, 18, 32, 0.92); color: #F1F5F9;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.36);
-      font-size: 13.5px; font-weight: 600; white-space: nowrap;
+    @media (max-width: 1020px) {
+      .ios-lab-grid, .story-grid, .lamp-grid, .bento-2, .dl-vault { grid-template-columns: 1fr; }
+      .hero-triptych { gap: 12px; }
+      .tri-slot.is-side { width: 175px; }
+      .tri-slot.is-center { width: 224px; }
     }
-    .sticky-cta.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-    .sticky-cta a {
-      padding: 7px 14px; border-radius: 999px; background: #4FD1C5; color: #070C15;
-      font-weight: 700; font-size: 13px;
-    }
-    .sticky-cta a:hover { text-decoration: none; opacity: 0.92; }
-
-    footer {
-      margin-top: 24px; padding: 30px 0 88px; border-top: 1px solid var(--line);
-      font-size: 13.5px; color: var(--ink-3);
-    }
-    .footer-inner {
-      display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
-    }
-    .footer-brand { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .footer-brand img { height: 24px; width: auto; display: block; }
-    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
-    .footer-links a { color: var(--ink-2); font-weight: 500; }
-    .footer-links a:hover { color: var(--ink); }
-    .disclaimer-note { margin-top: 14px; font-size: 12.5px; color: var(--ink-3); }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .orb-btn { animation: none; }
-      *, *::before, *::after { transition-duration: 0.01ms !important; }
-    }
-    .read-progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 60; background: linear-gradient(90deg, var(--accent), var(--amber)); pointer-events: none; transition: width 80ms linear; }
-    /* Mobile-Tailored Layout (iPhone Portrait <= 680px) */
     @media (max-width: 680px) {
-      .wrap { padding: 0 16px; }
-      section { padding: 46px 0; scroll-margin-top: 98px; }
-      .nav-inner { padding: 8px 0 6px; gap: 6px; }
-      .brand { font-size: 13.5px; gap: 7px; }
-      .brand img { width: 24px; height: 24px; }
-      .nav-actions { gap: 5px; }
-      .chip-btn { padding: 5px 8px; font-size: 11.5px; }
-      .nav-cta { padding: 5px 10px; font-size: 11.5px; }
-      .nav-links { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding: 2px 0; }
-      .nav-links::-webkit-scrollbar { display: none; }
-      .nav-links a { flex-shrink: 0; white-space: nowrap; font-size: 13px; padding: 6px 11px; background: var(--surface); border: 1px solid var(--line); }
-      .hero { padding: 28px 0 28px; }
-      .hero-duo { gap: 12px; margin-bottom: 14px; }
-      .hero-duo .ip-char { width: 44px; height: 44px; }
-      .hero-duo .app-icon { width: 64px; height: 64px; border-radius: 16px; }
-      .hero h1 { font-size: 1.85rem; }
-      .hero-sub { font-size: 0.95rem; margin-bottom: 20px; }
-      .hero-cta { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 28px; }
-      .hero-cta a { min-height: 46px; }
-      .triptych { grid-template-columns: minmax(0, 224px); margin-bottom: 26px; }
-      .facts { padding: 14px 16px; gap: 12px; border-radius: 18px; }
-      .sec-head { margin-bottom: 20px; }
-      .sec-head h2 { font-size: 1.45rem; }
-      .story-grid { gap: 20px; }
-      .story-steps { flex-direction: row; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 10px; padding-bottom: 4px; }
-      .story-steps::-webkit-scrollbar { display: none; }
-      .story-step { flex: 0 0 80%; scroll-snap-align: start; padding: 14px 16px; border-radius: 18px; }
-      .story-step h3 { font-size: 16px; margin-bottom: 4px; }
-      .story-step p { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-      .story-sticky { position: relative; top: auto; }
-      .story-phone-wrap { max-width: 228px; }
-      .lamp-console { padding: 18px 14px; gap: 16px; border-radius: 20px; }
-      .orb-box { padding: 14px; gap: 14px; justify-content: center; text-align: center; }
-      .orb-btn { width: 84px; height: 84px; }
-      .orb-meta .dark-seg { justify-content: center; }
-      .audio-row { flex-direction: column; align-items: stretch; }
-      .audio-row .dark-seg { display: grid; grid-template-columns: repeat(3, 1fr); }
-      .audio-play-btn { width: 100%; min-height: 46px; }
-      .bento-card { padding: 20px 18px; border-radius: 20px; }
-      .bento-card h3 { font-size: 17.5px; }
-      th, td { padding: 11px 12px; font-size: 13px; }
-      .faq-list { padding: 4px 16px; border-radius: 18px; }
-      summary { font-size: 14.5px; }
-      .dl-card { padding: 24px 18px; border-radius: 22px; gap: 18px; }
+      .mo-hero { padding: 18px 0 0; }
+      .mo-hero-crest .char { width: 44px; height: 44px; }
+      .mo-hero-icon-ring { padding: 4px; border-radius: 20px; }
+      .mo-hero-crest .app-icon { width: 68px; height: 68px; border-radius: 17px; }
+      .mo-hero h1 { font-size: 1.98rem; }
+      .mo-hero-actions { flex-direction: column; gap: 10px; margin: 16px 0 24px; }
+      .mo-hero-actions .btn { width: 100%; }
+      .hero-triptych { gap: 8px; }
+      .tri-slot.is-side { display: none; }
+      .tri-slot.is-center { width: 226px; }
+      .ios-card { padding: 16px; border-radius: 22px; }
+      .story-step { padding: 13px 14px; border-radius: 16px; grid-template-columns: 48px 1fr; gap: 10px; }
+      .story-phone { width: 230px; }
+      .lamp-console { padding: 18px 14px; border-radius: 22px; }
+      .mixer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .audio-row, .audio-play-btn { width: 100%; justify-content: center; }
+      .bento-card { padding: 20px 16px; border-radius: 22px; }
+      .matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 20px; }
+      th, td { padding: 10px 12px; font-size: 0.8125rem; }
+      .dl-vault { padding: 24px 18px; border-radius: 24px; }
       .dl-left { flex-direction: column; align-items: flex-start; gap: 12px; }
-      .dl-left img { width: 60px; height: 60px; border-radius: 15px; }
+      .dl-left h2 { font-size: 1.48rem; }
+      .dl-right { flex-direction: column; align-items: stretch; }
       .qr-box { display: none; }
-      .dl-right, .dl-btns { width: 100%; }
-      .dl-btns button, .dl-btns a { width: 100%; min-height: 46px; }
-      .sticky-cta { bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); padding: 7px 8px 7px 14px; gap: 10px; font-size: 12.5px; }
-      .sticky-cta span { overflow: hidden; text-overflow: ellipsis; }
-      footer { padding: 24px 0 max(82px, env(safe-area-inset-bottom)); }
+      .dl-btns .btn { width: 100%; }
     }
-    html { -webkit-text-size-adjust: 100%; }
-    a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-    button:active, .btn-primary:active, .btn-secondary:active { transform: scale(0.97); }
-    h1, h2 { text-wrap: balance; }
   </style>
 </head>
 <body>
-  <header class="nav">
-    <div class="wrap nav-inner">
-      <a class="brand" href="index.html">
-        <img class="theme-img" src="brand/mosto-works-mark.svg" data-day="brand/mosto-works-mark.svg" data-dark="brand/mosto-works-mark-dark.svg" alt="磨石工坊" width="28" height="28">
-        <span data-zh="摸索台灯 · Moss &amp; Otto" data-en="Moss &amp; Otto">摸索台灯 · Moss &amp; Otto</span>
+  <a class="skip-link" href="#main">跳至正文</a>
+  <div class="read-progress" id="readBar" aria-hidden="true"></div>
+
+  <header class="site-nav" id="siteNav">
+    <div class="wrap site-nav-inner">
+      <a class="site-brand" href="#top" aria-label="摸索台灯 · Moss &amp; Otto">
+        <img class="app-mark theme-img" src="assets/apps/mossotto-day.png?v=20261130i2" data-day="assets/apps/mossotto-day.png?v=20261130i2" data-dark="assets/apps/mossotto-dark.png?v=20261130i2" alt="摸索台灯图标" width="34" height="34">
+        <span><span data-zh="摸索台灯" data-en="Moss &amp; Otto">摸索台灯</span><span class="brand-sub"> · Moss &amp; Otto</span></span>
       </a>
-      <nav class="nav-links" aria-label="主导航">
-        <a href="index.html" data-zh="← 磨石工坊" data-en="← Studio">← 磨石工坊</a>
-        <a href="#story" data-zh="一天沉浸" data-en="A Day With It">一天沉浸</a>
-        <a href="#midnight-stage" data-zh="凌晨 3 点夜灯" data-en="3 AM Lamp">凌晨 3 点夜灯</a>
-        <a href="#bento" data-zh="核心亮点" data-en="Highlights">核心亮点</a>
-        <a href="#compare" data-zh="买断与问答" data-en="Pricing &amp; FAQ">买断与问答</a>
+      <nav class="site-links" aria-label="主导航">
+        <a class="back-home" href="index.html" data-zh="← 磨石工坊" data-en="← Studio">← 磨石工坊</a>
+        <a href="#care-lab" data-zh="现场试玩" data-en="Try Live">现场试玩</a>
+        <a href="#story" data-zh="全天实机" data-en="11 Screens">全天实机</a>
+        <a href="#lamp-lab" data-zh="3AM 夜灯" data-en="3 AM Lamp">3AM 夜灯</a>
+        <a href="#bento" data-zh="买断与隐私" data-en="Pricing">买断与隐私</a>
       </nav>
-      <div class="nav-actions">
-        <button class="chip-btn" type="button" id="langBtn">EN</button>
-        <button class="chip-btn" type="button" id="themeBtn">月夜</button>
-        <a class="nav-cta" href="#download" data-zh="获取应用" data-en="Get App">获取应用</a>
+      <div class="site-actions">
+        <button class="ctrl-btn" type="button" id="langBtn" aria-label="切换中英文">EN</button>
+        <button class="ctrl-btn" type="button" id="themeBtn" aria-label="切换昼夜外观">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+          <span id="themeBtnLabel">月夜</span>
+        </button>
+        <a class="nav-pill-cta" href="#download" data-zh="获取应用" data-en="Get App">获取应用</a>
       </div>
     </div>
   </header>
 
-  <main>
-    <!-- 1. Hero: 3-Second Positioning + Real Clickable 3-Phone Stage -->
-    <section class="hero" id="top">
+  <main id="main">
+    <!-- 1. Hero: Brand Authority + Interactive 3-Phone Real Screenshot Triptych -->
+    <div class="mo-hero-atmosphere hero-bleed-pad">
+      <section class="mo-hero" id="top">
+        <div class="wrap">
+          <div class="mo-hero-crest">
+            <img class="char" src="assets/ip/moss_icon.png?v=20261130i2" alt="Moss" width="64" height="64">
+            <div class="mo-hero-icon-ring">
+              <img class="app-icon theme-img" src="assets/apps/mossotto-day.png?v=20261130i2" data-day="assets/apps/mossotto-day.png?v=20261130i2" data-dark="assets/apps/mossotto-dark.png?v=20261130i2" alt="摸索台灯图标" width="88" height="88">
+            </div>
+            <img class="char" src="assets/ip/otto_icon.png?v=20261130i2" alt="Otto" width="64" height="64">
+          </div>
+          <h1 data-zh="从清晨陪玩到凌晨三点" data-en="From morning play to 3 AM.">从清晨陪玩到凌晨三点</h1>
+          <div class="trust-strip" role="list" aria-label="信任证明">
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5L4 5v4.5c0 3.7 2.5 7 6 8 3.5-1 6-4.3 6-8V5l-6-2.5z" stroke="currentColor" stroke-width="1.8"/><path d="M7.3 10.2l1.8 1.8 3.6-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-zh="12 国 App Store 已上架" data-en="Live in 12 App Store Regions">12 国 App Store 已上架</span>
+            </span>
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M7 10l2.2 2.2L13.5 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-zh="一次买断 · 永久 0 订阅" data-en="Buy Once · Zero Subscription">一次买断 · 永久 0 订阅</span>
+            </span>
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.5" y="9" width="13" height="8" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span data-zh="纯离线 · 不收集任何数据" data-en="100% Offline · Data Not Collected">纯离线 · 不收集任何数据</span>
+            </span>
+          </div>
+          <div class="mo-hero-actions">
+            <a class="btn btn-primary" href="#download" data-zh="在 App Store 获取" data-en="Get on App Store">在 App Store 获取</a>
+            <a class="mo-hero-link" href="#care-lab" data-zh="3 秒现场试玩 →" data-en="Try Live Instruments →">3 秒现场试玩 →</a>
+          </div>
+
+          <div class="hero-triptych" aria-label="摸索台灯三屏真机预览">
+            <a class="tri-slot is-side" href="#care-lab" aria-label="体验照护中枢与节律盘">
+              <div class="titanium-phone">
+                <img class="screen-shot lang-img" src="assets/screens/scr-journal-zh.jpg" data-zh-src="assets/screens/scr-journal-zh.jpg" data-en-src="assets/screens/scr-journal-en.jpg" alt="照护中枢真机截图">
+              </div>
+            </a>
+            <a class="tri-slot is-center" href="#story" aria-label="浏览全部 11 张真机界面">
+              <div class="titanium-phone">
+                <img class="screen-shot lang-img" src="assets/screens/scr-home-zh.jpg" data-zh-src="assets/screens/scr-home-zh.jpg" data-en-src="assets/screens/scr-home-en.jpg" alt="清晨陪玩真机截图">
+              </div>
+            </a>
+            <a class="tri-slot is-side" href="#lamp-lab" aria-label="试听 3AM 夜灯与双层声景">
+              <div class="titanium-phone">
+                <img class="screen-shot lang-img" src="assets/screens/scr-lamp-zh.jpg" data-zh-src="assets/screens/scr-lamp-zh.jpg" data-en-src="assets/screens/scr-lamp-en.jpg" alt="3AM 纯黑夜灯真机截图">
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 2. Native App-Faithful Interactive Lab (Matches Real Screenshots 1:1) -->
+    <section class="band band-surface" id="care-lab">
       <div class="wrap">
-        <div class="hero-duo">
-          <img class="ip-char" src="assets/ip/moss_icon.png?v=20261130i2" alt="Moss 2.5D 形象" width="54" height="54">
-          <img class="app-icon theme-img" src="assets/apps/mossotto-day.png?v=20261130i2" data-day="assets/apps/mossotto-day.png?v=20261130i2" data-dark="assets/apps/mossotto-dark.png?v=20261130i2" alt="摸索台灯图标" width="76" height="76">
-          <img class="ip-char" src="assets/ip/otto_icon.png?v=20261130i2" alt="Otto 2.5D 形象" width="54" height="54">
-        </div>
-        <p class="kicker" data-zh="小孩摸索 · 大人点灯 · 0–3 岁纯离线 iPhone 育儿应用" data-en="Moss &amp; Otto · 0–3y Offline iPhone Parenting App">小孩摸索 · 大人点灯 · 0–3 岁纯离线 iPhone 育儿应用</p>
-        <h1 data-zh="0–3 岁育儿记录、床头夜灯与亲子陪玩" data-en="0–3y Baby Care, Bedside Lamp &amp; Daily Play">0–3 岁育儿记录、床头夜灯与亲子陪玩</h1>
-        <p class="hero-sub" data-zh="白天按月龄陪玩，深夜纯黑护眼单手记喂睡，记录和照片全部留在你的 iPhone 本地，一次买断无订阅。" data-en="Age-matched daytime play, pure-black 3 AM one-hand care logging, and WHO growth curves. 100% offline on iPhone, buy once.">
-          白天按月龄陪玩，深夜纯黑护眼单手记喂睡，记录和照片全部留在你的 iPhone 本地，一次买断无订阅。
-        </p>
-        <div class="hero-cta">
-          <a class="btn-primary" href="#download" data-zh="在 App Store 获取" data-en="Get on the App Store">在 App Store 获取</a>
-          <a class="btn-secondary" href="#midnight-stage" data-zh="在线试听凌晨 3 点夜灯" data-en="Try 3 AM Lamp Audio">在线试听凌晨 3 点夜灯</a>
+        <div class="section-bar">
+          <div>
+            <h2 data-zh="不用看说明，直接上手试玩" data-en="Skip the brochure. Play with real app instruments.">不用看说明，直接上手试玩</h2>
+            <p data-zh="与真机界面一比一同步：敲响护耳木琴、轻点节律盘、拖动对比 3AM 护眼效果" data-en="Matched directly to the iPhone app: play the xylophone, tap the rhythm dial, slide the 3 AM shield">与真机界面一比一同步：敲响护耳木琴、轻点节律盘、拖动对比 3AM 护眼效果</p>
+          </div>
+          <a class="btn btn-primary" href="#download" data-zh="立即获取完整版 →" data-en="Get Full App →">立即获取完整版 →</a>
         </div>
 
-        <div class="triptych" aria-label="点击手机截图进入对应时刻">
-          <button class="phone-card phone-side" type="button" data-jump-step="1">
-            <div class="phone-frame">
-              <img class="lang-img" src="assets/screens/scr-journal-zh.jpg" data-zh-src="assets/screens/scr-journal-zh.jpg" data-en-src="assets/screens/scr-journal-en.jpg" alt="台灯照护中枢实机界面">
+        <div class="ios-lab-grid">
+          <!-- Widget 1: Ear-Safe Rainbow Xylophone (scr-toybox-zh.jpg) -->
+          <article class="ios-card">
+            <div class="ios-card-head">
+              <div class="ios-card-title">
+                <img src="assets/ip/moss_icon.png?v=20261130i2" alt="Moss" width="32" height="32">
+                <h3 data-zh="护耳彩虹木琴" data-en="Ear-Safe Xylophone">护耳彩虹木琴</h3>
+              </div>
+              <span class="ios-badge" data-zh="音量护耳 40%" data-en="Safe 40%">音量护耳 40%</span>
             </div>
-            <span class="phone-cap" data-zh="单手记喂奶、睡眠与尿布" data-en="One-hand care log">单手记喂奶、睡眠与尿布</span>
-          </button>
+            <div class="xylo-stage" id="xyloStage" role="group" aria-label="在线敲击护耳木琴">
+              <button type="button" class="xylo-bar xylo-b8" data-note="523.25" data-nname="1̇ Do'"><span>1̇ Do'</span></button>
+              <button type="button" class="xylo-bar xylo-b7" data-note="493.88" data-nname="7 Ti"><span>7 Ti</span></button>
+              <button type="button" class="xylo-bar xylo-b6" data-note="440.00" data-nname="6 La"><span>6 La</span></button>
+              <button type="button" class="xylo-bar xylo-b5" data-note="392.00" data-nname="5 Sol"><span>5 Sol</span></button>
+              <button type="button" class="xylo-bar xylo-b4" data-note="349.23" data-nname="4 Fa"><span>4 Fa</span></button>
+              <button type="button" class="xylo-bar xylo-b3" data-note="329.63" data-nname="3 Mi"><span>3 Mi</span></button>
+              <button type="button" class="xylo-bar xylo-b2" data-note="293.66" data-nname="2 Re"><span>2 Re</span></button>
+              <button type="button" class="xylo-bar xylo-b1" data-note="261.63" data-nname="1 Do"><span>1 Do</span></button>
+            </div>
+            <div class="xylo-foot">
+              <span class="xylo-note-readout" id="xyloReadout" data-zh="轻点彩条试听离屏木琴" data-en="Tap any bar to play">轻点彩条试听离屏木琴</span>
+              <button type="button" class="xylo-demo-btn" id="xyloTwinkleBtn" data-zh="试听《小星星》" data-en="Play Twinkle">试听《小星星》</button>
+            </div>
+          </article>
 
-          <button class="phone-card" type="button" data-jump-step="0">
-            <div class="phone-frame">
-              <img class="lang-img" src="assets/screens/scr-home-zh.jpg" data-zh-src="assets/screens/scr-home-zh.jpg" data-en-src="assets/screens/scr-home-en.jpg" alt="今日摸索首页实机界面">
+          <!-- Widget 2: Live Care KPI + 7-Day Concentric Rhythm Dial (scr-journal + scr-rhythm) -->
+          <article class="ios-card">
+            <div class="ios-card-head">
+              <h3 data-zh="今日照护 · 7 日节律盘" data-en="Today Care · 7-Day Dial">今日照护 · 7 日节律盘</h3>
+              <span class="ios-badge" id="dialSummaryBadge">日均睡 12.0h</span>
             </div>
-            <span class="phone-cap" data-zh="0–36 月龄每日手边陪玩" data-en="Daily age-matched play">0–36 月龄每日手边陪玩</span>
-          </button>
+            <div class="ios-kpi-row">
+              <div class="ios-kpi is-feed" id="kpiFeed"><small data-zh="喂奶" data-en="Feeds">喂奶</small><strong id="kpiFeedVal">130 ml</strong></div>
+              <div class="ios-kpi is-sleep" id="kpiSleep"><small data-zh="睡眠" data-en="Sleep">睡眠</small><strong id="kpiSleepVal">6h 30m</strong></div>
+              <div class="ios-kpi is-diaper" id="kpiDiaper"><small data-zh="尿布" data-en="Diapers">尿布</small><strong id="kpiDiaperVal">2 片</strong></div>
+            </div>
+            <div class="rhythm-dial-box">
+              <svg viewBox="-12 -8 224 216" role="img" aria-label="7 日同心圆昼夜节律盘">
+                <circle cx="100" cy="100" r="82" fill="none" stroke="var(--mw-line)" stroke-width="1"/>
+                <circle cx="100" cy="100" r="68" fill="none" stroke="var(--mw-line)" stroke-width="1"/>
+                <circle cx="100" cy="100" r="54" fill="none" stroke="var(--mw-line)" stroke-width="1"/>
+                <text x="100" y="7" text-anchor="middle" font-size="9.5" font-weight="800" fill="var(--mw-ink-3)">12:00</text>
+                <text x="100" y="199" text-anchor="middle" font-size="9.5" font-weight="800" fill="var(--mw-ink-3)">00:00</text>
+                <text x="-6" y="103" text-anchor="start" font-size="9.5" font-weight="800" fill="var(--mw-ink-3)">06</text>
+                <text x="206" y="103" text-anchor="end" font-size="9.5" font-weight="800" fill="var(--mw-ink-3)">18</text>
+                <g id="dialGroupSleep" stroke="#9B7DF2" fill="none" stroke-linecap="round">
+                  <path d="M 164 148 A 80 80 0 0 1 24 76" stroke-width="5.5"/>
+                  <path d="M 155 142 A 69 69 0 0 1 35 79" stroke-width="5"/>
+                  <path d="M 146 135 A 58 58 0 0 1 46 82" stroke-width="4.5"/>
+                  <path d="M 118 36 A 68 68 0 0 1 154 62" stroke-width="4.5" opacity="0.72"/>
+                </g>
+                <g id="dialGroupFeed" fill="#F06288">
+                  <circle cx="40" cy="64" r="4"/><circle cx="78" cy="24" r="4"/><circle cx="144" cy="40" r="4"/>
+                  <circle cx="174" cy="94" r="4"/><circle cx="152" cy="144" r="4"/><circle id="liveFeedDot" cx="122" cy="26" r="0"/>
+                </g>
+                <g id="dialGroupPlay" fill="#23AD9E">
+                  <circle cx="62" cy="44" r="3.8"/><circle cx="128" cy="34" r="3.8"/><circle cx="160" cy="76" r="3.8"/>
+                </g>
+                <text id="dialCenterVal" x="100" y="98" text-anchor="middle" font-size="18" font-weight="800" fill="var(--mw-ink)">近 7 天</text>
+                <text id="dialCenterSub" x="100" y="114" text-anchor="middle" font-size="10" font-weight="700" fill="var(--mw-ink-2)">最长一觉 6.7h</text>
+              </svg>
+              <div class="rhythm-filters" role="group" aria-label="筛选节律层">
+                <button type="button" class="rhythm-chip active" data-rfilter="all" data-zh="全部" data-en="All">全部</button>
+                <button type="button" class="rhythm-chip" data-rfilter="sleep" data-zh="睡眠弧" data-en="Sleep">睡眠弧</button>
+                <button type="button" class="rhythm-chip" data-rfilter="feed" data-zh="喂奶珠" data-en="Feeds">喂奶珠</button>
+                <button type="button" class="rhythm-chip" data-rfilter="play" data-zh="玩耍" data-en="Play">玩耍</button>
+              </div>
+            </div>
+            <div class="care-quick-bar">
+              <button type="button" class="care-tap-btn" id="quickFeedBtn" data-zh="+ 瓶喂 30 ml" data-en="+ 30 ml Bottle">+ 瓶喂 30 ml</button>
+              <button type="button" class="care-tap-btn" id="quickDiaperBtn" data-zh="+ 记一片湿尿布" data-en="+ Wet Diaper">+ 记一片湿尿布</button>
+            </div>
+          </article>
 
-          <button class="phone-card phone-side" type="button" data-jump-step="2">
-            <div class="phone-frame">
-              <img class="lang-img" src="assets/screens/scr-lamp-zh.jpg" data-zh-src="assets/screens/scr-lamp-zh.jpg" data-en-src="assets/screens/scr-lamp-en.jpg" alt="凌晨 3 点纯黑床头夜灯实机界面">
+          <!-- Widget 3: Draggable 3AM Glare vs Otto OLED Contrast Curtain -->
+          <article class="ios-card">
+            <div class="ios-card-head">
+              <h3 data-zh="凌晨 3 点：白屏 vs 纯黑夜灯" data-en="3 AM: Glare vs OLED Lamp">凌晨 3 点：白屏 vs 纯黑夜灯</h3>
+              <span class="ios-badge is-amber" data-zh="拖动对比" data-en="Drag Split">拖动对比</span>
             </div>
-            <span class="phone-cap" data-zh="凌晨 3 点纯黑护眼夜灯" data-en="3 AM glare-free lamp">凌晨 3 点纯黑护眼夜灯</span>
-          </button>
+            <div class="ba-stage" id="baStage">
+              <div class="ba-layer-after">
+                <img class="lang-img" src="assets/screens/scr-lamp-zh.jpg" data-zh-src="assets/screens/scr-lamp-zh.jpg" data-en-src="assets/screens/scr-lamp-en.jpg" alt="摸索台灯 3AM 纯黑护眼夜灯">
+              </div>
+              <div class="ba-layer-before" id="baBefore">
+                <div class="ba-glare-ui">
+                  <div class="ba-glare-bar" data-zh="03:12 · 刺眼蓝光 100% 亮屏" data-en="03:12 · Harsh White Glare">03:12 · 刺眼蓝光 100% 亮屏</div>
+                  <div class="ba-glare-card">
+                    <strong data-zh="常见育儿软件弹窗" data-en="Typical Tracker Popups">常见育儿软件弹窗</strong>
+                    <div class="ba-glare-lines"><i></i><i></i><i></i></div>
+                    <strong style="font-size:0.78rem;color:#DC2626;" data-zh="抑制褪黑素 · 刚哄睡又惊醒" data-en="Breaks melatonin · Wakes baby">抑制褪黑素 · 刚哄睡又惊醒</strong>
+                  </div>
+                </div>
+              </div>
+              <span class="ba-tag is-l" data-zh="普通白屏" data-en="Glare">普通白屏</span>
+              <span class="ba-tag is-r" data-zh="Otto 纯黑" data-en="Otto OLED">Otto 纯黑</span>
+              <div class="ba-knob" id="baKnob" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M7 5L3 10l4 5M13 5l4 5-4 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <input class="ba-range" id="baRange" type="range" min="8" max="92" value="48" aria-label="拖动对比凌晨三点普通白屏与摸索台灯纯黑夜灯">
+            </div>
+            <div class="ba-presets" role="group" aria-label="快捷切换对比位置">
+              <button type="button" data-ba="86" data-zh="看刺眼白屏" data-en="Glare">看刺眼白屏</button>
+              <button type="button" class="active" data-ba="48" data-zh="半屏对比" data-en="50/50">半屏对比</button>
+              <button type="button" data-ba="12" data-zh="看 Otto 纯黑" data-en="Otto OLED">看 Otto 纯黑</button>
+            </div>
+          </article>
         </div>
 
-        <div class="facts">
-          <div class="fact">
-            <strong data-zh="100% 本机离线" data-en="100% On-Device">100% 本机离线</strong>
-            <span data-zh="免注册登录，断网照常用" data-en="No login, works offline">免注册登录，断网照常用</span>
+        <div class="endow-bar" id="careEndowBar">
+          <div class="endow-left">
+            <span class="endow-pulse" aria-hidden="true"></span>
+            <span id="careEndowTxt" data-zh="上面三个模块全部在 iPhone 离线原生运行 · 一次买断永久解锁" data-en="All three modules run natively offline on iPhone · Pay once forever">上面三个模块全部在 iPhone 离线原生运行 · 一次买断永久解锁</span>
           </div>
-          <div class="fact">
-            <strong data-zh="一次买断终身用" data-en="Buy Once Forever">一次买断终身用</strong>
-            <span data-zh="无连续包年、无广告弹窗" data-en="No subscriptions or ads">无连续包年、无广告弹窗</span>
-          </div>
-          <div class="fact">
-            <strong data-zh="40 份公开儿科指南" data-en="40 Pediatric Sources">40 份公开儿科指南</strong>
-            <span data-zh="WHO、CDC、AAP 与卫健委" data-en="WHO, CDC, AAP &amp; NHC">WHO、CDC、AAP 与卫健委</span>
-          </div>
-          <div class="fact">
-            <strong data-zh="早产儿矫正月龄" data-en="Preterm Support">早产儿矫正月龄</strong>
-            <span data-zh="填入孕周自动按矫正落点" data-en="Auto-aligned through 24m">填入孕周自动按矫正落点</span>
-          </div>
+          <a class="btn btn-primary" href="#download" data-zh="立即去 App Store 获取 →" data-en="Get on App Store →">立即去 App Store 获取 →</a>
         </div>
       </div>
     </section>
 
-    <!-- 2. Scroll-Driven Day-to-3AM Story Stage (All 11 Real Screenshots) -->
-    <section class="story-band" id="story">
+    <!-- 3. 11 Real Bilingual Screenshots Clock-Phase Showcase -->
+    <section class="band story-band" id="story">
       <div class="wrap">
-        <div class="sec-head">
-          <p class="sec-eyebrow" data-zh="真实的一天 · 滚动或点击切换时刻" data-en="A REAL DAY · SCROLL OR TAP">真实的一天 · 滚动或点击切换时刻</p>
-          <h2 data-zh="从清晨陪玩到凌晨 3 点，一盏灯陪你走完 0–3 岁" data-en="From morning play to 3 AM care, one calm rhythm">从清晨陪玩到凌晨 3 点，一盏灯陪你走完 0–3 岁</h2>
-          <p data-zh="切换不同时间段，真机画面会自动切到对应应用界面；切入凌晨 3 点时，整页也会自动沉入护眼暗夜。" data-en="Switch across four daily moments to see the real iPhone screens shift from morning light into pure-black 3 AM mode.">
-            切换不同时间段，真机画面会自动切到对应应用界面；切入凌晨 3 点时，整页也会自动沉入护眼暗夜。
-          </p>
+        <div class="section-bar">
+          <div>
+            <h2 data-zh="11 张中英真机界面实览" data-en="11 real bilingual iPhone screens">11 张中英真机界面实览</h2>
+            <p data-zh="点击左侧时刻卡片切换界面，进入 03:00 自动切入纯黑护眼夜境" data-en="Tap any clock phase; 03:00 transitions automatically to pure-black OLED">点击左侧时刻卡片切换界面，进入 03:00 自动切入纯黑护眼夜境</p>
+          </div>
+          <a class="btn btn-ghost" href="#download" data-zh="全部模块一次买断 →" data-en="Buy Once Unlock All →">全部模块一次买断 →</a>
         </div>
 
         <div class="story-grid">
-          <div class="story-steps" id="storySteps">
-            <button class="story-step active" type="button" data-step="0">
-              <span class="step-time" data-zh="09:00 · 清晨摸索" data-en="09:00 · Morning Play">09:00 · 清晨摸索</span>
-              <h3 data-zh="今天陪宝宝玩什么？用家里的东西 10 分钟开玩" data-en="What to play today? Ready in 10 minutes with home items">今天陪宝宝玩什么？用家里的东西 10 分钟开玩</h3>
-              <p data-zh="按月龄匹配 46 场手边共玩，不用买昂贵教具套盒；还内置 5 间护耳感官玩具盒，声音柔和带安全音量提示。" data-en="46 age-matched household floor plays plus 5 ear-safe sensory instruments with volume comfort guidance.">
-                按月龄匹配 46 场手边共玩，不用买昂贵教具套盒；还内置 5 间护耳感官玩具盒，声音柔和带安全音量提示。
-              </p>
+          <div class="story-rail" role="tablist" aria-label="全天四个阶段">
+            <button type="button" class="story-step active" data-step="0" role="tab" aria-selected="true">
+              <span class="step-clock">09:00</span>
+              <div><h3 data-zh="清晨陪玩与感官玩具盒" data-en="Morning Play &amp; Toybox">清晨陪玩与感官玩具盒</h3><span data-zh="46 场手边共玩 · 5 间护耳乐器" data-en="46 floor plays · 5 ear-safe toys">46 场手边共玩 · 5 间护耳乐器</span></div>
             </button>
-
-            <button class="story-step" type="button" data-step="1">
-              <span class="step-time" data-zh="14:00 · 喂睡与百味辅食" data-en="14:00 · Care &amp; First Foods">14:00 · 喂睡与百味辅食</span>
-              <h3 data-zh="一只手抱娃，另一只手 3 秒记完奶量、睡眠和辅食" data-en="One hand holds baby; the other logs feeds, sleep &amp; solids in 3s">一只手抱娃，另一只手 3 秒记完奶量、睡眠和辅食</h3>
-              <p data-zh="拉奶瓶记 5–300 ml、左右侧亲喂计时、湿/便/都有尿布一键记，24 小时节律盘一眼看清昼夜规律；60 种辅食标清 8 大致敏原。" data-en="Drag-to-log 5–300 ml bottles, L/R nursing timers, one-tap diapers, 24h circadian rhythm dial, and 60 first foods with 8 allergen flags.">
-                拉奶瓶记 5–300 ml、左右侧亲喂计时、湿/便/都有尿布一键记，24 小时节律盘一眼看清昼夜规律；60 种辅食标清 8 大致敏原。
-              </p>
+            <button type="button" class="story-step" data-step="1" role="tab" aria-selected="false">
+              <span class="step-clock">14:00</span>
+              <div><h3 data-zh="照护中枢与百味辅食" data-en="Care Hub &amp; 60 First Foods">照护中枢与百味辅食</h3><span data-zh="随手轻记 · 24h 节律盘 · 60 种辅食" data-en="Quick log · 24h dial · 60 foods">随手轻记 · 24h 节律盘 · 60 种辅食</span></div>
             </button>
-
-            <button class="story-step" type="button" data-step="2">
-              <span class="step-time" data-zh="03:00 · 凌晨纯黑夜灯" data-en="03:00 · Pure-Black Night Lamp">03:00 · 凌晨纯黑夜灯</span>
-              <h3 data-zh="半夜醒来不亮刺眼白屏，屏幕上只留一盏暖灯" data-en="Zero glare at 3 AM, just a warm bedside glow">半夜醒来不亮刺眼白屏，屏幕上只留一盏暖灯</h3>
-              <p data-zh="凌晨 0–5 点自动切入纯黑护眼模式，单手按钮自动放大；锁屏实况与灵动岛常驻睡眠计时，还能直接点一下记湿尿布。" data-en="Automatically shifts to pure black between 12 AM and 5 AM with oversized one-hand pads, Lock Screen Live Activities, and Dynamic Island.">
-                凌晨 0–5 点自动切入纯黑护眼模式，单手按钮自动放大；锁屏实况与灵动岛常驻睡眠计时，还能直接点一下记湿尿布。
-              </p>
+            <button type="button" class="story-step" data-step="2" role="tab" aria-selected="false">
+              <span class="step-clock">03:00</span>
+              <div><h3 data-zh="凌晨三点纯黑床头夜灯" data-en="3 AM Pure-Black Bedside Lamp">凌晨三点纯黑床头夜灯</h3><span data-zh="#000000 琥珀微光 · 6 声景双层混音" data-en="#000000 warm glow · 2-layer audio">#000000 琥珀微光 · 6 声景双层混音</span></div>
             </button>
-
-            <button class="story-step" type="button" data-step="3">
-              <span class="step-time" data-zh="0–36m · 成长留念与隐私" data-en="0–36m · Keepsakes &amp; Privacy">0–36m · 成长留念与隐私</span>
-              <h3 data-zh="37 站成长路线、WHO 曲线与火漆时光信，全归你所有" data-en="37 milestone stations, WHO curves &amp; wax-sealed letters">37 站成长路线、WHO 曲线与火漆时光信，全归你所有</h3>
-              <p data-zh="29 个「第一次」纪念相纸月底自动排成成长绘本，写给 1 岁和 3 岁的信封进火漆胶囊；支持面容 ID 上锁与整库导出。" data-en="29 baby-first cards auto-layout into monthly storybooks alongside WHO growth charts, sealed future letters, and Face ID lock.">
-                29 个「第一次」纪念相纸月底自动排成成长绘本，写给 1 岁和 3 岁的信封进火漆胶囊；支持面容 ID 上锁与整库导出。
-              </p>
+            <button type="button" class="story-step" data-step="3" role="tab" aria-selected="false">
+              <span class="step-clock">21:00</span>
+              <div><h3 data-zh="成长绘本与 37 站曲线" data-en="Storybook &amp; 37-Station Trail">成长绘本与 37 站曲线</h3><span data-zh="29 第一次 · 时光胶囊 · 本地备份" data-en="29 firsts · Capsules · Local backup">29 第一次 · 时光胶囊 · 本地备份</span></div>
             </button>
           </div>
 
-          <div class="story-sticky">
-            <div class="story-phone-wrap">
-              <div class="story-amber-halo" aria-hidden="true"></div>
-              <div class="phone-frame">
-                <img id="storyImg" src="assets/screens/scr-home-zh.jpg" alt="摸索台灯真机实拍画面">
-              </div>
+          <div class="story-phone-stage">
+            <div class="titanium-phone story-phone">
+              <img class="screen-shot" id="storyImg" src="assets/screens/scr-home-zh.jpg" alt="摸索台灯真机界面">
             </div>
-            <div class="sub-screens" id="subScreens" role="group" aria-label="切换本阶段真机画面"></div>
-            <p class="story-caption" id="storyCaption">今日首页：按月龄每日推荐一场手边亲子共玩。</p>
+            <div class="sub-screens" id="subScreens" role="group" aria-label="切换本阶段真机截图"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 3. Authentic 3AM OLED Sensory Proof (Real Web Audio + Tap-to-Sync BPM) -->
-    <section class="midnight-band" id="midnight-stage">
-      <div class="midnight-glow" aria-hidden="true"></div>
+    <!-- 4. App-Faithful Otto 3AM Bedside Lamp & 2-Layer Soundscape Mixer -->
+    <section class="band lamp-stage" id="lamp-lab">
       <div class="wrap">
-        <div class="sec-head">
-          <p class="sec-eyebrow" data-zh="网页专属体验 · App Store 静态图听不到的细节" data-en="LIVE SENSORY PREVIEW">网页专属体验 · App Store 静态图听不到的细节</p>
-          <h2 data-zh="现在就试试凌晨 3 点的暖光与助眠声" data-en="Feel the 3 AM bedside glow and soothing soundscape">现在就试试凌晨 3 点的暖光与助眠声</h2>
-          <p data-zh="点下方暖色温、连点光球同步你的轻拍手速，或直接打开浏览器实时合成的柔和白噪音。" data-en="Switch warm tints, tap the glowing orb to match your hand-patting rhythm, or preview gentle browser-synthesized ambient sound.">
-            点下方暖色温、连点光球同步你的轻拍手速，或直接打开浏览器实时合成的柔和白噪音。
-          </p>
+        <div class="section-bar">
+          <div>
+            <h2 data-zh="Otto 3AM 夜灯与双层混音台" data-en="Otto 3 AM Lamp &amp; 2-Layer Mixer">Otto 3AM 夜灯与双层混音台</h2>
+            <p data-zh="点选任意 2 种声景叠加混音，轻拍 Otto 同步哄睡手速" data-en="Layer up to 2 ambient sounds and tap Otto to sync patting tempo">点选任意 2 种声景叠加混音，轻拍 Otto 同步哄睡手速</p>
+          </div>
+          <a class="btn btn-moss" href="#download" data-zh="把 Otto 装进床头 iPhone →" data-en="Put Otto by Your Bedside →">把 Otto 装进床头 iPhone →</a>
         </div>
 
-        <div class="midnight-grid">
+        <div class="lamp-grid">
           <div class="lamp-console">
-            <div class="console-row">
-              <span class="console-label" data-zh="1. 切换床头暖光色温" data-en="1. Bedside Warm Tint">1. 切换床头暖光色温</span>
-              <div class="dark-seg" role="group" aria-label="夜灯色温">
-                <button class="active" type="button" data-tint="amber" data-zh="琥珀光" data-en="Amber">琥珀光</button>
-                <button type="button" data-tint="candle" data-zh="深烛红" data-en="Candle Red">深烛红</button>
-                <button type="button" data-tint="peach" data-zh="蜜桃暖" data-en="Warm Peach">蜜桃暖</button>
+            <div class="otto-lamp-head">
+              <div class="otto-orb-wrap">
+                <span class="otto-halo-ring" aria-hidden="true"></span>
+                <button class="otto-tap-btn" type="button" id="orbBtn" aria-label="连续轻拍 Otto 同步哄睡节拍">
+                  <img src="assets/ip/otto_icon.png?v=20261130i2" alt="Otto" width="54" height="54">
+                </button>
               </div>
-            </div>
-
-            <div class="orb-box">
-              <button class="orb-btn" type="button" id="orbBtn" style="--pulse-ms: 1000ms;">
-                <span data-zh="点我跟拍" data-en="Tap Beat">点我跟拍</span>
-              </button>
-              <div class="orb-meta">
-                <strong id="bpmReadout">60 BPM</strong>
-                <span id="bpmNote" data-zh="连续轻点光球，同步你拍哄宝宝的手速" data-en="Tap the orb repeatedly to sync your patting pace">连续轻点光球，同步你拍哄宝宝的手速</span>
-                <div class="dark-seg" role="group" aria-label="预设节拍">
-                  <button class="active" type="button" data-bpm="60">60 BPM</button>
-                  <button type="button" data-bpm="54">54 BPM</button>
-                  <button type="button" data-bpm="48">48 BPM</button>
+              <div class="otto-meta">
+                <div class="otto-meta-top">
+                  <strong id="bpmReadout">60 BPM</strong>
+                  <span id="bpmNote" data-zh="点 Otto 同步轻拍节奏" data-en="Tap Otto for patting BPM">点 Otto 同步轻拍节奏</span>
+                </div>
+                <div class="dark-seg" role="group" aria-label="三档夜灯色温">
+                  <button class="active" type="button" data-tint="amber" data-zh="琥珀光" data-en="Amber">琥珀光</button>
+                  <button type="button" data-tint="candle" data-zh="深烛红" data-en="Candle">深烛红</button>
+                  <button type="button" data-tint="peach" data-zh="蜜桃暖" data-en="Peach">蜜桃暖</button>
+                </div>
+                <div class="dimmer-row">
+                  <label for="dimRange" data-zh="亮度" data-en="Dim">亮度</label>
+                  <input id="dimRange" type="range" min="20" max="100" value="72">
+                  <span class="dimmer-pct" id="dimVal">72%</span>
                 </div>
               </div>
             </div>
 
-            <div class="audio-row">
-              <div class="dark-seg" role="group" aria-label="柔和白噪音选择">
-                <button class="active" type="button" data-noise="rain" data-zh="雨落纸窗" data-en="Paper Rain">雨落纸窗</button>
-                <button type="button" data-noise="tide" data-zh="暖海潮汐" data-en="Warm Tide">暖海潮汐</button>
-                <button type="button" data-noise="shush" data-zh="轻声嘘拍" data-en="Gentle Shush">轻声嘘拍</button>
+            <div>
+              <div class="mixer-head">
+                <span data-zh="声景混音 · 点选可叠加两层" data-en="Soundscape Mixer · Layer up to 2">声景混音 · 点选可叠加两层</span>
+                <span id="mixerActiveText" style="color:#F5B841;">雨落纸窗 + 木琴摇篮</span>
               </div>
-              <button class="audio-play-btn" type="button" id="audioBtn" data-zh="开启柔和声景试听" data-en="Preview Soft Audio">开启柔和声景试听</button>
+            </div>
+
+            <div class="mixer-grid" id="mixerGrid" role="group" aria-label="六种双层助眠声景">
+              <button type="button" class="mix-pad active" data-sound="rain"><div><span data-zh="雨落纸窗" data-en="Paper Rain">雨落纸窗</span><small data-zh="细雨轻敲暖纸" data-en="Warm rain">细雨轻敲暖纸</small></div><span class="mix-badge">ON</span></button>
+              <button type="button" class="mix-pad" data-sound="wind"><div><span data-zh="草坡微风" data-en="Meadow Wind">草坡微风</span><small data-zh="随 Otto 慢呼吸" data-en="Soft breeze">随 Otto 慢呼吸</small></div><span class="mix-badge">+</span></button>
+              <button type="button" class="mix-pad" data-sound="heart"><div><span data-zh="温暖心跳" data-en="Heartbeat">温暖心跳</span><small data-zh="舒缓低频轻拍" data-en="Low pulse">舒缓低频轻拍</small></div><span class="mix-badge">+</span></button>
+              <button type="button" class="mix-pad active" data-sound="lullaby"><div><span data-zh="木琴摇篮" data-en="Lullaby">木琴摇篮</span><small data-zh="轻柔泛音摇篮" data-en="Soft chimes">轻柔泛音摇篮</small></div><span class="mix-badge">ON</span></button>
+              <button type="button" class="mix-pad" data-sound="shush"><div><span data-zh="轻声嘘拍" data-en="Gentle Shush">轻声嘘拍</span><small data-zh="妈妈轻嘘节律" data-en="Rhythmic shush">妈妈轻嘘节律</small></div><span class="mix-badge">+</span></button>
+              <button type="button" class="mix-pad" data-sound="tide"><div><span data-zh="暖海潮汐" data-en="Warm Tide">暖海潮汐</span><small data-zh="缓拍细沙海浪" data-en="Calm surf">缓拍细沙海浪</small></div><span class="mix-badge">+</span></button>
+            </div>
+
+            <div class="audio-row">
+              <button class="audio-play-btn" type="button" id="audioBtn">
+                <span id="audioBtnTxt" data-zh="开启双层声景试听" data-en="Preview 2-Layer Mix">开启双层声景试听</span>
+                <span class="audio-viz" id="audioViz" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              </button>
+              <span class="sleep-timer-chip" id="sleepWatch">安睡计时 00:00</span>
             </div>
           </div>
 
           <div style="display:flex;justify-content:center;">
-            <div class="phone-frame" style="max-width:276px;width:100%;">
-              <img class="lang-img" src="assets/screens/scr-lamp-zh.jpg" data-zh-src="assets/screens/scr-lamp-zh.jpg" data-en-src="assets/screens/scr-lamp-en.jpg" alt="摸索台灯 3AM 床头夜灯实机画面">
+            <div class="titanium-phone" style="max-width:274px;width:100%;">
+              <img class="screen-shot lang-img" src="assets/screens/scr-lamp-zh.jpg" data-zh-src="assets/screens/scr-lamp-zh.jpg" data-en-src="assets/screens/scr-lamp-en.jpg" alt="摸索台灯 3AM 床头夜灯">
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 4. Apple-Style Narrative Bento Grid -->
-    <section id="bento">
+    <!-- 5. Loss-Aversion Savings Calculator + Apple Privacy Nutrition Card -->
+    <section class="band band-surface" id="bento">
       <div class="wrap">
-        <div class="sec-head">
-          <p class="sec-eyebrow" data-zh="大厂不敢做的四个偏执细节" data-en="FOUR DELIBERATE CHOICES">大厂不敢做的四个偏执细节</p>
-          <h2 data-zh="把不打扰、好交班和买断账算明白" data-en="Built for real family handovers and long-term ownership">把不打扰、好交班和买断账算明白</h2>
+        <div class="section-bar">
+          <div>
+            <h2 data-zh="一次买断，省去三年反复扣费" data-en="Buy once. Skip 3 years of subscription bleed.">一次买断，省去三年反复扣费</h2>
+          </div>
         </div>
 
-        <div class="bento">
-          <article class="bento-card bento-wide">
-            <div>
-              <span class="bento-tag" data-zh="免装 App 交班 · 纯本地链接" data-en="SERVERLESS HANDOVER">免装 App 交班 · 纯本地链接</span>
-              <h3 data-zh="发一条微信链接给外婆或伴侣，安卓不用装 App 也能直接看" data-en="Share a WeChat link for Android &amp; grandparents, no install needed">发一条微信链接给外婆或伴侣，安卓不用装 App 也能直接看</h3>
-              <p data-zh="把今天喂了多少奶、上次几点睡编进纯网页链接发到家庭群，老人点开大字直读；数据只留在链接里，不经过任何云端服务器。" data-en="Encode today's feeding and sleep summary inside a serverless URL fragment readable on any Android browser with zero cloud accounts.">
-                把今天喂了多少奶、上次几点睡编进纯网页链接发到家庭群，老人点开大字直读；数据只留在链接里，不经过任何云端服务器。
-              </p>
-            </div>
-            <div class="bento-links">
-              <a href="handover.html" data-zh="打开微信传灯示例页 →" data-en="Open Handover Demo →">打开微信传灯示例页 →</a>
-              <a href="card.html" data-zh="打开长辈大字摸索卡 →" data-en="Open Family Card →">打开长辈大字摸索卡 →</a>
-            </div>
-          </article>
-
+        <div class="bento-2">
           <article class="bento-card">
-            <div>
-              <span class="bento-tag" data-zh="40 份公开儿科指南" data-en="40 PEDIATRIC SOURCES">40 份公开儿科指南</span>
-              <h3 data-zh="每条建议都有出处，早产儿自动按矫正月龄落点" data-en="Cited pediatric guidance with preterm corrected age">每条建议都有出处，早产儿自动按矫正月龄落点</h3>
-              <p data-zh="整理自 WHO、CDC、AAP 与国家卫健委公开规范；填入出生孕周后，2 岁内生长曲线与共玩自动切换矫正月龄。" data-en="Compiled from WHO, CDC, AAP, and NHC public guidelines, automatically aligning growth curves to corrected age through 24m.">
-                整理自 WHO、CDC、AAP 与国家卫健委公开规范；填入出生孕周后，2 岁内生长曲线与共玩自动切换矫正月龄。
-              </p>
-            </div>
-            <div class="bento-links">
-              <a href="licenses.html" data-zh="查阅 40 条出处清单 →" data-en="Inspect 40 Sources →">查阅 40 条出处清单 →</a>
-            </div>
-          </article>
-
-          <article class="bento-card">
-            <div>
-              <span class="bento-tag" data-zh="60 种辅食 · 端侧单图抠贴纸" data-en="60 FIRST FOODS · ON-DEVICE VISION">60 种辅食 · 端侧单图抠贴纸</span>
-              <h3 data-zh="拍辅食直接抠成贴纸，绝不翻看你整个相册" data-en="Lift meal photos into stickers without full photo access">拍辅食直接抠成贴纸，绝不翻看你整个相册</h3>
-              <p data-zh="6 类常见食材清晰标出 8 大致敏原；调用系统单图选择器，只处理你主动选中的那一张餐盘照。" data-en="Flags 8 common allergen groups across 60 foods and uses Apple's privacy-preserving single-photo picker locally.">
-                6 类常见食材清晰标出 8 大致敏原；调用系统单图选择器，只处理你主动选中的那一张餐盘照。
-              </p>
-            </div>
-            <div class="bento-links">
-              <a href="privacy.html" data-zh="阅读零遥测隐私政策 →" data-en="Read Privacy Policy →">阅读零遥测隐私政策 →</a>
-            </div>
-          </article>
-
-          <article class="bento-card bento-wide">
-            <div>
-              <span class="bento-tag" data-zh="算一笔实在账 · 一次买断 vs 连续订阅" data-en="HONEST MATH · ONE-TIME VS SUBSCRIPTION">算一笔实在账 · 一次买断 vs 连续订阅</span>
-              <h3 data-zh="从出生用到三岁，不让你在育儿路上按月交房租" data-en="From birth to age 3 without paying monthly rent on your memories">从出生用到三岁，不让你在育儿路上按月交房租</h3>
-              <p data-zh="拖动下方月数，直观看看 0–3 岁期间订阅制育儿软件累计扣费与一次买断的差别（按常见育儿 App 约 ¥25/月估算）。" data-en="Drag the months slider below to compare typical ~$5/mo subscription baby apps against one-time ownership.">
-                拖动下方月数，直观看看 0–3 岁期间订阅制育儿软件累计扣费与一次买断的差别（按常见育儿 App 约 ¥25/月估算）。
-              </p>
+            <h3 data-zh="6–36 个月育儿账单对比" data-en="6–36 Month Ownership Math">6–36 个月育儿账单对比</h3>
+            <div class="save-hero">
+              <span id="saveLead" data-zh="36 个月累计帮你少花约" data-en="36-month estimated savings">36 个月累计帮你少花约</span>
+              <strong id="saveBig">¥830+</strong>
             </div>
             <div class="cost-calc">
               <div class="cost-head">
-                <label for="costSlider" data-zh="陪伴使用时长" data-en="Usage Duration">陪伴使用时长</label>
+                <label for="costSlider" data-zh="拖动使用月数" data-en="Usage Months">拖动使用月数</label>
                 <span class="cost-months" id="costMonthsLabel">36 个月（0–3 岁）</span>
               </div>
               <input id="costSlider" type="range" min="6" max="36" step="6" value="36">
-              <div class="cost-bars">
-                <div class="cost-pill ours">
+              <div class="cost-row ours">
+                <div class="cost-row-top">
                   <span data-zh="摸索台灯（一次买断）" data-en="Moss &amp; Otto (Buy Once)">摸索台灯（一次买断）</span>
-                  <strong id="ourCostVal" data-zh="仅付一次 · 0 续费 · 永不锁回忆" data-en="Pay once · $0 renewal · Forever yours">仅付一次 · 0 续费 · 永不锁回忆</strong>
+                  <strong id="ourCostVal" data-zh="仅付一次 · 终身归你" data-en="Pay once · Forever yours">仅付一次 · 终身归你</strong>
                 </div>
-                <div class="cost-pill">
-                  <span data-zh="常见订阅制育儿软件（估算）" data-en="Typical Subscription App (est.)">常见订阅制育儿软件（估算）</span>
-                  <strong id="subCostVal">约 ¥900 · 停续即锁历史</strong>
+                <div class="cost-track"><div class="cost-fill"></div></div>
+              </div>
+              <div class="cost-row sub">
+                <div class="cost-row-top">
+                  <span data-zh="常见订阅制育儿软件（约 ¥25/月）" data-en="Subscription Apps (~$5/mo)">常见订阅制育儿软件（约 ¥25/月）</span>
+                  <strong id="subCostVal">约 ¥900 · 停续即锁回忆</strong>
+                </div>
+                <div class="cost-track"><div class="cost-fill" id="subCostBar"></div></div>
+              </div>
+            </div>
+            <a class="btn btn-primary" href="#download" data-zh="一次买断，永久解锁全部功能 →" data-en="Buy Once, Unlock Everything →">一次买断，永久解锁全部功能 →</a>
+          </article>
+
+          <article class="bento-card">
+            <h3 data-zh="苹果隐私标签 · 微信免装交班" data-en="App Store Privacy &amp; Serverless Handover">苹果隐私标签 · 微信免装交班</h3>
+            <div class="privacy-apple-box">
+              <div class="privacy-shield-row">
+                <div class="privacy-shield-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5L4.5 5.5v5.5c0 4.6 3.1 8.8 7.5 10 4.4-1.2 7.5-5.4 7.5-10V5.5L12 2.5z" stroke="currentColor" stroke-width="2"/><path d="M8.5 12.2l2.3 2.3 4.8-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div>
+                  <strong data-zh="App Store 隐私声明：不收集数据" data-en="App Store Label: Data Not Collected">App Store 隐私声明：不收集数据</strong>
+                  <span data-zh="宝宝照片、喂睡曲线与绘本 100% 驻留你的 iPhone 本机" data-en="Photos, logs &amp; curves stay 100% inside your iPhone">宝宝照片、喂睡曲线与绘本 100% 驻留你的 iPhone 本机</span>
                 </div>
               </div>
+              <div class="flow-box">
+                <svg viewBox="0 0 420 88" role="img" aria-label="免云端微信传灯交班示意图">
+                  <rect x="6" y="12" width="114" height="64" rx="14" fill="var(--mw-bg)" stroke="var(--accent)" stroke-width="1.6"/>
+                  <text x="63" y="40" text-anchor="middle" font-size="13" font-weight="800" fill="var(--mw-ink)" data-zh="iPhone 本机" data-en="Your iPhone">iPhone 本机</text>
+                  <text x="63" y="59" text-anchor="middle" font-size="11" fill="var(--accent)" data-zh="数据编进链接" data-en="Encoded in URL">数据编进链接</text>
+                  <path d="M 124 44 H 152" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>
+                  <rect x="156" y="12" width="108" height="64" rx="14" fill="var(--mw-bg)" stroke="var(--mw-line-strong)"/>
+                  <text x="210" y="40" text-anchor="middle" font-size="13" font-weight="800" fill="var(--mw-ink)" data-zh="微信家庭群" data-en="Family Chat">微信家庭群</text>
+                  <text x="210" y="59" text-anchor="middle" font-size="11" fill="var(--mw-ink-2)" data-zh="不经任何云端" data-en="Zero Cloud">不经任何云端</text>
+                  <path d="M 268 44 H 296" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>
+                  <rect x="300" y="12" width="114" height="64" rx="14" fill="var(--mw-bg)" stroke="var(--mw-amber)" stroke-width="1.6"/>
+                  <text x="357" y="40" text-anchor="middle" font-size="13" font-weight="800" fill="var(--mw-ink)" data-zh="外婆 / 伴侣" data-en="Partner / Family">外婆 / 伴侣</text>
+                  <text x="357" y="59" text-anchor="middle" font-size="11" fill="var(--mw-amber)" data-zh="安卓免装直读" data-en="Read in Browser">安卓免装直读</text>
+                </svg>
+              </div>
+            </div>
+            <div class="link-pills">
+              <a class="link-pill" href="handover.html" data-zh="微信传灯示例 →" data-en="Handover Demo →">微信传灯示例 →</a>
+              <a class="link-pill" href="card.html" data-zh="长辈大字卡 →" data-en="Family Card →">长辈大字卡 →</a>
+              <a class="link-pill" href="licenses.html" data-zh="41 份儿科出处 →" data-en="41 Sources →">41 份儿科出处 →</a>
+              <a class="link-pill" href="privacy.html" data-zh="隐私边界 →" data-en="Privacy →">隐私边界 →</a>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- 5. Honest Comparison + FAQ -->
-    <section id="compare">
+    <!-- 6. Comparison Matrix + Compact FAQ -->
+    <section class="band" id="compare">
       <div class="wrap">
-        <div class="sec-head">
-          <p class="sec-eyebrow" data-zh="对比与问答" data-en="COMPARE &amp; FAQ">对比与问答</p>
-          <h2 data-zh="和常见育儿软件放在一起比" data-en="Side by side with typical baby trackers">和常见育儿软件放在一起比</h2>
-        </div>
-
-        <div class="table-wrap">
+        <div class="matrix-wrap">
           <table>
             <thead>
               <tr>
-                <th data-zh="体验维度" data-en="Dimension">体验维度</th>
+                <th data-zh="维度" data-en="Metric">维度</th>
                 <th data-zh="摸索台灯 Moss &amp; Otto" data-en="Moss &amp; Otto">摸索台灯 Moss &amp; Otto</th>
-                <th data-zh="常见订阅制育儿软件" data-en="Typical Subscription Apps">常见订阅制育儿软件</th>
+                <th data-zh="常见订阅制育儿软件" data-en="Subscription Apps">常见订阅制育儿软件</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td data-zh="付费模式" data-en="Pricing">付费模式</td>
-                <td class="col-hi" data-zh="一次买断，四大板块与留念永久解锁" data-en="One-time purchase, all features unlocked forever">一次买断，四大板块与留念永久解锁</td>
-                <td class="col-dim" data-zh="7 天试用后按月或按年连续扣费" data-en="Auto-renewing monthly or annual paywall">7 天试用后按月或按年连续扣费</td>
-              </tr>
-              <tr>
-                <td data-zh="账号与数据" data-en="Privacy">账号与数据</td>
-                <td class="col-hi" data-zh="免登录纯离线，0 KB 后台追踪，支持面容锁" data-en="No login, offline-first, 0 KB telemetry &amp; Face ID">免登录纯离线，0 KB 后台追踪，支持面容锁</td>
-                <td class="col-dim" data-zh="要求手机号注册并将记录传到云端" data-en="Requires account sign-up and cloud sync">要求手机号注册并将记录传到云端</td>
-              </tr>
-              <tr>
-                <td data-zh="凌晨 3 点护眼" data-en="3 AM Care">凌晨 3 点护眼</td>
-                <td class="col-hi" data-zh="凌晨自动纯黑夜灯 + 双层白噪音 + 轻拍节律" data-en="Auto 3 AM OLED lamp + 2-layer audio + haptic tap">凌晨自动纯黑夜灯 + 双层白噪音 + 轻拍节律</td>
-                <td class="col-dim" data-zh="普通深色皮肤配小号按钮" data-en="Standard dark mode with small controls">普通深色皮肤配小号按钮</td>
-              </tr>
-              <tr>
-                <td data-zh="锁屏快捷记" data-en="Quick Log">锁屏快捷记</td>
-                <td class="col-hi" data-zh="锁屏实况计时、灵动岛、4 款小组件与 6 组 Siri" data-en="Live Activities, Dynamic Island, 4 widgets &amp; Siri">锁屏实况计时、灵动岛、4 款小组件与 6 组 Siri</td>
-                <td class="col-dim" data-zh="多需解锁进 App 逐层点选表单" data-en="Requires unlocking into nested forms">多需解锁进 App 逐层点选表单</td>
-              </tr>
-              <tr>
-                <td data-zh="回忆归属" data-en="Ownership">回忆归属</td>
-                <td class="col-hi" data-zh="随时导出 JSON 备份与月度/三岁成长年鉴 PDF" data-en="Export portable JSON and printable Yearbook PDF anytime">随时导出 JSON 备份与月度/三岁成长年鉴 PDF</td>
-                <td class="col-dim" data-zh="停续费常限制导出或回看完整记录" data-en="Export and archives often gated behind renewal">停续费常限制导出或回看完整记录</td>
-              </tr>
+              <tr><td data-zh="收费" data-en="Pricing">收费</td><td><span class="dot-yes" data-zh="一次买断永久解锁" data-en="One-time purchase">一次买断永久解锁</span></td><td><span class="dot-no" data-zh="按月 / 按年连续扣费" data-en="Recurring subscription">按月 / 按年连续扣费</span></td></tr>
+              <tr><td data-zh="隐私" data-en="Privacy">隐私</td><td><span class="dot-yes" data-zh="免登录纯离线 · 面容锁" data-en="Offline · No account · Face ID">免登录纯离线 · 面容锁</span></td><td><span class="dot-no" data-zh="强制注册上传云端" data-en="Account &amp; cloud upload">强制注册上传云端</span></td></tr>
+              <tr><td data-zh="夜灯" data-en="3 AM Lamp">夜灯</td><td><span class="dot-yes" data-zh="自动 OLED 纯黑 + 双层白噪音" data-en="Auto OLED black + 2-layer audio">自动 OLED 纯黑 + 双层白噪音</span></td><td><span class="dot-no" data-zh="普通深色皮肤" data-en="Standard dark mode">普通深色皮肤</span></td></tr>
+              <tr><td data-zh="快捷记" data-en="Quick Log">快捷记</td><td><span class="dot-yes" data-zh="灵动岛 · 锁屏实况 · Siri" data-en="Live Activities · Widgets · Siri">灵动岛 · 锁屏实况 · Siri</span></td><td><span class="dot-no" data-zh="解锁进 App 逐层点选" data-en="Nested manual forms">解锁进 App 逐层点选</span></td></tr>
+              <tr><td data-zh="归属" data-en="Export">归属</td><td><span class="dot-yes" data-zh="JSON 备份 · 成长年鉴 PDF" data-en="Portable JSON &amp; Yearbook PDF">JSON 备份 · 成长年鉴 PDF</span></td><td><span class="dot-no" data-zh="停续费常限制回看导出" data-en="Gated behind renewal">停续费常限制回看导出</span></td></tr>
             </tbody>
           </table>
         </div>
 
         <div class="faq-list" id="faq">
-          <details open>
-            <summary data-zh="不填宝宝生日或小名，打开就能先用吗？" data-en="Can I use everything before filling out a baby profile?">不填宝宝生日或小名，打开就能先用吗？</summary>
-            <p data-zh="可以。喂睡记录、床头夜灯、玩具盒和辅食图谱全部即开即用，宝宝资料随时再补。" data-en="Yes. Feeding, sleep, bedside lamp, sensory toys, and first foods work immediately with zero profile setup.">可以。喂睡记录、床头夜灯、玩具盒和辅食图谱全部即开即用，宝宝资料随时再补。</p>
-          </details>
-          <details>
-            <summary data-zh="一次买断后，后续更新会收月费或插广告吗？" data-en="Are future updates included with no ads or subscription?">一次买断后，后续更新会收月费或插广告吗？</summary>
-            <p data-zh="不会。四大板块全功能包含在一次买断内，后续不转订阅、不插广告。" data-en="Yes. All four tabs and keepsake studios are included in one purchase with zero ads or subscriptions.">不会。四大板块全功能包含在一次买断内，后续不转订阅、不插广告。</p>
-          </details>
-          <details>
-            <summary data-zh="换新 iPhone 后，照片、童声录音和时光胶囊会丢吗？" data-en="How do I migrate photos, voice clips &amp; capsules to a new iPhone?">换新 iPhone 后，照片、童声录音和时光胶囊会丢吗？</summary>
-            <p data-zh="支持苹果整机迁移完整保留本地照片与录音，也可随时在「工坊」导出 JSON 备份与成长年鉴 PDF。" data-en="Standard iPhone device transfer keeps photos and voice clips intact, plus you can export JSON or Yearbook PDF anytime.">支持苹果整机迁移完整保留本地照片与录音，也可随时在「工坊」导出 JSON 备份与成长年鉴 PDF。</p>
-          </details>
-          <details>
-            <summary data-zh="哪些国家和地区已经在 Apple App Store 上架？" data-en="Which App Store storefronts are live?">哪些国家和地区已经在 Apple App Store 上架？</summary>
-            <p data-zh="已在中国大陆、港澳台、美国、澳大利亚、新加坡、日本、韩国、加拿大、新西兰与马来西亚等 12 个地区上架。" data-en="Live across 12 App Store storefronts including Mainland China, US, Australia, HK, TW, SG, JP, KR, CA, NZ, and MY.">已在中国大陆、港澳台、美国、澳大利亚、新加坡、日本、韩国、加拿大、新西兰与马来西亚等 12 个地区上架。</p>
-          </details>
+          <details><summary data-zh="不填宝宝信息打开就能先用吗？" data-en="Usable before adding baby profile?">不填宝宝信息打开就能先用吗？</summary><p data-zh="可以。喂睡记录、夜灯、护耳木琴与百味食盒均即开即用。" data-en="Yes. Care logging, lamp, xylophone, and foods work immediately.">可以。喂睡记录、夜灯、护耳木琴与百味食盒均即开即用。</p></details>
+          <details><summary data-zh="买断后后续更新会收月费或插广告吗？" data-en="Any future fees or ads?">买断后后续更新会收月费或插广告吗？</summary><p data-zh="不会。四大板块一次买断永久解锁，不转订阅、不插广告。" data-en="Never. One-time purchase unlocks all four modules forever.">不会。四大板块一次买断永久解锁，不转订阅、不插广告。</p></details>
+          <details><summary data-zh="换新 iPhone 后照片和记录如何迁移？" data-en="How does iPhone migration work?">换新 iPhone 后照片和记录如何迁移？</summary><p data-zh="支持苹果整机迁移完整保留，也可随时导出 JSON 与年鉴 PDF。" data-en="Full iPhone device transfer plus JSON and Yearbook PDF export.">支持苹果整机迁移完整保留，也可随时导出 JSON 与年鉴 PDF。</p></details>
         </div>
       </div>
     </section>
 
-    <!-- 6. Zero-Friction Download Band -->
-    <section id="download" style="padding-top:20px;">
+    <!-- 7. Peak-End Obsidian Download Vault -->
+    <section class="band" id="download" style="padding-top:12px;">
       <div class="wrap">
-        <div class="dl-card">
+        <div class="dl-vault">
           <div class="dl-left">
-            <img src="assets/apps/mossotto-dark.png?v=20261130i2" alt="摸索台灯深色图标" width="74" height="74">
+            <img src="assets/apps/mossotto-dark.png?v=20261130i2" alt="摸索台灯深色图标" width="82" height="82">
             <div>
-              <h2 data-zh="在 iPhone 上点亮摸索台灯" data-en="Get Moss &amp; Otto for iPhone">在 iPhone 上点亮摸索台灯</h2>
-              <p data-zh="0–3 岁育儿记录、床头夜灯与亲子陪玩。纯离线运行，一次买断安心长伴。" data-en="0–3y baby care, 3 AM bedside lamp &amp; daily play. 100% offline, one-time purchase.">0–3 岁育儿记录、床头夜灯与亲子陪玩。纯离线运行，一次买断安心长伴。</p>
+              <h2 data-zh="今晚就把 Otto 放到床头" data-en="Put Moss &amp; Otto by your bedside tonight.">今晚就把 Otto 放到床头</h2>
+              <p data-zh="App Store 12 国已上架 · 纯离线免注册 · 一次买断永久解锁" data-en="Live in 12 App Store regions · 100% offline · Pay once forever">App Store 12 国已上架 · 纯离线免注册 · 一次买断永久解锁</p>
             </div>
           </div>
           <div class="dl-right">
             <div class="qr-box">
               <svg class="qr-svg" viewBox="0 0 35 35" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="App Store QR Code"><rect width="35" height="35" fill="#ffffff"/><path fill="#0b1220" d="M3 3h7v1h-7zM12 3h4v1h-4zM17 3h1v1h-1zM20 3h3v1h-3zM25 3h7v1h-7zM3 4h1v1h-1zM9 4h1v1h-1zM12 4h2v1h-2zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM23 4h1v1h-1zM25 4h1v1h-1zM31 4h1v1h-1zM3 5h1v1h-1zM5 5h3v1h-3zM9 5h1v1h-1zM11 5h1v1h-1zM13 5h2v1h-2zM17 5h1v1h-1zM19 5h1v1h-1zM23 5h1v1h-1zM25 5h1v1h-1zM27 5h3v1h-3zM31 5h1v1h-1zM3 6h1v1h-1zM5 6h3v1h-3zM9 6h1v1h-1zM11 6h4v1h-4zM16 6h1v1h-1zM18 6h3v1h-3zM22 6h1v1h-1zM25 6h1v1h-1zM27 6h3v1h-3zM31 6h1v1h-1zM3 7h1v1h-1zM5 7h3v1h-3zM9 7h1v1h-1zM11 7h3v1h-3zM15 7h1v1h-1zM17 7h1v1h-1zM21 7h3v1h-3zM25 7h1v1h-1zM27 7h3v1h-3zM31 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM15 8h2v1h-2zM18 8h2v1h-2zM21 8h1v1h-1zM23 8h1v1h-1zM25 8h1v1h-1zM31 8h1v1h-1zM3 9h7v1h-7zM11 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM25 9h7v1h-7zM11 10h1v1h-1zM14 10h1v1h-1zM17 10h3v1h-3zM22 10h2v1h-2zM3 11h1v1h-1zM5 11h5v1h-5zM13 11h1v1h-1zM16 11h1v1h-1zM18 11h3v1h-3zM22 11h1v1h-1zM25 11h5v1h-5zM3 12h1v1h-1zM6 12h1v1h-1zM10 12h1v1h-1zM13 12h5v1h-5zM22 12h4v1h-4zM27 12h1v1h-1zM31 12h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM12 13h4v1h-4zM18 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM25 13h2v1h-2zM3 14h1v1h-1zM5 14h1v1h-1zM8 14h1v1h-1zM11 14h2v1h-2zM15 14h1v1h-1zM18 14h1v1h-1zM21 14h2v1h-2zM24 14h2v1h-2zM27 14h2v1h-2zM30 14h1v1h-1zM4 15h1v1h-1zM9 15h3v1h-3zM13 15h1v1h-1zM19 15h2v1h-2zM26 15h1v1h-1zM28 15h2v1h-2zM4 16h1v1h-1zM10 16h3v1h-3zM14 16h1v1h-1zM16 16h1v1h-1zM22 16h6v1h-6zM31 16h1v1h-1zM3 17h1v1h-1zM5 17h3v1h-3zM9 17h3v1h-3zM13 17h1v1h-1zM16 17h4v1h-4zM21 17h1v1h-1zM24 17h1v1h-1zM27 17h3v1h-3zM4 18h1v1h-1zM8 18h1v1h-1zM11 18h4v1h-4zM16 18h1v1h-1zM18 18h2v1h-2zM21 18h3v1h-3zM27 18h1v1h-1zM30 18h1v1h-1zM4 19h1v1h-1zM8 19h5v1h-5zM15 19h1v1h-1zM17 19h6v1h-6zM26 19h1v1h-1zM28 19h2v1h-2zM3 20h1v1h-1zM5 20h1v1h-1zM7 20h2v1h-2zM10 20h2v1h-2zM14 20h1v1h-1zM20 20h3v1h-3zM25 20h3v1h-3zM29 20h1v1h-1zM31 20h1v1h-1zM3 21h1v1h-1zM5 21h2v1h-2zM8 21h6v1h-6zM18 21h1v1h-1zM20 21h1v1h-1zM23 21h2v1h-2zM27 21h1v1h-1zM29 21h1v1h-1zM3 22h1v1h-1zM12 22h2v1h-2zM15 22h1v1h-1zM17 22h1v1h-1zM23 22h2v1h-2zM27 22h1v1h-1zM30 22h1v1h-1zM3 23h1v1h-1zM5 23h1v1h-1zM8 23h2v1h-2zM18 23h3v1h-3zM23 23h5v1h-5zM29 23h3v1h-3zM11 24h4v1h-4zM16 24h2v1h-2zM20 24h2v1h-2zM23 24h1v1h-1zM27 24h5v1h-5zM3 25h7v1h-7zM12 25h2v1h-2zM15 25h4v1h-4zM21 25h3v1h-3zM25 25h1v1h-1zM27 25h3v1h-3zM3 26h1v1h-1zM9 26h1v1h-1zM11 26h2v1h-2zM15 26h2v1h-2zM18 26h1v1h-1zM22 26h2v1h-2zM27 26h1v1h-1zM31 26h1v1h-1zM3 27h1v1h-1zM5 27h3v1h-3zM9 27h1v1h-1zM11 27h5v1h-5zM17 27h1v1h-1zM19 27h2v1h-2zM23 27h5v1h-5zM29 27h1v1h-1zM3 28h1v1h-1zM5 28h3v1h-3zM9 28h1v1h-1zM11 28h1v1h-1zM13 28h2v1h-2zM16 28h1v1h-1zM21 28h1v1h-1zM26 28h1v1h-1zM28 28h4v1h-4zM3 29h1v1h-1zM5 29h3v1h-3zM9 29h1v1h-1zM11 29h2v1h-2zM15 29h1v1h-1zM17 29h2v1h-2zM22 29h2v1h-2zM25 29h6v1h-6zM3 30h1v1h-1zM9 30h1v1h-1zM14 30h4v1h-4zM19 30h1v1h-1zM21 30h1v1h-1zM23 30h2v1h-2zM26 30h3v1h-3zM30 30h1v1h-1zM3 31h7v1h-7zM11 31h2v1h-2zM16 31h1v1h-1zM18 31h5v1h-5zM24 31h1v1h-1zM27 31h1v1h-1zM29 31h1v1h-1z"/></svg>
-              <span data-zh="iPhone 扫码" data-en="Scan on iPhone">iPhone 扫码</span>
+              <span data-zh="iPhone 扫码直达" data-en="Scan on iPhone">iPhone 扫码直达</span>
             </div>
             <div class="dl-btns">
-              <button class="btn-primary" type="button" id="copyNameBtn" data-zh="复制「摸索台灯」去 App Store 搜索" data-en="Copy Moss &amp; Otto for App Store">复制「摸索台灯」去 App Store 搜索</button>
-              <a class="btn-ghost-dark" href="support.html" data-zh="使用指南与迁移帮助" data-en="Support &amp; Migration">使用指南与迁移帮助</a>
+              <button class="btn btn-moss" type="button" id="copyNameBtn" data-zh="复制「摸索台灯」去 App Store 搜索" data-en="Copy Moss &amp; Otto for App Store">复制「摸索台灯」去 App Store 搜索</button>
+              <a class="btn btn-ghost-dark" href="support.html" data-zh="使用指南与迁移帮助" data-en="Support &amp; Migration">使用指南与迁移帮助</a>
             </div>
           </div>
         </div>
@@ -899,344 +909,32 @@
     </section>
   </main>
 
-  <div class="read-progress" id="moReadBar" aria-hidden="true"></div>
   <div class="sticky-cta" id="stickyCta" role="region" aria-label="快速获取应用">
-    <span data-zh="摸索台灯 · 一次买断纯离线" data-en="Moss &amp; Otto · Buy Once Offline">摸索台灯 · 一次买断纯离线</span>
+    <span data-zh="摸索台灯 · 一次买断纯离线" data-en="Moss &amp; Otto · Buy Once">摸索台灯 · 一次买断纯离线</span>
     <a href="#download" data-zh="获取 App" data-en="Get App">获取 App</a>
   </div>
 
-  <footer>
+  <footer class="site-footer">
     <div class="wrap">
-      <div class="footer-inner">
+      <div class="footer-row">
         <div class="footer-brand">
-          <a href="index.html" aria-label="磨石工坊 · Mosto Works">
-            <img class="theme-img" src="brand/mosto-works-lockup.svg" data-day="brand/mosto-works-lockup.svg" data-dark="brand/mosto-works-lockup-dark.svg" alt="磨石工坊 · Mosto Works" height="24">
-          </a>
+          <a href="index.html" aria-label="磨石工坊 · Mosto Works"><img class="theme-img" src="brand/mosto-works-lockup.svg" data-day="brand/mosto-works-lockup.svg" data-dark="brand/mosto-works-lockup-dark.svg" alt="磨石工坊 · Mosto Works" height="32"></a>
           <span>© 2026 磨石工坊 · Mosto Works · <a href="mailto:support@mostoworks.com">support@mostoworks.com</a></span>
         </div>
         <div class="footer-links">
-          <a href="index.html" data-zh="磨石工坊总站" data-en="Studio">磨石工坊总站</a>
+          <a href="index.html" data-zh="← 磨石工坊总站" data-en="← Studio">← 磨石工坊总站</a>
           <a href="keyboard/" data-zh="Mosto键盘" data-en="Mosto Keyboard">Mosto键盘</a>
           <a href="miemou/" data-zh="咩哞" data-en="Mie &amp; Mou">咩哞</a>
           <a href="support.html" data-zh="支持" data-en="Support">支持</a>
           <a href="privacy.html" data-zh="隐私" data-en="Privacy">隐私</a>
           <a href="terms.html" data-zh="条款" data-en="Terms">条款</a>
-          <a href="licenses.html" data-zh="循证出处" data-en="Sources">循证出处</a>
-          <a href="charter.html" data-zh="宪章" data-en="Charter">宪章</a>
+          <a href="licenses.html" data-zh="出处" data-en="Sources">出处</a>
         </div>
       </div>
-      <p class="disclaimer-note" data-zh="纯本机离线运行，零数据收集。应用内养育科普整理自公开儿科指南，仅供日常参考，不替代专业医生诊疗。" data-en="100% offline with zero data collection. Educational reference compiled from public pediatric guidelines; not a medical device.">
-        纯本机离线运行，零数据收集。应用内养育科普整理自公开儿科指南，仅供日常参考，不替代专业医生诊疗。
-      </p>
+      <p class="footer-note" data-zh="纯本机离线运行，不收集个人数据。养育参考整理自公开儿科指南，不替代医生诊疗。" data-en="100% offline. Educational pediatric reference only; not a medical device.">纯本机离线运行，不收集个人数据。养育参考整理自公开儿科指南，不替代医生诊疗。</p>
     </div>
   </footer>
 
-  <script>
-    (function () {
-      var CHAPTERS = [
-        {
-          night: false,
-          screens: [
-            { id: "home", zh: "今日首页", en: "Today", capZh: "今日首页：按宝宝月龄每日推荐一场手边亲子共玩。", capEn: "Today: one age-matched home floor play ready every morning." },
-            { id: "play", zh: "46 场共玩", en: "46 Plays", capZh: "46 场手边共玩：用家里丝巾、木勺、纸杯就能玩 10 分钟。", capEn: "46 zero-prep plays using scarves, spoons, and cups already at home." },
-            { id: "toybox", zh: "5 间玩具盒", en: "Toybox", capZh: "5 间护耳感官玩具盒：八音木琴、手影墙、雨声棒与安全音量提示。", capEn: "5 ear-safe sensory instruments with live volume comfort guidance." }
-          ]
-        },
-        {
-          night: false,
-          screens: [
-            { id: "journal", zh: "照护中枢", en: "Care Hub", capZh: "照护中枢：拉奶瓶记 5–300 ml、左右侧亲喂与湿/便/都有一键打卡。", capEn: "Care Hub: 5–300 ml milk gauge, L/R nursing timers, and one-tap diapers." },
-            { id: "rhythm", zh: "24h 节律盘", en: "24h Dial", capZh: "24 小时昼夜节律盘：7 天与 14 天睡喂规律排成同心圆盘。", capEn: "24h Circadian Dial: concentric 7-day and 14-day sleep and feeding arcs." },
-            { id: "foods", zh: "60 种辅食", en: "60 Foods", capZh: "60 种辅食图谱：标清 8 大致敏原，单图离线把辅食照抠成贴纸。", capEn: "60 First Foods: 8 allergen groups plus offline single-photo cutouts." }
-          ]
-        },
-        {
-          night: true,
-          screens: [
-            { id: "lamp", zh: "3AM 床头夜灯", en: "3 AM Lamp", capZh: "凌晨 3 点纯黑夜灯：三档暖光、双层离线白噪音与轻拍节律。", capEn: "3 AM pure-black bedside lamp with warm tints and 2-layer soundscapes." },
-            { id: "journal", zh: "夜间速记", en: "Night Log", capZh: "凌晨 0–5 点自动切换纯黑暗夜皮肤，单手按钮放大不刺眼。", capEn: "Auto pure-black logging between midnight and 5 AM with oversized pads." }
-          ]
-        },
-        {
-          night: false,
-          screens: [
-            { id: "storybook", zh: "第一次与绘本", en: "Storybook", capZh: "29 个「第一次」纪念相纸与童声录音，月底自动排版成成长绘本。", capEn: "29 baby-first cards with voice clips, auto-assembled into monthly books." },
-            { id: "journey", zh: "37 站与曲线", en: "WHO Curves", capZh: "37 站成长路线与 WHO 0–36 月龄身高、体重、头围曲线。", capEn: "37 milestone beads alongside offline WHO 0–36m percentile curves." },
-            { id: "capsules", zh: "时光胶囊", en: "Capsules", capZh: "黄铜火漆时光胶囊：写给 1 岁和 3 岁的信在本地锁存至到期日。", capEn: "Wax-sealed offline letters locked until your child's future birthday." },
-            { id: "studio", zh: "隐私与备份", en: "Backup", capZh: "工坊设置：面容 ID 上锁、早产矫正月龄与 JSON/PDF 随时导出。", capEn: "Studio: Face ID lock, preterm corrected age, and portable backups." }
-          ]
-        }
-      ];
-
-      function getS(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
-      function setS(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
-
-      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      var isDark = getS("mosto-theme") ? getS("mosto-theme") === "dark" : prefersDark;
-      var lang = getS("mosto-lang") === "en" ? "en" : "zh";
-      var activeStep = 0;
-      var activeSub = 0;
-
-      var langBtn = document.getElementById("langBtn");
-      var themeBtn = document.getElementById("themeBtn");
-      var storyBand = document.getElementById("story");
-      var storyImg = document.getElementById("storyImg");
-      var subScreens = document.getElementById("subScreens");
-      var storyCaption = document.getElementById("storyCaption");
-      var copyBtn = document.getElementById("copyNameBtn");
-
-      function renderStory(stepIdx, subIdx) {
-        activeStep = Math.max(0, Math.min(CHAPTERS.length - 1, stepIdx));
-        var ch = CHAPTERS[activeStep];
-        activeSub = typeof subIdx === "number" ? Math.max(0, Math.min(ch.screens.length - 1, subIdx)) : 0;
-        var scr = ch.screens[activeSub];
-        var suffix = lang === "en" ? "en" : "zh";
-
-        if (storyBand) storyBand.classList.toggle("is-night-step", Boolean(ch.night));
-        if (storyImg) storyImg.src = "assets/screens/scr-" + scr.id + "-" + suffix + ".jpg";
-        if (storyCaption) storyCaption.textContent = lang === "en" ? scr.capEn : scr.capZh;
-
-        document.querySelectorAll(".story-step").forEach(function (el) {
-          el.classList.toggle("active", parseInt(el.getAttribute("data-step"), 10) === activeStep);
-        });
-
-        if (subScreens) {
-          subScreens.replaceChildren();
-          ch.screens.forEach(function (item, idx) {
-            var b = document.createElement("button");
-            b.type = "button";
-            b.className = "sub-scr-btn" + (idx === activeSub ? " active" : "");
-            b.textContent = lang === "en" ? item.en : item.zh;
-            b.addEventListener("click", function () { renderStory(activeStep, idx); });
-            subScreens.appendChild(b);
-          });
-        }
-      }
-
-      document.querySelectorAll(".story-step").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          renderStory(parseInt(btn.getAttribute("data-step") || "0", 10), 0);
-        });
-      });
-
-      document.querySelectorAll("[data-jump-step]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var s = parseInt(btn.getAttribute("data-jump-step") || "0", 10);
-          renderStory(s, 0);
-          if (storyBand) storyBand.scrollIntoView({ behavior: "smooth" });
-        });
-      });
-
-      /* Scroll-driven chapter sync (desktop/tablet natural progression) */
-      if ("IntersectionObserver" in window) {
-        var stepIO = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              var s = parseInt(entry.target.getAttribute("data-step") || "0", 10);
-              if (s !== activeStep) renderStory(s, 0);
-            }
-          });
-        }, { rootMargin: "-35% 0px -45% 0px", threshold: 0.2 });
-        document.querySelectorAll(".story-step").forEach(function (el) { stepIO.observe(el); });
-      }
-
-      /* Authentic 3AM OLED Sensory Stage (Tint + Tap BPM + Web Audio) */
-      var midnightBand = document.getElementById("midnight-stage");
-      var tintMap = { amber: "245, 184, 65", candle: "224, 82, 70", peach: "242, 140, 99" };
-      document.querySelectorAll("[data-tint]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var key = btn.getAttribute("data-tint") || "amber";
-          document.querySelectorAll("[data-tint]").forEach(function (b) { b.classList.toggle("active", b === btn); });
-          if (midnightBand && tintMap[key]) midnightBand.style.setProperty("--lamp-rgb", tintMap[key]);
-        });
-      });
-
-      var orbBtn = document.getElementById("orbBtn");
-      var bpmReadout = document.getElementById("bpmReadout");
-      var bpmNote = document.getElementById("bpmNote");
-      var curBpm = 60, taps = [];
-      function setBpm(bpm, custom) {
-        curBpm = bpm;
-        if (orbBtn) orbBtn.style.setProperty("--pulse-ms", Math.round(60000 / bpm) + "ms");
-        if (bpmReadout) bpmReadout.textContent = bpm + " BPM";
-        if (bpmNote) {
-          bpmNote.textContent = custom
-            ? (lang === "en" ? "Synced to your hand patting pace" : "已同步为你手心轻拍节律")
-            : (lang === "en" ? "Tap the orb repeatedly to sync your patting pace" : "连续轻点光球，同步你拍哄宝宝的手速");
-        }
-      }
-      document.querySelectorAll("[data-bpm]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          taps = [];
-          document.querySelectorAll("[data-bpm]").forEach(function (b) { b.classList.toggle("active", b === btn); });
-          setBpm(parseInt(btn.getAttribute("data-bpm") || "60", 10), false);
-        });
-      });
-      if (orbBtn) {
-        orbBtn.addEventListener("click", function () {
-          var now = performance.now();
-          if (taps.length && now - taps[taps.length - 1] > 2600) taps = [];
-          taps.push(now);
-          if (taps.length > 5) taps.shift();
-          if (taps.length >= 2) {
-            var avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
-            var calc = Math.min(84, Math.max(40, Math.round(60000 / avg)));
-            document.querySelectorAll("[data-bpm]").forEach(function (b) { b.classList.remove("active"); });
-            setBpm(calc, true);
-          }
-        });
-      }
-
-      var audioBtn = document.getElementById("audioBtn");
-      var activeNoise = "rain";
-      var audioCtx = null, noiseSrc = null, noiseGain = null, audioOn = false;
-      var noiseCutoff = { rain: 680, tide: 360, shush: 1100 };
-
-      function stopAudio() {
-        if (noiseSrc) { try { noiseSrc.stop(); } catch (_) {} noiseSrc.disconnect(); noiseSrc = null; }
-        if (noiseGain) { noiseGain.disconnect(); noiseGain = null; }
-        audioOn = false;
-        if (audioBtn) {
-          audioBtn.classList.remove("playing");
-          audioBtn.textContent = lang === "en" ? "Preview Soft Audio" : "开启柔和声景试听";
-        }
-      }
-      function startAudio() {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!audioCtx) audioCtx = new AC();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        stopAudio();
-        var len = audioCtx.sampleRate * 2;
-        var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-        var data = buf.getChannelData(0);
-        var last = 0;
-        for (var i = 0; i < len; i++) {
-          var w = Math.random() * 2 - 1;
-          last = (last + 0.03 * w) / 1.03;
-          data[i] = last * 2.1;
-        }
-        var src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
-        var flt = audioCtx.createBiquadFilter(); flt.type = "lowpass"; flt.frequency.value = noiseCutoff[activeNoise] || 680;
-        var g = audioCtx.createGain(); g.gain.value = 0.08;
-        src.connect(flt).connect(g).connect(audioCtx.destination);
-        src.start();
-        noiseSrc = src; noiseGain = g; audioOn = true;
-        if (audioBtn) {
-          audioBtn.classList.add("playing");
-          audioBtn.textContent = lang === "en" ? "Stop Soft Audio" : "暂停声景试听";
-        }
-      }
-      document.querySelectorAll("[data-noise]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          activeNoise = btn.getAttribute("data-noise") || "rain";
-          document.querySelectorAll("[data-noise]").forEach(function (b) { b.classList.toggle("active", b === btn); });
-          if (audioOn) startAudio();
-        });
-      });
-      if (audioBtn) {
-        audioBtn.addEventListener("click", function () {
-          if (audioOn) stopAudio(); else startAudio();
-        });
-      }
-
-      /* Interactive 3-Year Cost Anchor */
-      var costSlider = document.getElementById("costSlider");
-      var costMonthsLabel = document.getElementById("costMonthsLabel");
-      var subCostVal = document.getElementById("subCostVal");
-      function renderCost() {
-        if (!costSlider) return;
-        var m = parseInt(costSlider.value || "36", 10);
-        if (costMonthsLabel) {
-          costMonthsLabel.textContent = lang === "en" ? (m + " months") : (m + " 个月" + (m === 36 ? "（0–3 岁）" : ""));
-        }
-        if (subCostVal) {
-          subCostVal.textContent = lang === "en"
-            ? ("~$" + (m * 5) + " · locks archive if canceled")
-            : ("约 ¥" + (m * 25) + " · 停续即锁历史");
-        }
-      }
-      if (costSlider) costSlider.addEventListener("input", renderCost);
-
-      /* Floating Sticky Conversion Pill + Nav Spy */
-      var stickyCta = document.getElementById("stickyCta");
-      var moReadBar = document.getElementById("moReadBar");
-      var dlSec = document.getElementById("download");
-      window.addEventListener("scroll", function () {
-        var y = window.scrollY || 0;
-        var h = document.documentElement.scrollHeight - window.innerHeight;
-        if (moReadBar && h > 0) moReadBar.style.width = Math.min(100, (y / h) * 100).toFixed(1) + "%";
-        if (stickyCta) {
-          var nearDl = dlSec ? dlSec.getBoundingClientRect().top < window.innerHeight - 100 : false;
-          stickyCta.classList.toggle("show", y > 520 && !nearDl);
-        }
-      }, { passive: true });
-      if ("IntersectionObserver" in window) {
-        var navSpy = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (!entry.isIntersecting) return;
-            var id = "#" + entry.target.id;
-            document.querySelectorAll(".nav-links a[href^=\"#\"]").forEach(function (a) {
-              a.classList.toggle("active", a.getAttribute("href") === id);
-            });
-          });
-        }, { rootMargin: "-30% 0px -60% 0px" });
-        ["story", "midnight-stage", "bento", "compare"].forEach(function (id) {
-          var el = document.getElementById(id); if (el) navSpy.observe(el);
-        });
-      }
-
-      /* Copy App Name */
-      if (copyBtn) {
-        copyBtn.addEventListener("click", function () {
-          var name = lang === "en" ? "Moss & Otto" : "摸索台灯";
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(name).then(function () {
-              copyBtn.textContent = lang === "en" ? "Copied Moss & Otto, search in App Store" : "已复制「摸索台灯」，去 App Store 粘贴搜索";
-            }).catch(function () {});
-          }
-        });
-      }
-
-      /* Theme & Language Sync */
-      function applyTheme(dark) {
-        isDark = dark;
-        setS("mosto-theme", dark ? "dark" : "light");
-        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-        if (themeBtn) themeBtn.textContent = lang === "en" ? (dark ? "Day" : "Night") : (dark ? "晨雾" : "月夜");
-        document.querySelectorAll(".theme-img").forEach(function (img) {
-          img.src = dark ? img.getAttribute("data-dark") : img.getAttribute("data-day");
-        });
-      }
-      function applyLang(next) {
-        lang = next === "en" ? "en" : "zh";
-        setS("mosto-lang", lang);
-        document.documentElement.lang = lang === "en" ? "en" : "zh-Hans";
-        if (langBtn) langBtn.textContent = lang === "en" ? "中文" : "EN";
-        if (themeBtn) themeBtn.textContent = lang === "en" ? (isDark ? "Day" : "Night") : (isDark ? "晨雾" : "月夜");
-        document.querySelectorAll("[data-zh][data-en]").forEach(function (el) {
-          var t = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
-          if (t !== null) el.textContent = t;
-        });
-        document.querySelectorAll(".lang-img").forEach(function (img) {
-          img.src = img.getAttribute(lang === "en" ? "data-en-src" : "data-zh-src");
-        });
-        renderStory(activeStep, activeSub);
-        renderCost();
-        setBpm(curBpm, taps.length >= 2);
-        if (audioBtn) {
-          audioBtn.textContent = audioOn
-            ? (lang === "en" ? "Stop Soft Audio" : "暂停声景试听")
-            : (lang === "en" ? "Preview Soft Audio" : "开启柔和声景试听");
-        }
-      }
-
-      if (themeBtn) themeBtn.addEventListener("click", function () { applyTheme(!isDark); });
-      if (langBtn) langBtn.addEventListener("click", function () { applyLang(lang === "zh" ? "en" : "zh"); });
-
-      applyTheme(isDark);
-      applyLang(lang);
-    })();
-  </script>
+  <script src="assets/mossotto-page.js?v=20261201c1" defer></script>
 </body>
 </html>

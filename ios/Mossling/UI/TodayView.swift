@@ -483,7 +483,7 @@ struct ExploreGreetingStrip: View {
                         }
                     }
 
-                    Text((mo.focus?.isEmpty == false ? mo.focus! : mo.title))
+                    Text(mo.title)
                         .font(.footnote)
                         .foregroundStyle(Palette.secondaryText)
                         .lineSpacing(2)
@@ -817,7 +817,7 @@ struct TodayPlayCard: View {
                     }
                 }
                 .background(alignment: .top) { if night { LampPool() } }
-                .stackedHeroCard(radius: Radius.card, accent: Palette.area(p.code))
+                .stackedHeroCard(radius: Radius.card, accent: Palette.area(Palette.areaKey(of: p)))
             }
             .calmSensoryFeedback(.selection, trigger: p.code)
         }
@@ -878,6 +878,8 @@ struct TodayPlayCard: View {
                         Text(playedToday
                              ? L10n.t("今天已点亮一颗串珠 · 再记一次", "Today's bead is lit · Log again")
                              : L10n.t("刚玩完了，顺手点亮今天的一颗串珠", "Just played — light up today's bead"))
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .buttonStyle(.ds(playedToday ? .tinted(Palette.bead) : .secondary, fullWidth: true, height: 42))
@@ -977,24 +979,42 @@ struct TodayPlayCard: View {
         let key = Palette.areaKey(of: p)
         let area: String = (p.domains.first ?? "") + " · " + L10n.t("约 5 分钟", "~5 min")
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 16)
-                Text(area)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Palette.areaInk(key))
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Text(last)
-                    .font(.footnote)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(1)
-                if times > 0 { BeadCount(times: times) }
+            if big {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 6) {
+                        IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 16)
+                        Text(area)
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Palette.areaInk(key))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(spacing: 8) {
+                        Text(last)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.secondaryText)
+                        if times > 0 { BeadCount(times: times) }
+                    }
+                }
+            } else {
+                HStack(spacing: 6) {
+                    IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 16)
+                    Text(area)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(Palette.areaInk(key))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Text(last)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if times > 0 { BeadCount(times: times) }
+                }
             }
             Text(p.name)
                 .font(.title3.weight(.bold))
                 .tracking(LayoutSpec.titleTracking)
                 .foregroundStyle(.primary)
-                .lineLimit(2)
+                .lineLimit(big ? nil : 2)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -1014,7 +1034,10 @@ struct TodayPlayCard: View {
     }
 
     private func playCueLine(label: String, text: String, tint: Color, big: Bool) -> some View {
-        HStack(alignment: .top, spacing: 6) {
+        let layout = big
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 6))
+        return layout {
             Text(label)
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(Crayon.ink(tint))
@@ -1262,7 +1285,7 @@ struct BirthSheet: View {
                         Text(
                             { () -> String in
                                 if let gw = gestationalWeeks, Age.isPreterm(gw) {
-                                    return L10n.t("按早产 \(gw) 周自动计算矫正月龄（24 月龄前用于共玩与生长评估）。", "Applies AAP corrected age until 24 months for play pacing and WHO growth (\(gw) wks).")
+                                    return L10n.t("按早产 \(gw) 周自动计算矫正月龄（24 月龄前用于共玩与生长参考）。", "Applies AAP corrected age until 24 months for play pacing and WHO growth reference (\(gw) wks).")
                                 }
                                 return L10n.t("如宝宝早于 37 周出生，可填写孕周启用双轨矫正月龄。", "If born before 37 weeks, select gestational age for dual corrected-age pacing.")
                             }()
@@ -1443,6 +1466,6 @@ private struct CuriosityPeekSlip: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L10n.t("童心小观察：\(CuriosityPeekCatalog.note(month: month, index: noteIndex))，轻点换一条", "Childlike observation, tap for another"))
+        .accessibilityLabel(L10n.t("童心小观察：\(CuriosityPeekCatalog.note(month: month, index: noteIndex))，轻点换一条", "Childlike observation: \(CuriosityPeekCatalog.note(month: month, index: noteIndex)). Tap for another"))
     }
 }

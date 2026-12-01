@@ -46,7 +46,7 @@ struct LampScene: View {
                     Ellipse().fill(RadialGradient(colors: [Palette.amber.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: (c == .moss ? ms : os) * 0.5))
                         .frame(width: (c == .moss ? ms : os) * 1.1, height: 22)
                         .position(x: c == .moss ? mossX : ottoX, y: deskY + 9)
-                        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: chosen)
+                        .animation(reduce ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: chosen)
                 }
                 companion(.moss, size: ms, at: CGPoint(x: mossX, y: mossTop + ms / 2))
                 companion(.otto, size: os, at: CGPoint(x: ottoX, y: ottoTop + os / 2))
@@ -157,7 +157,7 @@ struct LampScene: View {
     // MARK: the four seconds
 
     private func run() async {
-        guard play, !reduce, !played else {
+        guard play, !reduce, !Perf.still, !played else {
             finalFrame()
             return
         }

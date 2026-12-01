@@ -27,13 +27,16 @@ enum CareEntryHelpers {
         return Array(result.prefix(max(staples.count, 8)))
     }
 
-    /// Shifts an entry start (and preserves its timed duration when `end != nil`), clamping safely to `<= now`.
+    /// Shifts an entry start (and preserves its timed duration when `end != nil`), clamping safely to `<= now` without shrinking duration.
     static func shiftStart(startMs: Double, endMs: Double?, byMinutes deltaMin: Int, nowMs: Double) -> (start: Double, end: Double?) {
         let deltaMs = Double(deltaMin) * 60_000
-        let clampedStart = min(nowMs, max(0, startMs + deltaMs))
-        guard let endMs else { return (clampedStart, nil) }
+        guard let endMs else {
+            return (min(nowMs, max(0, startMs + deltaMs)), nil)
+        }
         let dur = max(60_000, endMs - startMs)
-        let clampedEnd = min(nowMs, max(clampedStart + 60_000, clampedStart + dur))
+        let maxStart = max(0, nowMs - dur)
+        let clampedStart = min(maxStart, max(0, startMs + deltaMs))
+        let clampedEnd = min(nowMs, clampedStart + dur)
         return (clampedStart, clampedEnd)
     }
 
@@ -97,7 +100,7 @@ struct AskSheet: View {
         .localConsentSheet()
         .sensoryFeedback(.success, trigger: saved)
         .onAppear { if let on { ago = nil; when = on } }
-        .onAppear { if type == LogType.bottle, let b = j.logs.first(where: { $0.type == LogType.bottle }) { if let a = b.amount { ml = Double(a) }; if let d = b.detail, ["breastmilk", "formula"].contains(d) { milk = d } } }
+        .onAppear { if type == LogType.bottle, let b = j.logs.first(where: { $0.type == LogType.bottle }) { if let a = b.amount { ml = max(5, min(300, Double(a))) }; if let d = b.detail, ["breastmilk", "formula"].contains(d) { milk = d } } }
     }
 
     @ViewBuilder private var when_: some View {
@@ -225,7 +228,7 @@ struct AskSheet: View {
         case LogType.bottle: return (true, { j.record(LogEntry(type: LogType.bottle, start: ms(at), amount: Int(ml), detail: milk)) })
         case LogType.temp: return (true, { j.record(LogEntry(type: LogType.temp, start: ms(at), amount: temp)) })
         default:
-            return (!text.trimmingCharacters(in: .whitespaces).isEmpty || type == LogType.solid, {
+            return (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || type == LogType.solid, {
                 typing = false
                 return j.record(LogEntry(type: type, start: ms(at), detail: text.trimmingCharacters(in: .whitespacesAndNewlines)))
             })
@@ -489,7 +492,7 @@ struct EntrySheet: View {
 
             if let e = entry.endDate {
                 let endLower = min(entry.startDate, now)
-                DatePicker(L10n.t("结束", "End"), selection: Binding(get: { min(max(e, endLower), now) }, set: { entry.end = max(entry.start + 60_000, ms($0)) }),
+                DatePicker(L10n.t("结束", "End"), selection: Binding(get: { min(max(e, endLower), now) }, set: { entry.end = min(ms(Date()), max(entry.start + 60_000, ms($0))) }),
                            in: endLower...now, displayedComponents: [.date, .hourAndMinute])
             }
 
@@ -664,7 +667,7 @@ enum MeasureParser {
         }
         let converted = v > 300
         let kg = converted ? v / 1000.0 : v
-        guard (1.0...30.0).contains(kg) else {
+        guard (0.4...30.0).contains(kg) else {
             return WeightParse(grams: nil, convertedFromGrams: false, invalid: true)
         }
         return WeightParse(grams: Int((kg * 1000.0).rounded()), convertedFromGrams: converted, invalid: false)
@@ -673,7 +676,7 @@ enum MeasureParser {
     static func parseLengthMm(_ raw: String) -> MetricParse {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return MetricParse(mm: nil, invalid: false) }
-        guard let v = normalizedDouble(trimmed), v.isFinite, (35.0...120.0).contains(v) else {
+        guard let v = normalizedDouble(trimmed), v.isFinite, (22.0...120.0).contains(v) else {
             return MetricParse(mm: nil, invalid: true)
         }
         return MetricParse(mm: Int((v * 10.0).rounded()), invalid: false)
@@ -682,7 +685,7 @@ enum MeasureParser {
     static func parseHeadMm(_ raw: String) -> MetricParse {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return MetricParse(mm: nil, invalid: false) }
-        guard let v = normalizedDouble(trimmed), v.isFinite, (25.0...60.0).contains(v) else {
+        guard let v = normalizedDouble(trimmed), v.isFinite, (18.0...60.0).contains(v) else {
             return MetricParse(mm: nil, invalid: true)
         }
         return MetricParse(mm: Int((v * 10.0).rounded()), invalid: false)
@@ -782,13 +785,13 @@ struct MeasureSheet: View {
                         indicator: .weight,
                         text: $w,
                         parsedValue: wg.map { Double($0) / 1000.0 },
-                        range: 1.0...30.0,
+                        range: 0.4...30.0,
                         nudgeStep: 0.05,
                         rulerStep: 0.05,
                         majorTick: 5.0,
                         minorTick: 1.0,
                         noteText: weightParsed.invalid
-                            ? L10n.t("体重请在 1–30 千克之间", "Weight must be between 1 and 30 kg")
+                            ? L10n.t("体重请在 0.4–30 千克之间", "Weight must be between 0.4 and 30 kg")
                             : (weightParsed.convertedFromGrams && wg != nil
                                 ? L10n.t("已按克换算为 ", "Converted from grams: ") + String(format: "%.2f", Double(wg!) / 1000.0) + L10n.t(" 千克", " kg")
                                 : L10n.t("拖动标尺粗调，或点数字精确输入（如 7.85）", "Drag the wooden ruler or tap numerals for exact input (e.g. 7.85)")),
@@ -804,13 +807,13 @@ struct MeasureSheet: View {
                         indicator: .length,
                         text: $l,
                         parsedValue: lm.map { Double($0) / 10.0 },
-                        range: 35.0...120.0,
+                        range: 22.0...120.0,
                         nudgeStep: 0.1,
                         rulerStep: 0.5,
                         majorTick: 10.0,
                         minorTick: 2.0,
                         noteText: lengthParsed.invalid
-                            ? L10n.t("身长请在 35–120 厘米之间", "Length must be between 35 and 120 cm")
+                            ? L10n.t("身长请在 22–120 厘米之间", "Length must be between 22 and 120 cm")
                             : L10n.t("精确到 0.1 厘米；2 岁前躺着量身长", "To 0.1 cm; measure lying down under age 2"),
                         isError: lengthParsed.invalid,
                         previousValue: MeasureParser.previousValue(for: .length, excluding: measure.id, before: dayNoonMs, in: j.measures),
@@ -824,13 +827,13 @@ struct MeasureSheet: View {
                         indicator: .head,
                         text: $h,
                         parsedValue: hm.map { Double($0) / 10.0 },
-                        range: 25.0...60.0,
+                        range: 18.0...60.0,
                         nudgeStep: 0.1,
                         rulerStep: 0.2,
                         majorTick: 5.0,
                         minorTick: 1.0,
                         noteText: headParsed.invalid
-                            ? L10n.t("头围请在 25–60 厘米之间", "Head circumference must be between 25 and 60 cm")
+                            ? L10n.t("头围请在 18–60 厘米之间", "Head circumference must be between 18 and 60 cm")
                             : L10n.t("经眉上缘与后脑最突出处绕量", "Above eyebrows around the widest back of head"),
                         isError: headParsed.invalid,
                         previousValue: MeasureParser.previousValue(for: .head, excluding: measure.id, before: dayNoonMs, in: j.measures),
@@ -901,7 +904,8 @@ struct MeasureSheet: View {
             }
         }
         .onAppear {
-            day = Date(timeIntervalSince1970: measure.at / 1000)
+            let endOfToday = Day.today.plus(days: 1).date.addingTimeInterval(-1)
+            day = min(endOfToday, Date(timeIntervalSince1970: measure.at / 1000))
             w = measure.weightG.map { String(format: "%.2f", Double($0) / 1000) } ?? ""
             l = measure.lengthMm.map { String(format: "%.1f", Double($0) / 10) } ?? ""
             h = measure.headMm.map { String(format: "%.1f", Double($0) / 10) } ?? ""
@@ -925,9 +929,9 @@ struct MeasureSheet: View {
                 }
             }
             Spacer(minLength: 8)
-            let now = Date()
-            let lower = min(app.birth?.date ?? .distantPast, now)
-            DatePicker(L10n.t("日期", "Date"), selection: $day, in: lower...now, displayedComponents: .date)
+            let endOfToday = Day.today.plus(days: 1).date.addingTimeInterval(-1)
+            let lower = min(app.birth?.date ?? .distantPast, endOfToday)
+            DatePicker(L10n.t("日期", "Date"), selection: $day, in: lower...endOfToday, displayedComponents: .date)
                 .labelsHidden()
         }
         .padding(.horizontal, 14)

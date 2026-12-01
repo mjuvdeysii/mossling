@@ -919,6 +919,7 @@ struct CapsuleReadSheet: View {
                 Text(L10n.t("删除后将从这台手机永久移除。", "This letter will be permanently removed from this iPhone."))
             }
         }
+        .localConsentSheet()
     }
 
     private func sealedCeremonyView(capsule: TimeCapsule, dark: Bool, locked: Bool) -> some View {

@@ -43,6 +43,7 @@ struct RootView: View {
     @State private var unlockAttemptedForCurrentLock = false
     @State private var pendingURL: URL?
     @State private var handledInitialURL = false
+    @State private var deepLinkTask: Task<Void, Never>? = nil
     @Namespace private var zoomToday
     @Namespace private var zoomJourney
     @Namespace private var zoomJournal
@@ -51,10 +52,11 @@ struct RootView: View {
     private var isLocked: Bool { app.lock && locked }
 
     private var resolvedDark: Bool {
+        if app.is3AMSanctuaryActive { return true }
         switch app.theme {
-        case .light: false
-        case .dark: true
-        case .system: app.is3AMSanctuaryActive || (app.nightLight && night) || scheme == .dark
+        case .light: return false
+        case .dark: return true
+        case .system: return (app.nightLight && night) || scheme == .dark
         }
     }
 
@@ -236,7 +238,10 @@ struct RootView: View {
                 syncQuietNight()
                 if resolvedDark { mascot.send(.nightmodeEnabled) }
                 journal.onEvent = { [mascot, weak journal] e in mascot.timing = !(journal?.timers.isEmpty ?? true); mascot.send(e) }
-                journal.onExternalChange = { [app] in app.syncWidgetPick() }
+                journal.onExternalChange = { [app] in
+                    app.syncWidgetPick()
+                    Task { await LiveTimers.sync() }
+                }
             }
             .onChange(of: router.selectedTab) { _, next in savedTab = next }
             .onChange(of: app.onboarded) { _, onboarded in
@@ -249,6 +254,7 @@ struct RootView: View {
                 mascot.send(dark ? .nightmodeEnabled : .nightmodeDisabled)
                 syncQuietNight()
             }
+            .onChange(of: app.manual3AMOverride) { _, _ in syncQuietNight() }
             .onChange(of: router.showingBedsideLamp) { _, _ in syncQuietNight() }
             .onChange(of: app.isBedsideLampOpen) { _, _ in syncQuietNight() }
             .onChange(of: journal.timers) { _, _ in syncQuietNight() }
@@ -297,13 +303,13 @@ struct RootView: View {
             // links from the widget: mossling://care/nurse opens a feed's page, mossling://log/diaper a nappy's
             .onOpenURL { url in open(url) }
             .modifier(LampScope(on: resolvedDark))
-            // 日光 and 夜灯 are what they say at any hour; only 自动 follows the night (when 晚上自动开夜灯 is on) or the phone; 3AM sanctuary keeps OLED dark when theme is automatic or dark
-            .preferredColorScheme(app.theme == .light ? .light : ((app.is3AMSanctuaryActive || (app.theme == .system && app.nightLight && night)) ? .dark : app.theme.scheme))
+            // 3AM OLED sanctuary always keeps system bars/sheets/toasts dark to prevent blinding glare; otherwise obey user theme.
+            .preferredColorScheme(app.is3AMSanctuaryActive ? .dark : (app.theme == .light ? .light : ((app.theme == .system && app.nightLight && night) ? .dark : app.theme.scheme)))
     }
 
-    /// Above the tab bar, a feed or sleep being timed, on every tab; it appears only while one runs.
+    /// Above the tab bar, a feed or sleep being timed, on non-Lamp tabs; LampHubView renders its own integrated one-handed bottom dock.
     @ViewBuilder private var tabs: some View {
-        let timerAccessoryActive = app.consented && app.journal && !journal.timers.isEmpty
+        let timerAccessoryActive = app.consented && app.journal && !journal.timers.isEmpty && router.selectedTab != AppTab.lamp.rawValue
         if #available(iOS 26.1, *) {
             tabView.tabViewBottomAccessory(isEnabled: timerAccessoryActive) {
                 if let t = journal.timers.first { TimerAccessory(timer: t, also: journal.timers.dropFirst().first) }
@@ -398,17 +404,30 @@ struct RootView: View {
         handledInitialURL = true
         if isLocked { pendingURL = url; return }
         guard app.onboarded else { return }
+        deepLinkTask?.cancel()
+        deepLinkTask = nil
         // Always pull fresh writes from widgets / Control Center / Live Activities before routing
         journal.reload()
         app.syncWidgetPick()
+        let host = url.host()
         let arg = url.pathComponents.dropFirst().first
-        if url.host() != "lamp" { router.showingBedsideLamp = false }
-        if url.host() != "book" { router.showingStorybook = false }
-        switch url.host() {
+        let hadOpenCover = (journal.focus != nil) || router.showingBedsideLamp || router.showingStorybook
+        if host != "lamp" { router.showingBedsideLamp = false }
+        if host != "book" { router.showingStorybook = false }
+        if host != "care" { journal.focus = nil }
+        switch host {
         case "lamp":
             journal.focus = nil
             journal.ask = nil
-            router.openBedsideLamp()
+            if hadOpenCover && !router.showingBedsideLamp {
+                deepLinkTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(320))
+                    guard !Task.isCancelled, !isLocked else { return }
+                    router.openBedsideLamp()
+                }
+            } else {
+                router.openBedsideLamp()
+            }
         case "today":
             router.openExplore()
         case "settings":
@@ -424,7 +443,17 @@ struct RootView: View {
             let mo = arg.flatMap(Int.init) ?? (app.babyMonth ?? 0)
             router.openKeepsakes(.month(max(0, min(mo, 36))))
         case "book":
-            router.openStorybook()
+            journal.focus = nil
+            journal.ask = nil
+            if hadOpenCover && !router.showingStorybook {
+                deepLinkTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(320))
+                    guard !Task.isCancelled, !isLocked else { return }
+                    router.openStorybook()
+                }
+            } else {
+                router.openStorybook()
+            }
         case "toybox":
             let mode = arg.flatMap(ToyboxMode.init(rawValue:)) ?? .xylophone
             router.openExplore(.toybox(mode))
@@ -444,25 +473,31 @@ struct RootView: View {
             guard let type = arg, LogType.timed.contains(type), app.mayKeep() else { return }
             guard app.journal else { router.openLamp(); return }
             let needsSwitch = router.selectedTab != AppTab.lamp.rawValue
+            let needsDismissDelay = hadOpenCover && journal.focus != type
             router.selectedTab = AppTab.lamp.rawValue
             journal.ask = nil
-            journal.focus = nil
-            Task { @MainActor in
-                if needsSwitch { try? await Task.sleep(for: .milliseconds(120)) }
+            if journal.focus != type { journal.focus = nil }
+            deepLinkTask = Task { @MainActor in
+                if needsDismissDelay { try? await Task.sleep(for: .milliseconds(320)) }
+                else if needsSwitch { try? await Task.sleep(for: .milliseconds(120)) }
                 else { await Task.yield() }
+                guard !Task.isCancelled, !isLocked, router.selectedTab == AppTab.lamp.rawValue else { return }
                 journal.focus = type
             }
         case "log":
             guard let type = arg, LogType.buttons.contains(type), type != LogType.growth, app.mayKeep() else { return }
             guard app.journal else { router.openLamp(); return }
             let needsSwitch = router.selectedTab != AppTab.lamp.rawValue
+            router.lampPath = NavigationPath()
             router.selectedTab = AppTab.lamp.rawValue
             journal.focus = nil
             journal.ask = nil
             journal.jumpToToday &+= 1
-            Task { @MainActor in
-                if needsSwitch { try? await Task.sleep(for: .milliseconds(140)) }
+            deepLinkTask = Task { @MainActor in
+                if hadOpenCover { try? await Task.sleep(for: .milliseconds(320)) }
+                else if needsSwitch { try? await Task.sleep(for: .milliseconds(140)) }
                 else { await Task.yield() }
+                guard !Task.isCancelled, !isLocked, router.selectedTab == AppTab.lamp.rawValue else { return }
                 journal.ask = type
             }
         default: break
@@ -483,6 +518,11 @@ struct RootView: View {
                     lockRecoveryMessage = L10n.t(
                         "系统当前未设置锁屏密码，无法进行面容或密码解锁。请前往系统设置开启密码，或先关闭应用锁以继续使用。",
                         "Device authentication is unavailable because the system passcode is turned off. Enable a device passcode in Settings or turn off App Lock to continue."
+                    )
+                } else {
+                    lockRecoveryMessage = L10n.t(
+                        "系统暂时无法唤起面容或锁屏密码验证。你可以重试解锁，或先关闭应用锁以继续使用。",
+                        "System authentication is temporarily unavailable. You can retry unlocking or turn off App Lock to continue."
                     )
                 }
                 return
@@ -802,6 +842,16 @@ private struct KeepsakesRouteDestinationView: View {
         switch route {
         case let .month(month):
             MonthView(month: month).zoomDestination(route)
+        case let .play(code, month):
+            if let play = app.content.play(code) {
+                PlayView(play: play, month: month)
+            } else {
+                LanternEmptyState(
+                    title: L10n.t("这一页玩法还在草地上", "Activity Not Found"),
+                    subtitle: L10n.t("可以先回这一月龄继续翻看其他共玩活动。", "Return to this month chapter to browse other activities."),
+                    companion: app.companion
+                )
+            }
         case let .observe(month):
             ObserveView(month: month)
         case let .areas(month):

@@ -27,7 +27,7 @@ enum RecordFile {
         if !app.observationStates.isEmpty { settings["observationStates"] = app.observationStates.mapValues(\.rawValue) }
         let ticks = app.ticks.values.map { ["key": $0.key, "month": $0.month, "kind": $0.kind, "label": $0.label, "at": safeInt64($0.at)] as [String: Any] }
         let logs = j.logs.map { e -> [String: Any] in
-            var o: [String: Any] = ["type": e.type, "start": safeInt64(e.start)]
+            var o: [String: Any] = ["id": e.id.uuidString, "type": e.type, "start": safeInt64(e.start)]
             if let v = e.end { o["end"] = safeInt64(v) }; if let v = e.amount { o["amount"] = v }; if let v = e.side { o["side"] = v }; if let v = e.detail { o["detail"] = v }
             return o
         }
@@ -44,6 +44,8 @@ enum RecordFile {
         let timers = j.timers.map { t -> [String: Any] in
             var o: [String: Any] = ["type": t.type, "start": safeInt64(t.start), "pausedTotal": safeInt64(t.pausedTotal), "carried": safeInt64(t.carried), "carriedPause": safeInt64(t.carriedPause)]
             if let v = t.side { o["side"] = v }; if let v = t.pausedAt { o["pausedAt"] = safeInt64(v) }
+            if !t.sessionEntryIDs.isEmpty { o["sessionEntryIDs"] = t.sessionEntryIDs.map(\.uuidString) }
+            if t.detached { o["detached"] = true }
             return o
         }
         let foodsPayload: [[String: Any]] = foods.sorted { $0.foodId < $1.foodId }.map { f -> [String: Any] in
@@ -114,11 +116,14 @@ enum RecordFile {
             return Tick(key: key, month: mo, kind: kind, label: t["label"] as? String ?? "", at: validMs(t["at"]) ?? 0)
         }
         var body = JournalFile.Body()
+        var seenLogIDs: Set<UUID> = []
         body.logs = (try dictArray(m["logs"]) ?? []).compactMap { o in
             guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
             let rawEnd = validMs(o["end"])
             let clampedEnd = rawEnd.flatMap { $0 >= start ? $0 : nil }
-            return LogEntry(type: type, start: start, end: clampedEnd, amount: safeInt(o["amount"]), side: o["side"] as? String, detail: o["detail"] as? String)
+            let lid = (o["id"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
+            guard seenLogIDs.insert(lid).inserted else { return nil }
+            return LogEntry(id: lid, type: type, start: start, end: clampedEnd, amount: safeInt(o["amount"]), side: o["side"] as? String, detail: o["detail"] as? String)
         }
         body.measures = (try dictArray(m["measures"]) ?? []).compactMap { o in
             guard let at = validMs(o["at"]) else { return nil }
@@ -138,8 +143,11 @@ enum RecordFile {
         let rawTimers: [RunningTimer] = (try dictArray(m["timers"]) ?? []).compactMap { o in
             guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
             let pausedAt = validMs(o["pausedAt"]).flatMap { $0 >= start ? $0 : nil }
+            let sessionIDs = (o["sessionEntryIDs"] as? [String])?.compactMap(UUID.init(uuidString:)) ?? []
+            let detached = o["detached"] as? Bool ?? false
             return RunningTimer(type: type, start: start, side: o["side"] as? String, pausedAt: pausedAt, pausedTotal: max(0, min(7 * 86_400_000, num(o["pausedTotal"]) ?? 0)),
-                                carried: max(0, min(7 * 86_400_000, num(o["carried"]) ?? 0)), carriedPause: max(0, min(7 * 86_400_000, num(o["carriedPause"]) ?? 0)))
+                                carried: max(0, min(7 * 86_400_000, num(o["carried"]) ?? 0)), carriedPause: max(0, min(7 * 86_400_000, num(o["carriedPause"]) ?? 0)),
+                                sessionEntryIDs: sessionIDs, detached: detached)
         }
         var seenTimerTypes: Set<String> = []
         body.timers = rawTimers.filter { seenTimerTypes.insert($0.type).inserted }
@@ -214,12 +222,15 @@ enum RecordFile {
                 }
             }
         }
-        if let parsedFoods, let foodStore {
-            guard foodStore.replaceAll(parsedFoods, pruneStickers: false) else { throw Failure.saveFailed }
+        // Full profile replacement: backups omitting optional `foods`/`capsules` keys clear stale entries from a prior profile.
+        let targetFoods = parsedFoods ?? []
+        let targetCapsules = parsedCapsules ?? []
+        if let foodStore {
+            guard foodStore.replaceAll(targetFoods, pruneStickers: false) else { throw Failure.saveFailed }
             wroteFoods = true
         }
-        if let parsedCapsules, let capsuleStore {
-            guard capsuleStore.replaceAll(parsedCapsules) else {
+        if let capsuleStore {
+            guard capsuleStore.replaceAll(targetCapsules) else {
                 rollbackStores()
                 throw Failure.saveFailed
             }
@@ -233,8 +244,8 @@ enum RecordFile {
             let validFirsts = Set(body.firsts.map(\.id))
             FirstPhotoStore.prune(keeping: validFirsts)
             FirstVoiceStore.prune(keeping: validFirsts)
-            if let parsedFoods, let foodStore, foodStore.isDefaultStore {
-                FoodStickerStore.prune(keeping: Set(parsedFoods.map(\.foodId)))
+            if let foodStore, foodStore.isDefaultStore {
+                FoodStickerStore.prune(keeping: Set(targetFoods.map(\.foodId)))
             }
         }
         app.birth = parsedBirth

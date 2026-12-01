@@ -1,12 +1,17 @@
 import SwiftUI
 import ImageIO
+import os
 
 // MARK: pictures
 
 /// Dual-world art direction: 3D soft-vinyl (`3d`) and 2D picture-book watercolor (`2d`), resolving `"2d_"` assets automatically.
-enum ArtStyle: String, CaseIterable {
+enum ArtStyle: String, CaseIterable, Sendable {
     case vinyl = "3d", flat = "2d"
-    nonisolated(unsafe) static var current: ArtStyle = .vinyl
+    private static let currentLock = OSAllocatedUnfairLock(initialState: ArtStyle.vinyl)
+    static var current: ArtStyle {
+        get { currentLock.withLock { $0 } }
+        set { currentLock.withLock { $0 = newValue } }
+    }
     var title: String { self == .vinyl ? L10n.t("3D 软陶", "3D Vinyl") : L10n.t("2D 水彩", "2D Paper") }
     static func resolve(_ name: String) -> String {
         if name.hasPrefix("3d:") { return String(name.dropFirst(3)) }
@@ -195,7 +200,10 @@ struct CheckRow: View {
     var body: some View {
         let dark = lamp || scheme == .dark
         let flat = ArtStyle.current == .flat
-        Button(action: toggle) {
+        Button {
+            TactileEngine.shared.beadClick()
+            toggle()
+        } label: {
             VStack(spacing: 0) {
                 HStack(alignment: .center, spacing: 14) {
                     ZStack {
@@ -269,7 +277,6 @@ struct CheckRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: on)
     }
 }
 
@@ -882,6 +889,7 @@ struct ActivityPreviewThumb: View {
     var cornerRadius: CGFloat = Radius.tile
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
 
     var body: some View {
         if BespokeActivitySceneRegistry.hasBespokeScene(for: play.code),
@@ -892,7 +900,7 @@ struct ActivityPreviewThumb: View {
                 script: script,
                 stepIndex: 0,
                 companion: companion,
-                dark: scheme == .dark,
+                dark: lamp || scheme == .dark,
                 accent: color,
                 posterPhase: phase,
                 interactive: false,

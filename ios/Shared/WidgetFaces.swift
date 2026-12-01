@@ -401,7 +401,15 @@ struct TodayFace: View {
         let startMs = day.date.timeIntervalSince1970 * 1000
         let todayLogs = body_.logs.filter { $0.start >= startMs || ($0.start < startMs && ($0.end ?? $0.start) > startMs) }
         let feeds = todayLogs.feedCount(from: startMs)
-        let sleepSec = todayLogs.filter { $0.type == LogType.sleep }.reduce(0.0) { $0 + $1.seconds(on: day) }
+        let activeSleepSec = body_.timers
+            .filter { $0.type == LogType.sleep }
+            .reduce(0.0) { acc, t in
+                let endMs = t.pausedAt ?? (date.timeIntervalSince1970 * 1000)
+                let startClamped = max(t.start, startMs)
+                let raw = max(0, (endMs - startClamped) / 1000)
+                return acc + max(0, raw - t.pausedTotal / 1000)
+            }
+        let sleepSec = todayLogs.filter { $0.type == LogType.sleep }.reduce(0.0) { $0 + $1.seconds(on: day) } + activeSleepSec
         let diapers = todayLogs.filter { $0.type == LogType.diaper && !$0.carriedOver(into: day) }
         let wetCount = diapers.filter { $0.detail == "wet" || $0.detail == "both" }.count
         let dirtyCount = diapers.filter { $0.detail == "dirty" || $0.detail == "both" }.count
@@ -773,7 +781,7 @@ struct QuickCareFace: View {
                 ArtImage(name: WidgetArt.sticker(type))
                     .frame(width: stickerSize, height: stickerSize)
                     .padding(2)
-                    .overlay(Circle().stroke(c.opacity(running ? 0.65 : 0), lineWidth: 2.5))
+                    .overlay(Circle().stroke(c.opacity(running ? 0.65 : 0), lineWidth: 2.5).widgetAccentable())
                     .privacySensitive()
                 if let t {
                     if let p = t.pausedAt {
@@ -802,16 +810,24 @@ struct QuickCareFace: View {
                 ArtImage(name: WidgetArt.sticker(LogType.diaper))
                     .frame(width: stickerSize, height: stickerSize)
                     .padding(2)
-                    .overlay(Circle().stroke(tileAccent.opacity(justLogged ? 0.7 : 0), lineWidth: 2.2))
+                    .overlay(Circle().stroke(tileAccent.opacity(justLogged ? 0.7 : 0), lineWidth: 2.2).widgetAccentable())
                     .overlay(alignment: .bottomTrailing) {
                         if justLogged {
-                            Image(systemName: "checkmark.circle.fill")
+                            Image(systemName: isFullColor ? "checkmark.circle.fill" : "checkmark.circle")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.white, tileAccent)
+                                .foregroundStyle(isFullColor ? .white : .primary, tileAccent)
+                                .widgetAccentable()
                                 .transition(.scale(scale: 0.7).combined(with: .opacity))
                         } else {
-                            Circle().fill(dot).frame(width: 8, height: 8)
-                                .overlay(Circle().stroke(isFullColor ? WidgetInk.card : Color.clear, lineWidth: 1.5))
+                            if isFullColor {
+                                Circle().fill(dot).frame(width: 8, height: 8)
+                                    .overlay(Circle().stroke(WidgetInk.card, lineWidth: 1.5))
+                            } else {
+                                Image(systemName: kind == .wet ? "drop.fill" : (kind == .dirty ? "circle.fill" : "circle.lefthalf.filled"))
+                                    .font(.system(size: 8, weight: .bold))
+                                    .foregroundStyle(.primary)
+                                    .widgetAccentable()
+                            }
                         }
                     }
                     .privacySensitive()
@@ -898,6 +914,13 @@ struct BedsideLampFace: View {
             guard eEnd >= startMs && e.start <= endMs else { continue }
             let a = max(0.0, (e.start - startMs) / span)
             let b = min(1.0, (eEnd - startMs) / span)
+            if b > a { sleepSpans.append((a, b)) }
+        }
+        for t in body_.timers where t.type == LogType.sleep {
+            let tEnd = t.pausedAt ?? endMs
+            guard tEnd >= startMs && t.start <= endMs else { continue }
+            let a = max(0.0, (t.start - startMs) / span)
+            let b = min(1.0, (tEnd - startMs) / span)
             if b > a { sleepSpans.append((a, b)) }
         }
         let feedPts = body_.logs.feeds().compactMap { f -> Double? in
@@ -1313,6 +1336,7 @@ struct StoryWindowFace: View {
                     .fill(WidgetInk.bead)
                     .frame(width: 8, height: 8)
                     .overlay(Circle().stroke(isFullColor ? WidgetInk.card : Color.clear, lineWidth: 1.5))
+                    .widgetAccentable()
                     .position(x: x, y: cy)
             }
         }

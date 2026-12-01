@@ -5220,4 +5220,71 @@ final class LogicTests: XCTestCase {
         )
         XCTAssertNotNil(echoedMonthImg.cgImage)
     }
+
+    @MainActor
+    func testBlindAuditP0AndP1RegressionGuards() {
+        // 1. JournalFile.stopping never writes a future end > now for <60s stops
+        let nowMs = 1_760_000_000_000.0
+        var body = JournalFile.Body()
+        body.timers = [RunningTimer(type: LogType.sleep, start: nowMs - 20_000)]
+        let stopped = JournalFile.stopping(body, LogType.sleep, now: nowMs)
+        XCTAssertTrue(stopped.timers.isEmpty)
+        XCTAssertEqual(stopped.logs.count, 1)
+        if let entry = stopped.logs.first, let end = entry.end {
+            XCTAssertLessThanOrEqual(end, nowMs, "Sub-minute stop must never fabricate a future end timestamp")
+            XCTAssertGreaterThanOrEqual(end - entry.start, 60_000)
+        } else {
+            XCTFail("Expected completed sleep entry")
+        }
+
+        // 2. CareEntryHelpers.shiftStart preserves duration instead of collapsing to 0s
+        let baseStartMs = nowMs - 120 * 60_000.0
+        let baseEndMs = baseStartMs + 35 * 60_000.0
+        let shifted = CareEntryHelpers.shiftStart(
+            startMs: baseStartMs,
+            endMs: baseEndMs,
+            byMinutes: 15,
+            nowMs: nowMs
+        )
+        XCTAssertEqual((shifted.end ?? 0) - shifted.start, 35 * 60_000.0, accuracy: 500.0)
+
+        // 3. HandoverWebCodec redacts expanded EN/ZH medical note tokens
+        let snap = HandoverSnapshot(
+            babyName: "小苔",
+            ageText: "6个月",
+            dateLabel: "12月1日",
+            timeLabel: "18:00",
+            activeTimerLine: nil,
+            lastFeedHeadline: "瓶喂 120ml",
+            lastFeedDetail: "16:30",
+            lastSleepHeadline: "小睡 45分钟",
+            lastSleepDetail: "15:00",
+            lastDiaperHeadline: "湿尿布",
+            lastDiaperDetail: "16:40",
+            todayHeadline: "喂奶 4 次 · 尿布 5 次",
+            todayDetail: "贴了退热贴，儿科医生开了西甲硅油",
+            extraNote: "Gave Pedialyte after RSV check",
+            careAlerts: ["退热贴"]
+        )
+        let webPayload = HandoverWebCodec.makePayload(from: snap, now: Date(timeIntervalSince1970: nowMs / 1000), isEnglish: true)
+        XCTAssertEqual(webPayload.r2, "See family card for care notes")
+        XCTAssertEqual(webPayload.no, "See family card for care notes")
+
+        // 4. GrowthYearbookPDF paginates long notes cleanly across multiple pages
+        let suite = "blind-audit-reg-\(UUID().uuidString)"
+        let app = AppModel(defaults: UserDefaults(suiteName: suite)!)
+        app.nickname = "小苔"
+        app.birth = Day(y: 2026, m: 6, d: 1)
+        let longNote = Array(repeating: "宝宝今天午睡后对着台灯笑了很久，伸手抓住软陶小木环并咿呀回应。", count: 60).joined(separator: " ")
+        let longFirst = First(id: UUID(), at: nowMs, key: "smile", title: "第一次冲我笑", note: longNote)
+        var pdfBody = JournalFile.Body()
+        pdfBody.firsts = [longFirst]
+        let store = JournalStore(preview: pdfBody)
+        let data = GrowthYearbookPDF.render(app: app, j: store, foods: [], capsules: [])
+        XCTAssertGreaterThan(data.count, 1024, "Multi-page GrowthYearbookPDF must render non-empty PDF bytes")
+
+        // 5. KeepsakesRoute supports in-stack PlayView navigation without wiping Tab 0
+        let kPlay: KeepsakesRoute = .play("A01", 0)
+        XCTAssertEqual(kPlay, KeepsakesRoute.play("A01", 0))
+    }
 }

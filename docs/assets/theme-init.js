@@ -8,7 +8,9 @@
   var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   var isDark = savedTheme ? savedTheme === "dark" : prefersDark;
   document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
-  if (savedLang === "en") {
+  var lockLang = document.documentElement.getAttribute("data-lang-lock");
+  if (!lockLang && savedLang === "en") {
     document.documentElement.lang = "en";
+    document.documentElement.setAttribute("data-lang", "en");
   }
 })();

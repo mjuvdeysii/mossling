@@ -8,6 +8,7 @@ struct OttoBulbControl: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.night) private var night
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var scenePhase
 
     let soundscapeActive: Bool
     @Binding var pullProgress: CGFloat
@@ -182,6 +183,17 @@ struct OttoBulbControl: View {
                 }
         )
         .onDisappear { cancelHoldMonitor() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                cancelHoldMonitor()
+                isPressing = false
+                pressStart = nil
+                lastDetentStage = 0
+                didLongTrigger = false
+                pullY = 0
+                pullProgress = 0
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.t("Otto 金色灯珠", "Otto's Golden Lamp Bulb"))
         .accessibilityHint(accessibilityHintText ?? L10n.t("轻按或向下轻拉打开床头夜灯；长按两秒切换立体与平面画风", "Tap or pull down to open Bedside Lamp; hold two seconds to switch between 3D and 2D art"))

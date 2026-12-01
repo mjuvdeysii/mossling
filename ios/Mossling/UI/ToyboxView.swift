@@ -1821,7 +1821,8 @@ private final class RainstickBoardUIView: UIView {
     private func updateDisplayLink() {
         if shouldRun && window != nil && !isTestHost {
             if displayLink == nil {
-                let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+                let proxy = WeakDisplayLinkTarget { [weak self] link in self?.tick(link) }
+                let link = CADisplayLink(target: proxy, selector: #selector(WeakDisplayLinkTarget.step(_:)))
                 link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
                 link.add(to: .main, forMode: .common)
                 displayLink = link
@@ -2069,7 +2070,8 @@ private final class FireflyJarUIView: UIView {
     private func updateDisplayLink() {
         if shouldRun && window != nil && !isTestHost {
             if displayLink == nil {
-                let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+                let proxy = WeakDisplayLinkTarget { [weak self] link in self?.tick(link) }
+                let link = CADisplayLink(target: proxy, selector: #selector(WeakDisplayLinkTarget.step(_:)))
                 link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
                 link.add(to: .main, forMode: .common)
                 displayLink = link
@@ -2367,7 +2369,7 @@ private struct ContrastCardStudio: View {
                     ContrastCardArtwork(
                         kind: card,
                         inverted: inverted,
-                        motionMode: motionMode && !reduce && card.rawValue == index
+                        motionMode: motionMode && !reduce && !showingFocus && card.rawValue == index
                     )
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -2513,7 +2515,7 @@ private struct ContrastFocusCover: View {
                     ContrastCardArtwork(
                         kind: card,
                         inverted: inverted,
-                        motionMode: motionMode,
+                        motionMode: motionMode && foregroundActive && card.rawValue == index,
                         frameless: true
                     )
                     .padding(16)
@@ -2661,29 +2663,26 @@ private struct ContrastCardArtwork: View {
             ctx.stroke(path, with: .color(fg), style: StrokeStyle(lineWidth: maxR * 0.14, lineCap: .round))
 
         case .mossSilhouette:
-            let bodyR = maxR * 0.78
-            let bodyRect = CGRect(x: cx - bodyR, y: cy - bodyR * 0.72, width: bodyR * 2, height: bodyR * 1.72)
-            ctx.fill(Path(ellipseIn: bodyRect), with: .color(fg))
-            for dir in [-1.0, 1.0] {
-                var leaf = Path()
-                let base = CGPoint(x: cx + CGFloat(dir) * bodyR * 0.14, y: cy - bodyR * 0.68)
-                let tip = CGPoint(x: cx + CGFloat(dir) * bodyR * 0.68, y: cy - bodyR * 1.24)
-                let c1 = CGPoint(x: cx + CGFloat(dir) * bodyR * 0.05, y: cy - bodyR * 1.22)
-                let c2 = CGPoint(x: cx + CGFloat(dir) * bodyR * 0.72, y: cy - bodyR * 0.78)
-                leaf.move(to: base)
-                leaf.addQuadCurve(to: tip, control: c1)
-                leaf.addQuadCurve(to: base, control: c2)
-                ctx.fill(leaf, with: .color(fg))
-            }
-            let eyeR = bodyR * 0.24
-            let eyeY = cy - bodyR * 0.06
-            for dir in [-1.0, 1.0] {
-                let ex = cx + CGFloat(dir) * bodyR * 0.34
-                ctx.fill(Path(ellipseIn: CGRect(x: ex - eyeR, y: eyeY - eyeR, width: eyeR * 2, height: eyeR * 2)), with: .color(bg))
-                let pr = eyeR * 0.56
-                ctx.fill(Path(ellipseIn: CGRect(x: ex - pr, y: eyeY - pr, width: pr * 2, height: pr * 2)), with: .color(fg))
-                let glint = pr * 0.32
-                ctx.fill(Path(ellipseIn: CGRect(x: ex - pr * 0.45, y: eyeY - pr * 0.48, width: glint * 2, height: glint * 2)), with: .color(bg))
+            if let img = ArtCache.shared.image("3d:ip_moss_idle.webp", maxPixel: 512) {
+                let side = maxR * 1.92
+                let rect = CGRect(x: cx - side / 2, y: cy - side / 2, width: side, height: side)
+                let resolved = ctx.resolve(Image(uiImage: img).renderingMode(.template))
+                ctx.drawLayer { layer in
+                    layer.addFilter(.colorMultiply(fg))
+                    layer.draw(resolved, in: rect)
+                }
+            } else {
+                // High-contrast concentric diamond fallback (zero hand-drawn character paths)
+                for step in stride(from: 4, through: 1, by: -1) {
+                    let r = maxR * CGFloat(step) / 4.0
+                    var diamond = Path()
+                    diamond.move(to: CGPoint(x: cx, y: cy - r))
+                    diamond.addLine(to: CGPoint(x: cx + r, y: cy))
+                    diamond.addLine(to: CGPoint(x: cx, y: cy + r))
+                    diamond.addLine(to: CGPoint(x: cx - r, y: cy))
+                    diamond.closeSubpath()
+                    ctx.fill(diamond, with: .color(step % 2 == 0 ? fg : bg))
+                }
             }
 
         case .sun:
@@ -2761,31 +2760,26 @@ private struct ContrastCardArtwork: View {
             }
 
         case .ottoLantern:
-            // Canonical tall Otto silhouette with forward curved lamp rod, vermilion glow bead, and single expressive eye
-            let bodyR = maxR * 0.64
-            let bodyRect = CGRect(x: cx - bodyR * 0.72, y: cy - bodyR * 0.42, width: bodyR * 1.44, height: bodyR * 1.44)
-            let rod = Path { p in
-                p.move(to: CGPoint(x: cx, y: bodyRect.minY + bodyR * 0.04))
-                p.addCurve(
-                    to: CGPoint(x: cx - bodyR * 0.92, y: cy - bodyR * 0.76),
-                    control1: CGPoint(x: cx - bodyR * 0.16, y: cy - bodyR * 1.06),
-                    control2: CGPoint(x: cx - bodyR * 0.72, y: cy - bodyR * 1.08)
+            if let img = ArtCache.shared.image("3d:ip_otto_idle.webp", maxPixel: 512) {
+                let side = maxR * 2.02
+                let rect = CGRect(x: cx - side / 2, y: cy - side / 2, width: side, height: side)
+                let haloR = maxR * 0.26
+                let haloCenter = CGPoint(x: rect.minX + side * 0.24, y: rect.minY + side * 0.25)
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: haloCenter.x - haloR, y: haloCenter.y - haloR, width: haloR * 2, height: haloR * 2)),
+                    with: .color(vermilion)
                 )
+                let resolved = ctx.resolve(Image(uiImage: img).renderingMode(.template))
+                ctx.drawLayer { layer in
+                    layer.addFilter(.colorMultiply(fg))
+                    layer.draw(resolved, in: rect)
+                }
+            } else {
+                // High-contrast radial lantern halo fallback (zero hand-drawn character paths)
+                ctx.fill(Path(ellipseIn: CGRect(x: cx - maxR * 0.85, y: cy - maxR * 0.85, width: maxR * 1.7, height: maxR * 1.7)), with: .color(fg))
+                ctx.fill(Path(ellipseIn: CGRect(x: cx - maxR * 0.48, y: cy - maxR * 0.48, width: maxR * 0.96, height: maxR * 0.96)), with: .color(bg))
+                ctx.fill(Path(ellipseIn: CGRect(x: cx - maxR * 0.24, y: cy - maxR * 0.24, width: maxR * 0.48, height: maxR * 0.48)), with: .color(vermilion))
             }
-            ctx.stroke(rod, with: .color(fg), style: StrokeStyle(lineWidth: maxR * 0.09, lineCap: .round))
-            let bulbR = bodyR * 0.24
-            let bulbCenter = CGPoint(x: cx - bodyR * 0.92, y: cy - bodyR * 0.68)
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: bulbCenter.x - bulbR, y: bulbCenter.y - bulbR, width: bulbR * 2, height: bulbR * 2)),
-                with: .color(vermilion)
-            )
-            ctx.fill(Path(roundedRect: bodyRect, cornerRadius: bodyR * 0.68), with: .color(fg))
-            let eyeRx = bodyR * 0.36
-            let eyeRy = bodyR * 0.33
-            let eyeCenter = CGPoint(x: cx + bodyR * 0.02, y: cy + bodyR * 0.12)
-            ctx.fill(Path(ellipseIn: CGRect(x: eyeCenter.x - eyeRx, y: eyeCenter.y - eyeRy, width: eyeRx * 2, height: eyeRy * 2)), with: .color(bg))
-            let pr = eyeRy * 0.62
-            ctx.fill(Path(ellipseIn: CGRect(x: eyeCenter.x - pr, y: eyeCenter.y - pr, width: pr * 2, height: pr * 2)), with: .color(fg))
 
         case .butterfly:
             // Bold symmetrical geometric butterfly with vermilion wing eyespots
@@ -2854,4 +2848,11 @@ private struct ContrastCardArtwork: View {
         p.closeSubpath()
         return p
     }
+}
+
+/// Weak-forwarding CADisplayLink proxy so Rainstick & Firefly UIViews never form a retain cycle.
+private final class WeakDisplayLinkTarget: NSObject {
+    private let handler: (CADisplayLink) -> Void
+    init(_ handler: @escaping (CADisplayLink) -> Void) { self.handler = handler }
+    @objc func step(_ link: CADisplayLink) { handler(link) }
 }

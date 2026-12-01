@@ -167,7 +167,7 @@ struct ActivityWallpaperPoster: View {
     var isExport: Bool = false
 
     private var isNightPlate: Bool {
-        eveningWarmth || plate.prefersEveningGlaze
+        eveningWarmth
     }
 
     var body: some View {
@@ -435,7 +435,7 @@ struct ActivityWallpaperSheet: View {
                         }
 
                         if format == .lockScreen {
-                            let night = eveningWarmth || (!useMonthSpread && selected.prefersEveningGlaze)
+                            let night = eveningWarmth
                             VStack(spacing: 2) {
                                 Text("9:41")
                                     .font(Typeface.numerals(44, relativeTo: .largeTitle, weight: .semibold))
@@ -586,7 +586,8 @@ struct ActivityWallpaperSheet: View {
                                 night: eveningWarmth,
                                 showBookplate: showPlaque,
                                 flat: ArtStyle.current == .flat,
-                                targetSize: format.exportSize
+                                targetSize: format.exportSize,
+                                isExport: true
                             )
                             let renderer = ImageRenderer(content: poster)
                             renderer.scale = 3.0
@@ -650,6 +651,7 @@ private struct MonthSpreadWallpaperPoster: View {
     let showBookplate: Bool
     let flat: Bool
     let targetSize: CGSize
+    var isExport: Bool = false
 
     var body: some View {
         let w = targetSize.width
@@ -724,6 +726,6 @@ private struct MonthSpreadWallpaperPoster: View {
             }
         }
         .frame(width: w, height: h)
-        .clipShape(RoundedRectangle(cornerRadius: w > 350 ? 28 : 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: isExport ? 0 : (w > 350 ? 28 : 16), style: .continuous))
     }
 }

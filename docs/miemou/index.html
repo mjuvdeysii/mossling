@@ -3,537 +3,445 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>咩哞 · Mie &amp; Mou｜100% 离线声波共振与室内乐工坊</title>
-  <meta name="description" content="咩哞（Mie &amp; Mou）是一款纯本机离线的声波共振与室内乐听觉艺术工具：四重声波频段、个人轻哼调频、琥珀夜灯暗屏与静态明信片分享。" />
+  <title>咩哞 · Mie &amp; Mou | 100% 离线声波共振与室内乐工坊</title>
+  <meta name="description" content="咩哞（Mie &amp; Mou）：纯本机离线声波共振与 28 首室内乐听觉工坊。1.5–42 Hz 实时调频、轻哼锁定音调、OLED 琥珀暗屏与 1080×1350 静态明信片。" />
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="磨石工坊 · Mosto Works">
-  <meta property="og:title" content="咩哞 · Mie &amp; Mou｜100% 离线声波共振与室内乐工坊">
-  <meta property="og:description" content="咩哞（Mie &amp; Mou）是一款纯本机离线的声波共振与室内乐听觉艺术工具：四重声波频段、个人轻哼调频、琥珀夜灯暗屏与静态明信片分享。">
+  <meta property="og:title" content="咩哞 · Mie &amp; Mou | 100% 离线声波共振与室内乐工坊">
+  <meta property="og:description" content="1.5–42 Hz 离线声波共振、28 首室内乐与 OLED 琥珀暗屏。">
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://mostoworks.com/miemou/">
   <link rel="icon" type="image/svg+xml" href="../brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
   <link rel="icon" type="image/svg+xml" href="../brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="../assets/apps/miemou-day.png?v=20261130i2">
+  <script src="../assets/theme-init.js?v=20261201c1"></script>
+  <link rel="stylesheet" href="../assets/mosto-aaa.css?v=20261201c1">
   <style>
     :root {
-      --bg: #F5F7FA;
-      --surface: #E9EEF5;
-      --card: #FFFFFF;
-      --ink: #0F172A;
-      --muted: #475569;
-      --border: rgba(15, 23, 42, 0.10);
-      --accent: #2B6865;
-      --accent-ink: #FFFFFF;
-      --terracotta: #A63C28;
-      --cobalt: #256291;
-      --violet: #6246A8;
-      --amber: #7D4806;
-      --shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
-      --device-shadow: 0 36px 72px -20px rgba(15, 23, 42, 0.28), 0 8px 20px rgba(15, 23, 42, 0.12);
-      --radius-stage: 28px;
-      --radius-card: 22px;
-      --radius-inner: 16px;
+      --accent: var(--mw-mm); --accent-soft: var(--mw-mm-soft); --accent-ink: var(--mw-mm-ink);
+      --terracotta: #B8492A; --cobalt: #235D8D; --violet: #5D42A6; --amber: #C98518;
+    }
+    html[data-theme="night"], html[data-theme="dark"] {
+      --terracotta: #F29476; --cobalt: #78BAFA; --violet: #BAA3FF; --amber: #F5B841;
     }
 
-    html[data-theme="night"] {
-      --bg: #080B12;
-      --surface: #0E1422;
-      --card: #121826;
-      --ink: #F1F5F9;
-      --muted: #B8C4DA;
-      --border: rgba(241, 245, 249, 0.14);
-      --accent: #7ECBC5;
-      --accent-ink: #080B12;
-      --terracotta: #F29476;
-      --cobalt: #78BAFA;
-      --violet: #BAA3FF;
-      --amber: #FFB84D;
-      --shadow: 0 16px 40px rgba(2, 4, 12, 0.48);
-      --device-shadow: 0 42px 88px -18px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.10);
-    }
-
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
-      -webkit-text-size-adjust: 100%;
-      line-height: 1.65;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: clip;
-    }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover, a:focus-visible { text-decoration: underline; }
-    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
-    button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-    section { padding: 38px 0; scroll-margin-top: 76px; }
-
-    .skip-link {
-      position: fixed; top: -100px; left: 16px; z-index: 100;
-      padding: 10px 16px; border-radius: 999px; background: #0F172A; color: #FFFFFF;
-      font-size: 13px; font-weight: 600; text-decoration: none;
-    }
-    .skip-link:focus { top: 14px; }
-
-    header {
-      position: sticky; top: 0; z-index: 40;
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px 16px; padding: 10px 0;
-    }
-    .brand {
-      display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
-      padding: 4px 2px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.015em; color: var(--ink);
-    }
-    .brand:hover { text-decoration: none; }
-    .brand img { width: 30px; height: 30px; border-radius: 8px; display: block; object-fit: cover; }
-
-    .nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .nav-link {
-      display: inline-flex; align-items: center; min-height: 40px; padding: 0 11px;
-      font-size: 0.9rem; font-weight: 600; color: var(--muted); border-radius: 999px;
-      position: relative;
-    }
-    .nav-link:hover { color: var(--ink); text-decoration: none; background: var(--surface); }
-    .nav-link.active { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-
-    .pill-btn {
+    .mm-hero-atmosphere {
       position: relative; overflow: hidden;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      min-height: 40px; min-width: 40px; padding: 0 14px; border-radius: 999px;
-      background: var(--card); border: 1px solid var(--border);
-      font-size: 0.86rem; font-weight: 700; color: var(--ink);
-      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
-    }
-    .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); text-decoration: none; }
-    .pill-btn[aria-pressed="true"], .pill-btn[aria-selected="true"], .pill-btn.primary {
-      background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
-    }
-    .charge-fill {
-      position: absolute; inset: 0; width: 0%; background: var(--amber); opacity: 0.28;
-      pointer-events: none; transition: width 60ms linear;
+      background:
+        radial-gradient(64% 52% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 72%),
+        linear-gradient(to right, rgba(10, 20, 24, 0.022) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(10, 20, 24, 0.022) 1px, transparent 1px),
+        var(--mw-bg);
+      background-size: 100% 100%, 64px 64px, 64px 64px, 100% 100%;
     }
 
-    /* Hero + Interactive Resonance Field */
-    .hero {
-      padding: 40px 0 32px;
-      display: grid; grid-template-columns: 1.02fr 0.98fr; gap: 30px; align-items: center;
+    .mm-hero { padding: 34px 0 60px; text-align: center; }
+    .mm-icon-ring {
+      display: inline-block; padding: 5px; border-radius: 26px; margin: 0 auto 16px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.32));
+      border: 1px solid var(--mw-line-strong);
+      box-shadow: 0 22px 48px -12px rgba(14, 48, 52, 0.28), var(--mw-specular);
     }
-    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 24px; } }
-    .hero-icon-row { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-    .hero-app-icon {
-      width: 54px; height: 54px; border-radius: 14px; display: block; object-fit: cover;
-      box-shadow: 0 12px 26px -8px rgba(15, 23, 42, 0.24); border: 1px solid var(--border);
+    html[data-theme="night"] .mm-icon-ring,
+    html[data-theme="dark"] .mm-icon-ring {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+      box-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.72), 0 0 38px -10px rgba(114, 214, 207, 0.32);
     }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
-      background: var(--surface); border: 1px solid var(--border);
-      font-size: 0.84rem; font-weight: 700; color: var(--accent);
-    }
-    h1 {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
-      text-wrap: balance;
-      margin: 0 0 14px; font-size: clamp(2.0rem, 4.1vw, 3.0rem);
-      line-height: 1.16; letter-spacing: -0.025em;
-    }
-    .lead { margin: 0 0 20px; color: var(--muted); font-size: 1.03rem; max-width: 52ch; }
-    .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
-    .meta-tag { padding: 7px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); }
-    .hero-cta-row { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .mm-hero-icon { width: 88px; height: 88px; border-radius: 22px; display: block; }
+    .mm-hero h1 { margin: 0 auto 10px; max-width: 16ch; font-size: clamp(2.45rem, 5.8vw, 4.3rem); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
+    .mm-hero-actions { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 20px 0 34px; }
+    .mm-hero-link { font-size: var(--text-sm); font-weight: 700; color: var(--mw-ink); padding: 8px 6px; }
 
-    .studio-card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius-stage); padding: 20px; box-shadow: var(--shadow);
+    /* Wide Porcelain Resonance Observatory */
+    .atelier-deck {
+      max-width: 940px; margin: 0 auto; text-align: left;
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-radius: 34px; padding: 24px; box-shadow: var(--shadow-lg), var(--mw-specular);
+      display: flex; flex-direction: column; gap: 16px;
     }
     .canvas-shell {
-      position: relative; height: 246px; border-radius: var(--radius-card);
-      background: var(--surface); border: 1px solid var(--border);
-      overflow: hidden; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center;
-      margin-bottom: 14px; cursor: ew-resize;
+      position: relative; height: 306px; border-radius: 24px;
+      background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--accent) 11%, var(--mw-bg)) 0%, var(--mw-bg) 74%);
+      border: 1px solid var(--mw-line); overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      cursor: ew-resize; user-select: none; -webkit-user-select: none;
     }
     #waveCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .vessel-readout { position: relative; z-index: 2; pointer-events: none; padding: 12px; }
-    .vessel-hz {
-      font-family: "JetBrains Mono", monospace;
-      font-size: clamp(2.0rem, 3.8vw, 2.55rem); font-weight: 700;
-      font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+    .vessel-hz { font-size: clamp(2.55rem, 4.6vw, 3.3rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.04; }
+    .vessel-band { font-size: 1rem; font-weight: 800; color: var(--accent); margin-top: 4px; }
+    .vessel-sub { font-size: var(--text-sm); color: var(--mw-ink-2); margin-top: 4px; }
+
+    .freq-ruler { position: absolute; left: 24px; right: 24px; bottom: 12px; z-index: 3; pointer-events: none; display: flex; flex-direction: column; gap: 4px; }
+    .freq-track { position: relative; height: 4px; border-radius: 999px; background: var(--mw-line); }
+    .freq-needle {
+      position: absolute; top: 50%; left: 21%; width: 13px; height: 13px; border-radius: 50%;
+      background: var(--accent); border: 2px solid var(--mw-surface);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 65%, transparent);
+      transform: translate(-50%, -50%); transition: left 90ms linear;
     }
-    .vessel-band { font-size: 0.96rem; font-weight: 700; color: var(--accent); margin-top: 2px; }
-    .vessel-sub { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
-    .drag-hint {
-      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-      font-size: 11.5px; font-weight: 600; color: var(--muted);
-      background: color-mix(in srgb, var(--card) 84%, transparent);
-      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); pointer-events: none;
-    }
-    .controls-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-    @media (max-width: 480px) { .controls-grid { grid-template-columns: repeat(2, 1fr); } }
+    .freq-ticks { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; color: var(--mw-ink-3); }
+
+    .controls-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     .band-btn {
-      min-height: 48px; padding: 6px 8px; border-radius: var(--radius-inner);
-      background: var(--surface); border: 1px solid var(--border);
+      min-height: 54px; padding: 8px 10px; border-radius: 16px;
+      background: var(--mw-bg); border: 1px solid var(--mw-line); color: var(--mw-ink);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 0.86rem;
+      font-weight: 800; font-size: 0.9375rem;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
     }
-    .band-btn span.sub { font-size: 0.74rem; font-weight: 500; color: var(--muted); }
-    .band-btn[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .band-btn span.sub { font-size: 0.76rem; font-weight: 600; color: var(--mw-ink-2); }
+    .band-btn[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--accent) 65%, transparent); }
     .band-btn[aria-selected="true"] span.sub { color: var(--accent-ink); opacity: 0.9; }
-    .action-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .action-row .primary-flex { flex: 1 1 148px; min-height: 46px; }
-    .wash-row {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
 
-    /* Interactive 3-Tab iOS Device Preview */
-    .sec-head { margin-bottom: 20px; }
-    .sec-head h2 { margin: 0 0 6px; font-size: clamp(1.4rem, 2.6vw, 1.95rem); letter-spacing: -0.02em; }
-    .sec-head p { margin: 0; color: var(--muted); max-width: 62ch; }
-
-    .preview-grid {
-      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: 32px; align-items: center;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius-stage); padding: 28px; box-shadow: var(--shadow);
+    .action-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .pill-btn {
+      position: relative; overflow: hidden;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 0 18px; border-radius: 14px;
+      background: var(--mw-bg); border: 1px solid var(--mw-line-strong);
+      font-size: var(--text-sm); font-weight: 700; color: var(--mw-ink);
+      transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
     }
-    @media (max-width: 840px) { .preview-grid { grid-template-columns: 1fr; padding: 20px; } }
+    .pill-btn:hover { transform: translateY(-1px); border-color: var(--accent); text-decoration: none; }
+    .pill-btn.primary, .pill-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .action-row .primary-flex { flex: 1 1 160px; }
+    .charge-fill { position: absolute; inset: 0; width: 0%; background: var(--amber); opacity: 0.34; pointer-events: none; transition: width 55ms linear; }
+    .wash-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--mw-line); }
+    .wash-label { font-size: var(--text-sm); font-weight: 700; color: var(--mw-ink-3); margin-right: 4px; }
+    .wash-row .pill-btn { min-height: 36px; padding: 0 14px; border-radius: 999px; }
+
+    /* Interactive 3-Tab iOS Device Showcase */
+    .preview-stage {
+      display: grid; grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+      gap: 40px; align-items: center;
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-radius: 34px; padding: 34px; box-shadow: var(--shadow-md), var(--mw-specular);
+    }
     .preview-tabs { display: grid; gap: 12px; }
     .preview-tab-card {
-      text-align: left; padding: 16px 18px; border-radius: 18px;
-      background: var(--surface); border: 1.5px solid transparent;
-      transition: border-color .18s ease, background .18s ease, transform .18s ease;
+      text-align: left; padding: 18px 20px; border-radius: 22px;
+      background: var(--mw-bg); border: 1.5px solid var(--mw-line); color: inherit;
+      display: flex; align-items: center; gap: 16px;
+      transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), transform 180ms var(--ease-out);
     }
-    .preview-tab-card:hover { transform: translateX(2px); }
-    .preview-tab-card.active {
-      background: var(--card); border-color: var(--accent);
-      box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 45%, transparent);
-    }
-    .preview-tab-card strong { display: block; font-size: 1rem; margin-bottom: 4px; color: var(--ink); }
-    .preview-tab-card span { display: block; font-size: 0.88rem; color: var(--muted); line-height: 1.55; }
+    .preview-tab-card:hover { transform: translateX(3px); border-color: var(--accent); }
+    .preview-tab-card.active { background: var(--mw-surface); border-color: var(--accent); box-shadow: 0 16px 34px -18px color-mix(in srgb, var(--accent) 48%, transparent); }
+    .preview-tab-card svg { width: 42px; height: 42px; flex-shrink: 0; display: block; }
+    .preview-tab-card strong { display: block; font-size: 1.04rem; font-weight: 800; color: var(--mw-ink); margin-bottom: 2px; }
+    .preview-tab-card span { display: block; font-size: 0.8125rem; color: var(--mw-ink-2); }
 
     .ios-mock-wrap { display: flex; justify-content: center; }
     .ios-device {
-      width: 274px; aspect-ratio: 9 / 19; border-radius: 42px; padding: 10px;
-      background: linear-gradient(145deg, #343A46 0%, #171A21 50%, #0B0D12 100%);
-      box-shadow: var(--device-shadow); position: relative;
+      width: 282px; aspect-ratio: 9 / 19.2; border-radius: 46px; padding: 10px;
+      background: linear-gradient(155deg, #4B5565 0%, #1F2531 32%, #0E121B 68%, #2E3645 100%);
+      box-shadow: var(--shadow-phone); position: relative;
     }
-    .ios-island {
-      position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
-      width: 72px; height: 20px; border-radius: 999px; background: #050608; z-index: 4;
-    }
+    .ios-island { position: absolute; top: 19px; left: 50%; transform: translateX(-50%); width: 76px; height: 22px; border-radius: 999px; background: #04060A; z-index: 4; }
     .ios-screen {
-      width: 100%; height: 100%; border-radius: 32px; overflow: hidden;
-      background: var(--bg); color: var(--ink);
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding: 46px 16px 14px; transition: background .3s ease, color .3s ease;
+      width: 100%; height: 100%; border-radius: 36px; overflow: hidden;
+      background: var(--mw-bg); color: var(--mw-ink);
+      display: flex; flex-direction: column; justify-content: space-between; padding: 50px 16px 14px;
+      transition: background-color 320ms var(--ease-out), color 320ms var(--ease-out);
     }
     .ios-screen.oled-night { background: #000000; color: #F2C97D; }
     .ios-screen-panel { display: none; flex-direction: column; gap: 12px; flex: 1; }
     .ios-screen-panel.active { display: flex; }
-
     .mock-dial-ring {
-      width: 158px; height: 158px; margin: 12px auto 6px; border-radius: 50%;
-      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 18%, var(--surface)) 0%, var(--surface) 70%);
-      border: 1px solid var(--border); display: flex; flex-direction: column;
-      align-items: center; justify-content: center; position: relative;
+      width: 164px; height: 164px; margin: 14px auto 8px; border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 18%, var(--mw-surface)) 0%, var(--mw-surface) 70%);
+      border: 1px solid var(--mw-line); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
     }
-    .mock-dial-ring::after {
-      content: ""; position: absolute; inset: 14px; border-radius: 50%;
-      border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent);
-    }
-    .mock-dial-icon { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; margin-bottom: 6px; }
+    .mock-dial-ring::after { content: ""; position: absolute; inset: 14px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--accent) 44%, transparent); }
+    .mock-dial-icon { width: 48px; height: 48px; border-radius: 13px; object-fit: cover; margin-bottom: 6px; }
     .mock-track-row {
-      padding: 10px 12px; border-radius: 14px; background: var(--surface);
-      border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
-      font-size: 12.5px;
+      padding: 11px 13px; border-radius: 15px; background: var(--mw-surface); border: 1px solid var(--mw-line); color: inherit;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left;
     }
-    .mock-track-row strong { display: block; font-size: 13px; }
-    .mock-track-row small { color: var(--muted); font-size: 11px; }
-    .mock-postcard {
-      border-radius: 16px; padding: 16px 12px; text-align: center;
-      background: linear-gradient(160deg, #0A101E 0%, #141C30 100%);
-      border: 1px solid rgba(242, 201, 125, 0.28); color: #F2C97D;
-    }
+    .mock-track-row.playing-now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--mw-surface)); }
+    .mock-track-row strong { display: block; font-size: 0.84rem; font-weight: 700; }
+    .mock-track-row small { display: block; color: var(--mw-ink-2); font-size: 0.72rem; }
+    .mini-eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 16px; }
+    .mini-eq i { display: block; width: 2.5px; height: 5px; border-radius: 99px; background: var(--accent); opacity: 0.35; }
+    .mock-track-row.playing-now .mini-eq i { opacity: 1; animation: miniBounce 680ms ease-in-out infinite alternate; }
+    .mock-track-row.playing-now .mini-eq i:nth-child(2) { animation-delay: 140ms; }
+    .mock-track-row.playing-now .mini-eq i:nth-child(3) { animation-delay: 280ms; }
+    @keyframes miniBounce { 0% { height: 4px; } 100% { height: 16px; } }
+    .mock-postcard { border-radius: 18px; padding: 18px 14px; text-align: center; background: linear-gradient(160deg, #090E1A 0%, #141C30 100%); border: 1px solid rgba(242, 201, 125, 0.30); color: #F2C97D; }
     .mock-postcard img { width: 58px; height: 58px; border-radius: 14px; margin: 0 auto 8px; display: block; }
-    .ios-tabbar {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      padding-top: 10px; border-top: 1px solid var(--border); text-align: center; font-size: 11px; font-weight: 700;
-    }
-    .ios-tabbar span { opacity: 0.55; }
-    .ios-tabbar span.on { opacity: 1; color: var(--accent); }
-    .ios-screen.oled-night .ios-tabbar { border-top-color: rgba(242, 201, 125, 0.2); }
-    .ios-screen.oled-night .ios-tabbar span.on { color: #F2C97D; }
+    .ios-tabbar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 10px; border-top: 1px solid var(--mw-line); text-align: center; }
+    .ios-tabbar button { border: none; background: transparent; color: inherit; opacity: 0.55; font-size: 0.76rem; font-weight: 700; padding: 5px 0; }
+    .ios-tabbar button.on { opacity: 1; color: var(--accent); }
+    .ios-screen.oled-night .ios-tabbar { border-top-color: rgba(242, 201, 125, 0.22); }
+    .ios-screen.oled-night .ios-tabbar button.on { color: #F2C97D; }
 
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    @media (max-width: 820px) { .grid-3 { grid-template-columns: 1fr; } }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius-card); padding: 20px; box-shadow: var(--shadow);
+    /* 4-Band Waveform Atlas */
+    .band-viz-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .band-viz-card {
+      text-align: left; background: var(--mw-surface); border: 1.5px solid var(--mw-line);
+      border-radius: 26px; padding: 20px; color: inherit; box-shadow: var(--shadow-sm), var(--mw-specular);
+      display: flex; flex-direction: column; gap: 10px;
+      transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out);
     }
-    .card-icon {
-      width: 44px; height: 44px; border-radius: 14px; background: var(--surface);
-      display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;
-    }
-    .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
-    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .band-viz-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .band-viz-card.active { border-color: var(--accent); box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--accent) 48%, transparent); }
+    .band-viz-card svg { width: 100%; height: 56px; display: block; border-radius: 12px; background: var(--mw-bg); }
+    .band-viz-meta { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-sm); font-weight: 800; color: var(--accent); }
+    .band-viz-card strong { font-size: 1rem; font-weight: 800; }
 
-    .disclaimer-box {
-      background: var(--surface); border: 1px solid var(--border);
-      border-left: 4px solid var(--terracotta); border-radius: var(--radius-inner);
-      padding: 18px 20px; color: var(--muted); font-size: 0.94rem;
+    /* On-Device Acoustic Lab */
+    .lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .lab-card {
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-radius: 28px; padding: 26px; box-shadow: var(--shadow-md), var(--mw-specular);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
     }
-    .disclaimer-box strong { color: var(--ink); }
+    .lab-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .lab-head h3 { margin: 0; font-size: 1.18rem; font-weight: 800; letter-spacing: -0.02em; }
+    .lab-badge { font-size: 0.84rem; font-weight: 800; color: var(--accent); }
 
-    footer {
-      margin-top: 24px; padding: 28px 0 42px; border-top: 1px solid var(--border);
-      color: var(--muted); font-size: 0.90rem;
+    .hum-eq {
+      display: flex; align-items: flex-end; justify-content: center; gap: 6px;
+      height: 102px; padding: 14px; border-radius: 18px; background: var(--mw-bg); border: 1px solid var(--mw-line);
     }
-    .footer-flex { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
-    .footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-weight: 600; }
-    .footer-links a:hover { color: var(--ink); }
-    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-    .read-progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 60; background: linear-gradient(90deg, var(--accent), var(--amber)); pointer-events: none; transition: width 80ms linear; }
-    .sticky-cta { position: fixed; left: 50%; bottom: 18px; z-index: 45; transform: translate(-50%, 110px); opacity: 0; pointer-events: none; transition: transform 240ms ease, opacity 240ms ease; display: inline-flex; align-items: center; gap: 14px; padding: 8px 10px 8px 18px; border-radius: 999px; background: rgba(11, 18, 32, 0.94); color: #F1F5F9; border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.36); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
-    .sticky-cta.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-    .sticky-cta a { padding: 7px 14px; border-radius: 999px; background: #7ECBC5; color: #080B12; font-weight: 700; font-size: 13px; }
-    .sticky-cta a:hover { text-decoration: none; opacity: 0.92; }
-    .mock-track-row.playing-now { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
-    .band-viz-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    @media (max-width: 860px) { .band-viz-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 520px) { .band-viz-grid { grid-template-columns: 1fr; } }
-    .band-viz-card { text-align: left; background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius-card); padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; transition: transform 160ms ease, border-color 160ms ease; }
-    .band-viz-card:hover { transform: translateY(-2px); border-color: var(--accent); }
-    .band-viz-card.active { border-color: var(--accent); box-shadow: 0 12px 26px -12px color-mix(in srgb, var(--accent) 45%, transparent); }
-    .band-viz-card svg { width: 100%; height: 48px; display: block; border-radius: 10px; background: var(--surface); }
-    .band-viz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--accent); }
-    .hum-eq { display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 74px; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); margin: 12px 0; }
-    .hum-bar { width: 10px; border-radius: 999px; background: var(--accent); transition: height 280ms cubic-bezier(.22,1,.36,1); }
-    .hum-readout { font-family: "JetBrains Mono", monospace; font-size: 13.5px; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
-    .postcard-stage { display: flex; gap: 18px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-    .postcard-frame { width: 152px; aspect-ratio: 4 / 5; border-radius: 18px; padding: 16px 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; background: #F5F7FA; color: #0F172A; border: 1px solid rgba(15, 23, 42, 0.12); box-shadow: var(--shadow); transition: background 240ms ease, color 240ms ease; flex-shrink: 0; }
-    .postcard-frame.is-oled { background: #000000; color: #F2C97D; border-color: rgba(242, 201, 125, 0.30); }
-    .postcard-frame img { width: 52px; height: 52px; border-radius: 14px; display: block; }
-    /* Mobile-Tailored Layout (iPhone Portrait <= 680px) */
+    .hum-bar { width: 10px; border-radius: 999px; background: var(--accent); transition: height 320ms var(--ease-out); }
+    .hum-bar.fifth { background: var(--terracotta); }
+    .hum-readout { font-size: 0.9375rem; font-weight: 800; color: var(--accent); }
+    .hum-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hum-presets .pill-btn { min-height: 38px; padding: 0 14px; border-radius: 999px; }
+
+    .postcard-stage { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+    .postcard-frame {
+      width: 166px; aspect-ratio: 4 / 5; border-radius: 20px; padding: 18px 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+      background: #F2F6F6; color: #0A1418; border: 1px solid rgba(10, 20, 24, 0.12); box-shadow: var(--shadow-md);
+      transition: background-color 260ms var(--ease-out), color 260ms var(--ease-out); flex-shrink: 0;
+    }
+    .postcard-frame.is-oled { background: #000000; color: #F2C97D; border-color: rgba(242, 201, 125, 0.34); }
+    .postcard-frame img { width: 54px; height: 54px; border-radius: 14px; display: block; margin: 0 auto 8px; }
+    .postcard-controls { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 170px; }
+
+    /* Compact Compliance Drawer (App Store 1.4.1) */
+    .safety-details {
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-left: 4px solid var(--terracotta); border-radius: 20px; padding: 16px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .safety-details summary {
+      cursor: pointer; font-weight: 800; font-size: var(--text-sm); list-style: none;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--mw-ink);
+    }
+    .safety-details summary::-webkit-details-marker { display: none; }
+    .safety-details summary::after { content: "+"; font-size: 1.25rem; color: var(--terracotta); }
+    .safety-details[open] summary::after { content: "−"; }
+    .safety-details p { margin: 10px 0 0; font-size: var(--text-sm); color: var(--mw-ink-2); }
+
+    @media (max-width: 920px) {
+      .preview-stage, .lab-grid { grid-template-columns: 1fr; }
+      .band-viz-grid { grid-template-columns: repeat(2, 1fr); }
+    }
     @media (max-width: 680px) {
-      .wrap { padding: 0 16px; }
-      section { padding: 28px 0; scroll-margin-top: 102px; }
-      .nav-bar { padding: 8px 0 6px; gap: 8px; }
-      .nav-actions { width: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
-      .nav-actions::-webkit-scrollbar { display: none; }
-      .nav-actions > * { flex-shrink: 0; white-space: nowrap; }
-      .nav-link { min-height: 36px; font-size: 0.84rem; padding: 0 10px; background: var(--card); border: 1px solid var(--border); }
-      .pill-btn { min-height: 36px; padding: 0 12px; font-size: 0.82rem; }
-      .hero { padding: 16px 0 16px; gap: 16px; }
-      .hero-app-icon { width: 44px; height: 44px; border-radius: 12px; }
-      h1 { font-size: 1.65rem; line-height: 1.2; margin-bottom: 10px; }
-      .lead { font-size: 0.92rem; margin-bottom: 12px; }
-      .hero-meta { gap: 6px; font-size: 0.78rem; }
-      .meta-tag { padding: 5px 10px; border-radius: 10px; }
-      .hero-cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-      .hero-cta-row .pill-btn { width: 100%; min-height: 44px; padding: 0 10px; font-size: 0.82rem; }
-      .studio-card { padding: 14px; border-radius: 22px; }
-      .canvas-shell { height: 202px; touch-action: pan-y; }
-      .controls-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-      .band-btn { min-height: 46px; padding: 5px 4px; font-size: 0.78rem; }
+      .mm-hero { padding: 20px 0 38px; }
+      .mm-hero-icon { width: 60px; height: 60px; border-radius: 15px; }
+      .mm-hero h1 { font-size: 1.98rem; }
+      .mm-hero-actions { flex-direction: column; gap: 10px; margin-bottom: 24px; }
+      .mm-hero-actions .btn { width: 100%; }
+      .atelier-deck { padding: 14px 12px; border-radius: 24px; gap: 12px; }
+      .canvas-shell { height: 228px; border-radius: 18px; touch-action: pan-y; }
+      .controls-grid { gap: 6px; }
+      .band-btn { min-height: 48px; padding: 6px 4px; font-size: 0.8125rem; border-radius: 12px; }
       .band-btn span.sub { font-size: 0.68rem; }
-      .preview-grid { padding: 16px 14px; gap: 18px; border-radius: 22px; }
+      .action-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .action-row #playToggle { grid-column: 1 / -1; width: 100%; }
+      .action-row .pill-btn { width: 100%; padding: 0 10px; min-height: 44px; font-size: 0.82rem; }
+      .preview-stage { padding: 16px 12px; border-radius: 24px; gap: 18px; }
       .preview-tabs { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-      .preview-tab-card { padding: 10px 6px; text-align: center; border-radius: 14px; }
-      .preview-tab-card strong { font-size: 0.82rem; margin-bottom: 0; }
+      .preview-tab-card { flex-direction: column; padding: 10px 6px; text-align: center; gap: 6px; border-radius: 16px; }
+      .preview-tab-card svg { width: 32px; height: 32px; }
+      .preview-tab-card strong { font-size: 0.8rem; margin: 0; }
       .preview-tab-card span { display: none; }
-      .ios-device { width: 246px; border-radius: 38px; padding: 9px; }
-      .band-viz-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-      .band-viz-card { padding: 13px; border-radius: 18px; gap: 7px; }
-      .band-viz-card svg { height: 38px; }
-      .card { padding: 16px; border-radius: 18px; }
+      .ios-device { width: 246px; border-radius: 40px; padding: 9px; }
+      .band-viz-grid { gap: 10px; }
+      .band-viz-card { padding: 14px; border-radius: 20px; }
+      .lab-card { padding: 18px 14px; border-radius: 22px; }
       .postcard-stage { justify-content: center; }
-      .sticky-cta { bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); padding: 7px 8px 7px 14px; gap: 10px; font-size: 12px; }
-      .sticky-cta span { overflow: hidden; text-overflow: ellipsis; }
-      footer { padding: 24px 0 max(82px, env(safe-area-inset-bottom)); }
     }
-    a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-    button:active, .pill-btn:active { transform: scale(0.97); }
-    h2 { text-wrap: balance; }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#field">跳至正文</a>
-  <header>
-    <div class="wrap nav-bar">
-      <a class="brand" href="#field" id="brandLink" aria-label="咩哞 · Mie &amp; Mou">
-        <img class="miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞声学共振盘图标" width="30" height="30">
-        <span data-i18n="brandTitle">咩哞 · Mie &amp; Mou</span>
-      </a>
+  <div class="read-progress" id="mmReadBar" aria-hidden="true"></div>
 
-      <nav class="nav-actions" id="primaryNav" aria-label="主导航">
-        <a class="nav-link" href="../index.html" style="font-weight:700;color:var(--ink);" data-i18n="navStudio">← 磨石工坊</a>
-        <a class="nav-link active" href="#field" data-i18n="navField">声场试听</a>
-        <a class="nav-link" href="#preview" data-i18n="navPreview">实机预览</a>
-        <a class="nav-link" href="#pillars" data-i18n="navPillars">三页架构</a>
-        <a class="nav-link" href="#safety" data-i18n="navSafety">非医疗声明</a>
-        <button id="langToggle" class="pill-btn" type="button" aria-label="Switch to English">EN</button>
-        <button id="themeToggle" class="pill-btn" type="button" aria-pressed="false" aria-label="切换夜色主题">
-          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+  <header class="site-nav" id="siteNav">
+    <div class="wrap site-nav-inner">
+      <a class="site-brand" href="#field" id="brandLink" aria-label="咩哞 · Mie &amp; Mou">
+        <img class="app-mark miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞声学共振盘图标" width="34" height="34">
+        <span><span data-i18n="brandName">咩哞</span><span class="brand-sub" data-i18n="brandSub"> · Mie &amp; Mou</span></span>
+      </a>
+      <nav class="site-links" id="primaryNav" aria-label="主导航">
+        <a class="back-home" href="../index.html" data-i18n="navStudio">← 磨石工坊</a>
+        <a class="active" href="#field" data-i18n="navField">声场试听</a>
+        <a href="#preview" data-i18n="navPreview">实机预览</a>
+        <a href="#pillars" data-i18n="navPillars">四重声波</a>
+        <a href="#details" data-i18n="navLab">声学实验室</a>
+        <a href="../mossotto.html" data-i18n="navMoss">摸索台灯</a>
+        <a href="../keyboard/" data-i18n="navKb">Mosto键盘</a>
+      </nav>
+      <div class="site-actions">
+        <button id="langToggle" class="ctrl-btn" type="button" aria-label="Switch to English">EN</button>
+        <button id="themeToggle" class="ctrl-btn" type="button" aria-pressed="false" aria-label="切换夜色主题">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
           <span data-i18n="themeBtn">夜色</span>
         </button>
-        <a class="pill-btn primary" href="https://testflight.apple.com/join/n47przmf" target="_blank" rel="noopener noreferrer" data-i18n="tfNav">TestFlight</a>
-      </nav>
+        <a class="nav-pill-cta" href="https://testflight.apple.com/join/n47przmf" target="_blank" rel="noopener noreferrer" data-i18n="tfNav">TestFlight</a>
+      </div>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="hero" id="field">
-      <div>
-        <div class="hero-icon-row">
-          <img class="hero-app-icon miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞应用图标" width="54" height="54">
-          <div class="eyebrow"><span data-i18n="eyebrow">iOS 纯离线助眠白噪音与轻音乐</span></div>
-        </div>
-        <h1 data-i18n="heroTitle">纯离线助眠声波与轻音乐，睡前专注随时听。</h1>
-        <p class="lead" data-i18n="heroLead">
-          不用注册、不连网，点开就能听见柔和的舒缓声波与 28 首钢琴大提琴纯音乐。对着手机轻哼一声，本机即刻配出舒服音调，陪你白天专注、睡前放松。
-        </p>
-        <div class="hero-meta">
-          <span class="meta-tag" data-i18n="metaOffline">100% 离线运行</span>
-          <span class="meta-tag" data-i18n="metaAudio">28 首室内乐 · 44 声部</span>
-          <span class="meta-tag" data-i18n="metaLamp">OLED 琥珀暗屏</span>
-        </div>
-        <div class="hero-cta-row">
-          <a class="pill-btn primary" href="https://testflight.apple.com/join/n47przmf" target="_blank" rel="noopener noreferrer" data-i18n="tfBtn">加入 TestFlight 公测</a>
-          <a class="pill-btn" href="#preview" data-i18n="previewBtn">查看三页实机预览</a>
-        </div>
-      </div>
-
-      <div class="studio-card" aria-labelledby="studioHeading">
-        <h2 id="studioHeading" class="sr-only" data-i18n="studioHeading">在线声学共振交互预览</h2>
-        <div class="canvas-shell" id="vesselPanel" role="tabpanel" aria-labelledby="tab-alpha">
-          <canvas id="waveCanvas" aria-hidden="true"></canvas>
-          <div class="vessel-readout">
-            <div class="vessel-hz" id="hzValue">10.0 Hz</div>
-            <div class="vessel-band" id="bandTitle">Alpha · 松弛心流</div>
-            <div class="vessel-sub" id="washReadout">溪风粉红 · 载波 216 Hz</div>
+  <main id="main">
+    <div class="mm-hero-atmosphere hero-bleed-pad">
+      <section class="mm-hero" id="field">
+        <div class="wrap">
+          <div class="mm-icon-ring">
+            <img class="mm-hero-icon miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞应用图标" width="88" height="88">
           </div>
-          <span class="drag-hint" data-i18n="dragHint">左右拖动调频 · 1.5–42 Hz</span>
-        </div>
+          <h1 data-i18n="heroTitle">把安静调到刚刚好的频率</h1>
+          <div class="trust-strip" role="list" aria-label="核心声学指标">
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span data-i18n="trust1">1.5–42 Hz 实时合成</span>
+            </span>
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 13V6l9-2v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.5" cy="13.5" r="2" fill="currentColor"/><circle cx="13.5" cy="11.5" r="2" fill="currentColor"/></svg>
+              <span data-i18n="trust2">28 首零订阅室内乐</span>
+            </span>
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.5" y="9" width="13" height="8" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span data-i18n="trust3">纯离线 · 0 账号上传</span>
+            </span>
+          </div>
+          <div class="mm-hero-actions">
+            <a class="btn btn-primary" href="https://testflight.apple.com/join/n47przmf" target="_blank" rel="noopener noreferrer" data-i18n="tfBtn">免费加入 TestFlight 公测</a>
+            <a class="mm-hero-link" href="#preview" data-i18n="previewBtn">三页实机预览 →</a>
+          </div>
 
-        <div class="controls-grid" id="bandTabs" role="tablist" aria-label="选择声波频段">
-          <button class="band-btn" id="tab-delta" role="tab" aria-selected="false" aria-controls="vesselPanel" data-band="delta" type="button" tabindex="-1">
-            <span>Delta</span><span class="sub" data-i18n="subDelta">睡前放松</span>
-          </button>
-          <button class="band-btn" id="tab-theta" role="tab" aria-selected="false" aria-controls="vesselPanel" data-band="theta" type="button" tabindex="-1">
-            <span>Theta</span><span class="sub" data-i18n="subTheta">午休放空</span>
-          </button>
-          <button class="band-btn" id="tab-alpha" role="tab" aria-selected="true" aria-controls="vesselPanel" data-band="alpha" type="button" tabindex="0">
-            <span>Alpha</span><span class="sub" data-i18n="subAlpha">看书专注</span>
-          </button>
-          <button class="band-btn" id="tab-gamma" role="tab" aria-selected="false" aria-controls="vesselPanel" data-band="gamma" type="button" tabindex="-1">
-            <span>Gamma</span><span class="sub" data-i18n="subGamma">清醒提神</span>
-          </button>
-        </div>
-
-        <div class="action-row">
-          <button id="playToggle" class="pill-btn primary primary-flex" type="button" aria-pressed="false" data-i18n="playBtn">开启离线试听</button>
-          <button id="frissonBtn" class="pill-btn primary-flex" type="button">
-            <span class="charge-fill" id="frissonFill"></span>
-            <span data-i18n="frissonBtn">按住释放和声</span>
-          </button>
-          <button id="routeToggle" class="pill-btn" type="button" aria-pressed="true" data-i18n="routeHeadphone">耳机立体声</button>
-        </div>
-
-        <div class="wash-row" id="washGroup" role="group" aria-label="声床质地"></div>
-        <div id="liveAnnounce" class="sr-only" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <!-- Visual Interactive 3-Tab iOS Device Showcase -->
-    <section id="preview">
-      <div class="sec-head">
-        <h2 data-i18n="previewTitle">打开 iPhone 的三页声学工坊</h2>
-        <p data-i18n="previewLead">点选任意标签，在实机框里直观预览「声场 / 声库 / 工坊」界面与夜灯模式。</p>
-      </div>
-      <div class="preview-grid">
-        <div class="preview-tabs" role="tablist" aria-label="切换咩哞 iOS 三页预览">
-          <button type="button" class="preview-tab-card active" data-mock="field" aria-selected="true">
-            <strong data-i18n="m1Title">01 声场 · 共振驻波盘</strong>
-            <span data-i18n="m1Desc">冷白瓷质感共振主盘，1.5–42 Hz 无级微调；戴耳机自动立体声差频，外放自动切换柔和脉动。</span>
-          </button>
-          <button type="button" class="preview-tab-card" data-mock="library" aria-selected="false">
-            <strong data-i18n="m2Title">02 声库 · 28 首双语室内乐</strong>
-            <span data-i18n="m2Desc">12 组昼夜配方、8 枚古典和声胶囊，以及 28 首毛毡钢琴、大提琴与竖琴纯离线作品。</span>
-          </button>
-          <button type="button" class="preview-tab-card" data-mock="atelier" aria-selected="false">
-            <strong data-i18n="m3Title">03 工坊 · OLED 琥珀夜灯与明信片</strong>
-            <span data-i18n="m3Desc">纯黑 #000000 护眼暗屏盲操，支持单次离线导出 1080×1350 静态共振明信片。</span>
-          </button>
-        </div>
-
-        <div class="ios-mock-wrap">
-          <div class="ios-device" aria-label="咩哞 iOS 界面实机预览">
-            <div class="ios-island" aria-hidden="true"></div>
-            <div class="ios-screen" id="iosMockScreen">
-              <!-- Panel 1: Field -->
-              <div class="ios-screen-panel active" data-mock-panel="field">
-                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;opacity:.7">
-                  <span>声场 · Field</span><span>216 Hz</span>
-                </div>
-                <div class="mock-dial-ring">
-                  <img class="mock-dial-icon miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="声场共振盘">
-                  <strong style="font-size:20px;font-family:'JetBrains Mono',monospace">10.0 Hz</strong>
-                  <small style="font-size:11px;opacity:.7">Alpha · 松弛心流</small>
-                </div>
-                <div class="mock-track-row">
-                  <div><strong>溪风粉红 · 轻柔声床</strong><small>耳机双耳差频已开启</small></div>
-                  <span style="color:var(--accent);font-weight:700">运行中</span>
-                </div>
+          <div class="atelier-deck" aria-labelledby="studioHeading">
+            <h2 id="studioHeading" class="sr-only" data-i18n="studioHeading">在线声学共振交互预览</h2>
+            <div class="canvas-shell" id="vesselPanel" role="tabpanel" aria-labelledby="tab-alpha">
+              <canvas id="waveCanvas" aria-hidden="true"></canvas>
+              <div class="vessel-readout">
+                <div class="vessel-hz" id="hzValue">10.0 Hz</div>
+                <div class="vessel-band" id="bandTitle">Alpha · 松弛心流</div>
+                <div class="vessel-sub" id="washReadout">溪风粉红 · 载波 216 Hz</div>
               </div>
-
-              <!-- Panel 2: Library -->
-              <div class="ios-screen-panel" data-mock-panel="library">
-                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;opacity:.7">
-                  <span>声库 · Library</span><span>点曲目试听</span>
-                </div>
-                <button type="button" class="mock-track-row" data-track-hz="261.6" style="width:100%;text-align:left;">
-                  <div><strong>毛毡钢琴 · 暮色前奏</strong><small>Felt Piano · 44 声部实时合成</small></div>
-                  <span style="color:var(--accent);font-weight:700">04:12</span>
-                </button>
-                <button type="button" class="mock-track-row" data-track-hz="196.0" style="width:100%;text-align:left;">
-                  <div><strong>大提琴独奏 · 静夜赋格</strong><small>Cello · 低频温润共振</small></div>
-                  <span style="color:var(--accent);font-weight:700">05:28</span>
-                </button>
-                <button type="button" class="mock-track-row" data-track-hz="329.6" style="width:100%;text-align:left;">
-                  <div><strong>竖琴泛音 · 檐下细雨</strong><small>Harp · 定时渐弱伴眠</small></div>
-                  <span style="color:var(--accent);font-weight:700">03:45</span>
-                </button>
+              <div class="freq-ruler" aria-hidden="true">
+                <div class="freq-track"><span class="freq-needle" id="freqNeedle"></span></div>
+                <div class="freq-ticks"><span>1.5 Hz</span><span>6 Hz</span><span data-i18n="dragHint">左右拖动调频</span><span>24 Hz</span><span>42 Hz</span></div>
               </div>
+            </div>
 
-              <!-- Panel 3: Atelier -->
-              <div class="ios-screen-panel" data-mock-panel="atelier">
-                <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;opacity:.8">
-                  <span>工坊 · OLED 夜灯</span><span>#000000</span>
-                </div>
-                <div class="mock-postcard">
-                  <img src="../assets/apps/miemou-dark.png?v=20261130i2" alt="共振明信片徽标" width="58" height="58">
-                  <strong style="display:block;font-size:15px">今晚静听 · 25 分钟</strong>
-                  <small style="opacity:.8;font-size:11.5px">432 Hz · 1080×1350 静态 PNG</small>
-                </div>
-                <div style="font-size:11.5px;text-align:center;opacity:.75">纯黑护眼暗屏 · 不保存云端记录</div>
+            <div class="controls-grid" id="bandTabs" role="tablist" aria-label="选择声波频段">
+              <button class="band-btn" id="tab-delta" role="tab" aria-selected="false" aria-controls="vesselPanel" data-band="delta" type="button" tabindex="-1"><span>Delta</span><span class="sub" data-i18n="subDelta">2.5 Hz 深睡</span></button>
+              <button class="band-btn" id="tab-theta" role="tab" aria-selected="false" aria-controls="vesselPanel" data-band="theta" type="button" tabindex="-1"><span>Theta</span><span class="sub" data-i18n="subTheta">6.0 Hz 放空</span></button>
+              <button class="band-btn" id="tab-alpha" role="tab" aria-selected="true" aria-controls="vesselPanel" data-band="alpha" type="button" tabindex="0"><span>Alpha</span><span class="sub" data-i18n="subAlpha">10 Hz 专注</span></button>
+              <button class="band-btn" id="tab-gamma" role="tab" aria-selected="false" aria-controls="vesselPanel" data-band="gamma" type="button" tabindex="-1"><span>Gamma</span><span class="sub" data-i18n="subGamma">40 Hz 清醒</span></button>
+            </div>
+
+            <div class="action-row">
+              <button id="playToggle" class="pill-btn primary primary-flex" type="button" aria-pressed="false" data-i18n="playBtn">开启离线试听</button>
+              <button id="frissonBtn" class="pill-btn primary-flex" type="button"><span class="charge-fill" id="frissonFill"></span><span data-i18n="frissonBtn">按住释放和声</span></button>
+              <button id="routeToggle" class="pill-btn" type="button" aria-pressed="true" data-i18n="routeHeadphone">耳机立体声</button>
+            </div>
+
+            <div class="wash-row" id="washGroup" role="group" aria-label="声床质地"></div>
+            <div class="endow-bar" style="margin-top:0;">
+              <div class="endow-left">
+                <span class="endow-pulse" aria-hidden="true"></span>
+                <span id="mmEndowTxt">当前已调至 10.0 Hz（Alpha）· 把这档声场带回床头</span>
               </div>
+              <a class="btn btn-primary" href="https://testflight.apple.com/join/n47przmf" target="_blank" rel="noopener noreferrer" data-i18n="tfBtn">免费加入 TestFlight 公测</a>
+            </div>
+            <div id="liveAnnounce" class="sr-only" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </div>
 
-              <div class="ios-tabbar" id="iosMockTabbar">
-                <button type="button" class="on" data-mock-ind="field" style="font-weight:700;font-size:11px;padding:4px 0;">声场</button>
-                <button type="button" data-mock-ind="library" style="font-weight:700;font-size:11px;padding:4px 0;">声库</button>
-                <button type="button" data-mock-ind="atelier" style="font-weight:700;font-size:11px;padding:4px 0;">工坊</button>
+    <!-- 2. Interactive 3-Tab iOS Device Showcase -->
+    <section class="band band-surface" id="preview">
+      <div class="wrap">
+        <div class="section-bar">
+          <div>
+            <h2 data-i18n="previewTitle">三页 iPhone 声学工坊</h2>
+            <p data-i18n="previewLead">点选图标卡片或机内底栏，直接试听室乐与 OLED 暗屏</p>
+          </div>
+          <a class="btn btn-primary" href="https://testflight.apple.com/join/n47przmf" target="_blank" rel="noopener noreferrer" data-i18n="tfBtn">免费加入 TestFlight 公测</a>
+        </div>
+
+        <div class="preview-stage">
+          <div class="preview-tabs" role="tablist" aria-label="切换咩哞 iOS 三页预览">
+            <button type="button" class="preview-tab-card active" data-mock="field" aria-selected="true">
+              <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="3 3"/><circle cx="21" cy="21" r="9" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="21" cy="21" r="3.5" fill="var(--accent)"/></svg>
+              <div><strong data-i18n="m1Title">声场 · 共振驻波盘</strong><span data-i18n="m1Desc">1.5–42 Hz 无级微调 · 立体声差频</span></div>
+            </button>
+            <button type="button" class="preview-tab-card" data-mock="library" aria-selected="false">
+              <svg viewBox="0 0 42 42" aria-hidden="true"><rect x="7" y="9" width="11" height="24" rx="4" fill="var(--accent)"/><rect x="21" y="14" width="14" height="8" rx="3" fill="var(--accent)" opacity="0.45"/><rect x="21" y="25" width="14" height="8" rx="3" fill="var(--terracotta)" opacity="0.72"/></svg>
+              <div><strong data-i18n="m2Title">声库 · 28 首双语室乐</strong><span data-i18n="m2Desc">毛毡钢琴 · 大提琴 · 竖琴可点击试听</span></div>
+            </button>
+            <button type="button" class="preview-tab-card" data-mock="atelier" aria-selected="false">
+              <svg viewBox="0 0 42 42" aria-hidden="true"><rect x="6" y="6" width="30" height="30" rx="10" fill="#05080F"/><circle cx="21" cy="21" r="8" fill="#F5B841"/><circle cx="21" cy="21" r="12" fill="none" stroke="rgba(245,184,65,0.45)" stroke-width="1.4"/></svg>
+              <div><strong data-i18n="m3Title">工坊 · OLED 琥珀暗屏</strong><span data-i18n="m3Desc">#000000 护眼夜灯 · 4:5 静听明信片</span></div>
+            </button>
+          </div>
+
+          <div class="ios-mock-wrap">
+            <div class="ios-device" aria-label="咩哞 iOS 界面实机预览">
+              <div class="ios-island" aria-hidden="true"></div>
+              <div class="ios-screen" id="iosMockScreen">
+                <div class="ios-screen-panel active" data-mock-panel="field">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;opacity:.75;"><span data-i18n="mockFieldHead">声场 · Field</span><span id="mockCarrier">216 Hz</span></div>
+                  <div class="mock-dial-ring">
+                    <img class="mock-dial-icon miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="声场共振盘">
+                    <strong id="mockHz" style="font-size:1.3rem;font-weight:800;">10.0 Hz</strong>
+                    <small id="mockBand" style="font-size:0.72rem;opacity:.72;">Alpha · 松弛心流</small>
+                  </div>
+                  <div class="mock-track-row" style="pointer-events:none;">
+                    <div><strong id="mockWashTitle">溪风粉红 · 轻柔声床</strong><small data-i18n="mockStereoOn">耳机双耳差频已开启</small></div>
+                    <span style="color:var(--accent);font-weight:700;font-size:0.78rem;" data-i18n="mockLocalDsp">本机合成</span>
+                  </div>
+                </div>
+
+                <div class="ios-screen-panel" data-mock-panel="library">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;opacity:.75;"><span data-i18n="mockLibHead">声库 · Library</span><span data-i18n="mockTapPlay">点曲目试听</span></div>
+                  <button type="button" class="mock-track-row" data-track-hz="261.6" data-track-wave="triangle">
+                    <div><strong data-i18n="track1T">毛毡钢琴 · 暮色前奏</strong><small data-i18n="track1S">Felt Piano · 44 声部</small></div>
+                    <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                  </button>
+                  <button type="button" class="mock-track-row" data-track-hz="196.0" data-track-wave="sine">
+                    <div><strong data-i18n="track2T">大提琴独奏 · 静夜赋格</strong><small data-i18n="track2S">Cello · 低频共振</small></div>
+                    <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                  </button>
+                  <button type="button" class="mock-track-row" data-track-hz="329.6" data-track-wave="sine">
+                    <div><strong data-i18n="track3T">竖琴泛音 · 檐下细雨</strong><small data-i18n="track3S">Harp · 定时渐弱</small></div>
+                    <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                  </button>
+                </div>
+
+                <div class="ios-screen-panel" data-mock-panel="atelier">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;opacity:.85;"><span data-i18n="mockAtHead">工坊 · OLED 夜灯</span><span>#000000</span></div>
+                  <div class="mock-postcard">
+                    <img src="../assets/apps/miemou-dark.png?v=20261130i2" alt="共振明信片徽标" width="58" height="58">
+                    <strong style="display:block;font-size:15px;" data-i18n="mockTonight">今晚静听 · 25 分钟</strong>
+                    <small id="mockCardMeta" style="opacity:.82;font-size:11.5px;">10.0 Hz · 1080×1350 PNG</small>
+                  </div>
+                  <div style="font-size:11.5px;text-align:center;opacity:.78;" data-i18n="mockOledNote">纯黑护眼暗屏 · 仅留本机</div>
+                </div>
+
+                <div class="ios-tabbar" id="iosMockTabbar">
+                  <button type="button" class="on" data-mock-ind="field" data-i18n="tabField">声场</button>
+                  <button type="button" data-mock-ind="library" data-i18n="tabLib">声库</button>
+                  <button type="button" data-mock-ind="atelier" data-i18n="tabAtelier">工坊</button>
+                </div>
               </div>
             </div>
           </div>
@@ -541,631 +449,137 @@
       </div>
     </section>
 
-    <section id="pillars">
-      <div class="sec-head">
-        <h2 data-i18n="pillarsTitle">四重声波频段可视化图谱</h2>
-        <p data-i18n="pillarsLead">点击任意波形卡片，即可实时切换上方共振主盘频段并试听和声。</p>
-      </div>
-      <div class="band-viz-grid" id="bandVizGrid" role="group" aria-label="四重声波频段可视化卡片">
-        <button type="button" class="band-viz-card" data-vizband="delta">
-          <div class="band-viz-meta"><span>Delta</span><span>2.5 Hz</span></div>
-          <svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 24 Q 45 4 90 24 T 180 24" fill="none" stroke="#6246A8" stroke-width="2.6"/></svg>
-          <strong style="font-size:15px;">深睡休整</strong>
-          <span style="font-size:12.5px;color:var(--muted);">极慢波幅，适合夜间入眠伴听</span>
-        </button>
-        <button type="button" class="band-viz-card" data-vizband="theta">
-          <div class="band-viz-meta"><span>Theta</span><span>6.0 Hz</span></div>
-          <svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 24 Q 22 6 45 24 T 90 24 T 135 24 T 180 24" fill="none" stroke="#A63C28" stroke-width="2.4"/></svg>
-          <strong style="font-size:15px;">午休放空</strong>
-          <span style="font-size:12.5px;color:var(--muted);">柔和慢节奏，舒缓短休与闭目冥想</span>
-        </button>
-        <button type="button" class="band-viz-card active" data-vizband="alpha">
-          <div class="band-viz-meta"><span>Alpha</span><span>10.0 Hz</span></div>
-          <svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 24 Q 15 6 30 24 T 60 24 T 90 24 T 120 24 T 150 24 T 180 24" fill="none" stroke="#2B6865" stroke-width="2.2"/></svg>
-          <strong style="font-size:15px;">看书专注</strong>
-          <span style="font-size:12.5px;color:var(--muted);">平稳清澈心流，工作阅读背景声</span>
-        </button>
-        <button type="button" class="band-viz-card" data-vizband="gamma">
-          <div class="band-viz-meta"><span>Gamma</span><span>40.0 Hz</span></div>
-          <svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 24 Q 7.5 6 15 24 T 30 24 T 45 24 T 60 24 T 75 24 T 90 24 T 105 24 T 120 24 T 135 24 T 150 24 T 165 24 T 180 24" fill="none" stroke="#256291" stroke-width="2"/></svg>
-          <strong style="font-size:15px;">清醒提神</strong>
-          <span style="font-size:12.5px;color:var(--muted);">高频细密脉冲，午后高效整理思绪</span>
-        </button>
+    <!-- 3. Four-Band Acoustic Waveform Atlas -->
+    <section class="band" id="pillars">
+      <div class="wrap">
+        <div class="section-bar">
+          <div>
+            <h2 data-i18n="pillarsTitle">四重声波频段图谱</h2>
+            <p data-i18n="pillarsLead">点击波形直接切频并释放和声</p>
+          </div>
+        </div>
+        <div class="band-viz-grid" id="bandVizGrid" role="group" aria-label="四重声波频段可视化卡片">
+          <button type="button" class="band-viz-card" data-vizband="delta">
+            <div class="band-viz-meta"><span>Delta</span><span>2.5 Hz</span></div>
+            <svg viewBox="0 0 180 56" aria-hidden="true"><path d="M0 28 Q 45 6 90 28 T 180 28" fill="none" stroke="var(--violet)" stroke-width="2.8"/></svg>
+            <strong data-i18n="cardDelta">深睡休整</strong>
+          </button>
+          <button type="button" class="band-viz-card" data-vizband="theta">
+            <div class="band-viz-meta"><span>Theta</span><span>6.0 Hz</span></div>
+            <svg viewBox="0 0 180 56" aria-hidden="true"><path d="M0 28 Q 22.5 8 45 28 T 90 28 T 135 28 T 180 28" fill="none" stroke="var(--terracotta)" stroke-width="2.6"/></svg>
+            <strong data-i18n="cardTheta">午休放空</strong>
+          </button>
+          <button type="button" class="band-viz-card active" data-vizband="alpha">
+            <div class="band-viz-meta"><span>Alpha</span><span>10.0 Hz</span></div>
+            <svg viewBox="0 0 180 56" aria-hidden="true"><path d="M0 28 Q 15 8 30 28 T 60 28 T 90 28 T 120 28 T 150 28 T 180 28" fill="none" stroke="var(--accent)" stroke-width="2.4"/></svg>
+            <strong data-i18n="cardAlpha">看书专注</strong>
+          </button>
+          <button type="button" class="band-viz-card" data-vizband="gamma">
+            <div class="band-viz-meta"><span>Gamma</span><span>40.0 Hz</span></div>
+            <svg viewBox="0 0 180 56" aria-hidden="true"><path d="M0 28 Q 7.5 8 15 28 T 30 28 T 45 28 T 60 28 T 75 28 T 90 28 T 105 28 T 120 28 T 135 28 T 150 28 T 165 28 T 180 28" fill="none" stroke="var(--cobalt)" stroke-width="2.1"/></svg>
+            <strong data-i18n="cardGamma">清醒提神</strong>
+          </button>
+        </div>
       </div>
     </section>
 
-    <section id="details">
-      <div class="sec-head">
-        <h2 data-i18n="techTitle">本机声学交互实验室</h2>
-        <p data-i18n="techLead">轻哼调频与静态共振明信片均在 iPhone 本地实时完成，零录音、零上传。</p>
-      </div>
-      <div class="grid-2">
-        <article class="card">
-          <h3>轻哼两秒 · 本机基频锁定</h3>
-          <p>点击下方嗓音预设，体验本机如何在内存中锁定基频并合成纯五度共振和声（不保存录音）。</p>
-          <div class="hum-eq" id="humEq" aria-hidden="true">
-            <span class="hum-bar" style="height:22px"></span><span class="hum-bar" style="height:40px"></span><span class="hum-bar" style="height:56px"></span><span class="hum-bar" style="height:48px"></span><span class="hum-bar" style="height:62px"></span><span class="hum-bar" style="height:44px"></span><span class="hum-bar" style="height:54px"></span><span class="hum-bar" style="height:34px"></span><span class="hum-bar" style="height:20px"></span>
+    <!-- 4. On-Device Visual Acoustic Lab -->
+    <section class="band band-surface" id="details">
+      <div class="wrap">
+        <div class="section-bar">
+          <div>
+            <h2 data-i18n="techTitle">本机声学交互实验室</h2>
+            <p data-i18n="techLead">轻哼锁定基频与 1080×1350 明信片离屏渲染全在本机内存完成</p>
           </div>
-          <div class="hum-readout" id="humReadout">自然中音 174 Hz → 锁定 261 Hz 纯五度共振</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;" role="group" aria-label="轻哼嗓音预设">
-            <button type="button" class="pill-btn" data-hum="110" data-humlabel="低沉男声 110 Hz → 锁定 165 Hz 纯五度共振">低沉男声 110 Hz</button>
-            <button type="button" class="pill-btn primary" data-hum="174" data-humlabel="自然中音 174 Hz → 锁定 261 Hz 纯五度共振">自然中音 174 Hz</button>
-            <button type="button" class="pill-btn" data-hum="220" data-humlabel="柔和女声 220 Hz → 锁定 330 Hz 纯五度共振">柔和女声 220 Hz</button>
-          </div>
-        </article>
+        </div>
 
-        <article class="card">
-          <h3>1080×1350 静态共振明信片预览</h3>
-          <p>每次离线静听后可单次导出 4:5 静态 PNG 留念，点击切换昼瓷与纯黑 OLED 夜灯版式。</p>
-          <div class="postcard-stage">
-            <div class="postcard-frame" id="postcardFrame">
-              <span style="font-size:10px;font-weight:700;opacity:.7;letter-spacing:.08em;">MIE &amp; MOU</span>
-              <div>
-                <img id="postcardIcon" src="../assets/apps/miemou-day.png?v=20261130i2" alt="共振明信片图标" width="52" height="52" style="margin:0 auto 8px;">
-                <strong id="postcardHz" style="display:block;font-size:17px;font-family:'JetBrains Mono',monospace;">10.0 Hz</strong>
-                <small id="postcardBand" style="font-size:11px;opacity:.75;">Alpha · 松弛心流</small>
-              </div>
-              <span style="font-size:10.5px;opacity:.72;">静听 25 分钟 · 1080×1350</span>
+        <div class="lab-grid">
+          <article class="lab-card">
+            <div class="lab-head"><h3 data-i18n="humTitle">轻哼基频锁定</h3><span class="lab-badge" data-i18n="humBadge">1 : 1.5 纯五度</span></div>
+            <div class="hum-eq" id="humEq" aria-hidden="true">
+              <span class="hum-bar" style="height:24px"></span><span class="hum-bar" style="height:42px"></span><span class="hum-bar" style="height:60px"></span><span class="hum-bar" style="height:50px"></span><span class="hum-bar" style="height:74px"></span><span class="hum-bar" style="height:46px"></span><span class="hum-bar fifth" style="height:64px"></span><span class="hum-bar fifth" style="height:78px"></span><span class="hum-bar fifth" style="height:52px"></span><span class="hum-bar" style="height:34px"></span><span class="hum-bar" style="height:22px"></span>
             </div>
-            <div style="display:flex;flex-direction:column;gap:10px;flex:1;min-width:160px;">
-              <div style="display:flex;gap:8px;flex-wrap:wrap;" role="group" aria-label="切换明信片样式">
-                <button type="button" class="pill-btn primary" data-pcstyle="day">昼瓷冷白</button>
-                <button type="button" class="pill-btn" data-pcstyle="oled">OLED 纯黑</button>
-              </div>
-              <p style="font-size:13px;color:var(--muted);margin:0;">纯本机 Canvas 离屏渲染，不连网、不读相册，仅在你点击保存时申请一次写入权限。</p>
+            <div class="hum-readout" id="humReadout" data-i18n="humDefault">自然中音 174 Hz → 锁定 261 Hz 纯五度共振</div>
+            <div class="hum-presets" role="group" aria-label="轻哼嗓音预设">
+              <button type="button" class="pill-btn" data-hum="110" data-humlabel="低沉男声 110 Hz → 锁定 165 Hz 纯五度共振" data-humlabel-en="Low Voice 110 Hz → Locks 165 Hz Fifth" data-i18n="humLow">110 Hz 低音</button>
+              <button type="button" class="pill-btn primary" data-hum="174" data-humlabel="自然中音 174 Hz → 锁定 261 Hz 纯五度共振" data-humlabel-en="Mid Voice 174 Hz → Locks 261 Hz Fifth" data-i18n="humMid">174 Hz 中音</button>
+              <button type="button" class="pill-btn" data-hum="220" data-humlabel="柔和女声 220 Hz → 锁定 330 Hz 纯五度共振" data-humlabel-en="High Voice 220 Hz → Locks 330 Hz Fifth" data-i18n="humHigh">220 Hz 高音</button>
             </div>
-          </div>
-        </article>
+          </article>
+
+          <article class="lab-card">
+            <div class="lab-head"><h3 data-i18n="pcTitle">1080×1350 共振明信片</h3><span class="lab-badge" data-i18n="pcBadge">4 : 5 离线 PNG</span></div>
+            <div class="postcard-stage">
+              <div class="postcard-frame" id="postcardFrame">
+                <span style="font-size:10.5px;font-weight:800;opacity:.7;letter-spacing:.08em;">MIE &amp; MOU</span>
+                <div>
+                  <img id="postcardIcon" src="../assets/apps/miemou-day.png?v=20261130i2" alt="共振明信片图标" width="54" height="54">
+                  <strong id="postcardHz" style="display:block;font-size:1.18rem;font-weight:800;">10.0 Hz</strong>
+                  <small id="postcardBand" style="font-size:0.75rem;opacity:.78;">Alpha · 松弛心流</small>
+                </div>
+                <span style="font-size:10.5px;opacity:.74;" data-i18n="pcFoot">静听 25 分钟 · 1080×1350</span>
+              </div>
+              <div class="postcard-controls">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;" role="group" aria-label="切换明信片样式">
+                  <button type="button" class="pill-btn primary" style="min-height:38px;border-radius:999px;" data-pcstyle="day" data-i18n="pcDay">昼瓷冷白</button>
+                  <button type="button" class="pill-btn" style="min-height:38px;border-radius:999px;" data-pcstyle="oled" data-i18n="pcOled">OLED 纯黑</button>
+                </div>
+                <button type="button" class="pill-btn" id="exportPostcardBtn" style="min-height:42px;" data-i18n="pcExport">离线生成 1080×1350 PNG</button>
+              </div>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
 
-    <section id="safety">
-      <div class="disclaimer-box">
-        <strong data-i18n="safetyStrong">非医疗艺术边界与收听留意（App Store 1.4.1）：</strong>
-        <span data-i18n="safetyText">咩哞（Mie &amp; Mou）为纯离线感官声音艺术与日常放松陪伴工具，非医疗器械，不用于诊断、治疗、治愈或预防任何生理或心理疾病。若您存在光敏/声敏反应、癫痫病史、耳鸣发作或佩戴植入式助听装置，请在声床抽屉内选用「纯自然声床（零声波脉冲）」或遵医嘱收听 40 Hz 频段；驾驶与机械作业时切勿开启睡前静息或夜灯模式。</span>
+    <!-- 5. Peak-End TestFlight Vault + Compact App Store 1.4.1 Safety Notice -->
+    <section class="band" id="safety" style="padding-top:20px;padding-bottom:48px;">
+      <div class="wrap">
+        <div class="peak-vault" style="margin-bottom:20px;">
+          <div class="peak-vault-left">
+            <img src="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞深色图标" width="76" height="76">
+            <div>
+              <h2 data-i18n="vaultTitle">今晚把 28 首离线室乐与驻波盘带回床头</h2>
+              <p data-i18n="vaultLead">免费加入 TestFlight 体验完整版 · 纯离线无广告 · 无订阅内购</p>
+            </div>
+          </div>
+          <div class="peak-vault-actions">
+            <a class="btn btn-primary" href="https://testflight.apple.com/join/n47przmf" target="_blank" rel="noopener noreferrer" data-i18n="tfBtn">免费加入 TestFlight 公测</a>
+            <a class="btn btn-ghost-dark" href="../mossotto.html" data-i18n="goMoss">进入摸索台灯官网 →</a>
+            <a class="btn btn-ghost-dark" href="../keyboard/" data-i18n="goKb">进入 Mosto键盘官网 →</a>
+          </div>
+        </div>
+
+        <details class="safety-details">
+          <summary data-i18n="safetyStrong">非医疗艺术边界与收听留意（App Store 1.4.1）</summary>
+          <p data-i18n="safetyText">咩哞（Mie &amp; Mou）为纯离线感官声音艺术与日常放松陪伴工具，非医疗器械，不用于诊断、治疗、治愈或预防任何生理或心理疾病。若您存在光敏或声敏反应、癫痫病史、耳鸣发作或佩戴植入式助听装置，请在声床抽屉内选用「纯自然声床（无声波脉冲）」或遵医嘱收听 40 Hz 频段；驾驶与机械作业时切勿开启睡前静息或夜灯模式。</p>
+        </details>
       </div>
     </section>
   </main>
 
-  <footer>
-    <div class="wrap footer-flex">
-      <div style="display:inline-flex;align-items:center;gap:10px;">
-        <img class="miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞图标" width="22" height="22" style="border-radius:6px;display:block;">
+  <div class="sticky-cta" id="mmStickyCta" role="region" aria-label="返回声场试听">
+    <span data-i18n="stickyText">咩哞 · 离线声波与 28 首室内乐</span>
+    <a href="#field" data-i18n="stickyBtn">开启试听</a>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div class="footer-brand">
+        <img class="miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞图标" width="24" height="24" style="border-radius:6px;display:block;">
         <span data-i18n="footerCopy">© 2026 磨石工坊 · Mosto Works · 咩哞 Mie &amp; Mou</span>
       </div>
       <div class="footer-links">
         <a href="../index.html" data-i18n="linkStudio">← 磨石工坊总站</a>
-        <a href="../mossotto.html">摸索台灯</a>
-        <a href="../keyboard/">Mosto键盘</a>
+        <a href="../mossotto.html" data-i18n="navMoss">摸索台灯</a>
+        <a href="../keyboard/" data-i18n="navKb">Mosto键盘</a>
         <a href="privacy.html" data-i18n="linkPrivacy">隐私声明</a>
         <a href="terms.html" data-i18n="linkTerms">使用条款</a>
         <a href="licenses.html" data-i18n="linkLicenses">公版致谢</a>
       </div>
     </div>
   </footer>
-  <div class="read-progress" id="mmReadBar" aria-hidden="true"></div>
-  <div class="sticky-cta" id="mmStickyCta" role="region" aria-label="返回声场试听"><span>咩哞 · 离线声波与 28 首室内乐</span><a href="#field">开启试听</a></div>
 
-  <script>
-    (() => {
-      const BANDS = {
-        delta: { beat: 2.5, carrier: 136.1, lobes: 4, zh: "Delta · 深睡休整", en: "Delta · Deep Settling", colorLight: "#6246A8", colorNight: "#BAA3FF" },
-        theta: { beat: 6.0, carrier: 174.0, lobes: 6, zh: "Theta · 浅眠冥想", en: "Theta · Soft Drift", colorLight: "#A63C28", colorNight: "#F29476" },
-        alpha: { beat: 10.0, carrier: 216.0, lobes: 8, zh: "Alpha · 松弛心流", en: "Alpha · Calm Flow", colorLight: "#2B6865", colorNight: "#7ECBC5" },
-        gamma: { beat: 40.0, carrier: 256.0, lobes: 10, zh: "Gamma · 清澈聚焦", en: "Gamma · Crisp Focus", colorLight: "#256291", colorNight: "#78BAFA" }
-      };
-
-      const WASHES = [
-        { id: "rain", zh: "檐雨棕红", en: "Roofline Brown", cutoff: 340, gain: 0.16, pure: false },
-        { id: "breeze", zh: "溪风粉红", en: "Stream Pink", cutoff: 950, gain: 0.12, pure: false },
-        { id: "kiln", zh: "陶窑泛音", en: "Kiln Fifths", cutoff: 620, gain: 0.08, pure: false },
-        { id: "pure", zh: "纯自然声床", en: "Pure Wash", cutoff: 420, gain: 0.15, pure: true }
-      ];
-
-      const PILLAR_PATHS = [
-        '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.5"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/>',
-        '<rect x="4" y="4" width="6.5" height="6.5" rx="2" fill="currentColor"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.65"/>',
-        '<path d="M13.5 5a7 7 0 1 0 5.5 11.3A5.8 5.8 0 0 1 13.5 5Z" fill="currentColor"/><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 3" opacity="0.55"/>'
-      ];
-
-      const PILLARS = [
-        {
-          zhTitle: "01 声场 · 共振主盘",
-          zhBody: "左右拖动即可在 1.5–42 Hz 柔和调节节律：戴耳机自动切立体声，外放自动切轻柔脉动，也能一键切到纯自然声床。",
-          enTitle: "01 Field · Standing-Wave Dial",
-          enBody: "Slide across 1.5–42 Hz with dry stereo binaural isolation, automatic speaker pulses, zero-pulse ambient wash mode, and hum tuning."
-        },
-        {
-          zhTitle: "02 声库 · 配方与双语室乐",
-          zhBody: "依昼夜时段推荐 12 组质感配方与 8 枚古典和声胶囊，支持中英双语检索 28 首毛毡钢琴、大提琴与竖琴作品。",
-          enTitle: "02 Library · Scenes & Bilingual Archive",
-          enBody: "Discover 12 circadian scenes, 8 harmonic capsules, and a bilingual 28-piece chamber library."
-        },
-        {
-          zhTitle: "03 工坊 · 夜灯与明信片",
-          zhBody: "本地记录专注时长与常停频段，进入纯黑 OLED 琥珀夜灯盲操模式，或单次离线导出 1080×1350 静态 PNG 明信片。",
-          enTitle: "03 Atelier · Night Lamp & Cards",
-          enBody: "Review local listening insights, launch pure black #000000 Night Lamp control, or export 1080×1350 static PNG keepsake cards offline."
-        }
-      ];
-
-      const DETAILS = [
-        {
-          zhTitle: "轻哼一声，自动配出舒服的音调",
-          zhBody: "对着手机轻轻哼两秒，App 在内存里瞬间算出最贴合你嗓音的舒缓音调；声音用完即丢，不保存录音、不上传网络。",
-          enTitle: "Hum Once to Match Your Tone",
-          enBody: "Hum gently for two seconds to tune the sound to your voice. Audio stays in RAM momentarily and is never saved or uploaded."
-        },
-        {
-          zhTitle: "不联网、不录音、不看相册",
-          zhBody: "全程离线运行，没有广告和账号登录；只有当你主动想把纪念明信片存进相册时，才会申请保存权限。",
-          enTitle: "Offline, Private, No Account",
-          enBody: "Runs completely offline with no sign-up or ads. Photos access is requested only when you save a keepsake card."
-        }
-      ];
-
-      const COPY = {
-        zh: {
-          brandTitle: "咩哞 · Mie & Mou",
-          navField: "声场试听", navPreview: "实机预览", navPillars: "三页架构", navSafety: "非医疗声明", navStudio: "磨石工坊", tfNav: "TestFlight",
-          themeBtn: "夜色", themeDayBtn: "昼瓷",
-          eyebrow: "iOS 纯离线助眠白噪音与轻音乐",
-          heroTitle: "纯离线助眠声波与轻音乐，睡前专注随时听。",
-          heroLead: "不用注册、不连网，点开就能听见柔和的舒缓声波与 28 首钢琴大提琴纯音乐。对着手机轻哼一声，本机即刻配出舒服音调，陪你白天专注、睡前放松。",
-          metaOffline: "100% 离线运行", metaAudio: "28 首室内乐 · 44 声部", metaLamp: "OLED 琥珀暗屏",
-          tfBtn: "加入 TestFlight 公测", previewBtn: "查看三页实机预览", dragHint: "左右拖动调频 · 1.5–42 Hz",
-          subDelta: "睡前放松", subTheta: "午休放空", subAlpha: "看书专注", subGamma: "清醒提神",
-          playBtn: "开启离线试听", pauseBtn: "暂停试听", frissonBtn: "按住释放和声", frissonCharging: "蓄力和声中...",
-          routeHeadphone: "耳机立体声", routeSpeaker: "外放轻柔脉动",
-          previewTitle: "打开 iPhone 的三页声学工坊", previewLead: "点选任意标签，在实机框里直观预览「声场 / 声库 / 工坊」界面与夜灯模式。",
-          m1Title: "01 声场 · 共振驻波盘", m1Desc: "冷白瓷质感共振主盘，1.5–42 Hz 无级微调；戴耳机自动立体声差频，外放自动切换柔和脉动。",
-          m2Title: "02 声库 · 28 首双语室内乐", m2Desc: "12 组昼夜配方、8 枚古典和声胶囊，以及 28 首毛毡钢琴、大提琴与竖琴纯离线作品。",
-          m3Title: "03 工坊 · OLED 琥珀夜灯与明信片", m3Desc: "纯黑 #000000 护眼暗屏盲操，支持单次离线导出 1080×1350 静态共振明信片。",
-          pillarsTitle: "三页一体的纯声学体验", pillarsLead: "对应 iOS 端「声场 / 声库 / 工坊」统一架构，打开即直达共振驻波盘。",
-          techTitle: "手工艺质感与隐私边界", techLead: "所有数学运算、音高追踪与静心明信片渲染均在设备端直接完成。",
-          safetyStrong: "非医疗艺术边界与收听留意（App Store 1.4.1）：",
-          safetyText: "咩哞（Mie & Mou）为纯离线感官声音艺术与日常放松陪伴工具，非医疗器械，不用于诊断、治疗、治愈或预防任何生理或心理疾病。若您存在光敏/声敏反应、癫痫病史、耳鸣发作或佩戴植入式助听装置，请在声床抽屉内选用「纯自然声床（零声波脉冲）」或遵医嘱收听 40 Hz 频段；驾驶与机械作业时切勿开启睡前静息或夜灯模式。",
-          footerCopy: "© 2026 磨石工坊 · Mosto Works · 咩哞 Mie & Mou",
-          linkStudio: "磨石工坊总站", linkPrivacy: "隐私声明", linkTerms: "使用条款", linkLicenses: "公版致谢"
-        },
-        en: {
-          brandTitle: "Mie & Mou · 咩哞",
-          navField: "Sound Field", navPreview: "iOS Preview", navPillars: "Architecture", navSafety: "Safety", navStudio: "Studio", tfNav: "TestFlight",
-          themeBtn: "Night", themeDayBtn: "Day",
-          eyebrow: "100% Offline · Native iOS Acoustic Atelier",
-          heroTitle: "Quiet standing waves on cool architectural porcelain.",
-          heroLead: "Fully on-device with no accounts or cloud tracking. Dual-bus dry stereo binaural tones, local hum pitch tuning, and 28 bilingual chamber specimens.",
-          metaOffline: "100% On-Device", metaAudio: "28 Chamber Pieces · 44-Voice", metaLamp: "OLED Amber Night Lamp",
-          tfBtn: "Join TestFlight Beta", previewBtn: "Preview 3 iOS Tabs", dragHint: "Drag horizontally · 1.5–42 Hz",
-          subDelta: "2.5 Hz Rest", subTheta: "6.0 Hz Drift", subAlpha: "10 Hz Flow", subGamma: "40 Hz Focus",
-          playBtn: "Preview Sound", pauseBtn: "Pause Sound", frissonBtn: "Hold Harmonic Bloom", frissonCharging: "Gathering Bloom...",
-          routeHeadphone: "Binaural Stereo", routeSpeaker: "Speaker Pulse",
-          previewTitle: "Three-Tab iOS Acoustic Atelier", previewLead: "Select any tab on the left to preview Field, Library, and OLED Night Lamp Atelier on iPhone.",
-          m1Title: "01 Field · Standing-Wave Dial", m1Desc: "Cool porcelain resonance dial with 1.5–42 Hz scrubbing, stereo binaural isolation, and speaker pulse.",
-          m2Title: "02 Library · 28 Bilingual Chamber Pieces", m2Desc: "12 circadian scenes, 8 harmonic capsules, and 28 felt piano, cello, and harp offline pieces.",
-          m3Title: "03 Atelier · OLED Night Lamp & Postcards", m3Desc: "Pure black #000000 eye-safe screen with offline 1080×1350 static PNG resonance postcards.",
-          pillarsTitle: "Unified Three-Tab Sanctuary", pillarsLead: "Mirrors the streamlined iOS app: Field, Library, and Kiln Atelier.",
-          techTitle: "Craft & Privacy Boundaries", techLead: "All synthesis, vocal fundamental extraction, and PNG rendering stay strictly on device.",
-          safetyStrong: "Non-Medical Art Notice (App Store 1.4.1):",
-          safetyText: "Mie & Mou is an offline sensory sound-art tool, not a medical device. Consult a clinician before 40 Hz listening or choose Pure Ambient Wash (No Pulse) if you experience epilepsy, active tinnitus, or wear a hearing implant; never use sleep or Night Lamp modes while driving.",
-          footerCopy: "© 2026 Mosto Works · Mie & Mou",
-          linkStudio: "Mosto Works", linkPrivacy: "Privacy Policy", linkTerms: "Terms", linkLicenses: "Credits"
-        }
-      };
-
-      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      let savedTheme = null;
-      try { savedTheme = localStorage.getItem("mosto-theme"); } catch (_) {}
-      const initNight = savedTheme ? savedTheme === "dark" : Boolean(prefersDark);
-      if (initNight) document.documentElement.setAttribute("data-theme", "night");
-
-      const state = {
-        lang: "zh", night: initNight, band: "alpha", beatHz: 10.0, wash: "breeze",
-        headphones: true, playing: false, burstPhase: 0, charging: false,
-        chargeTimer: null, chargeProgress: 0, ctx: null, master: null, toneGain: null,
-        oscL: null, oscR: null, isoLFO: null, isoGain: null, noiseSource: null, noiseFilter: null, noiseGain: null
-      };
-
-      const $ = (id) => document.getElementById(id);
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-      function activeAccent() {
-        const b = BANDS[state.band];
-        return state.night ? b.colorNight : b.colorLight;
-      }
-
-      function syncIcons() {
-        document.querySelectorAll(".miemou-icon-sync").forEach((img) => {
-          img.src = state.night ? img.getAttribute("data-dark") : img.getAttribute("data-day");
-        });
-      }
-
-      function renderCards() {
-        document.querySelectorAll("[data-vizband]").forEach((c) => {
-          c.classList.toggle("active", c.getAttribute("data-vizband") === state.band);
-        });
-        const pcHz = $("postcardHz"), pcBand = $("postcardBand");
-        const b = BANDS[state.band];
-        if (pcHz) pcHz.textContent = `${state.beatHz.toFixed(1)} Hz`;
-        if (pcBand) pcBand.textContent = state.lang === "zh" ? b.zh : b.en;
-      }
-
-      function syncWashButtons() {
-        const group = $("washGroup");
-        if (!group.children.length) {
-          WASHES.forEach((w) => {
-            const btn = document.createElement("button");
-            btn.type = "button"; btn.className = "pill-btn"; btn.dataset.wash = w.id;
-            btn.addEventListener("click", () => { state.wash = w.id; updateUI(); updateAudioParams(); });
-            group.appendChild(btn);
-          });
-        }
-        Array.from(group.children).forEach((btn) => {
-          const w = WASHES.find((x) => x.id === btn.dataset.wash);
-          if (!w) return;
-          btn.setAttribute("aria-pressed", String(state.wash === w.id));
-          btn.textContent = state.lang === "zh" ? w.zh : w.en;
-        });
-      }
-
-      function updateUI() {
-        const dict = COPY[state.lang];
-        document.querySelectorAll("[data-i18n]").forEach((el) => {
-          const key = el.getAttribute("data-i18n");
-          if (dict[key]) el.textContent = dict[key];
-        });
-        $("playToggle").textContent = state.playing ? dict.pauseBtn : dict.playBtn;
-        $("playToggle").setAttribute("aria-pressed", String(state.playing));
-        $("frissonBtn").querySelector("[data-i18n]").textContent = state.charging ? dict.frissonCharging : dict.frissonBtn;
-        $("routeToggle").textContent = state.headphones ? dict.routeHeadphone : dict.routeSpeaker;
-        $("routeToggle").setAttribute("aria-pressed", String(state.headphones));
-        $("themeToggle").setAttribute("aria-pressed", String(state.night));
-        $("themeToggle").querySelector("span").textContent = state.night ? dict.themeDayBtn : dict.themeBtn;
-        $("langToggle").textContent = state.lang === "zh" ? "EN" : "中文";
-
-        const b = BANDS[state.band];
-        const w = WASHES.find((x) => x.id === state.wash);
-        $("hzValue").textContent = w.pure ? (state.lang === "zh" ? w.zh : w.en) : `${state.beatHz.toFixed(1)} Hz`;
-        $("bandTitle").textContent = w.pure
-          ? (state.lang === "zh" ? "纯自然声床 · 无脉冲" : "Pure Ambient Wash · No Pulse")
-          : (state.lang === "zh" ? b.zh : b.en);
-        const wLabel = state.lang === "zh" ? w.zh : w.en;
-        $("washReadout").textContent = w.pure
-          ? (state.lang === "zh" ? `${wLabel} · 零周期脉冲` : `${wLabel} · Zero Pulse`)
-          : (state.lang === "zh" ? `${wLabel} · 载波 ${b.carrier} Hz` : `${wLabel} · Carrier ${b.carrier} Hz`);
-
-        document.querySelectorAll(".band-btn").forEach((btn) => {
-          const selected = btn.dataset.band === state.band;
-          btn.setAttribute("aria-selected", String(selected));
-          btn.setAttribute("tabindex", selected ? "0" : "-1");
-        });
-        document.documentElement.style.setProperty("--accent", activeAccent());
-        syncIcons();
-        renderCards();
-        syncWashButtons();
-      }
-
-      /* Interactive 3-Tab iOS Device Preview Switcher (left cards + bottom tabbar + track preview) */
-      const iosScreen = $("iosMockScreen");
-      function switchMockTab(tab) {
-        document.querySelectorAll("[data-mock]").forEach((b) => {
-          const on = b.getAttribute("data-mock") === tab;
-          b.classList.toggle("active", on);
-          b.setAttribute("aria-selected", String(on));
-        });
-        document.querySelectorAll("[data-mock-panel]").forEach((p) => {
-          p.classList.toggle("active", p.getAttribute("data-mock-panel") === tab);
-        });
-        document.querySelectorAll("[data-mock-ind]").forEach((s) => {
-          s.classList.toggle("on", s.getAttribute("data-mock-ind") === tab);
-        });
-        if (iosScreen) iosScreen.classList.toggle("oled-night", tab === "atelier");
-      }
-      document.querySelectorAll("[data-mock]").forEach((btn) => {
-        btn.addEventListener("click", () => switchMockTab(btn.getAttribute("data-mock")));
-      });
-      document.querySelectorAll("[data-mock-ind]").forEach((btn) => {
-        btn.addEventListener("click", () => switchMockTab(btn.getAttribute("data-mock-ind")));
-      });
-      document.querySelectorAll("[data-track-hz]").forEach((row) => {
-        row.addEventListener("click", () => {
-          const freq = parseFloat(row.getAttribute("data-track-hz") || "261.6");
-          document.querySelectorAll("[data-track-hz]").forEach((r) => { r.classList.toggle("playing-now", r === row); });
-          ensureAudioGraph();
-          if (state.ctx && state.ctx.state === "suspended") state.ctx.resume().catch(() => {});
-          if (state.ctx && state.master) {
-            [1, 1.25, 1.5].forEach((m, idx) => {
-              const t = state.ctx.currentTime + idx * 0.08;
-              const o = state.ctx.createOscillator(), g = state.ctx.createGain();
-              o.type = "sine"; o.frequency.value = freq * m;
-              g.gain.setValueAtTime(0.0001, t);
-              g.gain.exponentialRampToValueAtTime(0.07 / (idx + 1), t + 0.05);
-              g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-              o.connect(g).connect(state.master); o.start(t); o.stop(t + 1.15);
-            });
-            if (!state.playing) {
-              state.master.gain.setTargetAtTime(0.85, state.ctx.currentTime, 0.03);
-              setTimeout(() => { if (!state.playing && state.ctx && state.master) state.master.gain.setTargetAtTime(0.0001, state.ctx.currentTime, 0.12); }, 1150);
-            }
-          }
-        });
-      });
-
-      function ensureAudioGraph() {
-        if (state.ctx) return;
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        const ctx = new AC();
-        const master = ctx.createGain();
-        master.gain.value = 0.0001;
-        master.connect(ctx.destination);
-        const panL = ctx.createStereoPanner(); panL.pan.value = -0.92;
-        const panR = ctx.createStereoPanner(); panR.pan.value = 0.92;
-        const isoGain = ctx.createGain(); isoGain.gain.value = 1.0;
-        const oscL = ctx.createOscillator(), oscR = ctx.createOscillator();
-        const toneGain = ctx.createGain(); toneGain.gain.value = 0.14;
-        oscL.connect(panL).connect(isoGain);
-        oscR.connect(panR).connect(isoGain);
-        isoGain.connect(toneGain).connect(master);
-        const isoLFO = ctx.createOscillator(), isoDepth = ctx.createGain();
-        isoDepth.gain.value = 0.0;
-        isoLFO.connect(isoDepth).connect(isoGain.gain);
-
-        const bufLen = ctx.sampleRate * 4;
-        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        let last = 0;
-        for (let i = 0; i < bufLen; i++) {
-          const white = Math.random() * 2 - 1;
-          last = (last + 0.04 * white) / 1.04;
-          data[i] = last * 1.8 + white * 0.15;
-        }
-        const nSrc = ctx.createBufferSource(); nSrc.buffer = buf; nSrc.loop = true;
-        const nFilter = ctx.createBiquadFilter(); nFilter.type = "lowpass";
-        const nGain = ctx.createGain();
-        nSrc.connect(nFilter).connect(nGain).connect(master);
-        oscL.start(); oscR.start(); isoLFO.start(); nSrc.start();
-        Object.assign(state, { ctx, master, toneGain, oscL, oscR, isoLFO, isoGain: isoDepth, noiseSource: nSrc, noiseFilter: nFilter, noiseGain: nGain });
-      }
-
-      function updateAudioParams() {
-        if (!state.ctx) return;
-        const now = state.ctx.currentTime;
-        const b = BANDS[state.band];
-        const w = WASHES.find((x) => x.id === state.wash);
-        state.oscL.frequency.setTargetAtTime(b.carrier - state.beatHz * 0.5, now, 0.08);
-        state.oscR.frequency.setTargetAtTime(b.carrier + state.beatHz * 0.5, now, 0.08);
-        state.isoLFO.frequency.setTargetAtTime(state.beatHz, now, 0.08);
-        state.toneGain.gain.setTargetAtTime(w.pure ? 0.0 : 0.14, now, 0.08);
-        state.isoGain.gain.setTargetAtTime(w.pure ? 0.0 : (state.headphones ? 0.04 : 0.28), now, 0.08);
-        state.noiseFilter.frequency.setTargetAtTime(w.cutoff, now, 0.10);
-        state.noiseGain.gain.setTargetAtTime(w.gain, now, 0.10);
-        state.master.gain.setTargetAtTime(state.playing ? 0.85 : 0.0001, now, 0.08);
-      }
-
-      function triggerFrissonBloom(intensity = 0.85) {
-        state.burstPhase = 1.0;
-        if (!state.ctx) ensureAudioGraph();
-        if (state.ctx && state.ctx.state === "suspended") state.ctx.resume().catch(() => {});
-        if (state.ctx && state.master) {
-          const base = BANDS[state.band].carrier;
-          [1.0, 1.5, 2.0, 2.5].forEach((mult, idx) => {
-            const t = state.ctx.currentTime + idx * 0.06;
-            const o = state.ctx.createOscillator(), g = state.ctx.createGain();
-            o.type = "sine"; o.frequency.value = base * mult;
-            g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime((0.08 * intensity) / (idx + 1), t + 0.06);
-            g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-            o.connect(g).connect(state.master); o.start(t); o.stop(t + 1.45);
-          });
-          if (!state.playing) {
-            state.master.gain.setTargetAtTime(0.85, state.ctx.currentTime, 0.03);
-            setTimeout(() => { if (!state.playing && state.ctx && state.master) state.master.gain.setTargetAtTime(0.0001, state.ctx.currentTime, 0.12); }, 1350);
-          }
-        }
-        kickAnimation();
-      }
-
-      function startFrissonCharge() {
-        if (state.charging) return;
-        state.charging = true; state.chargeProgress = 0; updateUI();
-        const startTs = performance.now();
-        clearInterval(state.chargeTimer);
-        state.chargeTimer = setInterval(() => {
-          if (!state.charging) return;
-          const pct = Math.min(1, (performance.now() - startTs) / 900);
-          state.chargeProgress = pct;
-          $("frissonFill").style.width = `${Math.round(pct * 100)}%`;
-          if (pct >= 1) releaseFrissonCharge(1.0);
-        }, 40);
-      }
-      function releaseFrissonCharge(forced) {
-        if (!state.charging) return;
-        const pct = forced ?? Math.max(0.55, state.chargeProgress);
-        state.charging = false; state.chargeProgress = 0;
-        clearInterval(state.chargeTimer); state.chargeTimer = null;
-        $("frissonFill").style.width = "0%"; updateUI(); triggerFrissonBloom(pct);
-      }
-
-      const canvas = $("waveCanvas"), cCtx = canvas.getContext("2d");
-      let canvasVisible = true, rafId = null;
-      function resizeCanvas() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-        cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawFrame(performance.now());
-      }
-      function drawFrame(ts) {
-        rafId = null;
-        const w = canvas.parentElement.clientWidth || 320, h = canvas.parentElement.clientHeight || 240;
-        cCtx.clearRect(0, 0, w, h);
-        const accent = activeAccent(), b = BANDS[state.band];
-        const t = state.playing && !reducedMotion.matches ? ts * 0.001 : 0.0;
-        if (state.burstPhase > 0.005) state.burstPhase *= 0.94; else state.burstPhase = 0;
-        const cx = w * 0.5, cy = h * 0.5, baseR = Math.min(w, h) * 0.30;
-        for (let ring = 0; ring < 4; ring++) {
-          const rBase = baseR + ring * 18 + state.burstPhase * 12;
-          const amp = (4 - ring * 0.7) * (state.playing ? 1.15 : 0.5) + state.burstPhase * 6;
-          cCtx.beginPath();
-          for (let i = 0; i <= 90; i++) {
-            const ang = (i / 90) * Math.PI * 2;
-            const r = rBase + Math.sin(ang * b.lobes + t * (0.8 + ring * 0.25)) * amp;
-            const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
-            if (i === 0) cCtx.moveTo(x, y); else cCtx.lineTo(x, y);
-          }
-          cCtx.closePath();
-          cCtx.strokeStyle = accent;
-          cCtx.globalAlpha = Math.max(0.08, (state.playing ? 0.36 : 0.16) - ring * 0.06);
-          cCtx.lineWidth = ring === 0 ? 2.2 : 1.3;
-          cCtx.stroke();
-        }
-        cCtx.globalAlpha = 1.0;
-        if ((state.playing || state.burstPhase > 0.01) && canvasVisible && !document.hidden && !reducedMotion.matches) kickAnimation();
-      }
-      function kickAnimation() {
-        if (!rafId && canvasVisible && !document.hidden && !reducedMotion.matches) rafId = requestAnimationFrame(drawFrame);
-      }
-      new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
-
-      $("playToggle").addEventListener("click", () => {
-        ensureAudioGraph();
-        if (state.ctx && state.ctx.state === "suspended") state.ctx.resume().catch(() => {});
-        state.playing = !state.playing;
-        updateAudioParams(); updateUI(); kickAnimation();
-        if (!state.playing) drawFrame(performance.now());
-      });
-      $("routeToggle").addEventListener("click", () => { state.headphones = !state.headphones; updateAudioParams(); updateUI(); });
-
-      const fBtn = $("frissonBtn");
-      fBtn.addEventListener("pointerdown", startFrissonCharge);
-      fBtn.addEventListener("pointerup", () => releaseFrissonCharge());
-      fBtn.addEventListener("pointerleave", () => { if (state.charging) releaseFrissonCharge(); });
-
-      const bandBtns = Array.from($("bandTabs").querySelectorAll(".band-btn"));
-      bandBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.band = btn.dataset.band; state.beatHz = BANDS[state.band].beat;
-          updateUI(); updateAudioParams(); drawFrame(performance.now());
-        });
-      });
-
-      (() => {
-        const panel = $("vesselPanel");
-        let dragging = false, startX = 0, startHz = 10.0;
-        function bandForHz(hz) { return hz < 4 ? "delta" : hz < 8 ? "theta" : hz < 20 ? "alpha" : "gamma"; }
-        panel.addEventListener("pointerdown", (e) => {
-          const w = WASHES.find((x) => x.id === state.wash);
-          if (w && w.pure) return;
-          dragging = true; startX = e.clientX; startHz = state.beatHz;
-          try { panel.setPointerCapture(e.pointerId); } catch (_) {}
-        });
-        panel.addEventListener("pointermove", (e) => {
-          if (!dragging) return;
-          const snapped = Math.round(Math.max(1.5, Math.min(42.0, startHz + (e.clientX - startX) * 0.14)) * 2) / 2;
-          if (Math.abs(snapped - state.beatHz) >= 0.49) {
-            state.beatHz = snapped; state.band = bandForHz(snapped);
-            updateUI(); updateAudioParams(); drawFrame(performance.now());
-          }
-        });
-        panel.addEventListener("pointerup", () => { dragging = false; });
-        panel.addEventListener("pointercancel", () => { dragging = false; });
-      })();
-
-      $("themeToggle").addEventListener("click", () => {
-        state.night = !state.night;
-        try { localStorage.setItem("mosto-theme", state.night ? "dark" : "light"); } catch (_) {}
-        if (state.night) document.documentElement.setAttribute("data-theme", "night");
-        else document.documentElement.removeAttribute("data-theme");
-        updateUI(); drawFrame(performance.now());
-      });
-      $("langToggle").addEventListener("click", () => {
-        state.lang = state.lang === "zh" ? "en" : "zh";
-        document.documentElement.lang = state.lang === "zh" ? "zh-Hans" : "en";
-        updateUI();
-      });
-
-      /* Scroll-spy nav anchoring */
-      const navIds = ["field", "preview", "pillars", "safety"];
-      const navLinks = document.querySelectorAll('.nav-link[href^="#"]');
-      if ("IntersectionObserver" in window && navLinks.length) {
-        const spy = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              const h = "#" + entry.target.id;
-              navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === h));
-            }
-          });
-        }, { rootMargin: "-30% 0px -60% 0px" });
-        navIds.forEach((id) => { const el = $(id); if (el) spy.observe(el); });
-      }
-
-      const mmReadBar = $("mmReadBar"), mmStickyCta = $("mmStickyCta");
-      window.addEventListener("scroll", () => {
-        const y = window.scrollY || 0;
-        const h = document.documentElement.scrollHeight - window.innerHeight;
-        if (mmReadBar && h > 0) mmReadBar.style.width = Math.min(100, (y / h) * 100).toFixed(1) + "%";
-        if (mmStickyCta) mmStickyCta.classList.toggle("show", y > 560);
-      }, { passive: true });
-
-      /* Visual Lab: 4-Band Waveform Cards + Hum-to-Tune + Postcard Previewer */
-      document.querySelectorAll("[data-vizband]").forEach((card) => {
-        card.addEventListener("click", () => {
-          const bk = card.getAttribute("data-vizband");
-          if (!BANDS[bk]) return;
-          state.band = bk; state.beatHz = BANDS[bk].beat;
-          updateUI(); updateAudioParams(); triggerFrissonBloom(0.65); drawFrame(performance.now());
-        });
-      });
-      const humEq = $("humEq"), humReadout = $("humReadout");
-      const humHeights = {
-        "110": [46, 58, 42, 64, 52, 38, 44, 30, 22],
-        "174": [24, 42, 58, 50, 66, 46, 54, 36, 22],
-        "220": [18, 32, 48, 62, 54, 68, 56, 44, 28]
-      };
-      document.querySelectorAll("[data-hum]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const hz = parseFloat(btn.getAttribute("data-hum") || "174");
-          const lbl = btn.getAttribute("data-humlabel") || "";
-          document.querySelectorAll("[data-hum]").forEach((b) => { b.classList.toggle("primary", b === btn); });
-          if (humReadout) humReadout.textContent = lbl;
-          if (humEq) {
-            const arr = humHeights[String(hz)] || humHeights["174"];
-            humEq.querySelectorAll(".hum-bar").forEach((bar, i) => { bar.style.height = (arr[i] || 30) + "px"; });
-          }
-          ensureAudioGraph();
-          if (state.ctx && state.ctx.state === "suspended") state.ctx.resume().catch(() => {});
-          if (state.ctx && state.master) {
-            [1, 1.5].forEach((m, idx) => {
-              const t = state.ctx.currentTime + idx * 0.06;
-              const o = state.ctx.createOscillator(), g = state.ctx.createGain();
-              o.type = "sine"; o.frequency.value = hz * m;
-              g.gain.setValueAtTime(0.0001, t);
-              g.gain.exponentialRampToValueAtTime(0.08 / (idx + 1), t + 0.05);
-              g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-              o.connect(g).connect(state.master); o.start(t); o.stop(t + 1.25);
-            });
-            if (!state.playing) {
-              state.master.gain.setTargetAtTime(0.85, state.ctx.currentTime, 0.03);
-              setTimeout(() => { if (!state.playing && state.ctx && state.master) state.master.gain.setTargetAtTime(0.0001, state.ctx.currentTime, 0.12); }, 1250);
-            }
-          }
-        });
-      });
-      const pcFrame = $("postcardFrame"), pcIcon = $("postcardIcon");
-      document.querySelectorAll("[data-pcstyle]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const isOled = btn.getAttribute("data-pcstyle") === "oled";
-          document.querySelectorAll("[data-pcstyle]").forEach((b) => { b.classList.toggle("primary", b === btn); });
-          if (pcFrame) pcFrame.classList.toggle("is-oled", isOled);
-          if (pcIcon) pcIcon.src = isOled ? "../assets/apps/miemou-dark.png?v=20261130i2" : "../assets/apps/miemou-day.png?v=20261130i2";
-        });
-      });
-
-      updateUI();
-      resizeCanvas();
-    })();
-  </script>
+  <script src="../assets/miemou-page.js?v=20261201d1" defer></script>
 </body>
 </html>

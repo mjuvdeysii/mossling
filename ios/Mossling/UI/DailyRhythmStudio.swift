@@ -262,7 +262,6 @@ struct RhythmView: View {
         .pageBackground(tone: Crayon.tangerine)
         .navigationTitle(L10n.t("一天的节奏", "Daily Rhythm"))
         .navigationSubtitle(month == 0 ? L10n.t("出生", "Newborn") : L10n.t("满 \(month) 个月", month == 1 ? "1 month" : "\(month) months"))
-        .sensoryFeedback(.selection, trigger: selectedStage)
     }
 
     // MARK: - 1. 5-Stage Developmental Evolution Rail
@@ -548,11 +547,17 @@ struct RhythmView: View {
     }
 
     private func loomAccessibilityValue(avgSleep: Double?) -> String {
-        let base = "\(selectedStage.sleepRangeText) \(selectedStage.sleepNote); \(selectedStage.activityHeadline); \(selectedStage.screenHeadline)"
-        if let avgSleep {
-            return base + L10n.t("；近 7 天日均睡 \(String(format: "%.1f", avgSleep)) 小时", "; 7-day average sleep \(String(format: "%.1f", avgSleep)) hours")
+        var parts: [String] = []
+        if let hour = inspectedHour {
+            let insight = hourInsight(hour: hour, stage: selectedStage)
+            let range = String(format: "%02d:00–%02d:00", hour, (hour + 1) % 24)
+            parts.append(L10n.t("当前查看 \(range)，\(insight.title)，\(insight.detail)", "Inspecting \(range), \(insight.title), \(insight.detail)"))
         }
-        return base
+        parts.append("\(selectedStage.sleepRangeText) \(selectedStage.sleepNote); \(selectedStage.activityHeadline); \(selectedStage.screenHeadline)")
+        if let avgSleep {
+            parts.append(L10n.t("近 7 天日均睡 \(String(format: "%.1f", avgSleep)) 小时", "7-day average sleep \(String(format: "%.1f", avgSleep)) hours"))
+        }
+        return parts.joined(separator: L10n.isEnglish ? "; " : "；")
     }
 
     // MARK: - 3. Sleep Rhythm Dimension Card

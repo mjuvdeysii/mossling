@@ -90,7 +90,8 @@ struct Month06ShowcaseCover: View {
                     flat: flat,
                     compact: compact,
                     lightDirection: CGPoint(x: 0.76, y: -0.64),
-                    secondaryLagDegrees: -ottoLean * 0.30
+                    secondaryLagDegrees: -ottoLean * 0.30,
+                    showGroundShadow: false
                 )
                 .position(ottoCenter)
 
@@ -109,7 +110,8 @@ struct Month06ShowcaseCover: View {
                     flat: flat,
                     compact: compact,
                     lightDirection: CGPoint(x: 0.76, y: -0.64),
-                    secondaryLagDegrees: -mossLean * 0.45 + (tapBurst > 0 ? sin(tapBurst * .pi) * 10.0 : 0)
+                    secondaryLagDegrees: -mossLean * 0.45 + (tapBurst > 0 ? sin(tapBurst * .pi) * 10.0 : 0),
+                    showGroundShadow: false
                 )
                 .position(mossCenter)
 

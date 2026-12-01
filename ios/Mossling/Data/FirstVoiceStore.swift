@@ -335,7 +335,9 @@ final class FirstVoiceController {
     }
 
     private func deactivateSessionIfIdle() {
-        guard !SoundscapeEngine.shared.hasActiveEngine && !ToyboxAudioEngine.shared.isPlaying else { return }
+        guard !SoundscapeEngine.shared.hasActiveEngine,
+              !ToyboxAudioEngine.shared.isPlaying,
+              SpeechReader.activeReader?.isSpeaking != true else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 

@@ -622,8 +622,11 @@ enum ClinicSnapshotPDF {
             }
         }
 
-        // Compute recent `days` completed prior days averages (excluding partial today and non-care play logs)
+        // Compute recent `days` completed prior days averages (per-category denominator so graduating diapers never skews averages)
         var loggedDays = 0
+        var feedDays = 0
+        var sleepDays = 0
+        var diaperDays = 0
         var totalFeeds = 0
         var totalSleepSec = 0.0
         var totalDiapers = 0
@@ -648,6 +651,9 @@ enum ClinicSnapshotPDF {
                 let dayDiapers = dayCareLogs.filter { $0.type == LogType.diaper && !$0.carriedOver(into: d) }.count
                 if dayFeeds > 0 || daySleep > 0 || dayDiapers > 0 {
                     loggedDays += 1
+                    if dayFeeds > 0 { feedDays += 1 }
+                    if daySleep > 0 { sleepDays += 1 }
+                    if dayDiapers > 0 { diaperDays += 1 }
                     totalFeeds += dayFeeds
                     totalSleepSec += daySleep
                     totalDiapers += dayDiapers
@@ -658,15 +664,18 @@ enum ClinicSnapshotPDF {
             if log.type == LogType.temp { tempRecords.append(log) }
             if log.type == LogType.medicine { medRecords.append(log) }
         }
-        let denom = max(1, loggedDays)
-        let avgSleepHr = (totalSleepSec / Double(denom)) / 3600.0
-        let avgFeeds = Double(totalFeeds) / Double(denom)
-        let avgDiapers = Double(totalDiapers) / Double(denom)
+        let avgSleepHr = sleepDays > 0 ? (totalSleepSec / Double(sleepDays)) / 3600.0 : 0
+        let avgFeeds = feedDays > 0 ? Double(totalFeeds) / Double(feedDays) : 0
+        let avgDiapers = diaperDays > 0 ? Double(totalDiapers) / Double(diaperDays) : 0
+        var metricParts: [String] = []
+        if feedDays > 0 { metricParts.append(String(format: L10n.t("日均喂奶：%.1f 次（%d天）", "Feeds: %.1f/d (%dd)"), avgFeeds, feedDays)) }
+        if sleepDays > 0 { metricParts.append(String(format: L10n.t("日均睡眠：%.1f 小时（%d天）", "Sleep: %.1f h/d (%dd)"), avgSleepHr, sleepDays)) }
+        if diaperDays > 0 { metricParts.append(String(format: L10n.t("日均尿布：%.1f 片（%d天）", "Diapers: %.1f/d (%dd)"), avgDiapers, diaperDays)) }
         var careLines = loggedDays == 0
             ? [L10n.t("近 \(days) 天暂无完整整日喂睡与尿布均值（仅当日临时记录不计入日均）", "No completed prior days for \(days)-day averages yet (partial today excluded).")]
             : [
                 L10n.t("完整记录天数：\(loggedDays) / \(days) 天", "Completed days: \(loggedDays) of \(days)"),
-                String(format: L10n.t("日均喂奶：%.1f 次 · 日均睡眠：%.1f 小时 · 日均尿布：%.1f 片", "Daily avg · Feeds: %.1f · Sleep: %.1f h · Diapers: %.1f"), avgFeeds, avgSleepHr, avgDiapers)
+                metricParts.joined(separator: " · ")
             ]
         if let maxTemp = tempRecords.compactMap(\.amount).max() {
             careLines.append(L10n.t("近 \(days) 天体温记录（\(tempRecords.count) 次），最高：\(L10n.temperature(tenthsC: maxTemp))", "Temp logs (\(tempRecords.count)) in past \(days)d · peak: \(L10n.temperature(tenthsC: maxTemp))"))
@@ -882,7 +891,7 @@ enum ClinicSnapshotPDF {
             func measureHeight(_ string: String, attrs: [NSAttributedString.Key: Any]) -> (NSAttributedString, CGFloat) {
                 let ns = NSAttributedString(string: string, attributes: attrs)
                 let box = ns.boundingRect(
-                    with: CGSize(width: contentWidth, height: pageRect.height - 96),
+                    with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude),
                     options: [.usesLineFragmentOrigin, .usesFontLeading],
                     context: nil
                 )
@@ -891,9 +900,44 @@ enum ClinicSnapshotPDF {
 
             func drawText(_ string: String, attrs: [NSAttributedString.Key: Any], spacingAfter: CGFloat = 6) {
                 let (ns, h) = measureHeight(string, attrs: attrs)
-                ensureSpace(h)
-                ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-                y += h + spacingAfter
+                let bottomLimit = pageRect.height - 44
+                if h <= bottomLimit - 62 {
+                    ensureSpace(h)
+                    ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+                    y += h + spacingAfter
+                    return
+                }
+                let storage = NSTextStorage(attributedString: ns)
+                let lm = NSLayoutManager()
+                let tc = NSTextContainer(size: CGSize(width: contentWidth, height: .greatestFiniteMagnitude))
+                tc.lineFragmentPadding = 0
+                lm.addTextContainer(tc)
+                storage.addLayoutManager(lm)
+                lm.ensureLayout(for: tc)
+                let totalGlyphs = lm.numberOfGlyphs
+                var glyphIdx = 0
+                while glyphIdx < totalGlyphs {
+                    if bottomLimit - y < 18 { ensureSpace(bottomLimit) }
+                    let pageAvail = max(18, bottomLimit - y)
+                    var chunkEnd = glyphIdx
+                    var chunkH: CGFloat = 0
+                    while chunkEnd < totalGlyphs {
+                        var lineRange = NSRange(location: 0, length: 0)
+                        let lineRect = lm.lineFragmentRect(forGlyphAt: chunkEnd, effectiveRange: &lineRange)
+                        let lineH = max(12, ceil(lineRect.height))
+                        if chunkH > 0 && chunkH + lineH > pageAvail { break }
+                        chunkH += lineH
+                        chunkEnd = max(chunkEnd + 1, NSMaxRange(lineRange))
+                    }
+                    let charRange = lm.characterRange(forGlyphRange: NSRange(location: glyphIdx, length: max(1, chunkEnd - glyphIdx)), actualGlyphRange: nil)
+                    let slice = ns.attributedSubstring(from: charRange)
+                    let sliceH = ceil(slice.boundingRect(with: CGSize(width: contentWidth, height: pageAvail + 4), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2
+                    slice.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: sliceH), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+                    y += sliceH
+                    glyphIdx = chunkEnd
+                    if glyphIdx < totalGlyphs { ensureSpace(bottomLimit) }
+                }
+                y += spacingAfter
             }
 
             drawText(L10n.t("摸索台灯 · 儿保诊室一页摘要", "Moss & Otto · Pediatric Clinic Snapshot"), attrs: titleAttr, spacingAfter: 4)

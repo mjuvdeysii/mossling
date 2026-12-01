@@ -1,750 +1,587 @@
 <!doctype html>
 <html lang="zh-Hans">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mosto键盘 · 全拼九宫格离线精准中文输入法</title>
-<meta name="description" content="Mosto键盘是磨石工坊 · Mosto Works 出品的纯离线 iOS 中文输入法，原生支持全拼全键盘与单手九宫格，并内置可选双拼方案，以触点几何纠错与零联网隐私守护每天的高频输入。">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="磨石工坊 · Mosto Works">
-<meta property="og:title" content="Mosto键盘 · 全拼九宫格离线精准中文输入法">
-<meta property="og:description" content="Mosto键盘是磨石工坊 · Mosto Works 出品的纯离线 iOS 中文输入法，原生支持全拼全键盘与单手九宫格，并内置可选双拼方案，以触点几何纠错与零联网隐私守护每天的高频输入。">
-<meta name="twitter:card" content="summary">
-<link rel="icon" type="image/svg+xml" href="../brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
-<link rel="icon" type="image/svg+xml" href="../brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
-<style>
-:root{
-  --bg:#F5F6FA;
-  --surface:#FFFFFF;
-  --surface-muted:#ECEFF6;
-  --ink:#1E192B;
-  --sub:#6A6478;
-  --line:#E2E6F0;
-  --violet:#633EBF;
-  --on-violet:#FFFFFF;
-  --amber:#D69A34;
-  --moss:#55704A;
-  --otto:#203872;
-  --shadow:0 12px 32px rgba(30,25,43,.06);
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#0B0D14;
-    --surface:#131724;
-    --surface-muted:#1B2032;
-    --ink:#F4F1FA;
-    --sub:#A7A1B8;
-    --line:rgba(255,255,255,.11);
-    --violet:#A78BFA;
-    --on-violet:#1A1429;
-    --amber:#FFC45A;
-    --moss:#7EA86E;
-    --otto:#7FA6E8;
-    --shadow:0 14px 36px rgba(0,0,0,.35);
-  }
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--ink);
-  font:16px/1.68 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
-  -webkit-text-size-adjust:100%;
-  -webkit-font-smoothing:antialiased;
-}
-a{color:var(--violet);text-decoration:none}
-a:hover{text-decoration:underline}
-.topbar{
-  position:sticky;
-  top:0;
-  z-index:20;
-  backdrop-filter:blur(16px);
-  -webkit-backdrop-filter:blur(16px);
-  background:color-mix(in srgb,var(--bg) 86%,transparent);
-  border-bottom:1px solid var(--line);
-}
-.topbar-inner{
-  max-width:1040px;
-  margin:0 auto;
-  padding:14px 20px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:16px;
-  flex-wrap:wrap;
-}
-.brand{
-  display:inline-flex;
-  align-items:center;
-  gap:10px;
-  font-weight:700;
-  color:var(--ink);
-  letter-spacing:-.01em;
-}
-.brand picture,.brand img{
-  display:block;
-  width:24px;
-  height:24px;
-  border-radius:6px;
-}
-nav{
-  display:flex;
-  align-items:center;
-  gap:16px;
-  flex-wrap:wrap;
-  font-size:14px;
-  font-weight:500;
-}
-nav a{color:var(--sub)}
-nav a:hover,nav a[aria-current="page"]{color:var(--ink);text-decoration:none}
-.wrap{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
-.narrow{max-width:780px}
-.card{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:22px;
-  padding:22px 24px;
-  box-shadow:var(--shadow);
-}
-.btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  padding:12px 20px;
-  border-radius:14px;
-  font-size:15px;
-  font-weight:600;
-  transition:transform .15s ease,opacity .15s ease;
-}
-.btn:hover{text-decoration:none;transform:translateY(-1px)}
-.btn-primary{background:var(--violet);color:var(--on-violet)}
-.btn-secondary{background:var(--surface-muted);color:var(--ink);border:1px solid var(--line)}
-.pill{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  padding:5px 12px;
-  border-radius:999px;
-  font-size:12px;
-  font-weight:600;
-  background:color-mix(in srgb,var(--violet) 12%,transparent);
-  color:var(--violet);
-}
-.pill-moss{background:color-mix(in srgb,var(--moss) 14%,transparent);color:var(--moss)}
-.pill-amber{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
-footer{
-  margin-top:48px;
-  padding-top:24px;
-  border-top:1px solid var(--line);
-  color:var(--sub);
-  font-size:13px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:16px;
-  flex-wrap:wrap;
-}
-.footer-brand{
-  display:inline-flex;
-  align-items:center;
-  gap:12px;
-  flex-wrap:wrap;
-}
-.footer-brand picture,.footer-brand img{
-  display:block;
-  height:22px;
-  width:auto;
-}
-.footer-links{display:flex;gap:16px;flex-wrap:wrap}
-.footer-links a{color:var(--sub)}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mosto键盘 · 全拼九宫格离线精准中文输入法</title>
+  <meta name="description" content="Mosto键盘：纯离线 iOS 中文输入法，原生支持 26 键全拼、单手九宫格与小鹤双拼，内置 34.6 万本机词库与触点几何纠错，免开完全访问。">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="磨石工坊 · Mosto Works">
+  <meta property="og:title" content="Mosto键盘 · 全拼九宫格离线精准中文输入法">
+  <meta property="og:description" content="纯离线 iOS 中文输入法，原生支持 26 键全拼、单手九宫格与小鹤双拼，免开完全访问。">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://mostoworks.com/keyboard/">
+  <link rel="icon" type="image/svg+xml" href="../brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="../brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="../assets/apps/keyboard-day.png?v=20261130i2">
+  <script src="../assets/theme-init.js?v=20261201c1"></script>
+  <link rel="stylesheet" href="../assets/mosto-aaa.css?v=20261201c1">
+  <style>
+    :root { --accent: var(--mw-kb); --accent-soft: var(--mw-kb-soft); --accent-ink: var(--mw-kb-ink); }
 
-.hero{
-  position:relative;
-  overflow:hidden;
-  border-radius:28px;
-  padding:36px 32px;
-  background:radial-gradient(circle at 82% 12%,color-mix(in srgb,var(--amber) 22%,transparent),transparent 46%),
-             radial-gradient(circle at 14% 85%,color-mix(in srgb,var(--violet) 16%,transparent),transparent 52%),
-             var(--surface);
-  border:1px solid var(--line);
-  box-shadow:var(--shadow);
-  display:grid;
-  grid-template-columns:1.25fr .95fr;
-  gap:28px;
-  align-items:center;
-}
-@media (max-width:780px){.hero{grid-template-columns:1fr;padding:26px 20px}}
-.hero-badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.hero h1{font-size:38px;line-height:1.18;margin:0 0 14px;letter-spacing:-.025em}
-@media (max-width:600px){.hero h1{font-size:30px}}
-.hero p{margin:0 0 22px;color:var(--sub);font-size:16.5px;max-width:54ch}
-.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
-.hero-stage{
-  background:var(--surface-muted);
-  border:1px solid var(--line);
-  border-radius:22px;
-  padding:20px;
-  display:flex;
-  flex-direction:column;
-  gap:14px;
-}
-.preview-bar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:8px 12px;
-  font-size:13px;
-}
-.preview-cands{display:flex;gap:10px;font-weight:600;color:var(--ink)}
-.preview-fix{color:var(--violet);font-size:12px;font-weight:600}
-.key-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.kcap{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:10px;
-  height:38px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-weight:600;
-  font-size:14px;
-  box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 8%,transparent);
-}
-.kcap.accent{background:var(--violet);color:var(--on-violet);border-color:transparent}
-.kcap.amber{background:color-mix(in srgb,var(--amber) 24%,var(--surface));color:var(--ink)}
-.section-head{margin:48px 0 18px}
-.section-head h2{font-size:26px;margin:6px 0 4px;letter-spacing:-.02em}
-.section-head p{margin:0;color:var(--sub)}
-.bento{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media (max-width:860px){.bento{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:580px){.bento{grid-template-columns:1fr}}
-.bento .card{padding:20px 22px;display:flex;flex-direction:column;gap:8px}
-.bento h3{margin:4px 0 2px;font-size:17px}
-.bento p{margin:0;color:var(--sub);font-size:14.5px}
-.icon-box{
-  width:36px;height:36px;border-radius:10px;
-  display:inline-flex;align-items:center;justify-content:center;
-  font-weight:700;font-size:14px;
-  background:color-mix(in srgb,var(--violet) 14%,transparent);
-  color:var(--violet);
-}
-.icon-box.moss{background:color-mix(in srgb,var(--moss) 15%,transparent);color:var(--moss)}
-.icon-box.amber{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
-.icon-box.otto{background:color-mix(in srgb,var(--otto) 15%,transparent);color:var(--otto)}
-.family-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
-@media (max-width:760px){.family-grid{grid-template-columns:1fr}}
-.member-tag{font-size:12px;font-weight:600;color:var(--sub)}
-.sister-banner{
-  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--otto) 8%,var(--surface)),color-mix(in srgb,var(--amber) 10%,var(--surface)));
-}
-.support-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:16px}
-@media (max-width:780px){.support-grid{grid-template-columns:1fr}}
-.steps{margin:0;padding-left:20px}
-.steps li{margin:10px 0}
-details{border-bottom:1px solid var(--line);padding:12px 0}
-details:last-of-type{border-bottom:none}
-summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
-summary::-webkit-details-marker{display:none}
-details p{margin:8px 0 0;color:var(--sub);font-size:14.5px}
-:focus-visible{outline:2.5px solid var(--violet);outline-offset:3px;border-radius:8px}
-.skip-link{position:fixed;top:-100px;left:16px;z-index:100;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600}
-.skip-link:focus{top:14px}
-[data-theme="dark"]{--bg:#0B0D14;--surface:#131724;--surface-muted:#1B2032;--ink:#F4F1FA;--sub:#A7A1B8;--line:rgba(255,255,255,.11);--violet:#A78BFA;--on-violet:#1A1429;--amber:#FFC45A;--moss:#7EA86E;--otto:#7FA6E8;--shadow:0 14px 36px rgba(0,0,0,.35)}
-[data-theme="light"]{--bg:#F5F6FA;--surface:#FFFFFF;--surface-muted:#ECEFF6;--ink:#1E192B;--sub:#6A6478;--line:#E2E6F0;--violet:#633EBF;--on-violet:#FFFFFF;--amber:#D69A34;--moss:#55704A;--otto:#203872;--shadow:0 12px 32px rgba(30,25,43,.06)}
-.kb-demo-pills{display:flex;gap:6px;flex-wrap:wrap}
-.kb-demo-pill{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--sub);font-size:12px;font-weight:600;cursor:pointer}
-.kb-demo-pill.active{background:var(--violet);color:var(--on-violet);border-color:transparent}
-.theme-pill{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer}
-.ip-avatar{width:46px;height:46px;object-fit:contain;margin-bottom:6px;display:block}
-.read-progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;background:linear-gradient(90deg,var(--violet),var(--amber));pointer-events:none;transition:width 80ms linear}
-.layout-switch{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
-.layout-switch button{padding:4px 10px;border-radius:999px;border:none;background:none;color:var(--sub);font-size:12px;font-weight:700;cursor:pointer}
-.layout-switch button.active{background:var(--violet);color:var(--on-violet)}
-.t9-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.t9-cap{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 8%,transparent)}
-.t9-cap small{font-size:10px;font-weight:600;color:var(--sub)}
-.t9-cap.accent{background:var(--violet);color:var(--on-violet);border-color:transparent}
-.t9-cap.accent small{color:var(--on-violet);opacity:.85}
-.sticky-cta{position:fixed;left:50%;bottom:18px;z-index:45;transform:translate(-50%,110px);opacity:0;pointer-events:none;transition:transform 240ms ease,opacity 240ms ease;display:inline-flex;align-items:center;gap:14px;padding:8px 10px 8px 18px;border-radius:999px;background:rgba(19,23,36,.94);color:#F4F1FA;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 40px rgba(0,0,0,.36);font-size:13.5px;font-weight:600;white-space:nowrap}
-.sticky-cta.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-.sticky-cta a{padding:7px 14px;border-radius:999px;background:#A78BFA;color:#130F21;font-weight:700;font-size:13px}
-.sticky-cta a:hover{text-decoration:none;opacity:.92}
-.viz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media (max-width:900px){.viz-grid{grid-template-columns:1fr}}
-.viz-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
-.viz-stage{background:var(--surface-muted);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.viz-stage svg{width:100%;height:auto;display:block}
-.viz-pills{display:flex;gap:6px;flex-wrap:wrap}
-.viz-pill{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--sub);font-size:12px;font-weight:600;cursor:pointer}
-.viz-pill.active{background:var(--violet);color:var(--on-violet);border-color:transparent}
-.math-bubble{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:ui-monospace,monospace;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.math-cand{padding:5px 12px;border-radius:999px;border:none;background:var(--violet);color:var(--on-violet);font-weight:700;font-size:13px;cursor:pointer}
-.kb-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
-@media (max-width:680px){.kb-metrics{grid-template-columns:1fr}}
-.kb-metric{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:4px}
-.kb-metric strong{font-size:22px;letter-spacing:-.02em;color:var(--violet)}
-.kb-metric span{font-size:13px;color:var(--sub)}
-@media (max-width:680px){
-  html,body{overflow-x:clip}
-  .topbar-inner{padding:10px 14px 8px;gap:8px}
-  nav{width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:8px;padding-bottom:2px}
-  nav::-webkit-scrollbar{display:none}
-  nav a,nav button{flex-shrink:0;white-space:nowrap}
-  nav a{padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px}
-  .wrap{padding:16px 14px max(80px,env(safe-area-inset-bottom))}
-  .hero{padding:18px 14px;border-radius:22px;gap:18px;grid-template-columns:minmax(0,1fr)}
-  .hero>*{min-width:0;max-width:100%}
-  .hero h1{font-size:24px;line-height:1.22}
-  .hero p{font-size:14px;margin-bottom:14px}
-  .hero-cta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .hero-cta .btn-primary{grid-column:1 / -1;min-height:46px}
-  .hero-cta .btn-secondary{min-height:42px;padding:8px 10px;font-size:13.5px}
-  .hero-stage{padding:12px 10px;border-radius:18px;gap:10px;min-width:0;max-width:100%;overflow:hidden}
-  .preview-bar{padding:8px 10px;flex-wrap:wrap}
-  #kb-visual-grid{width:100%;min-width:0}
-  #kb-visual-grid>div{padding:0!important;gap:3px!important;width:100%;min-width:0}
-  .kcap{min-width:0;width:100%;padding:0;height:38px;font-size:13px;border-radius:7px}
-  .t9-cap{height:46px;min-width:0}
-  .kb-demo-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;max-width:100%}
-  .kb-demo-pills::-webkit-scrollbar{display:none}
-  .kb-demo-pill{flex-shrink:0;white-space:nowrap}
-  .section-head{margin:34px 0 14px}
-  .section-head h2{font-size:21px}
-  .viz-card{padding:16px 14px;border-radius:18px;min-width:0}
-  .kb-metrics{grid-template-columns:repeat(3,1fr);gap:8px}
-  .kb-metric{padding:12px 10px;border-radius:14px;min-width:0}
-  .kb-metric strong{font-size:17px}
-  .kb-metric span{font-size:11.5px;line-height:1.35}
-  .family-grid{grid-template-columns:repeat(3,1fr);gap:8px}
-  .family-grid .card{padding:12px 8px;border-radius:16px;text-align:center;min-width:0}
-  .family-grid .ip-avatar{margin:0 auto 6px;width:48px;height:48px}
-  .family-grid .member-tag,.family-grid p{display:none}
-  .family-grid h3{font-size:14px;margin:0!important}
-  .card{padding:18px 16px;border-radius:18px}
-  .sticky-cta{bottom:max(14px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px);padding:7px 8px 7px 14px;gap:10px;font-size:12px}
-  .sticky-cta span{overflow:hidden;text-overflow:ellipsis}
-}
-a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-button:active,.btn:active{transform:scale(0.97)}
-h1,h2{text-wrap:balance}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.001ms!important}}
-</style>
-<link rel="canonical" href="https://mostoworks.com/keyboard/">
+    .kb-hero-atmosphere {
+      position: relative; overflow: hidden;
+      background:
+        radial-gradient(62% 48% at 50% 0%, rgba(91, 55, 184, 0.14) 0%, transparent 72%),
+        linear-gradient(to right, rgba(91, 55, 184, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(91, 55, 184, 0.032) 1px, transparent 1px),
+        var(--mw-bg);
+      background-size: 100% 100%, 48px 48px, 48px 48px, 100% 100%;
+    }
+    [data-theme="dark"] .kb-hero-atmosphere {
+      background:
+        radial-gradient(64% 50% at 50% 0%, rgba(179, 152, 255, 0.16) 0%, transparent 72%),
+        linear-gradient(to right, rgba(179, 152, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(179, 152, 255, 0.045) 1px, transparent 1px),
+        var(--mw-bg);
+      background-size: 100% 100%, 48px 48px, 48px 48px, 100% 100%;
+    }
+
+    .kb-hero { padding: 34px 0 60px; text-align: center; }
+    .kb-icon-ring {
+      display: inline-block; padding: 5px; border-radius: 26px; margin: 0 auto 16px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.32));
+      border: 1px solid var(--mw-line-strong);
+      box-shadow: 0 22px 48px -12px rgba(45, 28, 96, 0.28), var(--mw-specular);
+    }
+    [data-theme="dark"] .kb-icon-ring {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+      box-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.72), 0 0 38px -10px rgba(179, 152, 255, 0.34);
+    }
+    .kb-hero-icon { width: 88px; height: 88px; border-radius: 22px; display: block; }
+    .kb-hero h1 { margin: 0 auto 10px; max-width: 16ch; font-size: clamp(2.4rem, 5.6vw, 4.25rem); font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; }
+    .kb-hero-actions { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 20px 0 34px; }
+    .kb-hero-link { font-size: var(--text-sm); font-weight: 700; color: var(--mw-ink); padding: 8px 6px; }
+
+    /* Hardware Typing Deck */
+    .kb-hardware {
+      max-width: 820px; margin: 0 auto; text-align: left;
+      background: linear-gradient(180deg, #151A2A 0%, #0B0F1A 100%); color: #F2F6FA;
+      border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 32px; padding: 24px;
+      box-shadow: 0 42px 96px -24px rgba(10, 12, 28, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .kb-hw-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .kb-hw-status { font-size: var(--text-sm); font-weight: 600; color: #A6B6CC; }
+    .kb-hw-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .kb-sound-btn {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05); color: #CBD5E1; font-size: 0.8125rem; font-weight: 600;
+    }
+    .kb-sound-btn[aria-pressed="true"] { background: rgba(179, 152, 255, 0.22); border-color: #B398FF; color: #F2ECFF; }
+
+    .kb-display {
+      background: #070A12; border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 20px; padding: 15px 18px; display: flex; flex-direction: column; gap: 11px;
+    }
+    .kb-display-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .kb-input-group { display: inline-flex; align-items: center; gap: 10px; }
+    .kb-mosto-avatar { width: 30px; height: 30px; object-fit: contain; transition: transform 160ms var(--ease-out); }
+    .kb-mosto-avatar.hop { transform: translateY(-4px) scale(1.08); }
+    .kb-input-text { font-size: 1.06rem; font-weight: 700; color: #E4DDFF; }
+    .kb-caret { display: inline-block; width: 2px; height: 1em; background: #B398FF; vertical-align: -2px; margin-left: 2px; animation: kbBlink 1.1s steps(2) infinite; }
+    @keyframes kbBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    .kb-fix-note { font-size: var(--text-sm); font-weight: 700; color: #F5B841; }
+    .kb-cand-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .kb-cand-btn { padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.10); background: #1A2136; color: #F2F6FA; font-size: var(--text-body); font-weight: 700; }
+    .kb-cand-btn.is-top { background: #7C5AE2; border-color: transparent; color: #FFFFFF; }
+    .kb-clear-btn { margin-left: auto; padding: 6px 11px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: transparent; color: #94A3B8; font-size: 0.8125rem; font-weight: 600; }
+
+    #kb-visual-grid { display: flex; flex-direction: column; gap: 7px; }
+    .qw-row { display: grid; gap: 6px; }
+    .qw-row.r10 { grid-template-columns: repeat(10, 1fr); }
+    .qw-row.r9 { grid-template-columns: repeat(9, 1fr); padding: 0 22px; }
+    .qw-row.r8 { grid-template-columns: repeat(8, 1fr); padding: 0 42px; }
+    .kcap {
+      height: 46px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.11);
+      background: linear-gradient(180deg, #27304B 0%, #1B2237 100%);
+      box-shadow: 0 3px 0 #090C15, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      color: #F4F1FA; font-size: 1rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 90ms var(--ease-out), background 120ms var(--ease-out);
+    }
+    .kcap:active, .kcap.accent { transform: translateY(2px); background: linear-gradient(180deg, #8B6BF0 0%, #633EBF 100%); border-color: rgba(255, 255, 255, 0.28); color: #FFFFFF; }
+    .kcap.amber { background: linear-gradient(180deg, #544324 0%, #362B16 100%); border-color: rgba(245, 184, 65, 0.65); color: #FFE4A3; }
+
+    .t9-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 440px; width: 100%; margin: 0 auto; }
+    .t9-cap {
+      height: 54px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.11);
+      background: linear-gradient(180deg, #27304B 0%, #1B2237 100%);
+      box-shadow: 0 3px 0 #090C15, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      color: #F4F1FA; font-weight: 800; font-size: 1rem;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.18;
+    }
+    .t9-cap small { font-size: 0.72rem; font-weight: 600; color: #9FB0C7; letter-spacing: 0.05em; }
+    .t9-cap:active, .t9-cap.accent { transform: translateY(2px); background: linear-gradient(180deg, #8B6BF0 0%, #633EBF 100%); border-color: transparent; color: #FFFFFF; }
+
+    .kb-preset-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+    .kb-demo-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .kb-demo-pill { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); color: #CBD5E1; font-size: 0.8125rem; font-weight: 600; }
+    .kb-demo-pill.active { background: #B398FF; color: #120B24; border-color: transparent; }
+
+    /* Interactive Visual Engine Lab */
+    .viz-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .viz-card {
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-radius: 28px; padding: 22px; box-shadow: var(--shadow-md), var(--mw-specular);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .viz-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .viz-top h3 { margin: 0; font-size: 1.12rem; font-weight: 800; letter-spacing: -0.02em; }
+    .viz-stat { font-size: 0.94rem; font-weight: 800; color: var(--accent); }
+    .viz-stage {
+      background: var(--mw-bg); border: 1px solid var(--mw-line);
+      border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .viz-stage svg { width: 100%; height: auto; display: block; }
+    #kbHeatSvg { cursor: crosshair; }
+    .viz-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .viz-pill { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--mw-line); background: var(--mw-surface); color: var(--mw-ink-2); font-size: 0.78rem; font-weight: 700; }
+    .viz-pill.active { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+    /* Chat Bubble + Inline Math Simulator */
+    .chat-stream {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .chat-out {
+      align-self: flex-end; max-width: 88%; padding: 8px 13px; border-radius: 14px 14px 4px 14px;
+      background: var(--accent); color: var(--accent-ink); font-size: 0.84rem; font-weight: 700;
+    }
+    .math-bubble {
+      background: var(--mw-surface); border: 1px solid var(--mw-line-strong);
+      border-radius: 14px; padding: 7px 8px 7px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .math-input { flex: 1; min-width: 0; border: none; background: transparent; color: var(--mw-ink); font-family: inherit; font-size: 0.9rem; font-weight: 700; outline: none; }
+    .math-cand { padding: 6px 12px; border-radius: 10px; border: none; flex-shrink: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 0.84rem; }
+
+    /* Animated Sandbox Flow */
+    .pkt-local { animation: pktLoop 2.2s linear infinite; }
+    .pkt-cloud { animation: pktLeak 1.8s linear infinite; }
+    @keyframes pktLoop { 0% { transform: translateX(0px); opacity: 0.2; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(104px); opacity: 0.2; } }
+    @keyframes pktLeak { 0% { transform: translateX(0px); opacity: 0.2; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(148px); opacity: 0.2; } }
+
+    /* 4-Column Hardware Spec Bar */
+    .kb-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+    .kb-metric { background: var(--mw-surface); border: 1px solid var(--mw-line); border-radius: 22px; padding: 18px 20px; box-shadow: var(--shadow-sm); }
+    .kb-metric strong { display: block; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; color: var(--accent); line-height: 1.1; margin-bottom: 4px; }
+    .kb-metric span { display: block; font-size: 0.8125rem; color: var(--mw-ink-2); }
+
+    /* Visual 3-Step iPhone Setup Graphic */
+    .setup-visual-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .setup-step-card {
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-radius: 26px; padding: 20px; box-shadow: var(--shadow-sm), var(--mw-specular);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .setup-step-card svg { width: 100%; height: 108px; display: block; border-radius: 16px; background: var(--mw-bg); border: 1px solid var(--mw-line); }
+    .setup-step-card strong { display: block; font-size: 1rem; font-weight: 800; }
+    .setup-step-card span { display: block; font-size: 0.8125rem; color: var(--mw-ink-2); }
+
+    /* Companions + Sister Dock + Compact FAQ */
+    .family-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .family-card {
+      background: var(--mw-surface); border: 1px solid var(--mw-line);
+      border-radius: 24px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow-sm);
+    }
+    .family-card img { width: 60px; height: 60px; object-fit: contain; flex-shrink: 0; }
+    .family-card h3 { margin: 0 0 2px; font-size: 1.05rem; font-weight: 800; }
+    .family-card span { font-size: 0.8125rem; color: var(--mw-ink-2); }
+
+    .sister-banner {
+      background: #070B13; color: #F2F6FA; border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 28px; padding: 26px 32px; display: flex; align-items: center; justify-content: space-between;
+      gap: 20px; flex-wrap: wrap; box-shadow: var(--shadow-md);
+    }
+    .sister-banner h3 { margin: 0 0 4px; font-size: 1.24rem; font-weight: 800; }
+    .sister-banner span { font-size: var(--text-sm); color: #9FB0C7; }
+    .sister-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .faq-list { background: var(--mw-surface); border: 1px solid var(--mw-line); border-radius: 24px; padding: 4px 24px; box-shadow: var(--shadow-sm); }
+    details { border-bottom: 1px solid var(--mw-line); padding: 14px 0; }
+    details:last-of-type { border-bottom: none; }
+    summary { cursor: pointer; font-weight: 700; font-size: var(--text-body); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; font-size: 1.3rem; color: var(--accent); line-height: 1; }
+    details[open] summary::after { content: "−"; }
+    details p { margin: 8px 0 0; color: var(--mw-ink-2); font-size: var(--text-sm); }
+
+    @media (max-width: 960px) {
+      .viz-grid, .setup-visual-grid { grid-template-columns: 1fr; }
+      .kb-metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .family-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .kb-hero { padding: 20px 0 38px; }
+      .kb-hero-icon { width: 60px; height: 60px; border-radius: 15px; }
+      .kb-hero h1 { font-size: 1.95rem; }
+      .kb-hero-actions { flex-direction: column; gap: 10px; margin-bottom: 24px; }
+      .kb-hero-actions .btn { width: 100%; }
+      .kb-hardware { padding: 14px 10px; border-radius: 22px; gap: 10px; }
+      .qw-row { gap: 3px; }
+      .qw-row.r9 { padding: 0 6px; }
+      .qw-row.r8 { padding: 0 12px; }
+      .kcap { height: 42px; font-size: 0.875rem; border-radius: 8px; }
+      .t9-cap { height: 50px; }
+      .kb-demo-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
+      .kb-demo-pill { text-align: center; padding: 6px 8px; font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .family-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .family-card { flex-direction: column; text-align: center; padding: 12px 6px; gap: 6px; }
+      .family-card img { width: 48px; height: 48px; }
+      .family-card h3 { font-size: 0.86rem; }
+      .family-card span { display: none; }
+      .sister-banner { padding: 20px 16px; border-radius: 22px; }
+      .sister-actions, .sister-actions .btn { width: 100%; }
+    }
+  </style>
 </head>
 <body>
-<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img id="kb-app-icon" src="../assets/apps/keyboard-day.png?v=20261130i2" data-day="../assets/apps/keyboard-day.png?v=20261130i2" data-dark="../assets/apps/keyboard-dark.png?v=20261130i2" alt="Mosto键盘图标" width="26" height="26" style="border-radius:7px;"><span>Mosto键盘</span></a><nav><a href="../index.html" style="font-weight:700;color:var(--ink);">← 磨石工坊</a><a href="#demo" aria-current="page">在线试打</a><a href="#features">核心能力</a><a href="#family">三位伙伴</a><a href="#support">三步启用</a><a href="../mossotto.html">摸索台灯</a><a href="../miemou/">咩哞</a><button class="theme-pill" id="kb-theme-btn" type="button">月夜</button></nav></div></header>
-<main class="wrap">
-  <section class="hero" id="demo">
-    <div>
-      <div class="hero-badges">
-        <span class="pill">iOS 纯离线中文输入法</span>
-        <span class="pill pill-moss">全拼 · 九宫格 · 小鹤双拼 · 免完全访问</span>
-      </div>
-      <h1>iOS 纯离线中文输入法，手滑按偏照样出对字</h1>
-      <p>原生支持 26 键全拼、单手九宫格与小鹤双拼。内置 34.6 万本机词库，不联网、不读剪贴板，直接点键盘就能在线试打。</p>
-      <div class="hero-cta">
-        <a class="btn btn-primary" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">加入 TestFlight 公测</a>
-        <a class="btn btn-secondary" href="#support">三步启用指引</a>
-        <a class="btn btn-secondary" href="#features">六大核心能力</a>
-      </div>
-    </div>
-  <div class="hero-stage" aria-label="Mosto键盘真机在线纠错试玩">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <span style="font-size:12px;font-weight:700;color:var(--sub);">在线真实试打 · 支持切换布局</span>
-      <div class="layout-switch" role="group" aria-label="切换26键与九宫格">
-        <button type="button" class="active" data-kbmode="qwerty">26 键全拼</button>
-        <button type="button" data-kbmode="t9">单手九宫格</button>
-      </div>
-    </div>
-    <div class="preview-bar">
-      <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;"><img src="../assets/ip/mosto_day.png?v=20261130i2" data-day="../assets/ip/mosto_day.png?v=20261130i2" data-dark="../assets/ip/mosto_night.png?v=20261130i2" alt="Mosto" width="24" height="24" style="object-fit:contain;"><span id="kb-input-view" style="font-family:monospace;font-weight:700;color:var(--violet);">nihap</span><div class="preview-cands" id="kb-cands"><button type="button" id="kb-c1" style="background:none;border:none;color:var(--ink);font:inherit;cursor:pointer;padding:2px 6px;">你好</button><button type="button" id="kb-c2" style="background:none;border:none;color:var(--sub);font:inherit;font-weight:500;cursor:pointer;padding:2px 6px;">你好吗</button><button type="button" id="kb-c3" style="background:none;border:none;color:var(--sub);font:inherit;font-weight:500;cursor:pointer;padding:2px 6px;">你好呀</button></div></div>
-      <span class="preview-fix" id="kb-fix">按偏 p 自动纠为 o</span>
-    </div>
-    <div id="kb-visual-grid" style="display:flex;flex-direction:column;gap:5px;">
-      <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:4px;"><button type="button" class="kcap" data-k="q">q</button><button type="button" class="kcap" data-k="w">w</button><button type="button" class="kcap" data-k="e">e</button><button type="button" class="kcap" data-k="r">r</button><button type="button" class="kcap" data-k="t">t</button><button type="button" class="kcap" data-k="y">y</button><button type="button" class="kcap" data-k="u">u</button><button type="button" class="kcap" data-k="i">i</button><button type="button" class="kcap amber" data-k="o">o</button><button type="button" class="kcap accent" data-k="p">p</button></div>
-      <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:4px;padding:0 12px;"><button type="button" class="kcap" data-k="a">a</button><button type="button" class="kcap" data-k="s">s</button><button type="button" class="kcap" data-k="d">d</button><button type="button" class="kcap" data-k="f">f</button><button type="button" class="kcap" data-k="g">g</button><button type="button" class="kcap" data-k="h">h</button><button type="button" class="kcap" data-k="j">j</button><button type="button" class="kcap" data-k="k">k</button><button type="button" class="kcap" data-k="l">l</button></div>
-      <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:0 22px;"><button type="button" class="kcap" data-k="z">z</button><button type="button" class="kcap" data-k="x">x</button><button type="button" class="kcap" data-k="c">c</button><button type="button" class="kcap" data-k="v">v</button><button type="button" class="kcap" data-k="b">b</button><button type="button" class="kcap" data-k="n">n</button><button type="button" class="kcap" data-k="m">m</button><button type="button" class="kcap" data-k="back" aria-label="退格" style="font-size:12px;">删</button></div>
-    </div>
-    <div id="kb-t9-grid" class="t9-grid" hidden>
-      <button type="button" class="t9-cap" data-t9="1">1<small>符号</small></button>
-      <button type="button" class="t9-cap" data-t9="2">2<small>ABC</small></button>
-      <button type="button" class="t9-cap" data-t9="3">3<small>DEF</small></button>
-      <button type="button" class="t9-cap" data-t9="4">4<small>GHI</small></button>
-      <button type="button" class="t9-cap" data-t9="5">5<small>JKL</small></button>
-      <button type="button" class="t9-cap" data-t9="6">6<small>MNO</small></button>
-      <button type="button" class="t9-cap" data-t9="7">7<small>PQRS</small></button>
-      <button type="button" class="t9-cap" data-t9="8">8<small>TUV</small></button>
-      <button type="button" class="t9-cap" data-t9="9">9<small>WXYZ</small></button>
-      <button type="button" class="t9-cap" data-t9="clear">清空<small>重置</small></button>
-      <button type="button" class="t9-cap" data-t9="0">0<small>空格</small></button>
-      <button type="button" class="t9-cap" data-t9="back">删<small>退格</small></button>
-    </div>
-    <div class="kb-demo-pills" role="group" aria-label="点击体验日常手滑纠错">
-      <button type="button" class="kb-demo-pill active" data-c1="你好" data-c2="你好吗" data-c3="你好呀" data-fix="按偏 p 自动纠为 o" data-hit="p" data-target="o">nihap → 你好</button>
-      <button type="button" class="kb-demo-pill" data-c1="我想" data-c2="我想说" data-c3="我想去" data-fix="多按尾键 g 自动去抖" data-hit="g" data-target="">woxiangg → 我想</button>
-      <button type="button" class="kb-demo-pill" data-c1="不知道" data-c2="不知情" data-c3="标志着" data-fix="三键简拼直出高频词" data-hit="b" data-target="d">bzd → 不知道</button>
-      <button type="button" class="kb-demo-pill" data-c1="明天见" data-c2="明天" data-c3="明天去" data-fix="断网毫秒级整句联想" data-hit="m" data-target="t">mingtian → 明天见</button>
-    </div>
-    <div style="font-size:12.5px;color:var(--sub);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-      <span>紫键：误触 · 金键：自动校正目标</span>
-      <span>全拼 26 键 / 单手九宫格 / 双拼随时切换</span>
-    </div>
-  </div>
-</section>
-
-  <div id="features" class="section-head">
-    <span class="pill">可视化交互实验室</span>
-    <h2>看得见、点得动的离线中文引擎</h2>
-    <p>把触点几何纠错、行内实时心算与纯本机隐私链路直接拆开给你看。</p>
-  </div>
-  <section class="viz-grid">
-    <article class="viz-card">
-      <div>
-        <span class="pill pill-amber">触点几何纠错</span>
-        <h3 style="margin:8px 0 4px;font-size:18px;">手滑按偏邻键，2D 概率场自动拉回</h3>
-        <p style="margin:0;font-size:13.5px;color:var(--sub);">点下方场景，观察拇指落点与热力轮廓如何自动纠偏。</p>
-      </div>
-      <div class="viz-stage">
-        <svg id="kbHeatSvg" viewBox="0 0 300 132" role="img" aria-label="触点几何热力纠错示意图">
-          <rect x="16" y="18" width="82" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/>
-          <rect x="109" y="18" width="82" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/>
-          <rect x="202" y="18" width="82" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/>
-          <text id="hmK1" x="57" y="47" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">i</text>
-          <text id="hmK2" x="150" y="47" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">o</text>
-          <text id="hmK3" x="243" y="47" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">p</text>
-          <circle id="hmHalo" cx="212" cy="42" r="26" fill="var(--violet)" opacity="0.18"/>
-          <circle id="hmDot" cx="212" cy="42" r="7" fill="var(--violet)"/>
-          <path id="hmArrow" d="M 205 42 Q 180 12 156 38" fill="none" stroke="var(--amber)" stroke-width="2.6" stroke-dasharray="4 3"/>
-          <circle id="hmTarget" cx="150" cy="42" r="9" fill="none" stroke="var(--amber)" stroke-width="2.6"/>
-          <rect x="16" y="78" width="268" height="38" rx="10" fill="var(--surface)" stroke="var(--line)"/>
-          <text id="hmLabel" x="150" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="var(--violet)">nihap · 落点偏右 → 96% 纠回「你好」</text>
-        </svg>
-        <div class="viz-pills" role="group" aria-label="切换纠错热力场景">
-          <button type="button" class="viz-pill active" data-hm="nihap">nihap → 你好</button>
-          <button type="button" class="viz-pill" data-hm="woxiangg">woxiangg → 我想</button>
-          <button type="button" class="viz-pill" data-hm="bzd">bzd → 不知道</button>
-        </div>
-      </div>
-    </article>
-
-    <article class="viz-card">
-      <div>
-        <span class="pill">行内四则心算</span>
-        <h3 style="margin:8px 0 4px;font-size:18px;">聊天算账免切计算器，打等号直接出结果</h3>
-        <p style="margin:0;font-size:13.5px;color:var(--sub);">点算式立即在候选栏算好，点右侧紫色结果可直接上屏。</p>
-      </div>
-      <div class="viz-stage">
-        <div class="math-bubble">
-          <span id="mathInput" style="color:var(--ink);font-weight:700;">晚饭 AA：128*3=</span>
-          <button type="button" class="math-cand" id="mathResultBtn">= 384</button>
-        </div>
-        <div id="mathHint" style="font-size:12px;color:var(--sub);">点击紫色候选芯片，把答案直接拼进输入框</div>
-        <div class="viz-pills" role="group" aria-label="切换行内算式">
-          <button type="button" class="viz-pill active" data-expr="晚饭 AA：128*3=" data-ans="384">128*3=</button>
-          <button type="button" class="viz-pill" data-expr="人均分摊：256/4=" data-ans="64">256/4=</button>
-          <button type="button" class="viz-pill" data-expr="买菜合计：99+45=" data-ans="144">99+45=</button>
-          <button type="button" class="viz-pill" data-expr="立减优惠：1800-360=" data-ans="1440">1800-360=</button>
-        </div>
-      </div>
-    </article>
-
-    <article class="viz-card">
-      <div>
-        <span class="pill pill-moss">零联网隐私链路</span>
-        <h3 style="margin:8px 0 4px;font-size:18px;">免开「允许完全访问」，按键绝不出手机</h3>
-        <p style="margin:0;font-size:13.5px;color:var(--sub);">全部解码与个人词频锁在本机沙盒，不读剪贴板、不连云端。</p>
-      </div>
-      <div class="viz-stage">
-        <svg viewBox="0 0 300 132" role="img" aria-label="本机离线隐私流图对比">
-          <rect x="10" y="12" width="280" height="52" rx="12" fill="var(--surface)" stroke="var(--moss)" stroke-width="1.6"/>
-          <text x="22" y="31" font-size="11" font-weight="700" fill="var(--moss)">Mosto键盘 · 100% 本机沙盒</text>
-          <text x="22" y="51" font-size="12" font-weight="700" fill="var(--ink)">按键 → 9.70 MB 本机词库 → 直接上屏</text>
-          <rect x="10" y="76" width="280" height="44" rx="12" fill="var(--surface)" stroke="var(--line)" stroke-dasharray="4 3"/>
-          <text x="22" y="95" font-size="11" font-weight="700" fill="var(--sub)">常规云端键盘 · 需完全访问</text>
-          <text x="22" y="111" font-size="11.5" fill="var(--sub)">按键 / 剪贴板 ⇢ 上传云端服务器 ⇢ 回传</text>
-        </svg>
-        <div style="font-size:12px;color:var(--moss);font-weight:700;">0 网络请求 · 0 剪贴板读取 · 一键清空个人词频</div>
-      </div>
-    </article>
-  </section>
-  <div class="kb-metrics" aria-label="核心技术规格">
-    <div class="kb-metric"><strong>346,768</strong><span>本机常用词条（含日常口语与高频短语）</span></div>
-    <div class="kb-metric"><strong>9.70 MB</strong><span>紧凑本地索引，断网电梯地库毫秒出词</span></div>
-    <div class="kb-metric"><strong>3 合 1</strong><span>26 键全拼 · 单手九宫格 · 小鹤双拼自由切换</span></div>
-  </div>
-
-  <div id="family" class="section-head">
-    <span class="pill pill-amber">磨石工坊 · Mosto Works</span>
-    <h2>住在键盘与书桌上的三位伙伴</h2>
-    <p>Mosto键盘与《摸索台灯》同属磨石工坊 · Mosto Works，在同一套晨雾日光与月夜微光设计语言下陪伴左右。</p>
-  </div>
-  <section class="family-grid">
-    <article class="card">
-      <img class="ip-avatar" src="../assets/ip/moss_icon.png?v=20261130i2" alt="Moss 2.5D 软石形象" width="54" height="54" loading="lazy">
-      <div class="member-tag">Moss · 摸索与好奇心</div>
-      <h3 style="margin:4px 0 6px">Moss</h3>
-      <p style="color:var(--sub);margin:0;font-size:14.5px">顶着薄荷嫩芽的苔绿小鹅卵石，象征每一次下意识探索时的轻快与克制。</p>
-    </article>
-    <article class="card">
-      <img class="ip-avatar" src="../assets/ip/mosto_day.png?v=20261130i2" data-day="../assets/ip/mosto_day.png?v=20261130i2" data-dark="../assets/ip/mosto_night.png?v=20261130i2" alt="Mosto 3D 小魔王形象" width="54" height="54" loading="lazy">
-      <div class="member-tag">Mosto · 键盘里的伙伴</div>
-      <h3 style="margin:4px 0 6px">Mosto</h3>
-      <p style="color:var(--sub);margin:0;font-size:14.5px">住在键盘底栏的紫色小魔王：单击切面板、长按直达控制台，安静陪你打完每一句话。</p>
-    </article>
-    <article class="card">
-      <img class="ip-avatar" src="../assets/ip/otto_icon.png?v=20261130i2" alt="Otto 2.5D 台灯形象" width="54" height="54" loading="lazy">
-      <div class="member-tag">Otto · 台灯与柔和陪伴</div>
-      <h3 style="margin:4px 0 6px">Otto</h3>
-      <p style="color:var(--sub);margin:0;font-size:14.5px">头顶暖金灯珠的深蓝台灯大人，在深夜里为键盘与床头调亮一束不刺眼的微光。</p>
-    </article>
-  </section>
-
-  <section class="card sister-banner">
-    <div style="max-width:58ch">
-      <span class="pill pill-amber" style="margin-bottom:8px">同门作品 · 《摸索台灯》</span>
-      <h3 style="margin:4px 0 6px;font-size:21px">孩子摸索，大人点灯</h3>
-      <p style="margin:0;color:var(--sub);font-size:15px">0–3 岁喂奶拉奶瓶、床头夜灯、第一次相纸与 WHO 生长曲线，纯离线一次买断。</p>
-    </div>
-    <div class="hero-cta">
-      <a class="btn btn-primary" href="../mossotto.html">访问《摸索台灯》官网</a>
-      <a class="btn btn-secondary" href="../index.html">访问磨石工坊总站</a>
-    </div>
-  </section>
-
-  <div id="support" class="section-head">
-    <span class="pill pill-moss">官方支持中心</span>
-    <h2>启用指南与常见问题</h2>
-    <p>三步开启 Mosto键盘；如在使用中需要协助，欢迎查阅下方常见问题或通过 App Store 商品页联系开发者。</p>
-  </div>
-  <section class="support-grid">
-    <div class="card">
-      <h3 style="margin:0 0 10px">三步启用 Mosto键盘</h3>
-      <ol class="steps">
-        <li>打开 iPhone 的 <strong>设置 / 通用 / 键盘 / 键盘</strong>；</li>
-        <li>轻点 <strong>添加新键盘</strong>，在列表中选中 <strong>Mosto键盘</strong>；</li>
-        <li>在任意输入框长按地球键切换至 Mosto键盘即可使用（不开启“允许完全访问”也可正常完成全部输入与纠错）。</li>
-      </ol>
-      <div style="margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--surface-muted);font-size:14px;color:var(--sub)">
-        反馈与协助：请通过 <strong>App Store 商品页支持入口</strong> 或 <a href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer"><strong>TestFlight 公测与反馈入口</strong></a> 与磨石工坊 · Mosto Works 取得联系，我们会在第一时间跟进处理。
-      </div>
-    </div>
-    <div class="card">
-      <h3 style="margin:0 0 6px">常见问答</h3>
-      <details open>
-        <summary>不开启“允许完全访问”也能使用吗？</summary>
-        <p>可以。打字、纠错与联想全部本地运行；该开关仅在需要按键震动和音效时才用。</p>
-      </details>
-      <details>
-        <summary>如何在全拼、九宫格与可选双拼之间切换？</summary>
-        <p>点键盘右上角齿轮打开控制台，即可随时切换全拼、九宫格、双拼与浅色/深色外观。</p>
-      </details>
-      <details>
-        <summary>如何清除我学过的词和触点习惯？</summary>
-        <p>在键盘控制台 / 更多 / 本机词库里可一键清空，卸载应用也会彻底删除。</p>
-      </details>
-      <details>
-        <summary>键盘内为什么不支持联网云同步？</summary>
-        <p>我们希望键盘扩展成为绝对可信的纯离线输入工具：不发起网络请求、不读写剪贴板、不采集任何个人输入习惯，彻底消除隐忧。</p>
-      </details>
-    </div>
-  </section>
-
+  <a class="skip-link" href="#main">跳至正文</a>
   <div class="read-progress" id="kbReadBar" aria-hidden="true"></div>
-  <div class="sticky-cta" id="kbStickyCta" role="region" aria-label="快速启用Mosto键盘"><span>Mosto键盘 · 纯离线免完全访问</span><a href="#support">三步启用</a></div>
-  <footer><div class="footer-brand"><a href="../index.html" aria-label="磨石工坊 · Mosto Works"><picture><source srcset="../brand/mosto-works-lockup-dark.svg" media="(prefers-color-scheme: dark)"><img src="../brand/mosto-works-lockup.svg" alt="磨石工坊 · Mosto Works" height="22"></picture></a><span>Mosto键盘 · 纯离线零追踪 · © 2026 磨石工坊 · Mosto Works</span></div><div class="footer-links"><a href="../index.html">← 磨石工坊总站</a><a href="../mossotto.html">摸索台灯</a><a href="../miemou/">咩哞</a><a href="privacy.html">隐私政策</a><a href="terms.html">用户协议</a><a href="notices.html">致谢与合规</a><a href="#support">官方支持</a></div></footer>
-</main>
-<script>
-(function(){
-  function getS(k){try{return localStorage.getItem(k)}catch(e){return null}}
-  function setS(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-  var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-  var saved = getS("mosto-theme");
-  var isDark = saved ? saved === "dark" : prefersDark;
-  var btn = document.getElementById("kb-theme-btn");
-  function apply(d){
-    isDark = d; setS("mosto-theme", d ? "dark" : "light");
-    document.documentElement.setAttribute("data-theme", d ? "dark" : "light");
-    if(btn) btn.textContent = d ? "晨雾" : "月夜";
-    document.querySelectorAll("[data-day][data-dark]").forEach(function(img){
-      img.src = d ? img.getAttribute("data-dark") : img.getAttribute("data-day");
-    });
-  }
-  apply(isDark);
-  if(btn) btn.addEventListener("click", function(){ apply(!isDark); });
-  var pills = document.querySelectorAll(".kb-demo-pill");
-  var c1 = document.getElementById("kb-c1"), c2 = document.getElementById("kb-c2"), c3 = document.getElementById("kb-c3");
-  var fix = document.getElementById("kb-fix"), inpView = document.getElementById("kb-input-view");
-  var dict = {
-    "nihap":["你好","你好吗","你好呀","按偏 p 自动纠为 o"],
-    "nihao":["你好","你好吗","你好呀","全拼直出"],
-    "woxiangg":["我想","我想说","我想去","多按尾键 g 自动去抖"],
-    "woxiang":["我想","我想说","我想去","全拼高频联想"],
-    "bzd":["不知道","不知情","标志着","三键简拼直出高频词"],
-    "mingtian":["明天见","明天","明天去","断网毫秒级整句联想"],
-    "xiexie":["谢谢","谢谢你","谢谢啦","全拼直出"],
-    "wanan":["晚安","晚安啦","晚安好梦","全拼直出"],
-    "haode":["好的","好的呢","好地方","全拼直出"]
-  };
-  var buf = "nihap", committed = "";
-  function syncKb(){
-    if(inpView) inpView.textContent = (committed ? committed + " " : "") + (buf || "点击键位试打");
-    var h = dict[buf];
-    if(!h && buf){
-      Object.keys(dict).some(function(k){ if(k.indexOf(buf)===0){ h = dict[k]; return true; } return false; });
-    }
-    if(h){
-      if(c1) c1.textContent = h[0]; if(c2) c2.textContent = h[1]; if(c3) c3.textContent = h[2];
-      if(fix) fix.textContent = h[3];
-    } else if(buf){
-      if(c1) c1.textContent = buf; if(c2) c2.textContent = "你好"; if(c3) c3.textContent = "好的";
-      if(fix) fix.textContent = "试试输入 nihap / bzd / xiexie";
-    } else {
-      if(c1) c1.textContent = "你好"; if(c2) c2.textContent = "谢谢"; if(c3) c3.textContent = "晚安";
-      if(fix) fix.textContent = "已上屏，可继续试打";
-    }
-  }
-  pills.forEach(function(p){
-    p.addEventListener("click", function(){
-      pills.forEach(function(x){ x.classList.remove("active"); });
-      p.classList.add("active");
-      committed = "";
-      buf = (p.textContent || "").split(" ")[0] || "nihap";
-      if(inpView) inpView.textContent = buf;
-      if(c1) c1.textContent = p.getAttribute("data-c1");
-      if(c2) c2.textContent = p.getAttribute("data-c2");
-      if(c3) c3.textContent = p.getAttribute("data-c3");
-      if(fix) fix.textContent = p.getAttribute("data-fix");
-      var hit = p.getAttribute("data-hit") || "", target = p.getAttribute("data-target") || "";
-      document.querySelectorAll("#kb-visual-grid .kcap").forEach(function(k){
-        var ch = k.getAttribute("data-k");
-        k.classList.toggle("accent", ch === hit);
-        k.classList.toggle("amber", target !== "" && ch === target);
-      });
-    });
-  });
-  [c1, c2, c3].forEach(function(btn){
-    if(!btn) return;
-    btn.addEventListener("click", function(){
-      var w = btn.textContent || "";
-      if(!w) return;
-      committed = (committed + w).slice(-12);
-      buf = "";
-      syncKb();
-    });
-  });
-  document.querySelectorAll("#kb-visual-grid .kcap").forEach(function(k){
-    k.addEventListener("click", function(){
-      var ch = k.getAttribute("data-k") || "";
-      k.classList.add("accent");
-      setTimeout(function(){ k.classList.remove("accent"); }, 180);
-      if(ch === "back"){
-        if(buf.length > 0) buf = buf.slice(0, -1);
-        else if(committed.length > 0) committed = committed.slice(0, -1);
-      } else {
-        if(buf === "nihap" && !committed) buf = "";
-        buf = (buf + ch).slice(0, 12);
-      }
-      syncKb();
-    });
-  });
-  var qwGrid = document.getElementById("kb-visual-grid");
-  var t9Grid = document.getElementById("kb-t9-grid");
-  var t9Map = {
-    "6442":["你好","你好吗","你好呀","九宫格单手匹配：6-4-4-2"],
-    "9694":["我想","我想说","我想去","九宫格单手匹配：9-6-9-4"],
-    "293":["不知道","不知情","标志着","九宫格简拼：2-9-3"],
-    "6464":["明天","明天见","明朝","九宫格高频联想"],
-    "9262":["晚安","晚安啦","晚点","九宫格高频匹配"]
-  };
-  document.querySelectorAll("[data-kbmode]").forEach(function(b){
-    b.addEventListener("click", function(){
-      var isT9 = b.getAttribute("data-kbmode") === "t9";
-      document.querySelectorAll("[data-kbmode]").forEach(function(x){ x.classList.toggle("active", x === b); });
-      if(qwGrid) qwGrid.style.display = isT9 ? "none" : "flex";
-      if(t9Grid) t9Grid.hidden = !isT9;
-      buf = isT9 ? "6442" : "nihap";
-      committed = "";
-      if(isT9){
-        if(inpView) inpView.textContent = "6442";
-        if(c1) c1.textContent = "你好"; if(c2) c2.textContent = "你好吗"; if(c3) c3.textContent = "你好呀";
-        if(fix) fix.textContent = "九宫格单手匹配：6-4-4-2（点数字键试打）";
-      } else { syncKb(); }
-    });
-  });
-  document.querySelectorAll("[data-t9]").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      var v = btn.getAttribute("data-t9") || "";
-      btn.classList.add("accent");
-      setTimeout(function(){ btn.classList.remove("accent"); }, 160);
-      if(v === "clear"){ buf = ""; committed = ""; }
-      else if(v === "back"){ if(buf.length) buf = buf.slice(0,-1); else committed = committed.slice(0,-1); }
-      else if(v === "0"){ if(c1 && c1.textContent){ committed = (committed + c1.textContent).slice(-12); buf = ""; } }
-      else { if(buf === "6442" && !committed) buf = ""; buf = (buf + v).slice(0, 8); }
-      if(inpView) inpView.textContent = (committed ? committed + " " : "") + (buf || "点 2-9 键试打");
-      var h = t9Map[buf];
-      if(!h && buf){ Object.keys(t9Map).some(function(k){ if(k.indexOf(buf)===0){ h = t9Map[k]; return true; } return false; }); }
-      if(h){ c1.textContent = h[0]; c2.textContent = h[1]; c3.textContent = h[2]; fix.textContent = h[3]; }
-      else if(buf){ c1.textContent = buf; c2.textContent = "你好"; c3.textContent = "好的"; fix.textContent = "试试九宫格：6442 / 9694 / 293"; }
-      else { c1.textContent = "你好"; c2.textContent = "谢谢"; c3.textContent = "晚安"; fix.textContent = "已上屏，可继续点数字键"; }
-    });
-  });
-  /* Visual Lab: Touch-Geometry Heatmap + Inline Math */
-  var hmScenarios = {
-    nihap: { k1:"i", k2:"o", k3:"p", dx:212, tx:150, path:"M 205 42 Q 180 12 156 38", label:"nihap · 落点偏右 → 96% 纠回「你好」" },
-    woxiangg: { k1:"f", k2:"g", k3:"h", dx:168, tx:150, path:"M 168 42 Q 159 18 150 38", label:"woxiangg · 尾键连击去抖 → 98% 纠回「我想」" },
-    bzd: { k1:"b", k2:"z", k3:"d", dx:57, tx:243, path:"M 64 42 Q 150 6 236 38", label:"bzd · 三键简拼联合解码 → 99% 直出「不知道」" }
-  };
-  document.querySelectorAll("[data-hm]").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      var key = btn.getAttribute("data-hm") || "nihap";
-      var d = hmScenarios[key]; if(!d) return;
-      document.querySelectorAll("[data-hm]").forEach(function(b){ b.classList.toggle("active", b === btn); });
-      var k1 = document.getElementById("hmK1"), k2 = document.getElementById("hmK2"), k3 = document.getElementById("hmK3");
-      var halo = document.getElementById("hmHalo"), dot = document.getElementById("hmDot"), tgt = document.getElementById("hmTarget");
-      var arrow = document.getElementById("hmArrow"), lbl = document.getElementById("hmLabel");
-      if(k1) k1.textContent = d.k1; if(k2) k2.textContent = d.k2; if(k3) k3.textContent = d.k3;
-      if(halo) halo.setAttribute("cx", d.dx); if(dot) dot.setAttribute("cx", d.dx); if(tgt) tgt.setAttribute("cx", d.tx);
-      if(arrow) arrow.setAttribute("d", d.path); if(lbl) lbl.textContent = d.label;
-    });
-  });
-  var mathInp = document.getElementById("mathInput"), mathRes = document.getElementById("mathResultBtn"), mathHint = document.getElementById("mathHint");
-  var curExpr = "晚饭 AA：128*3=", curAns = "384";
-  document.querySelectorAll("[data-expr]").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      document.querySelectorAll("[data-expr]").forEach(function(b){ b.classList.toggle("active", b === btn); });
-      curExpr = btn.getAttribute("data-expr") || ""; curAns = btn.getAttribute("data-ans") || "";
-      if(mathInp) mathInp.textContent = curExpr;
-      if(mathRes) mathRes.textContent = "= " + curAns;
-      if(mathHint) mathHint.textContent = "点击紫色候选芯片，把答案直接拼进输入框";
-    });
-  });
-  if(mathRes){
-    mathRes.addEventListener("click", function(){
-      if(mathInp) mathInp.textContent = curExpr + curAns;
-      if(mathHint) mathHint.textContent = "已上屏：" + curAns + "（点下方其他算式继续试）";
-    });
-  }
-  var rBar = document.getElementById("kbReadBar");
-  var sCta = document.getElementById("kbStickyCta");
-  var supSec = document.getElementById("support");
-  window.addEventListener("scroll", function(){
-    var y = window.scrollY || 0;
-    var h = document.documentElement.scrollHeight - window.innerHeight;
-    if(rBar && h > 0) rBar.style.width = Math.min(100, (y / h) * 100).toFixed(1) + "%";
-    if(sCta){
-      var nearSup = supSec ? supSec.getBoundingClientRect().top < window.innerHeight - 100 : false;
-      sCta.classList.toggle("show", y > 460 && !nearSup);
-    }
-  }, { passive: true });
-})();
-</script>
 
+  <header class="site-nav" id="siteNav">
+    <div class="wrap site-nav-inner">
+      <a class="site-brand" href="index.html">
+        <img class="app-mark theme-img" id="kb-app-icon" src="../assets/apps/keyboard-day.png?v=20261130i2" data-day="../assets/apps/keyboard-day.png?v=20261130i2" data-dark="../assets/apps/keyboard-dark.png?v=20261130i2" alt="Mosto键盘图标" width="34" height="34">
+        <span>Mosto键盘</span>
+      </a>
+      <nav class="site-links" aria-label="主导航">
+        <a class="back-home" href="../index.html">← 磨石工坊</a>
+        <a href="#demo" aria-current="page">在线试打</a>
+        <a href="#features">引擎实验室</a>
+        <a href="#support">三步启用</a>
+        <a href="../mossotto.html">摸索台灯</a>
+        <a href="../miemou/">咩哞</a>
+      </nav>
+      <div class="site-actions">
+        <button class="ctrl-btn" id="kb-theme-btn" type="button" aria-label="切换昼夜外观">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+          <span id="kb-theme-label">月夜</span>
+        </button>
+        <a class="nav-pill-cta" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">TestFlight</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="kb-hero-atmosphere hero-bleed-pad">
+      <section class="kb-hero" id="demo">
+        <div class="wrap">
+          <div class="kb-icon-ring">
+            <img class="kb-hero-icon theme-img" src="../assets/apps/keyboard-day.png?v=20261130i2" data-day="../assets/apps/keyboard-day.png?v=20261130i2" data-dark="../assets/apps/keyboard-dark.png?v=20261130i2" alt="Mosto键盘图标" width="88" height="88">
+          </div>
+          <h1>手滑按偏，照样出对字</h1>
+          <div class="trust-strip" role="list" aria-label="核心规格与隐私证明">
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.5" y="9" width="13" height="8" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span>免开启「允许完全访问」</span>
+            </span>
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M7 10l2.2 2.2L13.5 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>346,768 本机词条 · 9.70 MB</span>
+            </span>
+            <span class="trust-chip" role="listitem">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7h12M4 13h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span>全拼 · 九宫格 · 小鹤双拼</span>
+            </span>
+          </div>
+          <div class="kb-hero-actions">
+            <a class="btn btn-primary" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">免费加入 TestFlight 公测</a>
+            <a class="kb-hero-link" href="#support">图解三步启用 →</a>
+          </div>
+
+          <div class="kb-hardware" aria-label="Mosto键盘真机在线纠错试玩">
+            <div class="kb-hw-head">
+              <div class="kb-hw-status">支持触屏与电脑实体键盘实时试打</div>
+              <div class="kb-hw-controls">
+                <button type="button" class="kb-sound-btn" id="kb-sound-btn" aria-pressed="false">按键轻响：关</button>
+                <div class="segmented is-dark" role="group" aria-label="切换26键与九宫格">
+                  <button type="button" class="active" data-kbmode="qwerty">26 键全拼</button>
+                  <button type="button" class="t9-tab" data-kbmode="t9">单手九宫格</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="kb-display">
+              <div class="kb-display-row">
+                <div class="kb-input-group">
+                  <img class="kb-mosto-avatar" id="kb-mosto-avatar" src="../assets/ip/mosto_night.png?v=20261130i2" alt="Mosto" width="30" height="30">
+                  <span class="kb-input-text"><span id="kb-input-view">nihap</span><span class="kb-caret" aria-hidden="true"></span></span>
+                </div>
+                <span class="kb-fix-note" id="kb-fix">按偏 p 自动纠为 o</span>
+              </div>
+              <div class="kb-cand-strip" id="kb-cands">
+                <button type="button" class="kb-cand-btn is-top" id="kb-c1">你好</button>
+                <button type="button" class="kb-cand-btn" id="kb-c2">你好吗</button>
+                <button type="button" class="kb-cand-btn" id="kb-c3">你好呀</button>
+                <button type="button" class="kb-clear-btn" id="kb-clear-btn">清空</button>
+              </div>
+            </div>
+
+            <div id="kb-visual-grid">
+              <div class="qw-row r10">
+                <button type="button" class="kcap" data-k="q">q</button><button type="button" class="kcap" data-k="w">w</button><button type="button" class="kcap" data-k="e">e</button><button type="button" class="kcap" data-k="r">r</button><button type="button" class="kcap" data-k="t">t</button><button type="button" class="kcap" data-k="y">y</button><button type="button" class="kcap" data-k="u">u</button><button type="button" class="kcap" data-k="i">i</button><button type="button" class="kcap amber" data-k="o">o</button><button type="button" class="kcap accent" data-k="p">p</button>
+              </div>
+              <div class="qw-row r9">
+                <button type="button" class="kcap" data-k="a">a</button><button type="button" class="kcap" data-k="s">s</button><button type="button" class="kcap" data-k="d">d</button><button type="button" class="kcap" data-k="f">f</button><button type="button" class="kcap" data-k="g">g</button><button type="button" class="kcap" data-k="h">h</button><button type="button" class="kcap" data-k="j">j</button><button type="button" class="kcap" data-k="k">k</button><button type="button" class="kcap" data-k="l">l</button>
+              </div>
+              <div class="qw-row r8">
+                <button type="button" class="kcap" data-k="z">z</button><button type="button" class="kcap" data-k="x">x</button><button type="button" class="kcap" data-k="c">c</button><button type="button" class="kcap" data-k="v">v</button><button type="button" class="kcap" data-k="b">b</button><button type="button" class="kcap" data-k="n">n</button><button type="button" class="kcap" data-k="m">m</button><button type="button" class="kcap" data-k="back" aria-label="退格" style="font-size:0.85rem;">删</button>
+              </div>
+            </div>
+
+            <div id="kb-t9-grid" class="t9-grid" hidden>
+              <button type="button" class="t9-cap" data-t9="1">1<small>符号</small></button>
+              <button type="button" class="t9-cap" data-t9="2">2<small>ABC</small></button>
+              <button type="button" class="t9-cap" data-t9="3">3<small>DEF</small></button>
+              <button type="button" class="t9-cap" data-t9="4">4<small>GHI</small></button>
+              <button type="button" class="t9-cap" data-t9="5">5<small>JKL</small></button>
+              <button type="button" class="t9-cap" data-t9="6">6<small>MNO</small></button>
+              <button type="button" class="t9-cap" data-t9="7">7<small>PQRS</small></button>
+              <button type="button" class="t9-cap" data-t9="8">8<small>TUV</small></button>
+              <button type="button" class="t9-cap" data-t9="9">9<small>WXYZ</small></button>
+              <button type="button" class="t9-cap" data-t9="clear">清空<small>重置</small></button>
+              <button type="button" class="t9-cap" data-t9="0">0<small>空格</small></button>
+              <button type="button" class="t9-cap" data-t9="back">删<small>退格</small></button>
+            </div>
+
+            <div class="kb-preset-bar">
+              <div class="kb-demo-pills" role="group" aria-label="点击体验日常手滑纠错">
+                <button type="button" class="kb-demo-pill active" data-p="nihap" data-c1="你好" data-c2="你好吗" data-c3="你好呀" data-fix="按偏 p 自动纠为 o" data-hit="p" data-target="o">nihap → 你好</button>
+                <button type="button" class="kb-demo-pill" data-p="woxiangg" data-c1="我想" data-c2="我想说" data-c3="我想去" data-fix="多按尾键 g 自动去抖" data-hit="g" data-target="">woxiangg → 我想</button>
+                <button type="button" class="kb-demo-pill" data-p="bzd" data-c1="不知道" data-c2="不知情" data-c3="标志着" data-fix="三键简拼直出高频词" data-hit="b" data-target="d">bzd → 不知道</button>
+                <button type="button" class="kb-demo-pill" data-p="mingtian" data-c1="明天见" data-c2="明天" data-c3="明天去" data-fix="断网毫秒级整句联想" data-hit="m" data-target="t">mingtian → 明天见</button>
+              </div>
+            </div>
+            <div class="endow-bar is-dark" style="margin-top:0;">
+              <div class="endow-left">
+                <span class="endow-pulse" aria-hidden="true"></span>
+                <span id="kb-endow-txt">本轮已自动救回 1 次偏触 · 免开完全访问直接装机</span>
+              </div>
+              <a class="btn btn-kb" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">免费加入 TestFlight →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 2. Interactive Visual Engine Lab -->
+    <section class="band band-surface" id="features">
+      <div class="wrap">
+        <div class="section-bar">
+          <div>
+            <h2>本机引擎可视化实验室</h2>
+            <p>直接点击热力键帽、改写算式、切换沙盒链路</p>
+          </div>
+          <a class="btn btn-primary" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">TestFlight 免费装机 →</a>
+        </div>
+
+        <div class="viz-grid">
+          <!-- Instrument 1: Click-Anywhere 2D Touch Geometry -->
+          <article class="viz-card">
+            <div class="viz-top">
+              <h3>2D 触点几何纠偏</h3>
+              <span class="viz-stat" id="hmConf">96%</span>
+            </div>
+            <div class="viz-stage">
+              <svg id="kbHeatSvg" viewBox="0 0 300 134" role="img" aria-label="触点几何热力纠错示意图">
+                <rect x="16" y="16" width="82" height="48" rx="11" fill="var(--mw-surface)" stroke="var(--mw-line-strong)"/>
+                <rect x="109" y="16" width="82" height="48" rx="11" fill="var(--mw-surface)" stroke="var(--mw-line-strong)"/>
+                <rect x="202" y="16" width="82" height="48" rx="11" fill="var(--mw-surface)" stroke="var(--mw-line-strong)"/>
+                <text id="hmK1" x="57" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="var(--mw-ink)">i</text>
+                <text id="hmK2" x="150" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="var(--mw-ink)">o</text>
+                <text id="hmK3" x="243" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="var(--mw-ink)">p</text>
+                <ellipse id="hmOuter" cx="212" cy="40" rx="36" ry="22" fill="var(--accent)" opacity="0.11"/>
+                <circle id="hmHalo" cx="212" cy="40" r="18" fill="var(--accent)" opacity="0.22"/>
+                <circle id="hmDot" cx="212" cy="40" r="6.5" fill="var(--accent)"/>
+                <path id="hmArrow" d="M 205 40 Q 180 10 156 36" fill="none" stroke="var(--mw-amber)" stroke-width="2.8" stroke-dasharray="4 3"/>
+                <circle id="hmTarget" cx="150" cy="40" r="9.5" fill="none" stroke="var(--mw-amber)" stroke-width="2.6"/>
+                <rect x="16" y="80" width="268" height="38" rx="11" fill="var(--mw-surface)" stroke="var(--mw-line)"/>
+                <text id="hmLabel" x="150" y="104" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--accent)">点上方任意键位测试落点拉回</text>
+              </svg>
+              <div class="viz-pills" role="group" aria-label="切换纠错热力场景">
+                <button type="button" class="viz-pill active" data-hm="nihap">nihap → 你好</button>
+                <button type="button" class="viz-pill" data-hm="woxiangg">woxiangg → 我想</button>
+                <button type="button" class="viz-pill" data-hm="bzd">bzd → 不知道</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Instrument 2: Live Chat + Inline Arithmetic -->
+          <article class="viz-card">
+            <div class="viz-top">
+              <h3>行内四则心算</h3>
+              <span class="viz-stat">打等号出答案</span>
+            </div>
+            <div class="viz-stage">
+              <div class="chat-stream">
+                <div class="chat-out" id="mathChatOut">晚饭 AA：128*3=384</div>
+              </div>
+              <div class="math-bubble">
+                <input id="mathInput" class="math-input" type="text" value="晚饭 AA：128*3=" aria-label="行内算式输入框">
+                <button type="button" class="math-cand" id="mathResultBtn">= 384</button>
+              </div>
+              <div class="viz-pills" role="group" aria-label="切换行内算式">
+                <button type="button" class="viz-pill active" data-expr="晚饭 AA：128*3=">128*3=</button>
+                <button type="button" class="viz-pill" data-expr="人均分摊：256/4=">256/4=</button>
+                <button type="button" class="viz-pill" data-expr="买菜合计：99+45=">99+45=</button>
+                <button type="button" class="viz-pill" data-expr="优惠立减：1800-360=">1800-360=</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Instrument 3: Interactive Sandbox vs Cloud Privacy Schematic -->
+          <article class="viz-card">
+            <div class="viz-top">
+              <h3>本机沙盒隐私链路</h3>
+              <span class="viz-stat" id="privBadge" style="color:var(--mw-moss);">免完全访问</span>
+            </div>
+            <div class="viz-stage">
+              <svg id="privSvg" viewBox="0 0 300 134" role="img" aria-label="本机离线沙盒对比示意图">
+                <!-- iPhone Sandbox Perimeter -->
+                <rect x="10" y="14" width="166" height="106" rx="16" fill="var(--mw-surface)" stroke="var(--mw-moss)" stroke-width="2"/>
+                <text x="93" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--mw-moss)">iPhone 本机沙盒</text>
+                <rect x="22" y="48" width="54" height="30" rx="8" fill="var(--mw-bg)" stroke="var(--mw-line-strong)"/>
+                <text x="49" y="67" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mw-ink)">按键</text>
+                <rect x="102" y="48" width="62" height="30" rx="8" fill="var(--mw-bg)" stroke="var(--mw-line-strong)"/>
+                <text x="133" y="67" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mw-ink)">9.7 MB 库</text>
+                <line x1="78" y1="63" x2="100" y2="63" stroke="var(--mw-moss)" stroke-width="2"/>
+                <circle id="privLocalDot" class="pkt-local" cx="38" cy="96" r="4" fill="var(--mw-moss)"/>
+                <text x="93" y="108" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--mw-ink-2)">本地解码直接上屏</text>
+
+                <!-- Severed Cloud Link vs Cloud Leak -->
+                <g id="privCloudOff">
+                  <line x1="184" y1="64" x2="220" y2="64" stroke="var(--mw-line-strong)" stroke-width="2" stroke-dasharray="4 3"/>
+                  <path d="M196 56 L210 72 M210 56 L196 72" stroke="var(--mw-coral)" stroke-width="2.4" stroke-linecap="round"/>
+                  <rect x="224" y="38" width="66" height="52" rx="12" fill="var(--mw-surface)" stroke="var(--mw-line)" stroke-dasharray="4 3" opacity="0.55"/>
+                  <text x="257" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mw-ink-3)">云端</text>
+                  <text x="257" y="77" text-anchor="middle" font-size="10" fill="var(--mw-ink-3)">已断连</text>
+                </g>
+                <g id="privCloudOn" hidden>
+                  <line x1="168" y1="64" x2="224" y2="64" stroke="var(--mw-coral)" stroke-width="2.2" stroke-dasharray="5 3"/>
+                  <circle class="pkt-cloud" cx="110" cy="64" r="4.2" fill="var(--mw-coral)"/>
+                  <rect x="224" y="38" width="66" height="52" rx="12" fill="rgba(198,80,46,0.12)" stroke="var(--mw-coral)" stroke-width="1.8"/>
+                  <text x="257" y="61" text-anchor="middle" font-size="11" font-weight="800" fill="var(--mw-coral)">云端</text>
+                  <text x="257" y="77" text-anchor="middle" font-size="10" fill="var(--mw-coral)">上传按键</text>
+                </g>
+              </svg>
+              <div class="viz-pills" role="group" aria-label="切换隐私模式对比">
+                <button type="button" class="viz-pill active" data-priv="local">Mosto 本机沙盒</button>
+                <button type="button" class="viz-pill" data-priv="cloud">常规云端键盘</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="kb-metrics" aria-label="核心规格">
+          <div class="kb-metric"><strong>346,768</strong><span>本机高频词条</span></div>
+          <div class="kb-metric"><strong>9.70 MB</strong><span>紧凑本地索引</span></div>
+          <div class="kb-metric"><strong>0 ms</strong><span>断网本地响应</span></div>
+          <div class="kb-metric"><strong>3 合 1</strong><span>全拼 · 九宫格 · 双拼</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Visual 3-Step iOS Setup + Studio Family -->
+    <section class="band" id="support">
+      <div class="wrap">
+        <div class="section-bar">
+          <div>
+            <h2>图解三步启用 Mosto键盘</h2>
+            <p>无需开启「允许完全访问」即可完成全部打字与纠错</p>
+          </div>
+          <a class="btn btn-primary" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">TestFlight 下载公测 →</a>
+        </div>
+
+        <div class="setup-visual-grid">
+          <article class="setup-step-card">
+            <svg viewBox="0 0 280 108" role="img" aria-label="步骤一进入键盘设置">
+              <rect x="22" y="22" width="236" height="64" rx="14" fill="var(--mw-surface)" stroke="var(--mw-line-strong)"/>
+              <circle cx="52" cy="54" r="16" fill="var(--accent-soft)"/>
+              <text x="52" y="59" text-anchor="middle" font-size="14" font-weight="800" fill="var(--accent)">1</text>
+              <text x="82" y="49" font-size="13" font-weight="800" fill="var(--mw-ink)">设置 › 通用 › 键盘</text>
+              <text x="82" y="69" font-size="11.5" fill="var(--mw-ink-2)">点击「键盘」列表进入</text>
+            </svg>
+            <div><strong>打开系统键盘列表</strong><span>设置 / 通用 / 键盘 / 键盘</span></div>
+          </article>
+
+          <article class="setup-step-card">
+            <svg viewBox="0 0 280 108" role="img" aria-label="步骤二添加 Mosto 键盘">
+              <rect x="22" y="22" width="236" height="64" rx="14" fill="var(--mw-surface)" stroke="var(--accent)" stroke-width="1.6"/>
+              <circle cx="52" cy="54" r="16" fill="var(--accent)"/>
+              <text x="52" y="59" text-anchor="middle" font-size="14" font-weight="800" fill="#FFFFFF">2</text>
+              <text x="82" y="49" font-size="13" font-weight="800" fill="var(--mw-ink)">+ 添加新键盘</text>
+              <text x="82" y="69" font-size="11.5" font-weight="700" fill="var(--accent)">选中 Mosto键盘</text>
+            </svg>
+            <div><strong>添加 Mosto键盘</strong><span>在第三方键盘列表直接勾选</span></div>
+          </article>
+
+          <article class="setup-step-card">
+            <svg viewBox="0 0 280 108" role="img" aria-label="步骤三地球键切换且免完全访问">
+              <rect x="22" y="22" width="236" height="64" rx="14" fill="var(--mw-surface)" stroke="var(--mw-moss)" stroke-width="1.6"/>
+              <circle cx="52" cy="54" r="16" fill="var(--mw-moss)"/>
+              <text x="52" y="59" text-anchor="middle" font-size="14" font-weight="800" fill="#FFFFFF">3</text>
+              <text x="82" y="49" font-size="13" font-weight="800" fill="var(--mw-ink)">长按地球键切换</text>
+              <text x="82" y="69" font-size="11.5" font-weight="700" fill="var(--mw-moss)">允许完全访问：保持关闭</text>
+            </svg>
+            <div><strong>地球键即刻开打</strong><span>不授权联网照常纠错与联想</span></div>
+          </article>
+        </div>
+
+        <div class="family-grid" id="family">
+          <div class="family-card"><img src="../assets/ip/moss_icon.png?v=20261130i2" alt="Moss" width="60" height="60"><div><h3>Moss</h3><span>摸索与好奇</span></div></div>
+          <div class="family-card"><img class="theme-img" src="../assets/ip/mosto_day.png?v=20261130i2" data-day="../assets/ip/mosto_day.png?v=20261130i2" data-dark="../assets/ip/mosto_night.png?v=20261130i2" alt="Mosto" width="60" height="60"><div><h3>Mosto</h3><span>键盘底栏伙伴</span></div></div>
+          <div class="family-card"><img src="../assets/ip/otto_icon.png?v=20261130i2" alt="Otto" width="60" height="60"><div><h3>Otto</h3><span>深夜微光台灯</span></div></div>
+        </div>
+
+        <div class="peak-vault" style="margin-bottom:24px;">
+          <div class="peak-vault-left">
+            <img src="../assets/apps/keyboard-dark.png?v=20261130i2" alt="Mosto键盘图标" width="76" height="76">
+            <div>
+              <h2>把顺手又守口如瓶的键盘装上 iPhone</h2>
+              <p>9.70 MB 极简包体 · 34.6 万本机词库 · 无需开启「允许完全访问」</p>
+            </div>
+          </div>
+          <div class="peak-vault-actions">
+            <a class="btn btn-kb" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">立即加入 TestFlight 公测 →</a>
+            <a class="btn btn-ghost-dark" href="../mossotto.html">进入摸索台灯官网 →</a>
+            <a class="btn btn-ghost-dark" href="../miemou/">进入咩哞官网 →</a>
+          </div>
+        </div>
+
+        <div class="faq-list">
+          <details><summary>不开启「允许完全访问」也能使用吗？</summary><p>可以。打字、触点纠错、词库联想与行内计算全部本地运行；该开关仅用于按键震动与音效。</p></details>
+          <details><summary>如何在全拼、九宫格与小鹤双拼之间切换？</summary><p>轻点键盘右上角齿轮打开控制台，即可即时切换三种布局与昼夜外观。</p></details>
+          <details><summary>如何清除个人学过的词频与触点习惯？</summary><p>在键盘控制台 / 更多 / 本机词库中可一键清空，卸载即彻底抹除。</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="sticky-cta" id="kbStickyCta" role="region" aria-label="快速启用Mosto键盘">
+    <span>Mosto键盘 · 纯离线免完全访问</span>
+    <a href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">加入公测</a>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div class="footer-brand">
+        <a href="../index.html" aria-label="磨石工坊 · Mosto Works"><img class="theme-img" src="../brand/mosto-works-lockup.svg" data-day="../brand/mosto-works-lockup.svg" data-dark="../brand/mosto-works-lockup-dark.svg" alt="磨石工坊 · Mosto Works" height="32"></a>
+        <span>Mosto键盘 · © 2026 磨石工坊 · Mosto Works</span>
+      </div>
+      <div class="footer-links">
+        <a href="../index.html">← 磨石工坊总站</a>
+        <a href="../mossotto.html">摸索台灯</a>
+        <a href="../miemou/">咩哞</a>
+        <a href="privacy.html">隐私政策</a>
+        <a href="terms.html">用户协议</a>
+        <a href="notices.html">致谢与合规</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/keyboard-page.js?v=20261201c1" defer></script>
 </body>
 </html>

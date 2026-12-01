@@ -131,6 +131,7 @@ final class EarSafeVolumeMonitor {
             || ToyboxAudioEngine.shared.isPlaying
             || FirstVoiceController.shared.isRecording
             || FirstVoiceController.shared.playingID != nil
+            || SpeechReader.activeReader?.isSpeaking == true
         if !activePlaybackOrRecord {
             try? session.setCategory(.ambient, options: .mixWithOthers)
             try? session.setActive(true, options: [])
@@ -188,6 +189,7 @@ final class EarSafeVolumeMonitor {
                 || ToyboxAudioEngine.shared.isPlaying
                 || FirstVoiceController.shared.isRecording
                 || FirstVoiceController.shared.playingID != nil
+                || SpeechReader.activeReader?.isSpeaking == true
             if !busy {
                 try? session.setCategory(.ambient, options: .mixWithOthers)
                 try? session.setActive(true, options: [])
@@ -230,6 +232,7 @@ final class EarSafeVolumeMonitor {
                 || ToyboxAudioEngine.shared.isPlaying
                 || FirstVoiceController.shared.isRecording
                 || FirstVoiceController.shared.playingID != nil
+                || SpeechReader.activeReader?.isSpeaking == true
             if !busy {
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             }

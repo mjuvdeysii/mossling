@@ -437,6 +437,7 @@ final class SoundscapeEngine {
     private var sourceNode: AVAudioSourceNode?
     private var countdownTask: Task<Void, Never>?
     private var teardownTask: Task<Void, Never>?
+    private var volumeObservation: NSKeyValueObservation?
     private var observersRegistered = false
     private var remoteCommandsConfigured = false
     private var isInterrupted = false
@@ -522,16 +523,19 @@ final class SoundscapeEngine {
             return
         }
         isInterrupted = false
-        ToyboxAudioEngine.shared.stop()
-        if FirstVoiceController.shared.playingID != nil {
-            FirstVoiceController.shared.stopPlayback()
-        }
-        SpeechReader.activeReader?.stop()
         teardownTask?.cancel()
         teardownTask = nil
         didFinishAutoFade = false
         isPausedForRemoteResume = false
         dsp.forceMute = false
+        // Mark SoundscapeEngine active BEFORE stopping outgoing engines so they never blast `.notifyOthersOnDeactivation` mid-handoff.
+        active = kind
+        lastUsedKind = kind
+        ToyboxAudioEngine.shared.stop()
+        if FirstVoiceController.shared.playingID != nil {
+            FirstVoiceController.shared.stopPlayback()
+        }
+        SpeechReader.activeReader?.stop()
         if secondary == kind {
             secondary = nil
             dsp.layerTargetMix = 0
@@ -544,8 +548,6 @@ final class SoundscapeEngine {
         } else {
             dsp.targetGain = 1.0
         }
-        active = kind
-        lastUsedKind = kind
         pausedSecondary = nil
         if !preserveTimer || (duration != .continuous && countdownTask == nil) {
             scheduleTimer(from: preserveTimer ? remainingSeconds : nil)
@@ -704,6 +706,16 @@ final class SoundscapeEngine {
             try eng.start()
             engine = eng
             sourceNode = node
+            // Dynamically track hardware outputVolume so infant ear-safe attenuation stays active in `.continuous` mode too.
+            if volumeObservation == nil {
+                volumeObservation = session.observe(\.outputVolume, options: [.initial, .new]) { [weak self] s, _ in
+                    let vol = s.outputVolume
+                    Task { @MainActor [weak self] in
+                        guard let self, !self.isTestHost else { return }
+                        self.dsp.earSafeScale = Self.earSafeMultiplier(hardwareVolume: vol)
+                    }
+                }
+            }
             syncDSPSecondaryLayer()
             return true
         } catch {
@@ -713,6 +725,8 @@ final class SoundscapeEngine {
     }
 
     private func teardownAudioGraph(deactivateSession: Bool = true) {
+        volumeObservation?.invalidate()
+        volumeObservation = nil
         engine?.stop()
         if let n = sourceNode { engine?.detach(n) }
         sourceNode = nil
@@ -723,7 +737,8 @@ final class SoundscapeEngine {
         if deactivateSession,
            !ToyboxAudioEngine.shared.isPlaying,
            !FirstVoiceController.shared.isRecording,
-           FirstVoiceController.shared.playingID == nil {
+           FirstVoiceController.shared.playingID == nil,
+           SpeechReader.activeReader?.isSpeaking != true {
             try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         }
     }
@@ -817,7 +832,7 @@ final class SoundscapeEngine {
                 }
                 updateNowPlaying(rate: 1.0)
             } else {
-                stop(preservingRemoteResume: false)
+                stopImmediately(deactivateSession: true)
             }
         @unknown default:
             break

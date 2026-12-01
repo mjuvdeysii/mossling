@@ -206,7 +206,6 @@ struct PlayView: View {
         }
         .calmWhileScrolling()
         .pageBackground(tone: Palette.area(Palette.areaKey(of: play)))
-        .sensoryFeedback(.success, trigger: cheer)
         .onAppear {
             isVisible = true
             if let p = app.playing, p.play.code == play.code { open = p.step }
@@ -561,28 +560,24 @@ private struct PlayLivingHeroCard: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(
-                            propNote.isEmpty
-                                ? L10n.t("中间留出半臂空地，像 Otto 点灯一样静等宝宝自己伸手。", "Leave half an arm's space in the middle and wait warmly for baby's reach.")
-                                : propNote
-                        )
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                        Text(L10n.t("中间留出半臂空地，像 Otto 点灯一样静等宝宝自己伸手。", "Leave half an arm's space in the middle and wait warmly for baby's reach."))
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 9)
+                .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
                         .fill(accent.opacity(dark ? 0.16 : 0.09))
                 )
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.horizontal, 14)
+                .padding(.top, 9)
             }
 
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 11) {
                 HStack(alignment: .firstTextBaseline, spacing: 11) {
                     StepCircleBadge(number: stepIndex + 1, done: false)
                     Text(stepText)
@@ -605,7 +600,8 @@ private struct PlayLivingHeroCard: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
         }
         .printCard(radius: Radius.card)
     }
@@ -1321,7 +1317,8 @@ struct DoneCount: View {
                         Ticking(text: "\(record.count)", tint: Palette.bead)
                         Text(L10n.t(" 次", record.count == 1 ? " time" : " times"))
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).fixedSize()
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
                     if let last = record.last {
                         Text(L10n.t("上次 \(Day(last).md)", "Last \(Day(last).m)/\(Day(last).d)")).font(.caption).foregroundStyle(Palette.secondaryText)
                     }
@@ -1373,23 +1370,31 @@ private struct PlayHeader: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let key: String = Palette.areaKey(of: play)
         let dark = lamp || scheme == .dark
+        let ax = typeSize.isAccessibilitySize
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 10) {
-                IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 32)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(play.domains.joined(separator: L10n.isEnglish ? " · " : "、"))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(dark ? Palette.area(key).mix(with: .white, by: 0.25) : Palette.areaInk(key))
-                    Text(play.age)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+            let metaLayout = ax
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+            metaLayout {
+                HStack(alignment: .center, spacing: 10) {
+                    IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 32)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(play.domains.joined(separator: L10n.isEnglish ? " · " : "、"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(dark ? Palette.area(key).mix(with: .white, by: 0.25) : Palette.areaInk(key))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(play.age)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                Spacer(minLength: 4)
+                if !ax { Spacer(minLength: 4) }
                 Button(action: onMatMode) {
                     Label(L10n.t("垫旁共玩", "Mat Mode"), systemImage: "rectangle.inset.filled.and.person.filled")
                         .dsPill(.tinted(Palette.area(key)), height: 32, horizontalPadding: 11)
@@ -1403,9 +1408,12 @@ private struct PlayHeader: View {
                 .tracking(-0.4)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack {
+            let footerLayout = ax
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+            footerLayout {
                 DoneCount(record: record, cheer: cheer)
-                Spacer(minLength: 8)
+                if !ax { Spacer(minLength: 8) }
                 Button(action: onLog) {
                     Label(L10n.t("记一次", "Log Play"), systemImage: "plus")
                 }

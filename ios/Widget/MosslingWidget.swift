@@ -52,18 +52,21 @@ struct TodayProvider: TimelineProvider {
             if settle > now { dates.append(settle) }
         }
         // Dense 5-minute ticks for the first hour so "X min ago" and Otto's golden bead feel alive,
-        // then 15-minute ticks for hours 1–4, then 30-minute ticks for hours 4–8, plus exact next midnight for day-age rollover.
+        // then 15-minute ticks for hours 1–4, then 30-minute ticks up to the 8-hour horizon (capped at next midnight
+        // when midnight falls within 8h, so `.atEnd` refreshes cleanly every 4–8h instead of freezing until midnight).
+        let horizon = now.addingTimeInterval(8 * 3600)
         dates.append(contentsOf: (1...12).map { now.addingTimeInterval(Double($0) * 300) })
         dates.append(contentsOf: (5...16).map { now.addingTimeInterval(Double($0) * 900) })
         dates.append(contentsOf: (9...16).map { now.addingTimeInterval(Double($0) * 1800) })
         if let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now) {
             let nextMidnight = Calendar.current.startOfDay(for: tomorrow)
-            if nextMidnight > now && !dates.contains(where: { abs($0.timeIntervalSince(nextMidnight)) < 1 }) {
+            if nextMidnight > now && nextMidnight <= horizon && !dates.contains(where: { abs($0.timeIntervalSince(nextMidnight)) < 1 }) {
                 dates.append(nextMidnight)
             }
         }
-        dates.sort()
-        completion(Timeline(entries: dates.map { TodayEntry(date: $0, snap: snap, body: body, journalLoadFailed: false) }, policy: .atEnd))
+        dates = dates.filter { $0 <= horizon }.sorted()
+        let nextRefresh = min(now.addingTimeInterval(4 * 3600), dates.last ?? horizon)
+        completion(Timeline(entries: dates.map { TodayEntry(date: $0, snap: snap, body: body, journalLoadFailed: false) }, policy: .after(nextRefresh)))
     }
     private func entry(_ d: Date) -> TodayEntry {
         let snap = JournalFile.snapshot()

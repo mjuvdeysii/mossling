@@ -30,7 +30,7 @@ enum HandoverWebCodec {
     static let defaultOrigin = "https://mostoworks.com/"
 
     private static let englishSensitiveRegex: NSRegularExpression? = try? NSRegularExpression(
-        pattern: #"\b(?:temp|temperature|fever|fevers|feverish|tylenol|panadol|advil|motrin|calpol|nurofen|paracetamol|acetaminophen|ibuprofen|amoxicillin|azithromycin|cephalosporin|cefdinir|prednisolone|cetirizine|loratadine|benadryl|zyrtec|hydrocortisone|oseltamivir|antibiotic|antibiotics|saline|vitamin[\s\-]*[a-z0-9]+|vit[\s\.\-]*[a-z0-9]+|drops|ear\s*drops?|eye\s*drops?|nasal\s*spray|inhaler|nebuli[sz]er|suppository|probiotics?|steroid|ors|oral\s*rehydration|rash|rashes|diarrhea|diarrhoea|vomit|vomiting|vomited|vomits|constipat(?:ed|ion)|reflux|thrush|colic|medicine|medication|medications|meds|dose|doses|dosage|cough|coughed|coughing|allergy|allergies|eczema|jaundice|clinic|hospital|doctor|pediatrician|paediatrician|seizure|seizures|er)\b"#,
+        pattern: #"\b(?:temp|temperature|fever|fevers|feverish|tylenol|panadol|advil|motrin|calpol|nurofen|paracetamol|acetaminophen|ibuprofen|amoxicillin|augmentin|azithromycin|cephalosporin|cefdinir|prednisolone|cetirizine|loratadine|benadryl|zyrtec|hydrocortisone|oseltamivir|albuterol|pedialyte|antibiotic|antibiotics|saline|vitamin[\s\-]*[a-z0-9]+|vit[\s\.\-]*[a-z0-9]+|drops|ear\s*drops?|eye\s*drops?|nasal\s*spray|inhaler|nebuli[sz]er|suppository|probiotics?|steroid|ors|oral\s*rehydration|rash|rashes|diarrhea|diarrhoea|vomit|vomiting|vomited|vomits|constipat(?:ed|ion)|reflux|thrush|colic|rsv|ear\s*infection|wheezing|sick|medicine|medication|medications|meds|med|dose|doses|dosage|cough|coughed|coughing|allergy|allergies|eczema|jaundice|clinic|hospital|doctor|pediatrician|paediatrician|seizure|seizures|er)\b"#,
         options: [.caseInsensitive]
     )
 
@@ -58,9 +58,9 @@ enum HandoverWebCodec {
             "用药", "药物", "吃药", "喂药", "滴剂", "冲剂", "栓剂", "半片", "口服补液盐",
             "退烧药", "感冒药", "消炎药", "止咳药", "中成药", "外用药", "糖浆", "混悬液", "滴耳液", "滴鼻液",
             "阿莫西林", "布洛芬", "美林", "泰诺林", "泰诺", "扑热息痛", "对乙酰", "对乙酰氨基酚", "百多邦", "莫匹罗星", "炉甘石", "湿疹膏",
-            "生理盐水", "海盐水", "雾化", "开塞露", "益生菌", "蒙脱石", "伊可新", "ad滴", "ad滴剂",
+            "生理盐水", "海盐水", "雾化", "开塞露", "益生菌", "蒙脱石", "思密达", "西甲硅油", "伊可新", "ad滴", "ad滴剂",
             "维ad", "维d", "维k", "vd", "维生素", "便秘", "皮疹", "湿疹", "红疹", "荨麻疹", "尿布疹", "红屁股", "鹅口疮", "肠绞痛", "过敏",
-            "咳嗽", "腹泻", "拉肚子", "呕吐", "黄疸", "头孢", "退烧贴", "奥司他韦", "惊厥", "抽搐", "就医", "医院", "急诊", "门诊"
+            "感冒", "流涕", "鼻塞", "肺炎", "血常规", "咳嗽", "腹泻", "拉肚子", "呕吐", "黄疸", "头孢", "退烧贴", "退热贴", "奥司他韦", "惊厥", "抽搐", "儿科", "医生", "就医", "医院", "急诊", "门诊"
         ]
         let hasSensitive = zhSensitiveTokens.contains(where: { lower.contains($0) })
             || matches(englishSensitiveRegex, in: raw)

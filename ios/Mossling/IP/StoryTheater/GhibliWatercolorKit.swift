@@ -51,6 +51,7 @@ struct GhibliActorRenderer: View {
     var leafLagDegrees: Double = 0
     var glow: Bool = false
     var postureScale: CGSize = CGSize(width: 1, height: 1)
+    var showGroundShadow: Bool = true
 
     var body: some View {
         let period = kind == .moss ? 2.6 : 3.8
@@ -64,24 +65,26 @@ struct GhibliActorRenderer: View {
             ctx.translateBy(x: (canvasSize.width - 100 * s) / 2, y: (canvasSize.height - 100 * s) / 2)
             ctx.scaleBy(x: s, y: s)
 
-            // Organic watercolor ground puddle shadow
-            let liftScale = max(0.58, 1.0 - hopLift * 0.35)
-            let rx: CGFloat = (kind == .moss ? 31 : 23) * liftScale
-            var sg = ctx
-            sg.translateBy(x: 50, y: 90.2)
-            sg.scaleBy(x: 1, y: 0.21)
-            sg.fill(
-                Path(ellipseIn: CGRect(x: -rx * 1.15, y: -rx * 1.15, width: rx * 2.3, height: rx * 2.3)),
-                with: .radialGradient(
-                    Gradient(colors: [
-                        Color(hex: dark ? 0x060A18 : 0x56644B).opacity(dark ? 0.42 : 0.20),
-                        Color.clear
-                    ]),
-                    center: .zero,
-                    startRadius: 0,
-                    endRadius: rx * 1.15
+            if showGroundShadow {
+                // Organic watercolor ground puddle shadow anchored to ground plane across hops
+                let liftScale = max(0.58, 1.0 - hopLift * 0.35)
+                let rx: CGFloat = (kind == .moss ? 31 : 23) * liftScale
+                var sg = ctx
+                sg.translateBy(x: 50, y: 90.2 + hopLift * 100.0)
+                sg.scaleBy(x: 1, y: 0.21)
+                sg.fill(
+                    Path(ellipseIn: CGRect(x: -rx * 1.15, y: -rx * 1.15, width: rx * 2.3, height: rx * 2.3)),
+                    with: .radialGradient(
+                        Gradient(colors: [
+                            Color(hex: dark ? 0x060A18 : 0x56644B).opacity(dark ? 0.42 : 0.20),
+                            Color.clear
+                        ]),
+                        center: .zero,
+                        startRadius: 0,
+                        endRadius: rx * 1.15
+                    )
                 )
-            )
+            }
 
             // Foot-anchored squash/stretch & gentle body lean
             ctx.translateBy(x: 50, y: 88)
@@ -374,6 +377,7 @@ struct StoryTheaterActorView: View {
     var lightDirection: CGPoint = CGPoint(x: 0.75, y: -0.65)
     var secondaryLagDegrees: Double = 0
     var postureScale: CGSize = CGSize(width: 1, height: 1)
+    var showGroundShadow: Bool = true
 
     var body: some View {
         if flat {
@@ -390,7 +394,8 @@ struct StoryTheaterActorView: View {
                 dark: dark,
                 leafLagDegrees: secondaryLagDegrees,
                 glow: kind == .otto && dark,
-                postureScale: postureScale
+                postureScale: postureScale,
+                showGroundShadow: showGroundShadow
             )
         } else {
             PixarActorRenderer(
@@ -407,7 +412,8 @@ struct StoryTheaterActorView: View {
                 dark: dark,
                 lightDirection: lightDirection,
                 compact: compact,
-                postureScale: postureScale
+                postureScale: postureScale,
+                showGroundShadow: showGroundShadow
             )
         }
     }

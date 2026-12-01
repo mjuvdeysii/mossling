@@ -144,7 +144,8 @@ struct GrowthView: View {
                     let ageStr = app.displayAgeText()
                     let currentInd = ind
                     let pts: [(Measure, Double, Double)] = j.measures.compactMap { m in months(m).flatMap { mo in value(m, currentInd).map { (m, mo, $0) } } }
-                    let nowMo = app.isPreEDD ? nil : app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
+                    let nowRefBirth = Self.developmentalBirth(for: Measure(at: ms(app.today.date)), birth: app.birth, gestationalWeeks: app.gestationalWeeks)
+                    let nowMo = app.isPreEDD ? nil : nowRefBirth.map { Double($0.days(to: app.today)) / 30.4375 }
                     let autoSpan = min(36.0, max(6.0, max(nowMo ?? 0, pts.map(\.1).max() ?? 0) + 3))
                     let span = fullSpan ? 36.0 : autoSpan
                     let posterItem = RenderedPoster(filename: "moss-otto-growth-\(currentInd.rawValue)") {
@@ -187,7 +188,8 @@ struct GrowthView: View {
     private var chartCard: some View {
         let g = app.growth, girl = app.girl
         let pts: [(Measure, Double, Double)] = j.measures.compactMap { m in months(m).flatMap { mo in value(m, ind).map { (m, mo, $0) } } }
-        let now = app.isPreEDD ? nil : app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
+        let nowRefBirth = Self.developmentalBirth(for: Measure(at: ms(app.today.date)), birth: app.birth, gestationalWeeks: app.gestationalWeeks)
+        let now = app.isPreEDD ? nil : nowRefBirth.map { Double($0.days(to: app.today)) / 30.4375 }
         let autoSpan = min(36, max(6, max(now ?? 0, pts.map(\.1).max() ?? 0) + 3))
         let span: Double = fullSpan ? 36 : autoSpan
         let step: Double = span <= 12 ? 0.25 : 0.5
@@ -206,7 +208,7 @@ struct GrowthView: View {
                         if let p = pct(l, ind) {
                             HStack(spacing: 6) {
                                 Text(pctText(p)).font(.subheadline).foregroundStyle(Palette.secondaryText)
-                                if app.isUsingCorrectedAge {
+                                if Self.developmentalBirth(for: l, birth: app.birth, gestationalWeeks: app.gestationalWeeks) != app.birth {
                                     Text(L10n.t("已按矫正月龄校正", "Corrected age"))
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(Crayon.ink(Crayon.teal))
@@ -329,10 +331,11 @@ struct GrowthView: View {
     }
 
     private func selectNearestPoint(atX locationX: CGFloat, proxy: ChartProxy, geo: GeometryProxy, pts: [(Measure, Double, Double)]) {
-        guard !pts.isEmpty, let plot = proxy.plotFrame else { return }
+        let visible = pts.filter { $0.1 >= 0 && $0.1 <= 36 }
+        guard !visible.isEmpty, let plot = proxy.plotFrame else { return }
         let x = locationX - geo[plot].origin.x
         if let mo: Double = proxy.value(atX: x),
-           let nearest = pts.min(by: { abs($0.1 - mo) < abs($1.1 - mo) })?.0,
+           let nearest = visible.min(by: { abs($0.1 - mo) < abs($1.1 - mo) })?.0,
            picked?.id != nearest.id {
             picked = nearest
             TactileEngine.shared.beadClick()

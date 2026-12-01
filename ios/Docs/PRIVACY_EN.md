@@ -7,7 +7,7 @@ Contact: email privacy@mostoworks.com (also the contact for the person responsib
 Official Website: {{WEBSITE}}
 
 Effective date: November 27, 2026
-Last updated: November 27, 2026 (v2.0 compliance alignment)
+Last updated: December 1, 2026 (v2.0 compliance alignment)
 
 ## 1. Overview
 
@@ -40,7 +40,7 @@ The information above is stored in this app's private storage (care logs, growth
 | Face ID / Touch ID | Verified when enabling App Lock, on app launch afterward, and when disabling App Lock (when a device passcode is set); authentication is handled by iOS with zero biometric access by the app |
 | Photo Library (Add-Only) | Requested solely when you save an exported wallpaper, growth print, or handover card to Photos; picking a photo for Firsts or First Foods uses the out-of-process system PhotosPicker, so full Photo Library read access is never requested |
 | Microphone (optional) | Used solely when you explicitly tap Record inside Firsts to capture up to 30 seconds of local `.m4a` audio; stored strictly in this device's sandbox with zero network transmission or background listening |
-| Motion & Fitness | Used purely in memory during Bedside Lamp and Rainstick toybox sessions for subtle tilt lighting and bead physics; never logged or stored |
+| Device Tilt Sensors (No System Permission Required) | Uses standard accelerometer/gyroscope solely in memory during Bedside Lamp and Rainstick sessions for tilt lighting and bead physics (does not request Motion & Fitness permission); never logged or stored |
 | Background Audio | Used only to softly sustain synthesized offline nursery soundscapes under the Bedside Lamp; zero network streaming and no background recording |
 | Live Activities & Widgets | Displays active timers, age station, and today's play on Lock Screen, Dynamic Island, bedside display, and Control Center without exposing temperature or medication |
 
@@ -61,7 +61,7 @@ This app does not request Location, Contacts, Camera, Apple Health, or Push Noti
 
 ## 5. Third-Party Sharing, Entrusted Processing, and Cross-Border Transfers
 
-This app does not share, transfer, entrust for processing, or publicly disclose personal information to any third party, contains no third-party SDKs, and does not transfer personal information across borders. When you tap an external link in "Studio › Legal & Help" or "Sources," the corresponding website opens in the system browser and handles your visit under its own privacy rules.
+This app does not share, transfer, entrust for processing, or publicly disclose personal information to any third party, contains no third-party SDKs, and does not transfer personal information across borders. When you tap an external link in "Studio › Legal & About" or "Sources," the corresponding website opens in the system browser and handles your visit under its own privacy rules.
 
 ## 6. System Backups
 
@@ -81,7 +81,7 @@ You can tap "Clear All Data" or "Withdraw Consent" in "Studio › Local Data," o
 
 ## 9. Changes to This Policy
 
-If this policy is updated, the new version will be released with an app update, made available in "Studio › Privacy" and "Studio › Legal & Help › Privacy Policy," and given an updated effective date. If a change involves collecting or transmitting personal information, or makes material changes to this policy or the children's personal information protection rules, we will notify you prominently with a confirmation card on first launch of the new version and request your consent again.
+If this policy is updated, the new version will be released with an app update, made available in "Studio › Legal & About › Privacy Policy," and given an updated effective date. If a change involves collecting or transmitting personal information, or makes material changes to this policy or the children's personal information protection rules, we will notify you prominently with a confirmation card on first launch of the new version and request your consent again.
 
 ## 10. Contact and Complaints
 

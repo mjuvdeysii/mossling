@@ -4,11 +4,11 @@
 
 出品厂牌：磨石工坊 · Mosto Works
 开发者：温树垚（磨石工坊 · Mosto Works）
-联系方式：电子邮件 lbuiuiysdeyzxl@yeah.net
-官方网站：https://mostoworks.pages.dev/
+联系方式：电子邮件 support@mostoworks.com
+官方网站：https://mostoworks.com/
 
 生效日期：2026 年 11 月 27 日
-更新日期：2026 年 11 月 29 日
+更新日期：2026 年 12 月 1 日
 
 ## 一、非医疗用途
 
@@ -46,4 +46,4 @@
 
 ## 七、联系
 
-对内容的准确性有疑问或发现错误，请通过电子邮件 lbuiuiysdeyzxl@yeah.net 联系开发者。
+对内容的准确性有疑问或发现错误，请通过电子邮件 support@mostoworks.com 联系开发者。

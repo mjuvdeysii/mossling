@@ -295,7 +295,6 @@ struct TimerScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
                 .printCard(radius: Radius.card)
-                .sensoryFeedback(.selection, trigger: startAgo)
             }
             .padding(.horizontal, 20).padding(.bottom, 24)
         }
@@ -513,8 +512,6 @@ struct TimerScreen: View {
             }
             .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 6)
         }
-        .sensoryFeedback(.impact(weight: .medium), trigger: paused)
-        .sensoryFeedback(.selection, trigger: side)
         .sheet(isPresented: $picking) {
             let overallStart = t.start - t.carried - t.carriedPause
             TimeSheet(title: L10n.t("开始时间", "Start Time"), initial: Date(timeIntervalSince1970: overallStart / 1000)) {
