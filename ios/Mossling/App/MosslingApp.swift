@@ -533,8 +533,7 @@ private struct LockView: View {
                             .padding(.horizontal, 12)
                         if let onDisablePasscodeLock {
                             Button(L10n.t("关闭应用锁并继续", "Turn Off App Lock"), role: .destructive, action: onDisablePasscodeLock)
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.large)
+                                .buttonStyle(.ds(.destructive, fullWidth: true, height: 48))
                         }
                     }
                     Button(L10n.t("解锁", "Unlock"), systemImage: Biometry.symbol, action: unlock)
@@ -776,7 +775,12 @@ private struct ExploreRouteDestinationView: View {
             if let play = app.content.play(code) {
                 PlayView(play: play, month: month).zoomDestination(route)
             } else {
-                ContentUnavailableView(L10n.t("找不到这个玩法", "Activity Not Found"), systemImage: "leaf")
+                LanternEmptyState(
+                    title: L10n.t("这一页玩法还在草地上", "Activity Not Found"),
+                    subtitle: L10n.t("Moss 和 Otto 没在这里找到它，可以先回今日陪玩看看。", "Moss and Otto couldn't find this activity — head back to Today's Play."),
+                    companion: app.companion,
+                    actionTitle: L10n.t("回到摸索首页", "Back to Explore")
+                ) { path = NavigationPath() }
             }
         case .plan:
             PlanView(path: $path)
@@ -810,7 +814,11 @@ private struct KeepsakesRouteDestinationView: View {
             if let topic = app.content.topics.first(where: { $0.id == id }) {
                 TopicView(topic: topic)
             } else {
-                ContentUnavailableView(L10n.t("找不到这篇内容", "Guide Not Found"), systemImage: "book.closed")
+                LanternEmptyState(
+                    title: L10n.t("这篇手记暂时没翻到", "Guide Not Found"),
+                    subtitle: L10n.t("可以先回留念页翻看其他月龄与养育专题。", "Return to Keepsakes to browse monthly guides and parenting topics."),
+                    companion: app.companion
+                )
             }
         case .firsts:
             FirstsView()

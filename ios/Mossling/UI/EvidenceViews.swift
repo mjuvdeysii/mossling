@@ -928,10 +928,13 @@ struct ClinicSnapshotSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(JournalStore.self) private var j
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
     @State private var draftQuestion = ""
     @State private var customQuestions: [String] = []
 
     var body: some View {
+        let dark = lamp || scheme == .dark
         let foodRecords = Array(FoodAtlasStore.shared.records.values)
         let region = app.healthRegion
         let sections = ClinicSnapshotPDF.summaryLines(
@@ -992,7 +995,7 @@ struct ClinicSnapshotSheet: View {
                                 L10n.t("例如：最近夜醒增多需要调整吗？", "e.g. Any concerns about night waking?"),
                                 text: $draftQuestion
                             )
-                            .textFieldStyle(.roundedBorder)
+                            .dsField(dark: dark, tint: Crayon.teal, horizontalPadding: 11, verticalPadding: 8)
                             Button(L10n.t("加入", "Add")) {
                                 let trimmed = draftQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
                                 guard !trimmed.isEmpty else { return }

@@ -1131,14 +1131,21 @@ private struct FoodTasteSheet: View {
 
                         Divider().padding(.leading, 14)
 
-                        Toggle(isOn: $watchSkin) {
-                            VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(L10n.t("需留意皮肤或肠胃反应", "Watch for skin or tummy reaction"))
                                     .font(.subheadline.weight(.semibold))
                                 Text(L10n.t("仅作日常观察标记，不适请咨询医生", "Personal note only — consult your doctor if concerned"))
                                     .font(.caption2)
                                     .foregroundStyle(Palette.secondaryText)
                             }
+                            Spacer(minLength: 4)
+                            LampBeadToggle(
+                                isOn: $watchSkin,
+                                tint: Crayon.buttonFill(Crayon.tangerine),
+                                dark: dark,
+                                accessibilityTitle: L10n.t("需留意皮肤或肠胃反应", "Watch for skin or tummy reaction")
+                            )
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
@@ -1150,37 +1157,35 @@ private struct FoodTasteSheet: View {
                                     .font(.subheadline.weight(.semibold))
                                 Spacer()
                                 HStack(spacing: 12) {
-                                    Button {
+                                    DSIconButton(
+                                        symbol: "minus",
+                                        accessibilityLabel: L10n.t("减少次数", "Decrease times"),
+                                        visualSize: 30,
+                                        dark: dark,
+                                        tint: times > 1 ? Palette.accent : Palette.secondaryText.opacity(0.35)
+                                    ) {
                                         if times > 1 {
                                             TactileEngine.shared.beadClick()
                                             times -= 1
                                         }
-                                    } label: {
-                                        Image(systemName: "minus.circle.fill")
-                                            .font(.title3)
-                                            .foregroundStyle(times > 1 ? Palette.accent : Palette.secondaryText.opacity(0.35))
-                                            .hitTarget()
                                     }
-                                    .buttonStyle(.plain)
                                     .disabled(times <= 1)
-                                    .accessibilityLabel(L10n.t("减少次数", "Decrease times"))
 
                                     Text("\(times)")
                                         .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
                                         .frame(minWidth: 24)
                                         .multilineTextAlignment(.center)
 
-                                    Button {
+                                    DSIconButton(
+                                        symbol: "plus",
+                                        accessibilityLabel: L10n.t("增加一次", "Increase times"),
+                                        visualSize: 30,
+                                        dark: dark,
+                                        tint: Palette.accent
+                                    ) {
                                         TactileEngine.shared.beadClick()
                                         times += 1
-                                    } label: {
-                                        Image(systemName: "plus.circle.fill")
-                                            .font(.title3)
-                                            .foregroundStyle(Palette.accent)
-                                            .hitTarget()
                                     }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel(L10n.t("增加一次", "Increase times"))
                                 }
                             }
                             .padding(.horizontal, 14)
@@ -1189,9 +1194,16 @@ private struct FoodTasteSheet: View {
 
                         if app.journal && existing == nil {
                             Divider().padding(.leading, 14)
-                            Toggle(isOn: $alsoLogJournal) {
+                            HStack(spacing: 10) {
                                 Text(L10n.t("同时记入今日「辅食」记录", "Also add to today's Care Journal"))
                                     .font(.subheadline.weight(.semibold))
+                                Spacer(minLength: 4)
+                                LampBeadToggle(
+                                    isOn: $alsoLogJournal,
+                                    tint: Palette.accentFill,
+                                    dark: dark,
+                                    accessibilityTitle: L10n.t("同时记入今日辅食记录", "Also add to today's Care Journal")
+                                )
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
@@ -1211,22 +1223,13 @@ private struct FoodTasteSheet: View {
                                     note = note.isEmpty ? chip : "\(note)·\(chip)"
                                 } label: {
                                     Text(chip)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.primary)
                                         .frame(maxWidth: .infinity)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 6)
-                                        .background(Capsule().fill(dark ? Palette.lampCard : Palette.card))
-                                        .overlay(Capsule().strokeBorder(Palette.outline.opacity(0.3), lineWidth: 0.75))
                                 }
-                                .pillHitTarget()
-                                .buttonStyle(.plain)
+                                .buttonStyle(.ds(.secondary, fullWidth: true, height: 32))
                             }
                         }
                         TextField(L10n.t("例如：蒸熟压泥拌了一勺母乳", "e.g. Steamed and mashed warm"), text: $note)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous).fill(dark ? Palette.lampCard : Palette.card))
+                            .dsField(dark: dark, tint: item.category.color)
                     }
 
                     if existing != nil {
@@ -1234,11 +1237,8 @@ private struct FoodTasteSheet: View {
                             confirmingRemoval = true
                         } label: {
                             Text(L10n.t("清除这项初尝印章", "Remove Tasting Stamp"))
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
                         }
-                        .pillHitTarget()
+                        .buttonStyle(.ds(.destructive, fullWidth: true, height: 44))
                     }
                 }
                 .padding(16)
@@ -1248,7 +1248,7 @@ private struct FoodTasteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.t("取消", "Cancel")) { dismiss() }
+                    DSIconButton(symbol: "xmark", accessibilityLabel: L10n.t("取消", "Cancel"), visualSize: 32, dark: dark) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.t("盖章保存", "Save")) {

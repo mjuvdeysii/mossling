@@ -547,58 +547,24 @@ private struct StudioAppearanceCard: View {
     }
 
     private var themePills: some View {
-        let items = [ThemeMode.light, .dark, .system]
-        let pillRow = ForEach(items, id: \.self) { mode in
-            let on = app.theme == mode
-            Button {
-                TactileEngine.shared.beadClick()
-                withAnimation(.snappy) { app.theme = mode }
-            } label: {
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(themeSwatchGradient(mode))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.6))
-                        .frame(width: 11, height: 11)
-                    Text(mode.label)
-                        .font(.footnote.weight(on ? .semibold : .medium))
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+        let options = [ThemeMode.light, .dark, .system].map { StudioSegmentOption(id: $0, title: $0.label) }
+        return DSSegmentedControl(
+            items: options,
+            selection: Binding(
+                get: { StudioSegmentOption(id: app.theme, title: app.theme.label) },
+                set: { app.theme = $0.id }
+            ),
+            dark: dark,
+            compact: true,
+            title: { $0.title },
+            dotColor: { opt in
+                switch opt.id {
+                case .light: Crayon.sunflower
+                case .dark: Palette.amber
+                case .system: Crayon.teal
                 }
-                .foregroundStyle(on ? .white : .primary)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 30)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(on ? Palette.accentFill : .clear)
-                )
-                .pillHitTarget()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(mode.label)
-            .accessibilityAddTraits(on ? .isSelected : [])
-        }
-
-        return Group {
-            if type.isAccessibilitySize {
-                FlowRow(spacing: 6, lineSpacing: 6) { pillRow }
-            } else {
-                HStack(spacing: 2) { pillRow }
-                    .padding(3)
-                    .background(Capsule(style: .continuous).fill(DS.Surface.warmInset(dark: dark)))
-                    .overlay(Capsule(style: .continuous).strokeBorder(Color(hex: 0xCBB799).opacity(dark ? 0.16 : 0.24), lineWidth: 0.5))
-            }
-        }
-    }
-
-    private func themeSwatchGradient(_ mode: ThemeMode) -> LinearGradient {
-        switch mode {
-        case .light:
-            LinearGradient(colors: [Color(hex: 0xFFF3D4), Crayon.sunflower], startPoint: .topLeading, endPoint: .bottomTrailing)
-        case .dark:
-            LinearGradient(colors: [Color(hex: 0x222B4F), Palette.amber], startPoint: .topLeading, endPoint: .bottomTrailing)
-        case .system:
-            LinearGradient(colors: [Color(hex: 0xFFF0C8), Color(hex: 0x222B4F)], startPoint: .leading, endPoint: .trailing)
-        }
+        )
     }
 
     private var styleLabel: some View {
@@ -639,7 +605,9 @@ private struct StudioAppearanceCard: View {
         action: @escaping () -> Void
     ) -> some View {
         let active = isOn && !resting
+        let flat = ArtStyle.current == .flat
         let ink = dark ? (color == Palette.lampTint ? Palette.amber : color) : Crayon.ink(color)
+        let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
 
         return Button(action: action) {
             HStack(spacing: 8) {
@@ -657,22 +625,54 @@ private struct StudioAppearanceCard: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 2)
-                Circle()
-                    .fill(active ? ink : Palette.outline.opacity(0.28))
-                    .frame(width: 7, height: 7)
+                if active {
+                    GoldBead(size: 9)
+                } else {
+                    Circle()
+                        .fill(Palette.outline.opacity(0.30))
+                        .frame(width: 7, height: 7)
+                }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                    .fill(active ? color.opacity(dark ? 0.18 : 0.10) : DS.Surface.warmInset(dark: dark).opacity(0.65))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                    .strokeBorder(active ? ink.opacity(dark ? 0.45 : 0.30) : Palette.outline.opacity(0.14), lineWidth: active ? 1.0 : 0.6)
-            )
-            .opacity(resting ? 0.58 : 1.0)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8.5)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .background {
+                if flat {
+                    ZStack {
+                        shape.fill(dark ? Color(hex: 0x1A2444) : Color(hex: 0xFFFDF8))
+                        shape.fill(active ? color.opacity(dark ? 0.24 : 0.14) : DS.Surface.warmInset(dark: dark).opacity(0.60))
+                        Grain(dark: dark, strength: 0.08).clipShape(shape)
+                        if active {
+                            shape.inset(by: 1.0).strokeBorder(Color(hex: 0xFFFDF8).opacity(dark ? 0.16 : 0.85), lineWidth: 1.2)
+                        }
+                        shape.strokeBorder(active ? ink.opacity(dark ? 0.65 : 0.52) : DS.Surface.hairline(dark: dark), lineWidth: active ? 1.25 : 1.0)
+                    }
+                } else {
+                    ZStack {
+                        shape.fill(active ? color.opacity(dark ? 0.22 : 0.13) : DS.Surface.warmInset(dark: dark))
+                            .shadow(color: Color.black.opacity(active ? (dark ? 0.28 : 0.08) : 0.03), radius: active ? 3.5 : 1.5, y: active ? 2 : 1)
+                        shape.fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(dark ? 0.08 : 0.55), Color.clear],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        shape.strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    active ? (dark ? ink.opacity(0.55) : Color.white.opacity(0.92)) : Color.white.opacity(dark ? 0.12 : 0.72),
+                                    active ? ink.opacity(dark ? 0.30 : 0.25) : DS.Surface.hairline(dark: dark)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.0
+                        )
+                    }
+                }
+            }
+            .opacity(resting ? 0.56 : 1.0)
         }
         .buttonStyle(.toy)
         .disabled(resting)
@@ -713,15 +713,10 @@ private struct StudioSetupAndDataCard: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text(app.language.label)
-                            .font(.footnote.weight(.semibold))
                         Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption2.weight(.bold))
+                            .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
                     }
-                    .foregroundStyle(Palette.accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.11)))
-                    .pillHitTarget()
+                    .dsPill(.tinted(Palette.accent), height: 32, horizontalPadding: 12)
                 }
             }
             .padding(.horizontal, LayoutSpec.cardPad)
@@ -729,29 +724,32 @@ private struct StudioSetupAndDataCard: View {
 
             Divider().padding(.leading, 56).opacity(0.45)
 
-            // 2. Low-frequency Care Log visibility toggle
+            // 2. Low-frequency Care Log visibility switch (Otto Lamp-Bead Toggle)
             HStack(spacing: LayoutSpec.iconTextGap) {
                 StudioBadge(symbol: "list.bullet.clipboard.fill", color: Crayon.tangerine, active: app.journal, dark: dark, size: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("喂奶与睡眠记录", "Care Log"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                    Text(L10n.t("在「台灯」页显示日常喂养与睡眠轻记", "Show feed, sleep & diaper quick log under Lamp"))
+                    Text(L10n.t("在「台灯」页点亮日常喂养与睡眠轻记", "Light up feed, sleep & diaper quick log under Lamp"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
-                Toggle("", isOn: Binding(
-                    get: { app.journal },
-                    set: { next in
-                        if !next || app.mayKeep() {
-                            TactileEngine.shared.beadClick()
-                            withAnimation(.snappy) { app.journal = next }
+                LampBeadToggle(
+                    isOn: Binding(
+                        get: { app.journal },
+                        set: { next in
+                            if !next || app.mayKeep() {
+                                app.journal = next
+                            }
                         }
-                    }
-                ))
-                .labelsHidden()
+                    ),
+                    tint: Crayon.buttonFill(Crayon.tangerine),
+                    dark: dark,
+                    accessibilityTitle: L10n.t("喂奶与睡眠记录", "Care Log")
+                )
             }
             .padding(.horizontal, LayoutSpec.cardPad)
             .padding(.vertical, 10)
@@ -759,27 +757,30 @@ private struct StudioSetupAndDataCard: View {
             if face {
                 Divider().padding(.leading, 56).opacity(0.45)
 
-                // 3. Low-frequency Biometric Lock toggle
+                // 3. Low-frequency Biometric Lock switch (Otto Lamp-Bead Toggle)
                 HStack(spacing: LayoutSpec.iconTextGap) {
                     StudioBadge(symbol: Biometry.symbol, color: Crayon.leaf, active: app.lock, dark: dark, size: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Biometry.name)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
-                        Text(L10n.t("切到后台时自动锁定应用画面", "Lock screen when app leaves foreground"))
+                        Text(L10n.t("切到后台时自动守护家庭隐私画面", "Guard screen privacy when app leaves foreground"))
                             .font(.caption)
                             .foregroundStyle(Palette.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 4)
-                    Toggle("", isOn: Binding(
-                        get: { app.lock },
-                        set: { want in
-                            TactileEngine.shared.beadClick()
-                            Biometry.turn(want) { app.lock = $0 }
-                        }
-                    ))
-                    .labelsHidden()
+                    LampBeadToggle(
+                        isOn: Binding(
+                            get: { app.lock },
+                            set: { want in
+                                Biometry.turn(want) { app.lock = $0 }
+                            }
+                        ),
+                        tint: Palette.accentFill,
+                        dark: dark,
+                        accessibilityTitle: Biometry.name
+                    )
                 }
                 .padding(.horizontal, LayoutSpec.cardPad)
                 .padding(.vertical, 10)
@@ -1186,70 +1187,233 @@ struct ProfileSheet: View {
     var focusBirth: Bool = false
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
     @State private var nickname = ""
     @State private var sex: String? = nil
     @State private var gestationalWeeks: Int? = nil
     @State private var date = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
     @State private var hasBirth = false
+    @State private var portraitGiggle = 0
+
+    private struct SexOption: Identifiable, Equatable {
+        let id: String
+        let title: String
+    }
+
+    private var sexOptions: [SexOption] {
+        [
+            SexOption(id: "", title: L10n.t("不填", "Unset")),
+            SexOption(id: "boy", title: L10n.t("男孩", "Boy")),
+            SexOption(id: "girl", title: L10n.t("女孩", "Girl"))
+        ]
+    }
+
+    private var gestationalLabel: String {
+        if let gw = gestationalWeeks, Age.isPreterm(gw) {
+            return L10n.t("\(gw) 周（早产矫正）", "\(gw) wks (Preterm)")
+        }
+        return L10n.t("足月（37 周+）", "Full term (37w+)")
+    }
+
     var body: some View {
+        let dark = lamp || scheme == .dark
+        let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
+        let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
+
         NavigationStack {
-            Form {
-                Section {
-                    HStack { Spacer(); BabyPortrait(month: app.babyMonth ?? 0, sex: sex ?? app.sex, giggle: 0).frame(width: 92, height: 92); Spacer() }
-                        .listRowBackground(Color.clear)
-                }
-                Section {
-                    LabeledContent(L10n.t("小名", "Nickname")) {
-                        TextField(L10n.t("小名", "Nickname"), text: Binding(get: { nickname }, set: { nickname = String($0.prefix(12)) })).multilineTextAlignment(.trailing)
+            ScrollView {
+                VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
+                    // 1. Storybook Portrait & Companion Motivation Card
+                    HStack(spacing: 14) {
+                        BabyPortrait(month: app.babyMonth ?? 0, sex: sex ?? app.sex, giggle: portraitGiggle)
+                            .frame(width: 78, height: 78)
+                            .contentShape(Circle())
+                            .onTapGesture { portraitGiggle += 1 }
+                            .sensoryFeedback(.impact(weight: .light), trigger: portraitGiggle)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Palette.accent)
+                            Text(nickname.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L10n.t("孩子的小档案", "Baby's Keepsake Profile") : nickname)
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(.primary)
+                            Text(L10n.t("所有资料只保存在这台 iPhone 上，按孩子的节奏匹配每月陪玩与生长参考。", "Kept strictly offline on this iPhone to pace monthly play and growth guides."))
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
-                    let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
-                    Toggle(L10n.t("记录出生日期", "Set Birthday"), isOn: $hasBirth)
-                    if hasBirth {
-                        DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: minDate...Date(), displayedComponents: .date)
-                    }
-                    Picker(L10n.t("性别", "Sex"), selection: Binding(get: { sex ?? "" }, set: { sex = $0.isEmpty ? nil : $0 })) {
-                        Text(L10n.t("不填", "Not set")).tag(""); Text(L10n.t("男孩", "Boy")).tag("boy"); Text(L10n.t("女孩", "Girl")).tag("girl")
-                    }
-                    Picker(
-                        L10n.t("出生孕周", "Gestational Age"),
-                        selection: Binding(
-                            get: { gestationalWeeks ?? 0 },
-                            set: { gestationalWeeks = Age.isPreterm($0) ? $0 : nil }
+                    .padding(LayoutSpec.cardPad)
+                    .background(
+                        LinearGradient(
+                            colors: [Crayon.lilac.opacity(dark ? 0.16 : 0.11), Palette.bead.opacity(dark ? 0.08 : 0.06)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         )
-                    ) {
-                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)")).tag(0)
-                        ForEach(Array((22...36).reversed()), id: \.self) { wk in
-                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)")).tag(wk)
+                    )
+                    .printCard(radius: Radius.card)
+
+                    // 2. Crafted Profile Fields Card (Zero Stock Form)
+                    VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 8) {
+                                IconTile(symbol: "face.smiling.inverse", color: Crayon.pink, size: 26, round: true)
+                                Text(L10n.t("宝宝小名", "Nickname"))
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            TextField(
+                                L10n.t("例如：小薄荷、芽芽（选填）", "e.g. Little Mint (Optional)"),
+                                text: Binding(get: { nickname }, set: { nickname = String($0.prefix(12)) })
+                            )
+                            .font(.body)
+                            .dsField(dark: dark, tint: Crayon.lilac)
+                        }
+
+                        Divider().opacity(0.45)
+
+                        HStack(spacing: 10) {
+                            IconTile(symbol: "calendar", color: Palette.bead, size: 26, round: true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L10n.t("点亮出生日期", "Set Birthday"))
+                                    .font(.subheadline.weight(.semibold))
+                                Text(L10n.t("开启 0–3 岁 37 站串珠成长小路", "Unlocks the 37-station Montessori bead path"))
+                                    .font(.caption)
+                                    .foregroundStyle(Palette.secondaryText)
+                            }
+                            Spacer(minLength: 4)
+                            LampBeadToggle(
+                                isOn: $hasBirth,
+                                tint: Palette.accentFill,
+                                dark: dark,
+                                accessibilityTitle: L10n.t("记录出生日期", "Set Birthday")
+                            )
+                        }
+
+                        if hasBirth {
+                            DatePicker(
+                                L10n.t("出生日期", "Birthday"),
+                                selection: $date,
+                                in: minDate...Date(),
+                                displayedComponents: .date
+                            )
+                            .font(.subheadline.weight(.semibold))
+                            .dsField(dark: dark, tint: Palette.bead, horizontalPadding: 12, verticalPadding: 8)
+                        }
+
+                        Divider().opacity(0.45)
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                IconTile(symbol: "person.2.fill", color: Crayon.sky, size: 26, round: true)
+                                Text(L10n.t("性别参考", "Sex for Growth Curves"))
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            DSSegmentedControl(
+                                items: sexOptions,
+                                selection: Binding(
+                                    get: {
+                                        let code = sex ?? ""
+                                        return sexOptions.first { $0.id == code } ?? sexOptions[0]
+                                    },
+                                    set: { sex = $0.id.isEmpty ? nil : $0.id }
+                                ),
+                                dark: dark,
+                                title: { $0.title }
+                            )
+                        }
+
+                        Divider().opacity(0.45)
+
+                        HStack(spacing: 10) {
+                            IconTile(symbol: "leaf.fill", color: Crayon.leaf, size: 26, round: true)
+                            Text(L10n.t("出生孕周", "Gestational Age"))
+                                .font(.subheadline.weight(.semibold))
+                            Spacer(minLength: 4)
+                            Menu {
+                                Button {
+                                    TactileEngine.shared.beadClick()
+                                    gestationalWeeks = nil
+                                } label: {
+                                    if gestationalWeeks == nil {
+                                        Label(L10n.t("足月（37 周及以上）", "Full term (37+ wks)"), systemImage: "checkmark")
+                                    } else {
+                                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)"))
+                                    }
+                                }
+                                Divider()
+                                ForEach(Array((22...36).reversed()), id: \.self) { wk in
+                                    Button {
+                                        TactileEngine.shared.beadClick()
+                                        gestationalWeeks = wk
+                                    } label: {
+                                        if gestationalWeeks == wk {
+                                            Label(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)"), systemImage: "checkmark")
+                                        } else {
+                                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)"))
+                                        }
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(gestationalLabel)
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
+                                }
+                                .dsPill(.tinted(Crayon.leaf), height: 34, horizontalPadding: 12)
+                            }
                         }
                     }
-                } footer: {
-                    VStack(alignment: .leading, spacing: 4) {
+                    .padding(LayoutSpec.cardPad)
+                    .printCard(radius: Radius.card)
+
+                    // 3. Gentle Pediatric Explanation Note
+                    VStack(alignment: .leading, spacing: 6) {
                         Text(L10n.t("性别只用于选择 WHO 生长曲线、称呼（她 / 他）与默认宝宝头像。", "Used only for WHO growth curves and default baby portrait."))
                         if let gw = gestationalWeeks, Age.isPreterm(gw) {
                             Text(L10n.t("按早产 \(gw) 周自动计算矫正月龄（截至 24 月龄前用于共玩推荐与 WHO 生长曲线评估）。", "Automatically applies AAP corrected age up to 24 months for play pacing and WHO growth curves (\(gw) wks)."))
+                                .foregroundStyle(Palette.accent)
                         } else {
                             Text(L10n.t("若宝宝为 37 周前早产，选择出生孕周后将自动双轨显示「矫正月龄」与「实际月龄」。", "If born before 37 weeks, selecting gestational age enables dual corrected and actual age tracking."))
                         }
                     }
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+                    .padding(.horizontal, 6)
+
+                    Button {
+                        saveProfile()
+                    } label: {
+                        Label(L10n.t("保存宝宝档案", "Save Baby Profile"), systemImage: "checkmark")
+                    }
+                    .buttonStyle(.ds(.primary, fullWidth: true, height: 50))
                 }
+                .padding(.horizontal, LayoutSpec.sheetH)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
             }
-            .scrollContentBackground(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
             .pageBackground(tone: Crayon.lilac)
-            .navigationTitle(L10n.t("宝宝", "Baby")).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L10n.t("宝宝档案", "Baby Profile"))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() }
+                    DSIconButton(
+                        symbol: "xmark",
+                        accessibilityLabel: L10n.t("取消", "Cancel"),
+                        visualSize: 32,
+                        dark: dark
+                    ) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.t("完成", "Done"), systemImage: "checkmark") {
-                        guard app.mayKeep() else { return }
-                        app.nickname = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
-                        app.sex = sex
-                        app.gestationalWeeks = gestationalWeeks
-                        app.birth = hasBirth ? Day(date) : nil
-                        dismiss()
+                    Button {
+                        saveProfile()
+                    } label: {
+                        Text(L10n.t("完成", "Done"))
                     }
+                    .buttonStyle(.ds(.primary, height: 32))
                 }
             }
             .onAppear {
@@ -1262,6 +1426,16 @@ struct ProfileSheet: View {
         }
         .presentationDetents([.large])
         .localConsentSheet()
+    }
+
+    private func saveProfile() {
+        guard app.mayKeep() else { return }
+        TactileEngine.shared.beadClick()
+        app.nickname = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        app.sex = sex
+        app.gestationalWeeks = gestationalWeeks
+        app.birth = hasBirth ? Day(date) : nil
+        dismiss()
     }
 }
 
@@ -1561,7 +1735,7 @@ struct StoryView: View {
                         .monospacedDigit()
                 }
 
-                Slider(
+                LampBeadSlider(
                     value: Binding(
                         get: { Double(month) },
                         set: { next in
@@ -1572,11 +1746,12 @@ struct StoryView: View {
                             }
                         }
                     ),
-                    in: 0...36,
-                    step: 1
+                    range: 0...36,
+                    step: 1,
+                    tint: Palette.bead,
+                    dark: dark,
+                    accessibilityLabelText: L10n.t("拖动预览 0 至 36 个月成长舞台", "Scrub 0 to 36 months growth stage")
                 )
-                .tint(Palette.bead)
-                .accessibilityLabel(L10n.t("拖动预览 0 至 36 个月成长舞台", "Scrub 0 to 36 months growth stage"))
 
                 HStack {
                     Text(L10n.t("出生", "0m"))

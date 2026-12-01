@@ -8,6 +8,7 @@ struct GrowthView: View {
     @Environment(AppModel.self) private var app
     @Environment(JournalStore.self) private var j
     @Environment(\.lamp) private var lamp
+    @Environment(\.colorScheme) private var scheme
     @State private var ind: Indicator = .weight
     @State private var fullSpan = false
     @State private var picked: Measure?
@@ -62,14 +63,36 @@ struct GrowthView: View {
     }
 
     var body: some View {
+        let dark = lamp || scheme == .dark
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Picker(L10n.t("指标", "Metric"), selection: $ind) { ForEach(Indicator.allCases) { Text($0.short).tag($0) } }
-                    .pickerStyle(.segmented)
-                    .onChange(of: ind) { _, _ in picked = nil }
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 10) {
+                    IconTile(symbol: "chart.line.uptrend.xyaxis", color: Crayon.leaf, size: 30, round: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.t("按自己的花期慢慢长", "Growing at Their Own Pace"))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.primary)
+                        Text(L10n.t("百分位只是同龄参考坐标，不是打分；看连续趋势比单次数字更重要。", "Percentiles are gentle reference coordinates, never a score — steady personal curves matter most."))
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(14)
+                .printCard(radius: Radius.card)
+
+                DSSegmentedControl(
+                    items: Array(Indicator.allCases),
+                    selection: $ind,
+                    dark: dark,
+                    title: { $0.short },
+                    onSelect: { _ in picked = nil }
+                )
+
                 if app.sex == nil {
                     Card(title: L10n.t("生长曲线按性别区分", "Growth curves differ by sex"), symbol: "person.2.fill", color: Crayon.sky) {
-                        HStack {
+                        HStack(spacing: 10) {
                             Button(L10n.t("男孩", "Boy")) { if app.mayKeep() { app.sex = "boy" } }.buttonStyle(.vinyl(Crayon.sky))
                             Button(L10n.t("女孩", "Girl")) { if app.mayKeep() { app.sex = "girl" } }.buttonStyle(.vinyl(Crayon.pink))
                         }

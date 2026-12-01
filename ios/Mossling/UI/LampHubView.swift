@@ -830,15 +830,16 @@ struct LampHubView: View {
                     Image(systemName: "sun.min.fill")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(warmth.primaryGlow)
-                    Slider(
+                    LampBeadSlider(
                         value: Binding(
                             get: { app.lampBrightness },
                             set: { app.lampBrightness = $0 }
                         ),
-                        in: 0.15...1.0
+                        range: 0.15...1.0,
+                        tint: warmth.primaryGlow,
+                        dark: true,
+                        accessibilityLabelText: L10n.t("床头灯亮度", "Bedside lamp brightness")
                     )
-                    .tint(warmth.primaryGlow)
-                    .accessibilityLabel(L10n.t("床头灯亮度", "Bedside lamp brightness"))
                     Text("\(Int(brightness * 100))%")
                         .font(Typeface.numerals(12, relativeTo: .caption, weight: .semibold))
                         .foregroundStyle(Palette.lampInk.opacity(0.88))
@@ -1013,51 +1014,39 @@ struct LampHubView: View {
                     Spacer(minLength: 4)
                 }
 
-                HStack(spacing: 4) {
-                    Button {
+                HStack(spacing: 6) {
+                    DSIconButton(
+                        symbol: "chevron.left",
+                        accessibilityLabel: L10n.t("前一天", "Previous day"),
+                        visualSize: 34,
+                        dark: dark,
+                        tint: .primary
+                    ) {
                         if canStepBack { moveDay(to: prevDay) }
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.caption2.weight(.bold))
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(Palette.fill))
-                            .hitTarget(LayoutSpec.hitMin)
                     }
-                    .buttonStyle(.plain)
                     .disabled(!canStepBack)
                     .opacity(canStepBack ? 1 : 0.35)
-                    .accessibilityLabel(L10n.t("前一天", "Previous day"))
 
                     if !isToday {
                         Button {
                             moveDay(to: app.today)
                         } label: {
                             Text(L10n.t("回今天", "Today"))
-                                .font(.caption.weight(.bold))
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 11)
-                                .frame(height: 34)
-                                .background(Capsule().fill(Palette.accentFill))
-                                .pillHitTarget()
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.ds(.primary, height: 34))
                     }
 
-                    Button {
+                    DSIconButton(
+                        symbol: "chevron.right",
+                        accessibilityLabel: L10n.t("后一天", "Next day"),
+                        visualSize: 34,
+                        dark: dark,
+                        tint: .primary
+                    ) {
                         if canStepForward { moveDay(to: nextDay) }
-                    } label: {
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.bold))
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(Palette.fill))
-                            .hitTarget(LayoutSpec.hitMin)
                     }
-                    .buttonStyle(.plain)
                     .disabled(!canStepForward)
                     .opacity(canStepForward ? 1 : 0.35)
-                    .accessibilityLabel(L10n.t("后一天", "Next day"))
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
@@ -1143,9 +1132,7 @@ struct LampHubView: View {
 
     private func compactNavPill(symbol: String, text: String, color: Color, dark: Bool) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: symbol)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(dark ? color : Crayon.ink(color))
+            IconTile(symbol: symbol, color: color, size: 22, round: true)
             Text(text)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.primary)
@@ -1156,16 +1143,9 @@ struct LampHubView: View {
                 Spacer(minLength: 0)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 36)
+        .frame(maxWidth: .infinity, minHeight: 38)
         .padding(.horizontal, type.isAccessibilitySize ? 12 : 8)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                .fill(color.opacity(dark ? 0.18 : 0.12))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                .strokeBorder(color.opacity(dark ? 0.28 : 0.22), lineWidth: 0.6)
-        )
+        .vinylSurface(color, radius: Radius.tile)
         .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).inset(by: -4))
     }
 

@@ -83,8 +83,16 @@ struct TodayView: View {
         .navigationSubtitle(app.age == nil ? "\(app.today.md) \(app.today.weekday)" : "")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: ExploreRoute.search) { Image(systemName: "magnifyingglass") }
-                    .accessibilityLabel(L10n.t("搜索", "Search"))
+                NavigationLink(value: ExploreRoute.search) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "magnifyingglass")
+                            .font(Typeface.label(12, relativeTo: .caption, weight: .bold))
+                        Text(L10n.t("查找", "Search"))
+                    }
+                    .dsPill(.secondary, height: 32, horizontalPadding: 11)
+                }
+                .buttonStyle(.toy)
+                .accessibilityLabel(L10n.t("搜索玩法与月龄指南", "Search plays and guides"))
             }
         }
         .sheet(isPresented: $askBirth) { BirthSheet().lampPresented() }
@@ -848,13 +856,10 @@ struct TodayPlayCard: View {
             .accessibilityLabel(label)
             .accessibilityHint(L10n.t("打开，一步步跟着图玩", "Open step-by-step guide"))
 
-            VStack(spacing: 8) {
+            VStack(spacing: 9) {
                 NavigationLink(value: route(p)) {
                     Label(L10n.t("现在和宝宝玩", "Play with Baby Now"), systemImage: "play.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(Capsule().fill(Palette.accentFill))
+                        .dsPill(.primary, height: 48, horizontalPadding: 18, fullWidth: true)
                 }
                 .buttonStyle(.toy)
 
@@ -868,22 +873,9 @@ struct TodayPlayCard: View {
                         Text(playedToday
                              ? L10n.t("今天已点亮一颗串珠 · 再记一次", "Today's bead is lit · Log again")
                              : L10n.t("刚玩完了，顺手点亮今天的一颗串珠", "Just played — light up today's bead"))
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(playedToday ? Crayon.ink(Palette.bead) : Palette.secondaryText)
-                            .lineSpacing(2)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .background(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(playedToday ? Palette.bead.opacity(0.16) : Palette.fill.opacity(0.75))
-                    )
-                    .pillHitTarget()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.ds(playedToday ? .tinted(Palette.bead) : .secondary, fullWidth: true, height: 42))
             }
             .padding(.horizontal, LayoutSpec.cardPadHero)
             .padding(.bottom, 16)
@@ -1149,7 +1141,12 @@ struct ShelfEditor: View {
         NavigationStack(path: $sheetPath) {
             PlanView(path: $sheetPath)
                 .exploreRoutes(path: $sheetPath)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.t("完成", "Done"), systemImage: "checkmark") { dismiss() } } }
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(L10n.t("完成", "Done")) { dismiss() }
+                            .buttonStyle(.ds(.primary, height: 32))
+                    }
+                }
                 .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
@@ -1157,89 +1154,174 @@ struct ShelfEditor: View {
     }
 }
 
-/// The child's date of birth.
+/// The child's date of birth — crafted storybook sheet (zero stock iOS `Form`).
 struct BirthSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
     @State private var date = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
     @State private var gestationalWeeks: Int? = nil
     /// Asked the first time only: whether to keep the day's records too (under 台灯), so a parent of a newborn has
     /// the feeds, sleeps and nappies from the start rather than finding them later behind a switch.
     @State private var first = false
     @State private var records = true
+
+    private var gestationalLabel: String {
+        if let gw = gestationalWeeks, Age.isPreterm(gw) {
+            return L10n.t("\(gw) 周（早产矫正）", "\(gw) wks (Preterm)")
+        }
+        return L10n.t("足月（37 周+）", "Full term (37w+)")
+    }
+
     var body: some View {
+        let dark = lamp || scheme == .dark
+        let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
+        let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
+
         NavigationStack {
-            Form {
-                Section {
-                    HStack(spacing: 12) {
-                        Duo(primary: app.companion, size: 46)
-                        VStack(alignment: .leading, spacing: 2) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
+                    HStack(spacing: 14) {
+                        Duo(primary: app.companion, size: 52)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Palette.accent)
                             Text(L10n.t("孩子的第一天", "Baby's Day One"))
-                                .font(.headline)
-                            Text(L10n.t("我们从这一天开始，一月一站陪着长大。", "Your 37-month journey starts from this gentle date."))
+                                .font(.title3.weight(.bold))
+                            Text(L10n.t("从这一天开始，点亮 0–3 岁 37 站串珠成长小路。", "Your 37-station Montessori bead journey begins from this gentle date."))
                                 .font(.caption)
                                 .foregroundStyle(Palette.secondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
+                        Spacer(minLength: 0)
                     }
-                    .padding(.vertical, 2)
-                    .listRowBackground(Color.clear)
-                }
-                Section {
-                    let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
-                    let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
-                    DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: minDate...Date(), displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                }
-                Section {
-                    Picker(
-                        L10n.t("出生孕周", "Gestational Age"),
-                        selection: Binding(
-                            get: { gestationalWeeks ?? 0 },
-                            set: { gestationalWeeks = Age.isPreterm($0) ? $0 : nil }
+                    .padding(LayoutSpec.cardPad)
+                    .background(
+                        LinearGradient(
+                            colors: [Palette.bead.opacity(dark ? 0.18 : 0.12), Crayon.leaf.opacity(dark ? 0.08 : 0.06)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         )
-                    ) {
-                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)")).tag(0)
-                        ForEach(Array((22...36).reversed()), id: \.self) { wk in
-                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)")).tag(wk)
-                        }
+                    )
+                    .printCard(radius: Radius.card)
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: minDate...Date(), displayedComponents: .date)
+                            .datePickerStyle(.graphical)
                     }
-                } footer: {
-                    if let gw = gestationalWeeks, Age.isPreterm(gw) {
-                        Text(L10n.t("按早产 \(gw) 周自动计算矫正月龄（24 月龄前用于共玩与生长评估）。", "Applies AAP corrected age until 24 months for play pacing and WHO growth (\(gw) wks)."))
-                    } else {
-                        Text(L10n.t("如宝宝早于 37 周出生，可填写孕周启用双轨矫正月龄。", "If born before 37 weeks, select gestational age for dual corrected-age pacing."))
-                    }
-                }
-                if first {
-                    Section {
-                        Toggle(L10n.t("也记录喂奶、睡眠、尿布", "Also track feeds, sleep & diapers"), isOn: $records)
-                    } footer: { Text(L10n.t("打开后会在「台灯」下方显示喂睡与尿布轻记；以后在「工坊」里随时可以开关。", "Enables feeding, sleep & diaper quick logs under Lamp; toggle anytime in Studio.")) }
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .pageBackground(tone: Palette.bead)
-            .navigationTitle(L10n.t("出生日期", "Birthday")).navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.t("完成", "Done"), systemImage: "checkmark") {
-                        guard app.mayKeep() else { return }
-                        let targetBirth = Day(date)
-                        let targetWeeks = gestationalWeeks
-                        if first { app.journal = records }
-                        if !app.onboarded {
-                            dismiss()
-                            Task { @MainActor in
-                                app.gestationalWeeks = targetWeeks
-                                app.birth = targetBirth
+                    .padding(12)
+                    .printCard(radius: Radius.card)
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 10) {
+                            IconTile(symbol: "leaf.fill", color: Crayon.leaf, size: 28, round: true)
+                            Text(L10n.t("出生孕周", "Gestational Age"))
+                                .font(.subheadline.weight(.semibold))
+                            Spacer(minLength: 4)
+                            Menu {
+                                Button {
+                                    TactileEngine.shared.beadClick()
+                                    gestationalWeeks = nil
+                                } label: {
+                                    if gestationalWeeks == nil {
+                                        Label(L10n.t("足月（37 周及以上）", "Full term (37+ wks)"), systemImage: "checkmark")
+                                    } else {
+                                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)"))
+                                    }
+                                }
+                                Divider()
+                                ForEach(Array((22...36).reversed()), id: \.self) { wk in
+                                    Button {
+                                        TactileEngine.shared.beadClick()
+                                        gestationalWeeks = wk
+                                    } label: {
+                                        if gestationalWeeks == wk {
+                                            Label(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)"), systemImage: "checkmark")
+                                        } else {
+                                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)"))
+                                        }
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Text(gestationalLabel)
+                                    Image(systemName: "chevron.up.chevron.down")
+                                        .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
+                                }
+                                .dsPill(.tinted(Crayon.leaf), height: 34, horizontalPadding: 12)
                             }
-                        } else {
-                            app.gestationalWeeks = targetWeeks
-                            app.birth = targetBirth
-                            dismiss()
+                        }
+
+                        Text(
+                            { () -> String in
+                                if let gw = gestationalWeeks, Age.isPreterm(gw) {
+                                    return L10n.t("按早产 \(gw) 周自动计算矫正月龄（24 月龄前用于共玩与生长评估）。", "Applies AAP corrected age until 24 months for play pacing and WHO growth (\(gw) wks).")
+                                }
+                                return L10n.t("如宝宝早于 37 周出生，可填写孕周启用双轨矫正月龄。", "If born before 37 weeks, select gestational age for dual corrected-age pacing.")
+                            }()
+                        )
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                        if first {
+                            Divider().opacity(0.45)
+                            HStack(spacing: 10) {
+                                IconTile(symbol: "lamp.desk.fill", color: Palette.amber, size: 28, round: true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(L10n.t("也开启喂奶、睡眠与尿布轻记", "Also enable feed, sleep & diaper log"))
+                                        .font(.subheadline.weight(.semibold))
+                                    Text(L10n.t("在「台灯」页显示单手轻记，随时可在「工坊」里开关", "Shows quick 1-tap care pads under Lamp; toggle anytime in Studio"))
+                                        .font(.caption)
+                                        .foregroundStyle(Palette.secondaryText)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 4)
+                                LampBeadToggle(
+                                    isOn: $records,
+                                    tint: Crayon.buttonFill(Crayon.tangerine),
+                                    dark: dark,
+                                    accessibilityTitle: L10n.t("也记录喂奶、睡眠、尿布", "Also track feeds, sleep & diapers")
+                                )
+                            }
                         }
                     }
+                    .padding(LayoutSpec.cardPad)
+                    .printCard(radius: Radius.card)
+
+                    Button {
+                        commitBirth()
+                    } label: {
+                        Label(L10n.t("点亮成长小路", "Begin Journey"), systemImage: "checkmark")
+                    }
+                    .buttonStyle(.ds(.primary, fullWidth: true, height: 50))
+                }
+                .padding(.horizontal, LayoutSpec.sheetH)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .pageBackground(tone: Palette.bead)
+            .navigationTitle(L10n.t("出生日期", "Birthday"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    DSIconButton(
+                        symbol: "xmark",
+                        accessibilityLabel: L10n.t("取消", "Cancel"),
+                        visualSize: 32,
+                        dark: dark
+                    ) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        commitBirth()
+                    } label: {
+                        Text(L10n.t("完成", "Done"))
+                    }
+                    .buttonStyle(.ds(.primary, height: 32))
                 }
             }
             .onAppear {
@@ -1250,5 +1332,24 @@ struct BirthSheet: View {
         }
         .presentationDetents([.large])
         .localConsentSheet()
+    }
+
+    private func commitBirth() {
+        guard app.mayKeep() else { return }
+        TactileEngine.shared.goldChime()
+        let targetBirth = Day(date)
+        let targetWeeks = gestationalWeeks
+        if first { app.journal = records }
+        if !app.onboarded {
+            dismiss()
+            Task { @MainActor in
+                app.gestationalWeeks = targetWeeks
+                app.birth = targetBirth
+            }
+        } else {
+            app.gestationalWeeks = targetWeeks
+            app.birth = targetBirth
+            dismiss()
+        }
     }
 }

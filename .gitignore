@@ -9,4 +9,5 @@ ios/shots/
 ios/build.log
 __pycache__/
 tools/stages/
+.wrangler/
 .DS_Store

@@ -595,21 +595,64 @@ struct TimeSheet: View {
     var notBefore: Date? = nil
     let pick: (Date) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
     @State private var date = Date()
     var body: some View {
+        let dark = lamp || scheme == .dark
         let now = Date()
         let lower = min(notBefore ?? Date.distantPast, now)
         NavigationStack {
-            Form {
-                Section {
+            ScrollView {
+                VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
+                    HStack(spacing: 10) {
+                        IconTile(symbol: "clock.fill", color: Palette.amber, size: 30, round: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.t("选定照护时刻", "Selected Time"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Palette.secondaryText)
+                            Text(whenLabel(date))
+                                .font(Typeface.numerals(18, relativeTo: .headline, weight: .bold))
+                                .foregroundStyle(.primary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(LayoutSpec.cardPad)
+                    .printCard(radius: Radius.card)
+
                     DatePicker(title, selection: $date, in: lower...now, displayedComponents: [.date, .hourAndMinute])
                         .datePickerStyle(.graphical)
-                } footer: { Text(whenLabel(date)).font(.headline).monospacedDigit() }
+                        .padding(12)
+                        .printCard(radius: Radius.card)
+
+                    Button {
+                        TactileEngine.shared.beadClick()
+                        pick(date)
+                        dismiss()
+                    } label: {
+                        Label(L10n.t("确认时刻", "Confirm Time"), systemImage: "checkmark")
+                    }
+                    .buttonStyle(.ds(.primary, fullWidth: true, height: 48))
+                }
+                .padding(.horizontal, LayoutSpec.sheetH)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .pageBackground(tone: Crayon.caramel)
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button(L10n.t("完成", "Done"), systemImage: "checkmark") { pick(date); dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    DSIconButton(symbol: "xmark", accessibilityLabel: L10n.t("取消", "Cancel"), visualSize: 32, dark: dark) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.t("完成", "Done")) {
+                        TactileEngine.shared.beadClick()
+                        pick(date)
+                        dismiss()
+                    }
+                    .buttonStyle(.ds(.primary, height: 32))
+                }
             }
         }
         .onAppear {

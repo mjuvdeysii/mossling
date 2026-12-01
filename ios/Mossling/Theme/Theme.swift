@@ -781,9 +781,11 @@ struct Card<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(Crayon.ink(color))
-                    .labelStyle(.titleAndIcon)
+            HStack(spacing: 10) {
+                IconTile(symbol: symbol, color: color, size: 28, round: true)
+                Text(title)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.primary)
                 Spacer(minLength: 8)
                 if let detail { Text(detail).font(.footnote).foregroundStyle(Palette.secondaryText).monospacedDigit() }
                 if opens { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
@@ -982,7 +984,17 @@ struct VinylSurface: ViewModifier {
         let dark = lamp || scheme == .dark
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if ArtStyle.current == .flat {
-            content.background(shape.fill(strong ? tint : tint.opacity(dark ? 0.2 : 0.12)))
+            content.background {
+                ZStack {
+                    shape.fill(dark ? Color(hex: 0x1A2444) : Color(hex: 0xFFFDF8))
+                    shape.fill(strong ? tint : tint.opacity(dark ? 0.22 : 0.14))
+                    Grain(dark: dark, strength: 0.08).clipShape(shape)
+                    if strong {
+                        shape.strokeBorder(dark ? Color(hex: 0x28345C) : Color(hex: 0xFFFDF8), lineWidth: 1.6)
+                    }
+                    shape.strokeBorder(tint.opacity(strong ? 0.55 : (dark ? 0.45 : 0.38)), lineWidth: 1.05)
+                }
+            }
         } else {
             let rimTop: Color = dark ? Palette.amber.opacity(strong ? 0.18 : 0.12) : .white.opacity(0.85)
             let shadowColor: Color = dark
@@ -1004,10 +1016,9 @@ extension View {
     func vinylSurface(_ tint: Color, radius: CGFloat = Radius.tile, strong: Bool = false) -> some View { modifier(VinylSurface(tint: tint, radius: radius, strong: strong)) }
 }
 
-/// A button made like the characters and the icons' tokens: a pill of matte soft vinyl. Soft (the default): a light
-/// tint of the colour with the colour's own ink — for 下一步, 记一次 and the like. Prominent: the colour itself with
-/// white type — for the one main action of a screen. Both are lit from above (a lighter top, a lit rim), stand on
-/// the page with a small contact shadow, and squash a little when pressed, with a light tap.
+/// Dual-World Action Button:
+/// - In `3D 软陶`: a plump matte soft-vinyl toy pill lit from above, standing on a contact shadow with physical squash on press.
+/// - In `2D 水彩`: a hand-cut watercolor paper sticker (cream die-cut sticker rim when `prominent`, cotton-paper tag with colored-pencil border when soft) — zero stock iOS tinted capsule.
 struct VinylButton: ButtonStyle {
     var tint: Color = Palette.accent
     var prominent = false
@@ -1022,11 +1033,11 @@ struct VinylButton: ButtonStyle {
         let dark = lamp || scheme == .dark
         let pressed = configuration.isPressed
         let body = prominent ? Crayon.fill(tint, dark) : tint.opacity(dark ? 0.24 : 0.14)
-        let ink: Color = prominent ? .white : Crayon.ink(tint)
+        let ink: Color = prominent ? .white : (dark ? tint.mix(with: .white, by: 0.26) : Crayon.ink(tint))
         let shape = Capsule(style: .continuous)
         let lines = typeSize.isAccessibilitySize ? 2 : 1
         if ArtStyle.current == .flat {
-            // build 196: the system's tinted capsule
+            let dieCutRim = dark ? Color(hex: 0x28345C) : Color(hex: 0xFFFDF8)
             configuration.label
                 .font((large ? Font.callout : Font.subheadline).weight(.semibold))
                 .lineLimit(lines)
@@ -1035,16 +1046,42 @@ struct VinylButton: ButtonStyle {
                 .foregroundStyle(ink)
                 .padding(.horizontal, large ? 20 : LayoutSpec.pillPadH).padding(.vertical, large ? 13 : 9)
                 .frame(minHeight: large ? LayoutSpec.ctaPrimaryHeight : 38)
-                .background(shape.fill(body))
+                .background {
+                    if prominent {
+                        ZStack {
+                            shape.fill(
+                                LinearGradient(
+                                    colors: [body.mix(with: .white, by: 0.10), body, body.mix(with: Palette.bead, by: 0.08)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .shadow(color: Color(hex: 0x5E442A).opacity(dark ? 0.28 : 0.14), radius: pressed ? 1.5 : 3.5, y: pressed ? 1 : 2)
+                            Grain(dark: true, strength: 0.10).clipShape(shape)
+                            shape.strokeBorder(dieCutRim, lineWidth: 2.0)
+                            shape.strokeBorder(tint.mix(with: .black, by: 0.24).opacity(dark ? 0.55 : 0.38), lineWidth: 0.8)
+                        }
+                    } else {
+                        ZStack {
+                            shape.fill(dark ? Color(hex: 0x1A2444) : Color(hex: 0xFFFDF8))
+                            shape.fill(body)
+                            Grain(dark: dark, strength: 0.08).clipShape(shape)
+                            shape.inset(by: 1.0).strokeBorder(Color.white.opacity(dark ? 0.06 : 0.72), lineWidth: 0.85)
+                            shape.strokeBorder(tint.opacity(dark ? 0.52 : 0.48), lineWidth: 1.25)
+                        }
+                    }
+                }
                 .contentShape(shape.inset(by: large ? 0 : -4))
-                .opacity(enabled ? (pressed ? 0.6 : 1) : 0.45)
+                .opacity(enabled ? (pressed && reduce ? 0.78 : 1) : 0.45)
+                .scaleEffect(!reduce && pressed ? 0.972 : 1)
+                .animation(reduce ? nil : .spring(response: 0.22, dampingFraction: 0.65), value: pressed)
         } else {
-            let rimTop: Color = dark ? Palette.amber.opacity(prominent ? 0.22 : 0.15) : .white.opacity(0.75)
+            let rimTop: Color = dark ? Palette.amber.opacity(prominent ? 0.26 : 0.16) : .white.opacity(prominent ? 0.80 : 0.90)
             let shadowColor: Color = dark
-                ? Color.black.opacity(prominent ? 0.34 : 0.18)
-                : (prominent ? tint : Color(hex: 0x7A5230)).opacity(prominent ? 0.28 : 0.10)
-            let shadowR: CGFloat = pressed ? 1.5 : (prominent ? 6 : 3)
-            let shadowY: CGFloat = pressed ? 0.8 : (prominent ? 3 : 2)
+                ? Color.black.opacity(prominent ? 0.38 : 0.20)
+                : (prominent ? tint.mix(with: .black, by: 0.12) : Color(hex: 0x7A5230)).opacity(prominent ? 0.28 : 0.12)
+            let shadowR: CGFloat = pressed ? 1.5 : (prominent ? 6 : 3.5)
+            let shadowY: CGFloat = pressed ? 0.8 : (prominent ? 3.5 : 2)
             configuration.label
                 .font((large ? Font.callout : Font.subheadline).weight(.semibold))
                 .lineLimit(lines)
@@ -1058,13 +1095,30 @@ struct VinylButton: ButtonStyle {
                     ZStack {
                         shape.fill(body)
                             .shadow(color: shadowColor, radius: shadowR, y: shadowY)
-                        shape.fill(LinearGradient(colors: [.white.opacity(prominent ? 0.02 : 0.015), .white.opacity(0)], startPoint: .top, endPoint: .center))
-                        shape.strokeBorder(LinearGradient(colors: [rimTop, .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                        shape.fill(
+                            LinearGradient(
+                                colors: [
+                                    .white.opacity(prominent ? (dark ? 0.10 : 0.18) : (dark ? 0.06 : 0.52)),
+                                    .clear,
+                                    .black.opacity(prominent ? 0.12 : 0.04)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        shape.strokeBorder(
+                            LinearGradient(
+                                colors: [rimTop, .clear, Color.black.opacity(dark ? 0.34 : 0.12)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 1.15
+                        )
                     }
                 }
                 .contentShape(shape.inset(by: large ? 0 : -4))
                 .opacity(enabled ? (pressed && reduce ? 0.78 : 1) : 0.45)
-                .offset(y: !reduce && pressed ? 1.5 : 0)
+                .offset(y: !reduce && pressed ? 1.6 : 0)
                 .scaleEffect(x: !reduce && pressed ? 1.025 : 1, y: !reduce && pressed ? 0.94 : 1, anchor: .bottom)
                 .animation(reduce ? nil : .spring(response: 0.22, dampingFraction: 0.55), value: pressed)
         }

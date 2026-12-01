@@ -490,7 +490,9 @@ struct JourneyHubView: View {
                         }
                     } label: {
                         Label(L10n.t("回到现在", "Now"), systemImage: "scope")
+                            .dsPill(.secondary, height: 32, horizontalPadding: 11)
                     }
+                    .buttonStyle(.toy)
                     .accessibilityLabel(L10n.t("滚动到宝宝现在这一站", "Scroll to baby's current station"))
                 }
             }
@@ -531,14 +533,8 @@ struct JourneyHubView: View {
                     showingClinicSnapshot = true
                 } label: {
                     Label(L10n.t("行前备忘：生成诊室一页摘要 PDF", "Prep Clinic Snapshot PDF"), systemImage: "doc.text.magnifyingglass")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: 44)
-                        .background(Capsule().fill(Crayon.buttonFill(Crayon.teal)))
                 }
-                .buttonStyle(.toy)
+                .buttonStyle(.ds(.warm(Crayon.teal), height: 40))
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -571,23 +567,9 @@ struct JourneyHubView: View {
                 L10n.t("静谧", "Quiet"),
                 systemImage: quietBeads ? "circle.fill" : "circle.dotted"
             )
-            .font(.footnote.weight(.semibold))
-            .lineLimit(1)
-            .fixedSize()
-            .foregroundStyle(quietBeads ? (dark ? Palette.amber : Crayon.ink(Palette.bead)) : .primary)
-            .padding(.horizontal, 11)
-            .frame(minHeight: 34)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(quietBeads ? Palette.bead.opacity(dark ? 0.24 : 0.16) : DS.Surface.warmInset(dark: dark))
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .strokeBorder(quietBeads ? Palette.bead.opacity(0.42) : DS.Surface.hairline(dark: dark), lineWidth: 0.6)
-            )
-            .pillHitTarget(LayoutSpec.hitMin)
+            .dsPill(quietBeads ? .tinted(Palette.bead) : .secondary, height: 34, horizontalPadding: 11)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.toy)
         .accessibilityLabel(L10n.t("静谧珠链", "Quiet Beads"))
         .accessibilityAddTraits(quietBeads ? .isSelected : [])
     }
@@ -784,10 +766,7 @@ struct JourneyHubView: View {
                             )
                         ) {
                             Label(L10n.t("保存图片或发给家人", "Save or Share Poster"), systemImage: "square.and.arrow.up")
-                                .font(.footnote.weight(.bold))
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity, minHeight: 40)
-                                .background(Capsule().fill(Palette.accentFill))
+                                .dsPill(.primary, height: 42, fullWidth: true)
                         }
                         .buttonStyle(.toy)
                     } else {
@@ -803,12 +782,8 @@ struct JourneyHubView: View {
                             renderedDigestImage = renderer.uiImage
                         } label: {
                             Label(L10n.t("生成小报图片留念", "Render Keepsake Image"), systemImage: "photo.badge.arrow.down")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.accent)
-                                .frame(maxWidth: .infinity, minHeight: 40)
-                                .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
                         }
-                        .buttonStyle(.toy)
+                        .buttonStyle(.ds(.tinted(Palette.accent), fullWidth: true, height: 42))
                     }
                 }
             }

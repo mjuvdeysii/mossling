@@ -5083,5 +5083,11 @@ final class LogicTests: XCTestCase {
 
         XCTAssertNotNil(UIImage(named: "MostoWorksMark"), "Official MostoWorksMark vector asset must load")
         XCTAssertNotNil(UIImage(named: "CanonicalMossOtto25D"), "Canonical 2.5D Moss & Otto icon asset must load")
+
+        ArtStyle.current = .vinyl
+        let vinylInset = UIColor(DS.Surface.warmInset(dark: false))
+        ArtStyle.current = .flat
+        let flatInset = UIColor(DS.Surface.warmInset(dark: false))
+        XCTAssertNotEqual(vinylInset, flatInset, "3D soft-vinyl and 2D watercolor paper must use distinct control surfaces")
     }
 }

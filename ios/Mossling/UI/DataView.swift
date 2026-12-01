@@ -78,13 +78,27 @@ struct DataView: View {
         let dark = lamp || scheme == .dark
         ScrollView {
             VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
-                Text(L10n.t("摸索台灯不做发育评测。记下的一切都可以按需生成导出文件：交给儿科医生，或交给你信任的 AI 助手帮你整理和提问。导出的文件含孩子的出生日期、生长和健康记录；交给他人或其他应用（包括 AI 助手）后，如何处理由接收方负责，请只交给你信任的对象。文件发送或保存到其他位置后不再受本应用保护。", "Moss & Otto does not assess development. Everything you log can be exported on demand—for your pediatrician, or for an AI assistant you trust to help organize notes and prepare questions. Exported files include your child's birth date, growth, and health records. Once shared with another person or app, that recipient is responsible for how the file is handled, and it is no longer protected by this app. Share only with people and services you trust."))
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(LayoutSpec.cardPad)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .printCard(radius: Radius.card)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 10) {
+                        IconTile(symbol: "externaldrive.fill", color: Crayon.teal, size: 32, round: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.t("家庭记忆只属于你们自己", "Your Family's Memories Belong Only to You"))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.primary)
+                            Text(L10n.t("孩子摸索，大人点灯 · 纯本机离线保管，不连接任何云端", "100% offline on this iPhone — never uploaded to any cloud"))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(Palette.accent)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    Text(L10n.t("摸索台灯不做发育评测。记下的一切都可以按需生成导出文件：交给儿科医生，或交给你信任的 AI 助手帮你整理和提问。导出的文件含孩子的出生日期、生长和健康记录；交给他人或其他应用（包括 AI 助手）后，如何处理由接收方负责，请只交给你信任的对象。文件发送或保存到其他位置后不再受本应用保护。", "Moss & Otto does not assess development. Everything you log can be exported on demand—for your pediatrician, or for an AI assistant you trust to help organize notes and prepare questions. Exported files include your child's birth date, growth, and health records. Once shared with another person or app, that recipient is responsible for how the file is handled, and it is no longer protected by this app. Share only with people and services you trust."))
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(LayoutSpec.cardPad)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .printCard(radius: Radius.card)
 
                 VStack(alignment: .leading, spacing: 8) {
                     SectionTitle(title: L10n.t("按需导出", "Export"))
