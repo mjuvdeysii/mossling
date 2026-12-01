@@ -952,8 +952,9 @@ struct OnboardingView: View {
 
 private struct DocName: Identifiable { let id: String }
 
-/// Renders and caches 30pt `@3x` `.alwaysOriginal` 3D soft-vinyl & 2D watercolor tab bar icons across all 4 tabs,
-/// reproducing the exact `tools/tab_icons3d.py` & `tools/tab_icons2d.py` unselected quietening formula.
+/// Renders and caches saucer-free, white-rimmed die-cut 30pt `@3x` `.alwaysOriginal` 3D soft-vinyl & 2D watercolor
+/// tab bar icons across all 4 tabs (`摸索` sprout pot · `台灯` Otto lamp keeper · `留念` 3-bead notebook · `工坊` rosy Moss),
+/// reproducing the exact `tools/tab_icons3d.py` & `tools/tab_icons2d.py` die-cut sticker rim and unselected quietening.
 @MainActor
 final class TabBarIconCache {
     static let shared = TabBarIconCache()
@@ -962,17 +963,70 @@ final class TabBarIconCache {
     func icon(sticker: String, style: ArtStyle, selected: Bool) -> UIImage? {
         let key = "\(sticker)|\(style.rawValue)|\(selected ? 1 : 0)"
         if let hit = cache[key] { return hit }
+
+        // 1. Original saucer-free white-rimmed die-cut assets in Assets.xcassets (`TabMonth*`, `TabJournal*`, `TabMe*`)
+        if let assetName = Self.catalogAssetName(for: sticker, style: style, selected: selected),
+           let catalogImg = UIImage(named: assetName)?.withRenderingMode(.alwaysOriginal) {
+            cache[key] = catalogImg
+            return catalogImg
+        }
+
+        // 2. Saucer-free white-rimmed die-cut Otto companion for `台灯` (`ic_lamp_desk_fill.webp`)
+        if sticker == "ic_lamp_desk_fill.webp" {
+            if let ottoCG = Self.loadOttoCG(style: style),
+               let rendered = Self.renderDieCutStickerTabCG(from: ottoCG, quiet: !selected) {
+                let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
+                cache[key] = img
+                return img
+            }
+        }
+
+        // 3. Fallback for any custom bundled sticker
         let fileName = style == .flat ? ("2d_" + sticker) : sticker
         guard let url = Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: "art"),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let rawCG = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
-        guard let rendered = Self.renderTabCG(from: rawCG, quiet: !selected) else { return nil }
+              let rawCG = CGImageSourceCreateImageAtIndex(src, 0, nil),
+              let rendered = Self.renderDieCutStickerTabCG(from: rawCG, quiet: !selected) else { return nil }
         let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
         cache[key] = img
         return img
     }
 
-    private static func renderTabCG(from cg: CGImage, quiet: Bool) -> CGImage? {
+    private static func catalogAssetName(for sticker: String, style: ArtStyle, selected: Bool) -> String? {
+        let base: String
+        switch sticker {
+        case "ic_leaf_fill.webp":
+            base = "TabMonth"
+        case "ic_book_pages_fill.webp":
+            base = "TabJournal"
+        case "ic_square_grid_2x2_fill.webp":
+            base = "TabMe"
+        default:
+            return nil
+        }
+        switch (style, selected) {
+        case (.vinyl, true):  return base + "On"
+        case (.vinyl, false): return base
+        case (.flat, true):   return base + "2DOn"
+        case (.flat, false):  return base + "2D"
+        }
+    }
+
+    private static func loadOttoCG(style: ArtStyle) -> CGImage? {
+        if style == .flat {
+            let view = FlatCreature(kind: .otto, mood: .open, alive: false, glow: true)
+                .frame(width: 26, height: 26)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3.0
+            renderer.isOpaque = false
+            if let cg = renderer.cgImage { return cg }
+        }
+        guard let url = Bundle.main.url(forResource: "ip_otto_idle.webp", withExtension: nil, subdirectory: "art"),
+              let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(src, 0, nil)
+    }
+
+    private static func renderDieCutStickerTabCG(from cg: CGImage, quiet: Bool) -> CGImage? {
         let sw = cg.width, sh = cg.height
         guard sw > 0, sh > 0 else { return nil }
         let cs = CGColorSpaceCreateDeviceRGB()
@@ -1007,12 +1061,81 @@ final class TabBarIconCache {
         let cropped = cg.cropping(to: cropRect) ?? cg
 
         let side = 90 // 30pt @3x
-        let pad: CGFloat = 4
+        let pad: CGFloat = 9 // leaves room for 5px white die-cut sticker rim + 2px contact shadow
         let avail = CGFloat(side) - pad * 2
         let cw = CGFloat(cropped.width), ch = CGFloat(cropped.height)
         let scale = min(avail / max(1, cw), avail / max(1, ch))
         let dw = cw * scale, dh = ch * scale
         let drawRect = CGRect(x: (CGFloat(side) - dw) * 0.5, y: (CGFloat(side) - dh) * 0.5, width: dw, height: dh)
+
+        // Render cropped subject once into subjectBuf
+        var subjBuf = [UInt8](repeating: 0, count: side * side * 4)
+        guard let subjCtx = CGContext(
+            data: &subjBuf,
+            width: side,
+            height: side,
+            bitsPerComponent: 8,
+            bytesPerRow: side * 4,
+            space: cs,
+            bitmapInfo: bitmapInfo
+        ) else { return nil }
+        subjCtx.interpolationQuality = .high
+        subjCtx.draw(cropped, in: drawRect)
+
+        if quiet {
+            for i in stride(from: 0, to: subjBuf.count, by: 4) {
+                let a = subjBuf[i + 3]
+                guard a > 0 else { continue }
+                let af = Double(a) / 255.0
+                let r = min(255.0, Double(subjBuf[i]) / af)
+                let g = min(255.0, Double(subjBuf[i + 1]) / af)
+                let b = min(255.0, Double(subjBuf[i + 2]) / af)
+                let lum = 0.299 * r + 0.587 * g + 0.114 * b
+                let r1 = lum + (r - lum) * 0.35
+                let g1 = lum + (g - lum) * 0.35
+                let b1 = lum + (b - lum) * 0.35
+                let r2 = r1 * 0.82 + 236.0 * 0.18
+                let g2 = g1 * 0.82 + 232.0 * 0.18
+                let b2 = b1 * 0.82 + 226.0 * 0.18
+                subjBuf[i] = UInt8(min(255, max(0, Int((r2 * af).rounded()))))
+                subjBuf[i + 1] = UInt8(min(255, max(0, Int((g2 * af).rounded()))))
+                subjBuf[i + 2] = UInt8(min(255, max(0, Int((b2 * af).rounded()))))
+            }
+        }
+        guard let subjCG = subjCtx.makeImage() else { return nil }
+
+        // Build white die-cut sticker silhouette (dilated radius = 5px @3x) matching TabMonth / TabJournal / TabMe
+        var rimBuf = [UInt8](repeating: 0, count: side * side * 4)
+        let rad = 5
+        let radSq = rad * rad
+        for y in 0..<side {
+            for x in 0..<side {
+                var maxA: UInt8 = 0
+                let y0 = max(0, y - rad), y1 = min(side - 1, y + rad)
+                let x0 = max(0, x - rad), x1 = min(side - 1, x + rad)
+                for ny in y0...y1 {
+                    let dy = ny - y
+                    let rowOff = ny * side * 4
+                    for nx in x0...x1 {
+                        let dx = nx - x
+                        if dx * dx + dy * dy <= radSq {
+                            let a = subjBuf[rowOff + nx * 4 + 3]
+                            if a > maxA { maxA = a }
+                            if maxA == 255 { break }
+                        }
+                    }
+                    if maxA == 255 { break }
+                }
+                if maxA > 12 {
+                    let idx = (y * side + x) * 4
+                    let af = Double(maxA) / 255.0
+                    rimBuf[idx] = UInt8((255.0 * af).rounded())
+                    rimBuf[idx + 1] = UInt8((253.0 * af).rounded())
+                    rimBuf[idx + 2] = UInt8((249.0 * af).rounded())
+                    rimBuf[idx + 3] = maxA
+                }
+            }
+        }
 
         var outBuf = [UInt8](repeating: 0, count: side * side * 4)
         guard let outCtx = CGContext(
@@ -1023,30 +1146,25 @@ final class TabBarIconCache {
             bytesPerRow: side * 4,
             space: cs,
             bitmapInfo: bitmapInfo
-        ) else { return nil }
-        outCtx.interpolationQuality = .high
-        outCtx.draw(cropped, in: drawRect)
+        ), let rimCtx = CGContext(
+            data: &rimBuf,
+            width: side,
+            height: side,
+            bitsPerComponent: 8,
+            bytesPerRow: side * 4,
+            space: cs,
+            bitmapInfo: bitmapInfo
+        ), let rimCG = rimCtx.makeImage() else { return nil }
 
-        if quiet {
-            for i in stride(from: 0, to: outBuf.count, by: 4) {
-                let a = outBuf[i + 3]
-                guard a > 0 else { continue }
-                let af = Double(a) / 255.0
-                let r = min(255.0, Double(outBuf[i]) / af)
-                let g = min(255.0, Double(outBuf[i + 1]) / af)
-                let b = min(255.0, Double(outBuf[i + 2]) / af)
-                let lum = 0.299 * r + 0.587 * g + 0.114 * b
-                let r1 = lum + (r - lum) * 0.35
-                let g1 = lum + (g - lum) * 0.35
-                let b1 = lum + (b - lum) * 0.35
-                let r2 = r1 * 0.82 + 236.0 * 0.18
-                let g2 = g1 * 0.82 + 232.0 * 0.18
-                let b2 = b1 * 0.82 + 226.0 * 0.18
-                outBuf[i] = UInt8(min(255, max(0, Int((r2 * af).rounded()))))
-                outBuf[i + 1] = UInt8(min(255, max(0, Int((g2 * af).rounded()))))
-                outBuf[i + 2] = UInt8(min(255, max(0, Int((b2 * af).rounded()))))
-            }
-        }
+        outCtx.saveGState()
+        outCtx.setShadow(
+            offset: CGSize(width: 0, height: -2.0),
+            blur: 3.5,
+            color: UIColor(red: 0.42, green: 0.31, blue: 0.20, alpha: quiet ? 0.10 : 0.16).cgColor
+        )
+        outCtx.draw(rimCG, in: CGRect(x: 0, y: 0, width: side, height: side))
+        outCtx.restoreGState()
+        outCtx.draw(subjCG, in: CGRect(x: 0, y: 0, width: side, height: side))
         return outCtx.makeImage()
     }
 }

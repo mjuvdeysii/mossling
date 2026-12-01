@@ -437,7 +437,8 @@ struct ExploreGreetingStrip: View {
                     month: month,
                     festive: month == baby && !app.isPreEDD && app.age?.days == 0 && app.age != nil,
                     night: isNight,
-                    width: type.isAccessibilitySize ? 58 : 48
+                    width: type.isAccessibilitySize ? 60 : 50,
+                    pinned: true
                 )
 
                 VStack(alignment: .leading, spacing: 5) {
@@ -771,6 +772,10 @@ struct TodayPlayCard: View {
                             insertion: .opacity.combined(with: .scale(scale: 0.97)).combined(with: .offset(y: 6)),
                             removal: .opacity.combined(with: .scale(scale: 0.985))
                         ))
+                    CuriosityPeekSlip(month: month, dark: night || envLamp || scheme == .dark)
+                        .padding(.horizontal, LayoutSpec.cardPadHero)
+                        .padding(.bottom, 12)
+
                     if !rest.isEmpty {
                         Divider().padding(.horizontal, LayoutSpec.cardPadHero)
                         HStack(alignment: .center) {
@@ -812,7 +817,7 @@ struct TodayPlayCard: View {
                     }
                 }
                 .background(alignment: .top) { if night { LampPool() } }
-                .printCard(radius: Radius.card)
+                .stackedHeroCard(radius: Radius.card, accent: Palette.area(p.code))
             }
             .calmSensoryFeedback(.selection, trigger: p.code)
         }
@@ -1351,5 +1356,89 @@ struct BirthSheet: View {
             app.birth = targetBirth
             dismiss()
         }
+    }
+}
+
+/// Yoshitake & Munari-inspired child-perspective observation catalog (`童心小观察`).
+enum CuriosityPeekCatalog {
+    static func note(month: Int, index: Int = 0) -> String {
+        let bucket: [String]
+        switch month {
+        case ..<6:
+            bucket = [
+                L10n.t("宝宝盯着光影发呆时，正在给大脑悄悄画第一张世界地图。", "When they stare at a patch of light, they're quietly mapping the world."),
+                L10n.t("握住你一根手指就不松开，是他目前最拿手的表达。", "Holding onto one of your fingers is their favorite sentence right now."),
+                L10n.t("哪怕只玩了两分钟就扭头，也是今天很棒的一次小摸索。", "Even two minutes before turning away counts as a wonderful little discovery.")
+            ]
+        case 6..<12:
+            bucket = [
+                L10n.t("把小勺往地上丢第十次，是在认真核实地球引力今天还上班吗。", "Dropping the spoon ten times is a serious peer review of gravity."),
+                L10n.t("比起昂贵玩具，一张会沙沙响的包装纸往往更让他着迷。", "A crinkly scrap of paper often beats the fanciest toy in the room."),
+                L10n.t("爬到一半回头看你一眼，是在确认自己的灯塔还在原地。", "Looking back mid-crawl is just checking that their lighthouse is still there.")
+            ]
+        case 12..<24:
+            bucket = [
+                L10n.t("非要把左右鞋反着穿，是人生第一次郑重宣布「我自己来」。", "Shoes on the wrong feet is their proudest declaration of 'I did it myself.'"),
+                L10n.t("把积木推倒时的咯咯笑，其实比搭高楼更让他有成就感。", "Toppling the block tower is secretly twice as thrilling as building it."),
+                L10n.t("蹲在路边看一片小叶子半天，大人的散步就变成了探险。", "Five minutes crouched beside one tiny leaf turns a walk into an expedition.")
+            ]
+        default:
+            bucket = [
+                L10n.t("连问十个「为什么」，其实只是想听你温柔地再接他一句话。", "Ten 'whys' in a row mostly mean 'keep talking with me a little longer.'"),
+                L10n.t("给小熊盖被子拍拍睡，是在把你平时爱他的样子重演一遍。", "Tucking a teddy bear in is replaying how gently you care for them."),
+                L10n.t("讲故事时非要你一字不差，是因为熟悉的节奏最让他安心。", "Insisting on every exact word in a story is how predictability feels like home.")
+            ]
+        }
+        return bucket[abs(index) % bucket.count]
+    }
+}
+
+private struct CuriosityPeekSlip: View {
+    let month: Int
+    let dark: Bool
+    @State private var noteIndex = 0
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        Button {
+            TactileEngine.shared.beadClick()
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                noteIndex += 1
+            }
+        } label: {
+            HStack(alignment: .top, spacing: 9) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
+                    .padding(.top, 2)
+
+                Text(CuriosityPeekCatalog.note(month: month, index: noteIndex))
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+                    .lineSpacing(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "arrow.trianglehead.2.clockwise")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Palette.secondaryText.opacity(0.65))
+                    .padding(.top, 3)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(
+                shape.fill(dark ? Color.white.opacity(0.06) : Color(hex: 0xFBF5E6))
+            )
+            .overlay(
+                shape.strokeBorder(
+                    dark ? Palette.amber.opacity(0.24) : Color(hex: 0xE6D6B8),
+                    style: StrokeStyle(lineWidth: 0.9, dash: [4, 3])
+                )
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.t("童心小观察：\(CuriosityPeekCatalog.note(month: month, index: noteIndex))，轻点换一条", "Childlike observation, tap for another"))
     }
 }

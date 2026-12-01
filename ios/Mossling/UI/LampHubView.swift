@@ -910,9 +910,17 @@ struct LampHubView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .strokeBorder(warmth.primaryGlow.opacity(0.24), lineWidth: 0.8)
+                .strokeBorder(warmth.primaryGlow.opacity(0.28), lineWidth: 0.9)
         )
-        .shadow(color: Color.black.opacity(dark ? 0.28 : 0.12), radius: 14, y: 6)
+        .background {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .fill(warmth.primaryGlow.opacity(dark ? 0.14 : 0.20))
+                .padding(.horizontal, 8)
+                .offset(y: 5.5)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: Color.black.opacity(dark ? 0.32 : 0.14), radius: 16, y: 7)
+        .padding(.bottom, 5)
         .onScrollVisibilityChange(threshold: 0.05) { heroOnScreen = $0 }
     }
 
@@ -998,27 +1006,48 @@ struct LampHubView: View {
         return VStack(alignment: .leading, spacing: 12) {
             let headerLayout = type.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: LayoutSpec.iconTextGap))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
             headerLayout {
-                HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
-                    IconTile(symbol: "sun.and.horizon.fill", color: Palette.amber, size: 34, round: true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(isToday ? L10n.t("今日节律一眼看懂", "Today's Rhythm at a Glance") : L10n.t("\(dayLabel) · 节律一眼看懂", "\(dayLabel) · Rhythm at a Glance"))
-                            .font(.headline.weight(.semibold))
-                            .tracking(LayoutSpec.titleTracking)
+                // Beloved `IMG_8515` Editorial Calendar Day Numeral + Month/Weekday
+                HStack(alignment: .center, spacing: 10) {
+                    Text("\(day.d)")
+                        .font(Typeface.numerals(32, relativeTo: .largeTitle, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
+                    VStack(alignment: .leading, spacing: 1.5) {
+                        Text(L10n.isEnglish ? "\(Day.enMonths[day.m - 1]) · \(day.weekday)" : "\(day.m)月 \(day.weekday)")
+                            .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
+                        Text(isToday ? L10n.t("今天 · 节律手账", "Today · Rhythm Sheet") : L10n.t("\(dayLabel) · 节律手账", "\(dayLabel) · Rhythm"))
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .lineLimit(1)
                     }
                 }
+
                 if !type.isAccessibilitySize {
                     Spacer(minLength: 4)
                 }
 
-                HStack(spacing: 6) {
+                HStack(alignment: .center, spacing: 6) {
+                    Creature(
+                        kind: app.companion,
+                        mood: .happy,
+                        look: CGPoint(x: -0.35, y: 0.1),
+                        alive: isToday,
+                        poke: false,
+                        glow: app.companion == .otto && dark
+                    )
+                    .frame(width: 32 * app.companion.scale, height: 32 * app.companion.scale)
+                    .frame(width: 34, height: 36, alignment: .bottom)
+                    .accessibilityHidden(true)
+
                     DSIconButton(
                         symbol: "chevron.left",
                         accessibilityLabel: L10n.t("前一天", "Previous day"),
-                        visualSize: 34,
+                        visualSize: 32,
                         dark: dark,
                         tint: .primary
                     ) {
@@ -1033,13 +1062,13 @@ struct LampHubView: View {
                         } label: {
                             Text(L10n.t("回今天", "Today"))
                         }
-                        .buttonStyle(.ds(.primary, height: 34))
+                        .buttonStyle(.ds(.primary, height: 32))
                     }
 
                     DSIconButton(
                         symbol: "chevron.right",
                         accessibilityLabel: L10n.t("后一天", "Next day"),
-                        visualSize: 34,
+                        visualSize: 32,
                         dark: dark,
                         tint: .primary
                     ) {
@@ -1106,6 +1135,10 @@ struct LampHubView: View {
             }
         }
         .padding(LayoutSpec.cardPad)
+        .background {
+            DotGridNotebookSurface(dark: dark)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        }
         .printCard(radius: Radius.card)
     }
 
@@ -1160,35 +1193,15 @@ struct LampHubView: View {
         let quickCols = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+        let miniCols = type.isAccessibilitySize
+            ? [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+            : Array(repeating: GridItem(.flexible(), spacing: 4), count: max(1, extraTypes.count))
 
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 8) {
-                GoldBead(size: 9)
-                Text(isToday ? L10n.t("随手轻记", "Quick Care") : L10n.t("补记 \(day.md)", "Log \(day.md)"))
-                    .font(.title3.weight(.bold))
-                    .tracking(LayoutSpec.sectionTracking)
-                Spacer(minLength: 4)
-                Menu {
-                    ForEach(extraTypes, id: \.self) { t in
-                        Button(LogType.name(t), systemImage: LogType.symbol(t)) {
-                            handleTap(t, day: day, isToday: isToday)
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "plus")
-                            .font(.caption2.weight(.bold))
-                        Text(L10n.t("更多照护", "More"))
-                            .font(.caption.weight(.semibold))
-                    }
-                    .foregroundStyle(Palette.accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
-                    .pillHitTarget()
-                }
-            }
-            .padding(.horizontal, 2)
+            SectionTitle(
+                title: isToday ? L10n.t("随手轻记", "Quick Care") : L10n.t("补记 \(day.md)", "Log \(day.md)"),
+                detail: L10n.t("轻触即记", "1-Tap")
+            )
 
             LazyVGrid(columns: quickCols, spacing: 10) {
                 Button {
@@ -1236,6 +1249,31 @@ struct LampHubView: View {
                 }
                 .buttonStyle(.toy)
             }
+
+            // Beloved `IMG_8515` & `IMG_8508` Miniature 3D/2D Care Sticker Shelf (replaces stock Apple Menu popover)
+            LazyVGrid(columns: miniCols, spacing: 8) {
+                ForEach(extraTypes, id: \.self) { t in
+                    Button {
+                        TactileEngine.shared.beadClick()
+                        handleTap(t, day: day, isToday: isToday)
+                    } label: {
+                        VStack(spacing: 4) {
+                            IconTile(symbol: LogType.symbol(t), color: LogType.color(t), size: 30, round: true)
+                            Text(LogType.name(t))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.80)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.toy)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .printCard(radius: Radius.card)
         }
     }
 

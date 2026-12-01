@@ -15,21 +15,26 @@ enum DS {
         }
 
         static func inset(dark: Bool) -> Color {
-            dark ? Color.white.opacity(0.08) : Palette.fill.opacity(0.75)
+            dark ? Color.white.opacity(0.08) : Color(hex: 0xF4EDE2)
         }
 
         static func warmInset(dark: Bool) -> Color {
             if ArtStyle.current == .flat {
-                return dark ? Color(hex: 0x1A2444) : Color(hex: 0xF8F2E6)
+                return dark ? Color(hex: 0x1A2444) : Color(hex: 0xF7F0E3)
             }
-            return dark ? Color.white.opacity(0.09) : Color(hex: 0xEAEFED)
+            return dark ? Color.white.opacity(0.09) : Color(hex: 0xF3ECE1)
+        }
+
+        /// Soft picture-book pastel inset well (rose for nursing, lavender for sleep, sky for diaper, sage for play).
+        static func pastelWell(_ tone: Color, dark: Bool) -> Color {
+            dark ? tone.opacity(0.16) : tone.opacity(ArtStyle.current == .flat ? 0.13 : 0.105)
         }
 
         static func hairline(dark: Bool) -> Color {
             if ArtStyle.current == .flat {
-                return dark ? Color.white.opacity(0.14) : Color(hex: 0xB8A386).opacity(0.42)
+                return dark ? Color.white.opacity(0.14) : Color(hex: 0xB8A386).opacity(0.38)
             }
-            return dark ? Color.white.opacity(0.09) : Color.black.opacity(0.06)
+            return dark ? Color.white.opacity(0.09) : Color(hex: 0x6E553B).opacity(0.08)
         }
     }
 
@@ -296,7 +301,7 @@ struct DSSegmentedControl<Item: Identifiable & Equatable>: View {
             ? Color.white.opacity(0.09)
             : (flat
                 ? (dark ? Color(hex: 0x16203E) : Color(hex: 0xF5EFE2))
-                : (dark ? Color.black.opacity(0.28) : Color(hex: 0xE2ECE8)))
+                : (dark ? Color.black.opacity(0.28) : Color(hex: 0xEFE8DC)))
         let activeFill: Color = darkSurface ? Palette.amber : Palette.accentFill
         let activeInk: Color = darkSurface ? Color(hex: 0x261700) : .white
         let inactiveInk: Color = darkSurface ? Palette.lampInk.opacity(0.82) : .primary
@@ -502,17 +507,17 @@ struct LampBeadToggle: View {
                     }
                 } else {
                     ZStack {
-                        track.fill(isOn ? tint : (dark ? Color.white.opacity(0.14) : Color(hex: 0xD6E2DD)))
+                        track.fill(isOn ? tint : (dark ? Color.white.opacity(0.14) : Color(hex: 0xEAE2D6)))
                         track.fill(
                             LinearGradient(
-                                colors: [Color.black.opacity(isOn ? 0.10 : 0.08), Color.white.opacity(isOn ? 0.12 : 0.35)],
+                                colors: [Color.black.opacity(isOn ? 0.10 : 0.07), Color.white.opacity(isOn ? 0.12 : 0.38)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
                         track.strokeBorder(
-                            isOn ? Color.white.opacity(dark ? 0.22 : 0.45) : Color.black.opacity(dark ? 0.30 : 0.08),
-                            lineWidth: 0.9
+                            isOn ? Color.white.opacity(dark ? 0.22 : 0.45) : Color(hex: 0x6E553B).opacity(dark ? 0.30 : 0.11),
+                            lineWidth: 0.85
                         )
                     }
                 }
@@ -521,20 +526,20 @@ struct LampBeadToggle: View {
                 HStack {
                     if isOn {
                         Circle()
-                            .fill((flat ? tint : Color.white).opacity(flat ? 0.65 : 0.55))
-                            .frame(width: 5, height: 5)
-                            .padding(.leading, 10)
+                            .fill((flat ? tint : Color.white).opacity(flat ? 0.65 : 0.60))
+                            .frame(width: 4.5, height: 4.5)
+                            .padding(.leading, 9)
                         Spacer()
                     } else {
                         Spacer()
                         Circle()
-                            .fill(Palette.secondaryText.opacity(0.30))
-                            .frame(width: 5, height: 5)
-                            .padding(.trailing, 10)
+                            .fill(Palette.secondaryText.opacity(0.28))
+                            .frame(width: 4.5, height: 4.5)
+                            .padding(.trailing, 9)
                     }
                 }
 
-                // Lamp Bead / Pebble Knob
+                // Lamp Bead / Warm Ceramic Pebble Knob
                 ZStack {
                     if isOn {
                         if flat {
@@ -552,17 +557,17 @@ struct LampBeadToggle: View {
                             Circle()
                                 .fill(
                                     RadialGradient(
-                                        colors: [Color(hex: 0xFFF2B8), Palette.beadLight, Palette.bead, Color(hex: 0xB57908)],
+                                        colors: [Color(hex: 0xFFF4C2), Palette.beadLight, Palette.bead, Color(hex: 0xB57908)],
                                         center: UnitPoint(x: 0.32, y: 0.28),
                                         startRadius: 1,
-                                        endRadius: 16
+                                        endRadius: 15
                                     )
                                 )
-                                .shadow(color: Palette.amber.opacity(0.45), radius: 4, y: 1.5)
+                                .shadow(color: Palette.amber.opacity(0.42), radius: 3.5, y: 1.5)
                             Circle()
-                                .fill(Color.white.opacity(0.78))
-                                .frame(width: 6.5, height: 5)
-                                .offset(x: -3.5, y: -4.5)
+                                .fill(Color.white.opacity(0.80))
+                                .frame(width: 6, height: 4.5)
+                                .offset(x: -3.2, y: -4.0)
                         }
                     } else {
                         if flat {
@@ -575,20 +580,20 @@ struct LampBeadToggle: View {
                                     RadialGradient(
                                         colors: dark
                                             ? [Color(hex: 0x46537D), Color(hex: 0x2A3457)]
-                                            : [Color.white, Color(hex: 0xE7EFEA), Color(hex: 0xCBD8D2)],
+                                            : [Color.white, Color(hex: 0xF7F1E7), Color(hex: 0xDDD3C3)],
                                         center: UnitPoint(x: 0.35, y: 0.28),
                                         startRadius: 1,
-                                        endRadius: 16
+                                        endRadius: 15
                                     )
                                 )
-                                .shadow(color: Color.black.opacity(dark ? 0.35 : 0.14), radius: 2.5, y: 1.2)
+                                .shadow(color: Color(hex: 0x5E472F).opacity(dark ? 0.35 : 0.16), radius: 2.5, y: 1.2)
                         }
                     }
                 }
-                .frame(width: 24, height: 24)
+                .frame(width: 22, height: 22)
                 .padding(3)
             }
-            .frame(width: 52, height: 30)
+            .frame(width: 48, height: 28)
             .hitTarget(LayoutSpec.hitMin)
         }
         .buttonStyle(.plain)
@@ -747,12 +752,12 @@ struct DSFieldWellModifier: ViewModifier {
                     }
                 } else {
                     ZStack {
-                        shape.fill(dark ? Color.black.opacity(0.26) : Color(hex: 0xE7F0EC))
+                        shape.fill(dark ? Color.black.opacity(0.26) : Color(hex: 0xF3ECE1))
                         shape.strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    Color.black.opacity(dark ? 0.36 : 0.09),
-                                    Color.white.opacity(dark ? 0.10 : 0.80)
+                                    Color(hex: 0x5E472F).opacity(dark ? 0.36 : 0.10),
+                                    Color.white.opacity(dark ? 0.10 : 0.86)
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
@@ -967,5 +972,197 @@ struct DSFilterChip: View {
         }
         .buttonStyle(.toy)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+// MARK: - Picture-Book Multi-Plane Depth & Childlike Craft Primitives
+
+/// Von Restorff Focal Hero Card (`#58 雷斯多夫效应`): places two physical peek-out picture-book leaves
+/// (a softly tinted endpaper + a warm cotton flyleaf) beneath the primary focal card of a screen so
+/// the eye immediately distinguishes the 1 main interactive stage from supporting cards.
+struct StackedBookHeroModifier: ViewModifier {
+    var radius: CGFloat = Radius.card
+    var accent: Color = Palette.moss
+    var fill: Color = Palette.card
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+
+    func body(content: Self.Content) -> some View {
+        let dark = lamp || scheme == .dark
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .printCard(radius: radius, fill: fill)
+            .background {
+                ZStack {
+                    // Bottom tinted endpaper leaf
+                    shape
+                        .fill(dark ? accent.opacity(0.20) : accent.opacity(0.17))
+                        .overlay {
+                            shape.strokeBorder(dark ? Color.white.opacity(0.08) : accent.opacity(0.24), lineWidth: 0.75)
+                        }
+                        .padding(.horizontal, 12)
+                        .offset(y: 9)
+                        .shadow(color: dark ? .clear : Color(hex: 0x6A4E32).opacity(0.06), radius: 8, y: 4)
+
+                    // Middle warm cream flyleaf
+                    shape
+                        .fill(dark ? Color(hex: 0x1D284A) : Color(hex: 0xF7EFE2))
+                        .overlay {
+                            shape.strokeBorder(dark ? Color.white.opacity(0.09) : Color(hex: 0xE2D5C1).opacity(0.85), lineWidth: 0.8)
+                        }
+                        .padding(.horizontal, 6)
+                        .offset(y: 4.5)
+                }
+                .allowsHitTesting(false)
+            }
+            .padding(.bottom, 7)
+    }
+}
+
+extension View {
+    func stackedHeroCard(radius: CGFloat = Radius.card, accent: Color = Palette.moss, fill: Color = Palette.card) -> some View {
+        modifier(StackedBookHeroModifier(radius: radius, accent: accent, fill: fill))
+    }
+}
+
+/// Cached `@2x` Hobonichi / picture-book dot-grid stationery surface (`手账点阵底纹`).
+/// Gives journal and keepsake sheets tactile paper depth at zero scrolling CPU cost.
+struct DotGridNotebookSurface: View {
+    var dark: Bool = false
+    var spacing: CGFloat = 18
+
+    private static let lightTile: UIImage = makeTile(dark: false)
+    private static let darkTile: UIImage = makeTile(dark: true)
+
+    private static func makeTile(dark: Bool) -> UIImage {
+        let pt: CGFloat = 18
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2.0
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: pt, height: pt), format: format).image { ctx in
+            let c = dark
+                ? UIColor(white: 1.0, alpha: 0.085)
+                : UIColor(red: 0.56, green: 0.45, blue: 0.33, alpha: 0.145)
+            c.setFill()
+            let r: CGFloat = 2.1
+            ctx.cgContext.fillEllipse(in: CGRect(x: (pt - r) * 0.5, y: (pt - r) * 0.5, width: r, height: r))
+        }
+    }
+
+    var body: some View {
+        Image(uiImage: dark ? Self.darkTile : Self.lightTile)
+            .resizable(resizingMode: .tile)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Hand-torn translucent Japanese masking-tape strip (`和纸胶带`) for pinning Polaroid / postcard art.
+struct WashiTapePin: View {
+    var tint: Color = Color(hex: 0xF5D57A)
+    var width: CGFloat = 44
+    var height: CGFloat = 14
+    var angle: Double = -2.5
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+
+    var body: some View {
+        let dark = lamp || scheme == .dark
+        ZStack {
+            WashiTapeShape()
+                .fill(tint.opacity(dark ? 0.52 : 0.76))
+            WashiTapeShape()
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(dark ? 0.16 : 0.42), .clear, Color.black.opacity(0.04)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            WashiTapeShape()
+                .stroke(Color.white.opacity(dark ? 0.18 : 0.55), lineWidth: 0.6)
+        }
+        .frame(width: width, height: height)
+        .shadow(color: Color(hex: 0x5C4328).opacity(dark ? 0.25 : 0.10), radius: 2, y: 1)
+        .rotationEffect(.degrees(angle))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct WashiTapeShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let jag: CGFloat = 2.2
+        let steps = 4
+        p.move(to: CGPoint(x: jag, y: 0))
+        p.addLine(to: CGPoint(x: rect.width - jag, y: 0))
+        for i in 0..<steps {
+            let y0 = rect.height * CGFloat(i) / CGFloat(steps)
+            let yMid = rect.height * (CGFloat(i) + 0.5) / CGFloat(steps)
+            let y1 = rect.height * CGFloat(i + 1) / CGFloat(steps)
+            p.addLine(to: CGPoint(x: rect.width, y: y0 + (yMid - y0) * 0.4))
+            p.addLine(to: CGPoint(x: rect.width - jag, y: yMid))
+            p.addLine(to: CGPoint(x: rect.width, y: y1))
+        }
+        p.addLine(to: CGPoint(x: jag, y: rect.height))
+        for i in (0..<steps).reversed() {
+            let y1 = rect.height * CGFloat(i + 1) / CGFloat(steps)
+            let yMid = rect.height * (CGFloat(i) + 0.5) / CGFloat(steps)
+            let y0 = rect.height * CGFloat(i) / CGFloat(steps)
+            p.addLine(to: CGPoint(x: 0, y: y1 - (y1 - yMid) * 0.4))
+            p.addLine(to: CGPoint(x: jag, y: yMid))
+            p.addLine(to: CGPoint(x: 0, y: y0))
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Fanned 3-layer picture-book Polaroid plates (`扇形三叠绘本相纸`) inspired by Bruno Munari's Prelibri.
+struct FannedPicturePlates: View {
+    var primaryMonth: Int = 4
+    var width: CGFloat = 68
+    var height: CGFloat = 54
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+
+    private func coverName(_ m: Int) -> String {
+        let clamped = max(0, min(36, m))
+        return String(format: "cover_%02d", clamped)
+    }
+
+    var body: some View {
+        let dark = lamp || scheme == .dark
+        let m1 = max(0, primaryMonth - 2)
+        let m2 = min(36, primaryMonth + 2)
+        ZStack {
+            plate(month: m2, dark: dark)
+                .rotationEffect(.degrees(7.5))
+                .offset(x: 7, y: 1.5)
+            plate(month: m1, dark: dark)
+                .rotationEffect(.degrees(-6.5))
+                .offset(x: -6, y: 1.0)
+            plate(month: primaryMonth, dark: dark)
+                .rotationEffect(.degrees(-1.2))
+        }
+        .frame(width: width + 18, height: height + 10)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func plate(month: Int, dark: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let inner = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        return ZStack {
+            shape.fill(dark ? Color(hex: 0x243056) : Color(hex: 0xFFFDF9))
+                .shadow(color: Color(hex: 0x5C4328).opacity(dark ? 0.35 : 0.14), radius: 4, y: 2)
+            ArtImage(name: coverName(month), tint: Palette.moss)
+                .padding(3)
+                .clipShape(inner)
+            shape.strokeBorder(dark ? Color.white.opacity(0.18) : Color.white, lineWidth: 2.2)
+            shape.strokeBorder(Color(hex: 0xD9CCB8).opacity(dark ? 0.20 : 0.45), lineWidth: 0.6)
+        }
+        .frame(width: width, height: height)
     }
 }

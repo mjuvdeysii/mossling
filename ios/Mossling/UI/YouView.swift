@@ -1,12 +1,31 @@
 import SwiftUI
 import LocalAuthentication
 
-/// Concise visual-first tags for companions on `YouView`.
+/// Soulful Yoshitake-style (`吉竹伸介`) everyday whispers & concise badges for Moss and Otto on `YouView`.
 enum YouStudioCopy {
     static func companionBadge(_ kind: Kind) -> String {
         switch kind {
         case .moss: L10n.t("爱探索", "Explorer")
         case .otto: L10n.t("点暖灯", "Lamp Keeper")
+        }
+    }
+
+    static func companionWhisper(_ kind: Kind, index: Int = 0) -> String {
+        switch kind {
+        case .moss:
+            let lines = [
+                L10n.t("精力用完，什么都要先看一眼", "Zero battery left, still inspecting everything"),
+                L10n.t("今天也在认真研究自己的脚趾头", "Busy studying ten tiny toes today"),
+                L10n.t("先把世界摸一遍，道理以后再听", "Touch the whole world first, logic later")
+            ]
+            return lines[abs(index) % lines.count]
+        case .otto:
+            let lines = [
+                L10n.t("有点困，但灯一直亮着", "A little sleepy, but the lamp stays on"),
+                L10n.t("夜里醒来别慌，小台灯替你守着", "Wake up easy—your little lamp is on watch"),
+                L10n.t("大人不用满分，亮一盏暖光就够了", "No need for 100%, one warm light is enough")
+            ]
+            return lines[abs(index) % lines.count]
         }
     }
 }
@@ -104,7 +123,7 @@ struct YouView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .calmWhileScrolling()
-        .pageBackground(tone: Crayon.lilac)
+        .pageBackground(tone: Crayon.teal)
         .navigationTitle(L10n.t("工坊", "Studio"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -121,7 +140,9 @@ struct YouView: View {
     }
 }
 
-/// Compact Baby + Companion header card.
+/// Soulful Picture-Book Baby Bookplate & Living Companion Stage (`#58 雷斯多夫效应` + `#53 幽默效应`):
+/// Combines the large tactile portrait with die-cut corner Land seal, expressive age headline,
+/// current developmental stretch (`这一段：...`), and Yoshitake-style Moss & Otto whispers.
 private struct FamilyCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var type
@@ -133,100 +154,117 @@ private struct FamilyCard: View {
         let baby = app.babyMonth ?? 0
         let land = Land.of(baby)
         let ax = type.isAccessibilitySize
+        let stretchTitle = app.content.month(baby)?.title ?? land.name
 
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
-                BabyPortrait(month: baby, sex: app.sex, giggle: giggles)
-                    .frame(width: ax ? 68 : 54, height: ax ? 68 : 54)
+            HStack(alignment: .top, spacing: 14) {
+                BabyPortrait(month: baby, sex: app.sex, land: land, giggle: giggles)
+                    .frame(width: ax ? 82 : 72, height: ax ? 82 : 72)
                     .contentShape(Circle())
                     .onTapGesture { giggles += 1 }
                     .sensoryFeedback(.impact(weight: .light), trigger: giggles)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .center, spacing: 8) {
                         Text(app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname)
-                            .font(.headline.weight(.bold))
+                            .font(.title3.weight(.bold))
                             .tracking(LayoutSpec.titleTracking)
                             .lineLimit(1)
                             .minimumScaleFactor(0.84)
 
-                        if app.age != nil {
-                            Text(app.displayAgeText(includeActualWhenCorrected: true))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.accent)
-                                .monospacedDigit()
-                                .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+
+                        if !ax {
+                            editPill
                         }
                     }
 
+                    if app.age != nil {
+                        Text(app.displayAgeText(includeActualWhenCorrected: true))
+                            .font(Typeface.display(19, relativeTo: .headline))
+                            .foregroundStyle(Palette.accent)
+                            .monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
                     if !ax {
-                        metaLine(baby: baby, land: land)
+                        metaLine(baby: baby, land: land, stretchTitle: stretchTitle)
                     }
                 }
                 .layoutPriority(1)
-
-                Spacer(minLength: 4)
-
-                if !ax {
-                    editPill
-                }
             }
 
             if ax {
-                metaLine(baby: baby, land: land)
+                metaLine(baby: baby, land: land, stretchTitle: stretchTitle)
                 editPill
             }
 
-            Divider().opacity(0.42)
+            Divider().opacity(0.36)
 
             CompanionPicker()
         }
         .padding(LayoutSpec.cardPadHero)
         .background(alignment: .top) {
             Canvas(rendersAsynchronously: false) { ctx, size in
-                let h = min(66.0, size.height * 0.34)
+                let h = min(74.0, size.height * 0.36)
                 var arc = Path()
                 arc.move(to: .zero)
                 arc.addLine(to: CGPoint(x: size.width, y: 0))
-                arc.addLine(to: CGPoint(x: size.width, y: h * 0.62))
+                arc.addLine(to: CGPoint(x: size.width, y: h * 0.60))
                 arc.addQuadCurve(
-                    to: CGPoint(x: 0, y: h * 0.62),
-                    control: CGPoint(x: size.width * 0.50, y: h * 1.15)
+                    to: CGPoint(x: 0, y: h * 0.60),
+                    control: CGPoint(x: size.width * 0.50, y: h * 1.12)
                 )
                 arc.closeSubpath()
                 ctx.fill(
                     arc,
                     with: .linearGradient(
                         Gradient(colors: [
-                            Crayon.leaf.opacity(dark ? 0.22 : 0.16),
-                            Palette.bead.opacity(dark ? 0.16 : 0.14),
+                            Color(hex: 0xFBE5BE).opacity(dark ? 0.14 : 0.42),
+                            Crayon.leaf.opacity(dark ? 0.16 : 0.12),
                         ]),
-                        startPoint: .zero,
+                        startPoint: .topLeading,
                         endPoint: CGPoint(x: size.width, y: h)
                     )
                 )
             }
             .allowsHitTesting(false)
         }
-        .printCard(radius: Radius.card)
+        .stackedHeroCard(radius: Radius.card, accent: land.crayon)
     }
 
     @ViewBuilder
-    private func metaLine(baby: Int, land: Land) -> some View {
+    private func metaLine(baby: Int, land: Land, stretchTitle: String) -> some View {
         if let a = app.age {
-            HStack(spacing: 5) {
-                Image(systemName: land.symbol)
-                    .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
-                    .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
-                Text("\(land.name) · \(L10n.livedDays(a.lived))")
-                    .font(.footnote)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Label(L10n.livedDays(a.lived), systemImage: "sun.max.fill")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Palette.secondaryText)
+                    Text("·")
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText.opacity(0.6))
+                    Text(land.name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.86)
+
+                HStack(spacing: 4) {
+                    Image(systemName: "leaf.fill")
+                        .font(Typeface.label(10, relativeTo: .caption2, weight: .bold))
+                        .foregroundStyle(Palette.moss)
+                    Text(L10n.t("这一段：\(stretchTitle)", "Now: \(stretchTitle)"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.86)
+                }
             }
         } else {
             Button { edit(true) } label: {
-                Label(L10n.t("填写出生日期", "Add birthday"), systemImage: "calendar.badge.plus")
+                Label(L10n.t("填写出生日期，开启专属月龄绘本", "Add birthday for monthly guide"), systemImage: "calendar.badge.plus")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(Palette.accent)
                     .pillHitTarget()
@@ -238,41 +276,47 @@ private struct FamilyCard: View {
     private var editPill: some View {
         Button { edit(false) } label: {
             Label(L10n.t("编辑", "Edit"), systemImage: "pencil")
-                .dsPill(.primary, height: 32, horizontalPadding: 12)
+                .dsPill(.primary, height: 30, horizontalPadding: 11)
         }
         .buttonStyle(.toy)
         .accessibilityLabel(L10n.t("编辑宝宝信息", "Edit baby profile"))
     }
 }
 
-/// Editorial Creative Motivation & Original IP Atelier Card:
-/// Expresses the soul of Moss & Otto ("孩子摸索，大人点灯") and surfaces the interactive 3-act StoryView
-/// alongside the locked 2.5D Original Wallpaper Atelier.
+/// Munari Bookplate & Fanned Picture-Book Atelier Card:
+/// Pairs a 3-layer fanned stack of original month illustrations (`FannedPicturePlates`) with
+/// the creative motto ("孩子摸索，大人点灯"), the 3-act StoryView, and the Original Wallpaper Studio.
 private struct StoryAtelierCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var type
     let dark: Bool
     let openStory: () -> Void
     let openWallpapers: () -> Void
-    @State private var hops = 0
-    @State private var lampLit = false
 
     var body: some View {
         let ax = type.isAccessibilitySize
+        let month = app.babyMonth ?? 4
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
-                Duo(primary: app.companion, size: ax ? 54 : 46, cheer: hops, lit: lampLit || dark)
-                    .storyKnock(hops: $hops, lamp: $lampLit) { openStory() }
+                FannedPicturePlates(primaryMonth: month, width: ax ? 72 : 64, height: ax ? 56 : 50)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        TactileEngine.shared.beadClick()
+                        openWallpapers()
+                    }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        GoldBead(size: 8)
+                    }
 
                     Text(L10n.t(
-                        "不打分、不比较、不联网上传——只把夜晚与桌面温柔照亮，陪 0–3 岁的孩子按自己的节奏长大。",
-                        "Zero scores, zero rush, and 100% offline—just a warm bedside light beside your child's own 0–3y pace."
+                        "做书的人心里先亮一盏灯——不打分、不催促、不上传云端，陪 0–3 岁孩子慢慢摸索世界。",
+                        "Keep a quiet light in hand—zero scores, zero rush, and 100% offline beside your child's own 0–3y pace."
                     ))
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
@@ -286,53 +330,19 @@ private struct StoryAtelierCard: View {
                 : AnyLayout(HStackLayout(spacing: 10))
             btnLayout {
                 NavigationLink(value: StudioRoute.story) {
-                    HStack(spacing: 6) {
-                        IconTile(symbol: "lamp.desk.fill", color: Palette.amber, size: 22, round: true)
-                        Text(L10n.t("摸索台灯的故事", "Our Story"))
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.84)
-                        Spacer(minLength: 2)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(maxWidth: .infinity, minHeight: 42)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                            .fill(Palette.amber.opacity(dark ? 0.18 : 0.11))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                            .strokeBorder(Palette.amber.opacity(dark ? 0.32 : 0.24), lineWidth: 0.75)
+                    atelierPortalPill(
+                        title: L10n.t("摸索台灯的故事", "Our Story"),
+                        symbol: "lamp.desk.fill",
+                        color: Palette.amber
                     )
                 }
                 .buttonStyle(.toy)
 
                 Button(action: openWallpapers) {
-                    HStack(spacing: 6) {
-                        IconTile(symbol: "book.pages.fill", color: Crayon.teal, size: 22, round: true)
-                        Text(L10n.t("原创壁纸画室", "Wallpaper Studio"))
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.84)
-                        Spacer(minLength: 2)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(maxWidth: .infinity, minHeight: 42)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                            .fill(Crayon.teal.opacity(dark ? 0.18 : 0.10))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                            .strokeBorder(Crayon.teal.opacity(dark ? 0.30 : 0.22), lineWidth: 0.75)
+                    atelierPortalPill(
+                        title: L10n.t("原创壁纸画室", "Wallpaper Studio"),
+                        symbol: "book.pages.fill",
+                        color: Crayon.teal
                     )
                 }
                 .buttonStyle(.toy)
@@ -341,102 +351,188 @@ private struct StoryAtelierCard: View {
         .padding(LayoutSpec.cardPad)
         .background(
             LinearGradient(
-                colors: [Palette.amber.opacity(dark ? 0.12 : 0.08), Crayon.teal.opacity(dark ? 0.06 : 0.04)],
+                colors: [
+                    Color(hex: 0xFDF4E3).opacity(dark ? 0.08 : 0.72),
+                    Palette.amber.opacity(dark ? 0.10 : 0.06)
+                ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
         .printCard(radius: Radius.card)
     }
+
+    private func atelierPortalPill(title: String, symbol: String, color: Color) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+        return HStack(spacing: 7) {
+            IconTile(symbol: symbol, color: color, size: 23, round: true)
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.84)
+            Spacer(minLength: 2)
+            Image(systemName: "chevron.right")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: 42)
+        .background(shape.fill(DS.Surface.pastelWell(color, dark: dark)))
+        .overlay(
+            shape.strokeBorder(
+                dark ? color.opacity(0.32) : Color.white.opacity(0.82),
+                lineWidth: 1.0
+            )
+        )
+        .overlay(
+            shape.strokeBorder(color.opacity(dark ? 0.24 : 0.20), lineWidth: 0.7)
+        )
+    }
 }
 
-/// Clean circular baby stage portrait with luminous girl/boy/gold framing (no overlapping corner sticker).
+/// Circular baby portrait with warm pastel radial sky and die-cut white-rimmed Land corner badge (`IMG_8513` signature).
 private struct BabyPortrait: View {
-    let month: Int, sex: String?, giggle: Int
+    let month: Int, sex: String?, land: Land, giggle: Int
     @Environment(\.lamp) private var lamp
     var body: some View {
         let girl = sex == "girl", boy = sex == "boy"
         let tone = girl ? Crayon.pink : boy ? Crayon.sky : Crayon.sunflower
+        let badgeColor = girl ? Crayon.pink : land.crayon
         GeometryReader { g in
             let s = min(g.size.width, g.size.height)
-            ZStack {
-                Circle().fill(RadialGradient(colors: [tone.opacity(lamp ? 0.50 : 0.34), tone.opacity(lamp ? 0.20 : 0.12)], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: s * 0.6))
-                GrowingChild(month: month, giggle: giggle)
-                    .frame(width: s * 1.15, height: s * 1.15)
-                    .offset(y: s * 0.12)
-                    .frame(width: s, height: s)
-                    .clipShape(Circle())
-                Circle().strokeBorder(tone.opacity(lamp ? 0.55 : 0.45), lineWidth: 2.2)
-                Circle().strokeBorder(Color.white.opacity(lamp ? 0.22 : 0.85), lineWidth: 1.5).padding(2)
+            let badgeSize = max(22.0, s * 0.31)
+            ZStack(alignment: .topTrailing) {
+                ZStack {
+                    Circle().fill(
+                        RadialGradient(
+                            colors: [tone.opacity(lamp ? 0.46 : 0.30), tone.opacity(lamp ? 0.16 : 0.10)],
+                            center: UnitPoint(x: 0.5, y: 0.32),
+                            startRadius: 0,
+                            endRadius: s * 0.62
+                        )
+                    )
+                    GrowingChild(month: month, giggle: giggle)
+                        .frame(width: s * 1.15, height: s * 1.15)
+                        .offset(y: s * 0.12)
+                        .frame(width: s, height: s)
+                        .clipShape(Circle())
+                    Circle().strokeBorder(Color.white.opacity(lamp ? 0.24 : 0.94), lineWidth: 2.4)
+                    Circle().strokeBorder(tone.opacity(lamp ? 0.42 : 0.35), lineWidth: 0.8)
+                }
+                .frame(width: s, height: s)
+                .shadow(color: Color(hex: 0x6A4E32).opacity(lamp ? 0.25 : 0.10), radius: 6, y: 3)
+
+                // Die-cut circular sticker seal on top-right corner
+                ZStack {
+                    Circle()
+                        .fill(badgeColor)
+                    Image(systemName: girl ? "camera.macro" : land.symbol)
+                        .font(.system(size: badgeSize * 0.48, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: badgeSize, height: badgeSize)
+                .overlay(Circle().strokeBorder(Color.white, lineWidth: 2.2))
+                .shadow(color: Color(hex: 0x5C4328).opacity(0.18), radius: 3, y: 1.5)
+                .offset(x: 2, y: -1)
             }
-            .frame(width: s, height: s)
         }
         .accessibilityElement().accessibilityAddTraits(.isImage)
         .accessibilityLabel(sex == "girl" ? L10n.t("女宝宝", "Baby girl") : sex == "boy" ? L10n.t("男宝宝", "Baby boy") : L10n.t("宝宝", "Baby"))
     }
 }
 
-/// Side-by-side compact companion switcher keeping IP life & 1-tap toggle without vertical bloat.
+/// Living Companion Switcher (`IMG_8513` soft sage cushion + Yoshitake everyday whispers):
+/// Tapping selects Moss or Otto; tapping the active companion cycles their playful inner monologue!
 private struct CompanionPicker: View {
     @Environment(AppModel.self) private var app
     @Environment(\.lamp) private var lamp
     @Environment(\.colorScheme) private var scheme
     @State private var cheer = 0
+    @State private var mossWhisperIdx = 0
+    @State private var ottoWhisperIdx = 0
     @Environment(\.dynamicTypeSize) private var type
 
-    private var layout: AnyLayout { type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8)) }
+    private var layout: AnyLayout { type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10)) }
 
     var body: some View {
         let dark = lamp || scheme == .dark
         layout {
             ForEach(Kind.allCases, id: \.self) { k in
                 let on = app.companion == k
-                Button {
-                    if on { cheer += 1 } else { withAnimation(.spring(response: 0.42, dampingFraction: 0.62)) { app.companion = k }; cheer += 1 }
-                } label: {
-                    HStack(alignment: .center, spacing: 8) {
-                        Creature(kind: k, mood: on ? .happy : .open, look: CGPoint(x: k == .moss ? 0.6 : -0.6, y: 0.1), lid: k == .otto && lamp ? 0.5 : nil,
-                                 alive: on, poke: false, glow: k == .otto && lamp)
-                            .frame(width: (on ? 30 : 27) * k.scale, height: (on ? 30 : 27) * k.scale)
-                            .frame(width: 30, height: 34, alignment: .bottom)
+                let wIdx = k == .moss ? mossWhisperIdx : ottoWhisperIdx
+                let whisper = YouStudioCopy.companionWhisper(k, index: wIdx)
+                let cushionShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(k.rawValue)
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(on ? .primary : Palette.secondaryText)
-                                .lineLimit(1)
-                            Text(YouStudioCopy.companionBadge(k))
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(on ? Palette.accent : Palette.secondaryText)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.90)
+                Button {
+                    TactileEngine.shared.beadClick()
+                    if on {
+                        withAnimation(.spring(response: 0.36, dampingFraction: 0.72)) {
+                            if k == .moss { mossWhisperIdx += 1 } else { ottoWhisperIdx += 1 }
+                            cheer += 1
+                        }
+                    } else {
+                        withAnimation(.spring(response: 0.42, dampingFraction: 0.68)) {
+                            app.companion = k
+                            cheer += 1
+                        }
+                    }
+                } label: {
+                    HStack(alignment: .center, spacing: 9) {
+                        Creature(
+                            kind: k,
+                            mood: on ? .happy : .open,
+                            look: CGPoint(x: k == .moss ? 0.55 : -0.55, y: 0.08),
+                            lid: k == .otto && !on ? 0.35 : (k == .otto && lamp ? 0.45 : nil),
+                            alive: on,
+                            poke: false,
+                            glow: k == .otto && (lamp || on)
+                        )
+                        .frame(width: (on ? 36 : 33) * k.scale, height: (on ? 36 : 33) * k.scale)
+                        .frame(width: 38, height: 44, alignment: .bottom)
+
+                        VStack(alignment: .leading, spacing: 2.5) {
+                            HStack(spacing: 5) {
+                                Text(k.rawValue)
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(on ? .primary : Palette.secondaryText)
+                                    .lineLimit(1)
+                                if on {
+                                    GoldBead(size: 7.5)
+                                }
+                            }
+                            Text(whisper)
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
+                                .lineSpacing(1.5)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
 
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 11)
                     .padding(.vertical, 10)
-                    .frame(minHeight: 54)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                            .fill(on ? Palette.accent.opacity(dark ? 0.20 : 0.11) : DS.Surface.warmInset(dark: dark).opacity(0.65))
-                    )
-                    .overlay(alignment: .topTrailing) {
+                    .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+                    .background {
                         if on {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.accent)
-                                .padding(7)
+                            cushionShape
+                                .fill(dark ? Palette.accent.opacity(0.20) : Color(hex: 0xEBF1EC))
+                                .overlay(
+                                    cushionShape.strokeBorder(
+                                        dark ? Palette.accent.opacity(0.38) : Color.white.opacity(0.90),
+                                        lineWidth: 1.2
+                                    )
+                                )
+                        } else {
+                            cushionShape
+                                .fill(dark ? Color.white.opacity(0.03) : Color(hex: 0xFAF6EE).opacity(0.55))
                         }
                     }
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                            .strokeBorder(on ? Palette.accent.opacity(dark ? 0.50 : 0.34) : Palette.outline.opacity(0.14), lineWidth: on ? 1.2 : 0.6)
-                    )
-                    .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
+                    .contentShape(cushionShape)
                 }
                 .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t("陪伴伙伴 \(k.rawValue)，\(YouStudioCopy.companionBadge(k))", "Companion \(k.rawValue), \(YouStudioCopy.companionBadge(k))"))
+                .accessibilityLabel(L10n.t("陪伴伙伴 \(k.rawValue)，\(whisper)", "Companion \(k.rawValue), \(whisper)"))
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -449,8 +545,10 @@ private struct StudioSegmentOption<Value: Hashable>: Identifiable, Equatable {
     let title: String
 }
 
-/// High-frequency visual & sensory controls grouped into one compact card:
-/// Appearance (`日光 / 夜灯 / 自动`), Art Style (`3D 软陶 / 2D 水彩`), and two compact pill switches (`夜间自动灯` + `按键轻响`).
+/// High-frequency visual & sensory atelier card (`#56 图片优势效应`):
+/// 1) `外观`: 3 miniature illustrated scene windows (`日光` sunlit meadow · `夜灯` cozy Otto bedroom · `自动` split window),
+/// 2) `画风`: 2 tactile art-world diorama windows (`3D 软陶` sculpted vinyl · `2D 水彩` cotton pigment wash),
+/// 3) Two cozy comfort switches (`夜间自动灯` + `按键轻响`).
 private struct StudioAppearanceCard: View {
     @Bindable var app: AppModel
     @Environment(\.dynamicTypeSize) private var type
@@ -464,45 +562,24 @@ private struct StudioAppearanceCard: View {
         let nightStatus = nightResting ? L10n.t("需选自动", "Auto only") : (app.nightLight ? "19:00–06:00" : L10n.t("已关闭", "Off"))
         let soundStatus = app.tactileSounds ? L10n.t("已开启", "On") : L10n.t("静音", "Muted")
 
-        VStack(alignment: .leading, spacing: 11) {
-            if ax {
-                VStack(alignment: .leading, spacing: 8) {
-                    themeLabel
-                    themePills
-                }
-                Divider().opacity(0.42)
-                VStack(alignment: .leading, spacing: 8) {
-                    styleLabel
-                    stylePills
-                }
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        themeLabel
-                        Spacer(minLength: 4)
-                        themePills
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        themeLabel
-                        themePills
-                    }
-                }
-                Divider().opacity(0.42)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        styleLabel
-                        Spacer(minLength: 4)
-                        stylePills
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        styleLabel
-                        stylePills
-                    }
-                }
+        VStack(alignment: .leading, spacing: 13) {
+            // 1. Theme Miniature Scene Windows (`IMG_8513` Picture Superiority)
+            VStack(alignment: .leading, spacing: 9) {
+                themeLabel
+                themeSceneWindows(ax: ax)
             }
 
-            Divider().opacity(0.42)
+            Divider().opacity(0.36)
 
+            // 2. Art Style Tactile Diorama Windows (`3D 软陶` vs `2D 水彩`)
+            VStack(alignment: .leading, spacing: 9) {
+                styleLabel
+                styleDioramaWindows(ax: ax)
+            }
+
+            Divider().opacity(0.36)
+
+            // 3. Comfort switches
             let toggleLayout = ax
                 ? AnyLayout(VStackLayout(spacing: 8))
                 : AnyLayout(HStackLayout(spacing: 8))
@@ -533,64 +610,77 @@ private struct StudioAppearanceCard: View {
             }
         }
         .padding(.horizontal, LayoutSpec.cardPad)
-        .padding(.vertical, 13)
+        .padding(.vertical, 14)
         .printCard(radius: Radius.card)
     }
 
     private var themeLabel: some View {
         HStack(spacing: 8) {
-            StudioBadge(symbol: "paintpalette.fill", color: Crayon.lilac, active: true, dark: dark)
-            Text(L10n.t("外观", "Theme"))
+            StudioBadge(symbol: "paintpalette.fill", color: Crayon.lilac, active: true, dark: dark, size: 26)
+            Text(L10n.t("外观光影", "Lighting & Theme"))
                 .font(.subheadline.weight(.semibold))
-                .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 4)
+            Text(app.theme.label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Palette.accent)
         }
     }
 
-    private var themePills: some View {
-        let options = [ThemeMode.light, .dark, .system].map { StudioSegmentOption(id: $0, title: $0.label) }
-        return DSSegmentedControl(
-            items: options,
-            selection: Binding(
-                get: { StudioSegmentOption(id: app.theme, title: app.theme.label) },
-                set: { app.theme = $0.id }
-            ),
-            dark: dark,
-            compact: true,
-            title: { $0.title },
-            dotColor: { opt in
-                switch opt.id {
-                case .light: Crayon.sunflower
-                case .dark: Palette.amber
-                case .system: Crayon.teal
+    @ViewBuilder
+    private func themeSceneWindows(ax: Bool) -> some View {
+        let layout = ax
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            ForEach([ThemeMode.light, .dark, .system], id: \.self) { mode in
+                let selected = app.theme == mode
+                Button {
+                    TactileEngine.shared.beadClick()
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
+                        app.theme = mode
+                    }
+                } label: {
+                    ThemeSceneWindowTile(mode: mode, selected: selected, dark: dark)
                 }
+                .buttonStyle(.toy)
+                .accessibilityLabel(L10n.t("外观：\(mode.label)", "Theme: \(mode.label)"))
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
-        )
+        }
     }
 
     private var styleLabel: some View {
         HStack(spacing: 8) {
-            StudioBadge(symbol: "paintbrush.pointed.fill", color: Crayon.peach, active: true, dark: dark)
-            Text(L10n.t("画风", "Style"))
+            StudioBadge(symbol: "paintbrush.pointed.fill", color: Crayon.peach, active: true, dark: dark, size: 26)
+            Text(L10n.t("绘本画风", "Art World"))
                 .font(.subheadline.weight(.semibold))
-                .fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 4)
+            Text(app.artStyle.title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Palette.accent)
         }
     }
 
-    private var stylePills: some View {
-        let options = ArtStyle.allCases.map { StudioSegmentOption(id: $0, title: $0.title) }
-        return DSSegmentedControl(
-            items: options,
-            selection: Binding(
-                get: { StudioSegmentOption(id: app.artStyle, title: app.artStyle.title) },
-                set: { next in
-                    guard next.id != app.artStyle else { return }
-                    StyleShift.shared.transition(to: next.id, from: styleAnchor, app: app, reduce: reduce)
+    @ViewBuilder
+    private func styleDioramaWindows(ax: Bool) -> some View {
+        let layout = ax
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 9))
+        layout {
+            ForEach(ArtStyle.allCases, id: \.self) { style in
+                let selected = app.artStyle == style
+                Button {
+                    guard style != app.artStyle else { return }
+                    TactileEngine.shared.beadClick()
+                    StyleShift.shared.transition(to: style, from: styleAnchor, app: app, reduce: reduce)
+                } label: {
+                    StyleDioramaWindowTile(style: style, selected: selected, dark: dark)
                 }
-            ),
-            dark: dark,
-            compact: true,
-            title: { $0.title }
-        )
+                .buttonStyle(.toy)
+                .accessibilityLabel(L10n.t("画风：\(style.title)", "Art Style: \(style.title)"))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { styleAnchor = $0 }
         .sensoryFeedback(.selection, trigger: app.artStyle)
     }
@@ -688,35 +778,55 @@ private struct StudioSetupAndDataCard: View {
     let face: Bool
     let dark: Bool
 
+    private func shortLanguageTitle(_ lang: AppLanguage) -> String {
+        switch lang {
+        case .system: L10n.t("自动", "Auto")
+        case .zhHans: "中文"
+        case .english: "EN"
+        }
+    }
+
     var body: some View {
+        let langOptions = AppLanguage.allCases.map { StudioSegmentOption(id: $0, title: shortLanguageTitle($0)) }
+
         VStack(spacing: 0) {
-            // 1. One-time Language Menu row
-            HStack(spacing: LayoutSpec.iconTextGap) {
-                StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark, size: 28)
-                Text(L10n.t("语言", "Language"))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Spacer(minLength: 4)
-                Menu {
-                    ForEach(AppLanguage.allCases, id: \.self) { lang in
-                        Button {
-                            TactileEngine.shared.beadClick()
-                            app.language = lang
-                        } label: {
-                            if app.language == lang {
-                                Label(lang.label, systemImage: "checkmark")
-                            } else {
-                                Text(lang.label)
-                            }
-                        }
+            // 1. Inline Dual-World Language Switcher (Zero stock iOS Menu popover)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: LayoutSpec.iconTextGap) {
+                    StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark, size: 28)
+                    Text(L10n.t("语言", "Language"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 6)
+                    DSSegmentedControl(
+                        items: langOptions,
+                        selection: Binding(
+                            get: { StudioSegmentOption(id: app.language, title: shortLanguageTitle(app.language)) },
+                            set: { app.language = $0.id }
+                        ),
+                        dark: dark,
+                        compact: true,
+                        title: { $0.title }
+                    )
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: LayoutSpec.iconTextGap) {
+                        StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark, size: 28)
+                        Text(L10n.t("语言", "Language"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
                     }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(app.language.label)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
-                    }
-                    .dsPill(.tinted(Palette.accent), height: 32, horizontalPadding: 12)
+                    DSSegmentedControl(
+                        items: langOptions,
+                        selection: Binding(
+                            get: { StudioSegmentOption(id: app.language, title: shortLanguageTitle(app.language)) },
+                            set: { app.language = $0.id }
+                        ),
+                        dark: dark,
+                        compact: true,
+                        title: { $0.title }
+                    )
                 }
             }
             .padding(.horizontal, LayoutSpec.cardPad)
@@ -886,7 +996,8 @@ private struct StudioColophonCard: View {
                         Text(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
 
                         NavigationLink(value: StudioRoute.releaseNotes) {
                             Text("v\(v)")
@@ -896,6 +1007,7 @@ private struct StudioColophonCard: View {
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
                                 .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .buttonStyle(.plain)
                     }
@@ -934,6 +1046,7 @@ struct StudioLegalSheet: View {
     let dark: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var replay = false
+    @State private var duoCheer = 0
 
     var body: some View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
@@ -941,6 +1054,32 @@ struct StudioLegalSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    // Beloved Airy Moss & Otto Titlepiece (`IMG_8512` soul)
+                    HStack(alignment: .center, spacing: 16) {
+                        Duo(primary: .moss, size: 68, cheer: duoCheer, lit: dark)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                TactileEngine.shared.beadClick()
+                                duoCheer += 1
+                            }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L10n.t("摸索台灯", "Moss & Otto"))
+                                .font(Typeface.display(22, relativeTo: .title2))
+                                .foregroundStyle(.primary)
+                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(Palette.accent)
+                            Text(L10n.t("Moss & Otto · 版本 \(v)", "Moss & Otto · Version \(v)"))
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
+                                .monospacedDigit()
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.top, 6)
+                    .padding(.horizontal, 4)
+
                     // Category 1: Studio Brand & Four Craft Commitments
                     VStack(alignment: .leading, spacing: 12) {
                         SectionTitle(
@@ -1138,17 +1277,268 @@ struct StudioLegalSheet: View {
                 .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .pageBackground(tone: Crayon.lilac)
+            .pageBackground(tone: Crayon.teal)
             .navigationTitle(L10n.t("条款与关于", "Legal & About"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.t("完成", "Done"), systemImage: "checkmark") { dismiss() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    DSIconButton(symbol: "xmark", accessibilityLabel: L10n.t("关闭", "Close"), visualSize: 32, dark: dark) {
+                        dismiss()
+                    }
                 }
             }
             .studioRoutes()
         }
         .presentationDetents([.large])
+    }
+}
+
+/// Miniature Illustrated Scene Window for `外观光影` (`日光` · `夜灯` · `自动` — inspired by `IMG_8513` & Bruno Munari peek-a-boo windows).
+private struct ThemeSceneWindowTile: View {
+    let mode: ThemeMode
+    let selected: Bool
+    let dark: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let pillSymbol: String = {
+            switch mode {
+            case .light: "sun.max.fill"
+            case .dark: "lamp.desk.fill"
+            case .system: "circle.lefthalf.filled"
+            }
+        }()
+        let pillTint: Color = {
+            switch mode {
+            case .light: Color(hex: 0xD98600)
+            case .dark: Color(hex: 0xC97A10)
+            case .system: Palette.accentFill
+            }
+        }()
+
+        ZStack(alignment: .bottom) {
+            // Painted miniature scene
+            Canvas { ctx, size in
+                let w = size.width, h = size.height
+                switch mode {
+                case .light:
+                    ctx.fill(
+                        Path(CGRect(origin: .zero, size: size)),
+                        with: .linearGradient(
+                            Gradient(colors: [Color(hex: 0xFBE39E), Color(hex: 0xFFF5D8)]),
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    ctx.fill(
+                        Path(ellipseIn: CGRect(x: w * 0.66, y: h * 0.14, width: 14, height: 14)),
+                        with: .color(Color(hex: 0xFFBE3B).opacity(0.85))
+                    )
+                    var hill = Path()
+                    hill.move(to: CGPoint(x: 0, y: h * 0.72))
+                    hill.addQuadCurve(to: CGPoint(x: w, y: h * 0.64), control: CGPoint(x: w * 0.48, y: h * 0.48))
+                    hill.addLine(to: CGPoint(x: w, y: h))
+                    hill.addLine(to: CGPoint(x: 0, y: h))
+                    hill.closeSubpath()
+                    ctx.fill(hill, with: .color(Color(hex: 0xDCECC9)))
+
+                case .dark:
+                    ctx.fill(
+                        Path(CGRect(origin: .zero, size: size)),
+                        with: .linearGradient(
+                            Gradient(colors: [Color(hex: 0x26213A), Color(hex: 0x4A3628)]),
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    ctx.fill(
+                        Path(ellipseIn: CGRect(x: w * 0.46, y: h * 0.04, width: w * 0.52, height: h * 0.76)),
+                        with: .radialGradient(
+                            Gradient(colors: [Color(hex: 0xFFC759).opacity(0.62), .clear]),
+                            center: CGPoint(x: w * 0.72, y: h * 0.36),
+                            startRadius: 1,
+                            endRadius: w * 0.32
+                        )
+                    )
+                    ctx.fill(Path(ellipseIn: CGRect(x: w * 0.22, y: h * 0.22, width: 3, height: 3)), with: .color(.white.opacity(0.65)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: w * 0.36, y: h * 0.14, width: 2.2, height: 2.2)), with: .color(.white.opacity(0.45)))
+
+                case .system:
+                    let leftRect = CGRect(x: 0, y: 0, width: w * 0.5, height: h)
+                    let rightRect = CGRect(x: w * 0.5, y: 0, width: w * 0.5, height: h)
+                    ctx.fill(
+                        Path(leftRect),
+                        with: .linearGradient(
+                            Gradient(colors: [Color(hex: 0xFBE39E), Color(hex: 0xE6F0CE)]),
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    ctx.fill(
+                        Path(rightRect),
+                        with: .linearGradient(
+                            Gradient(colors: [Color(hex: 0x2A243E), Color(hex: 0x573E2B)]),
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    ctx.fill(
+                        Path(ellipseIn: CGRect(x: w * 0.62, y: h * 0.16, width: 12, height: 12)),
+                        with: .color(Color(hex: 0xFFC857).opacity(0.78))
+                    )
+                }
+            }
+            .clipShape(shape)
+
+            // Crisp white caption pill inside bottom of window
+            HStack(spacing: 3.5) {
+                Image(systemName: pillSymbol)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(pillTint)
+                Text(mode.label)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Color(hex: 0x22201D))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.84)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 3.5)
+            .background(Capsule().fill(Color(hex: 0xFFFDF9).opacity(0.95)))
+            .shadow(color: Color.black.opacity(0.10), radius: 2, y: 1)
+            .padding(.bottom, 6)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 54)
+        .overlay(alignment: .topTrailing) {
+            if selected {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, Palette.accentFill)
+                    .padding(5)
+            }
+        }
+        .overlay(
+            shape.strokeBorder(
+                selected ? Palette.accentFill : (dark ? Color.white.opacity(0.14) : Color(hex: 0xDFD2BE)),
+                lineWidth: selected ? 2.2 : 1.0
+            )
+        )
+        .contentShape(shape)
+    }
+}
+
+/// Tactile Art-World Diorama Window for `绘本画风` (`3D 软陶` vs `2D 水彩`).
+private struct StyleDioramaWindowTile: View {
+    let style: ArtStyle
+    let selected: Bool
+    let dark: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let subtitle = style == .vinyl
+            ? L10n.t("温润立塑光影", "Sculpted relief")
+            : L10n.t("棉纸水彩晕染", "Cotton wash")
+
+        HStack(spacing: 9) {
+            // Miniature material specimen
+            ZStack {
+                if style == .vinyl {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(hex: 0xEAF3EE), Color(hex: 0xF7EBDD)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [Color(hex: 0xA8C68F), Palette.moss, Palette.mossDeep],
+                                center: UnitPoint(x: 0.32, y: 0.28),
+                                startRadius: 1,
+                                endRadius: 16
+                            )
+                        )
+                        .frame(width: 24, height: 24)
+                        .shadow(color: Color(hex: 0x3E5432).opacity(0.28), radius: 3, y: 2)
+                        .overlay(alignment: .topLeading) {
+                            Circle().fill(.white.opacity(0.75)).frame(width: 6, height: 5).offset(x: 5, y: 4)
+                        }
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [Color(hex: 0xFFF4C2), Palette.beadLight, Palette.bead],
+                                center: UnitPoint(x: 0.35, y: 0.30),
+                                startRadius: 1,
+                                endRadius: 8
+                            )
+                        )
+                        .frame(width: 11, height: 11)
+                        .offset(x: 10, y: -8)
+                } else {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color(hex: 0xFBF6EB))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(Color(hex: 0xD8C8B0), lineWidth: 0.8)
+                        )
+                    Circle()
+                        .fill(Crayon.peach.opacity(0.45))
+                        .frame(width: 20, height: 20)
+                        .offset(x: -5, y: -3)
+                    Circle()
+                        .fill(Crayon.teal.opacity(0.42))
+                        .frame(width: 22, height: 22)
+                        .offset(x: 5, y: 3)
+                    Image(systemName: "leaf.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Palette.moss)
+                        .padding(3)
+                        .background(Circle().fill(Color(hex: 0xFFFDF9)))
+                }
+            }
+            .frame(width: 42, height: 42)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(style.title)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(Palette.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+
+            Spacer(minLength: 0)
+
+            if selected {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, Palette.accentFill)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 56)
+        .background(
+            shape.fill(
+                selected
+                    ? (dark ? Palette.accent.opacity(0.20) : Color(hex: 0xEDF4F0))
+                    : (dark ? Color.white.opacity(0.05) : Color(hex: 0xFAF5EC))
+            )
+        )
+        .overlay(
+            shape.strokeBorder(
+                selected ? Palette.accentFill : (dark ? Color.white.opacity(0.12) : Color(hex: 0xE2D6C3)),
+                lineWidth: selected ? 2.0 : 1.0
+            )
+        )
+        .contentShape(shape)
     }
 }
 

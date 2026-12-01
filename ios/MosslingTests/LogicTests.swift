@@ -5090,4 +5090,33 @@ final class LogicTests: XCTestCase {
         let flatInset = UIColor(DS.Surface.warmInset(dark: false))
         XCTAssertNotEqual(vinylInset, flatInset, "3D soft-vinyl and 2D watercolor paper must use distinct control surfaces")
     }
+
+    @MainActor
+    func testPictureBookSoulWhispersCuriosityNotesAndDieCutTabs() {
+        for kind in Kind.allCases {
+            let w0 = YouStudioCopy.companionWhisper(kind, index: 0)
+            let w1 = YouStudioCopy.companionWhisper(kind, index: 1)
+            let w2 = YouStudioCopy.companionWhisper(kind, index: 2)
+            XCTAssertFalse(w0.isEmpty)
+            XCTAssertFalse(w1.isEmpty)
+            XCTAssertFalse(w2.isEmpty)
+            XCTAssertNotEqual(w0, w1)
+            XCTAssertNotEqual(w1, w2)
+        }
+
+        for m in [0, 3, 8, 16, 28, 36] {
+            let c0 = CuriosityPeekCatalog.note(month: m, index: 0)
+            let c1 = CuriosityPeekCatalog.note(month: m, index: 1)
+            XCTAssertFalse(c0.isEmpty)
+            XCTAssertNotEqual(c0, c1)
+        }
+
+        for style in [ArtStyle.vinyl, .flat] {
+            for selected in [true, false] {
+                let ottoTab = TabBarIconCache.shared.icon(sticker: "ic_lamp_desk_fill.webp", style: style, selected: selected)
+                XCTAssertNotNil(ottoTab)
+                XCTAssertEqual(ottoTab?.renderingMode, .alwaysOriginal)
+            }
+        }
+    }
 }

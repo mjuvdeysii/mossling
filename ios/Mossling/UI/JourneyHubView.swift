@@ -128,6 +128,7 @@ struct MonthPostcardArt: View {
     var night: Bool = false
     var width: CGFloat = 104
     var radius: CGFloat = 12
+    var pinned: Bool = false
 
     @Environment(\.colorScheme) private var scheme
 
@@ -166,6 +167,12 @@ struct MonthPostcardArt: View {
                     .padding(4)
                     .background(Circle().fill(Color(hex: 0x0E1430).opacity(0.75)))
                     .offset(x: 6, y: 6)
+            }
+        }
+        .overlay(alignment: .top) {
+            if pinned {
+                WashiTapePin(tint: Color(hex: 0xF5D57A), width: max(28, width * 0.46), height: 11, angle: -2.8)
+                    .offset(y: -5)
             }
         }
         .shadow(color: dark ? .black.opacity(0.28) : Color(hex: 0x7A5230).opacity(0.14), radius: 5, y: 2.5)
@@ -597,7 +604,8 @@ struct JourneyHubView: View {
                     month: baby,
                     festive: !app.isPreEDD && app.age?.days == 0 && app.age != nil,
                     night: lamp,
-                    width: type.isAccessibilitySize ? 82 : 66
+                    width: type.isAccessibilitySize ? 84 : 68,
+                    pinned: true
                 )
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -678,12 +686,12 @@ struct JourneyHubView: View {
         .padding(LayoutSpec.cardPadHero)
         .background(
             LinearGradient(
-                colors: [land.crayon.opacity(dark ? 0.16 : 0.13), Palette.bead.opacity(dark ? 0.08 : 0.07)],
+                colors: [land.crayon.opacity(dark ? 0.16 : 0.12), Palette.bead.opacity(dark ? 0.08 : 0.06)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
-        .printCard(radius: Radius.card)
+        .stackedHeroCard(radius: Radius.card, accent: land.crayon)
     }
 
     private var monthGuidePill: some View {
@@ -838,10 +846,14 @@ struct JourneyHubView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                .fill(Palette.bead.opacity(dark ? 0.12 : 0.08))
-        )
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                    .fill(Palette.bead.opacity(dark ? 0.12 : 0.08))
+                DotGridNotebookSurface(dark: dark)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
+            }
+        }
     }
 
     private func digestMetricTile(title: String, value: String, tint: Color, dark: Bool) -> some View {
@@ -890,7 +902,7 @@ struct JourneyHubView: View {
                         : L10n.t("填生日开启", "Add birthday"),
                     tint: Crayon.caramel
                 ) {
-                    IconTile(symbol: "book.pages.fill", color: Crayon.caramel, size: 34, round: true)
+                    FannedPicturePlates(primaryMonth: baby, width: 44, height: 34)
                 }
             }
             .buttonStyle(.toy)

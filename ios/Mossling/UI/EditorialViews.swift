@@ -800,51 +800,54 @@ struct ReleaseNotesView: View {
 
 struct CraftPillarsShowcaseCard: View {
     let dark: Bool
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        let cols = type.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-
         let pillars: [(String, Color, String, String)] = [
-            ("paintpalette.fill", Crayon.teal, L10n.t("3D × 2D 双世界", "3D & 2D Worlds"), L10n.t("柔光哑胶与水彩纸感原地蜕变", "Soft-vinyl light or watercolor washes")),
-            ("wifi.slash", Crayon.leaf, L10n.t("100% 离线零追踪", "Zero Cloud & Zero Ads"), L10n.t("无账号无统计，完整归属家庭本机", "Every note stays privately on iPhone")),
-            ("ear.badge.checkmark", Palette.amber, L10n.t("护耳声学实验室", "Ear-Safe Lamp Audio"), L10n.t("无文件实时合成声景与温和渐熄", "Real-time soothing synthesis & gentle fade")),
-            ("iphone.gen3.radiowaves.left.and.right", Crayon.sky, L10n.t("床头待机与灵动岛", "System Integration"), L10n.t("锁屏床头牌、控制中心与物理触感", "Live Activities, Control Center & haptics"))
+            ("paintpalette.fill", Crayon.teal, L10n.t("3D × 2D 双画风世界", "3D & 2D Art Worlds"), L10n.t("温润立塑软陶与手绘棉纸水彩原地切换", "Switch seamlessly between sculpted vinyl and cotton watercolor")),
+            ("wifi.slash", Crayon.leaf, L10n.t("100% 纯本机离线零追踪", "100% Offline & Zero Tracking"), L10n.t("不设账号、不联网统计，家庭记录只留在这台手机", "Zero accounts, zero analytics—every memory stays on your iPhone")),
+            ("ear.badge.checkmark", Palette.amber, L10n.t("护耳实时声景合成", "Ear-Safe Bedside Synthesis"), L10n.t("本机实时合成柔和白噪与摇篮声景，到点慢慢渐熄", "Gentle real-time soundscapes with smooth bedtime fade-out")),
+            ("iphone.gen3.radiowaves.left.and.right", Crayon.sky, L10n.t("锁屏床头牌与灵动岛", "Bedside Live Activities"), L10n.t("夜间待机暖光床头牌、灵动岛计时与温润指尖触感", "Lock Screen night beacon, Dynamic Island timer, and calm haptics"))
         ]
 
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.t("摸索台灯的四个坚持", "Four Principles of Craft"))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(Palette.secondaryText)
-                .padding(.leading, 4)
+        VStack(alignment: .leading, spacing: 8) {
+            SectionTitle(
+                title: L10n.t("摸索台灯的四个坚持", "Four Principles of Craft"),
+                detail: L10n.t("工坊手记", "Manifesto")
+            )
 
-            LazyVGrid(columns: cols, spacing: 10) {
-                ForEach(pillars, id: \.2) { sym, col, title, detail in
-                    VStack(alignment: .leading, spacing: 6) {
-                        IconTile(symbol: sym, color: col, size: 28, round: true)
-                        Text(title)
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(Palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                ForEach(Array(pillars.enumerated()), id: \.offset) { idx, item in
+                    let (sym, col, title, detail) = item
+                    HStack(alignment: .center, spacing: 12) {
+                        RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                            .fill(col)
+                            .frame(width: 4, height: 34)
+
+                        IconTile(symbol: sym, color: col, size: 30, round: true)
+
+                        VStack(alignment: .leading, spacing: 2.5) {
+                            Text(title)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(detail)
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
+                                .lineSpacing(1.5)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Spacer(minLength: 0)
                     }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-                    .background(
-                        LinearGradient(
-                            colors: [col.opacity(dark ? 0.14 : 0.10), .clear],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .printCard(radius: Radius.card)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+
+                    if idx < pillars.count - 1 {
+                        Divider().padding(.leading, 60).opacity(0.38)
+                    }
                 }
             }
+            .printCard(radius: Radius.card)
         }
     }
 }

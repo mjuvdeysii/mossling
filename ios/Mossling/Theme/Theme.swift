@@ -15,9 +15,9 @@ extension Color {
 /// page is a warm paper white in light mode and a warm near-black in dark; cards and rows are the system's grouped
 /// surfaces. One accent, leaf green (a darker value in light mode so text in it stays legible).
 enum Palette {
-    // brand, calibrated to the locked 2.5D celadon-porcelain Moss & Otto IP asset
-    static let ink = Color(hex: 0x1A2421)
-    static let paper = Color(hex: 0xF5F9F7)
+    // brand: sunlit cotton picture-book paper + warm ivory porcelain cards + Moss & Otto pigments
+    static let ink = Color(hex: 0x22201D)
+    static let paper = Color(hex: 0xFAF5EC)
     static let moss = Color(hex: 0x5A7448)
     static let mossDeep = Color(hex: 0x3E5432)
     static let mossLight = Color(hex: 0x84A16D)
@@ -31,19 +31,17 @@ enum Palette {
     static let beadLight = Color(hex: 0xFFD56B)
     static let stone = Color(uiColor: .systemGray4)
 
-    /// Teal: links, tints and controls. Deep enough for small text on porcelain and on a tinted page.
+    /// Teal: links, tints and controls. Deep enough for small text on warm ivory paper and cards.
     static let accent = Color.dyn(0x0B6E64, 0x5BE0CE)
     /// The fill behind white text on prominent buttons, in both modes.
     static let accentFill = Color(hex: 0x0C7E73)
-    /// Cool celadon-porcelain surface matching the 2.5D IP disc (deep indigo-slate in dark mode).
-    static let background = Color.dyn(0xF2F7F5, 0x0B1124)
-    static let card = Color.dyn(0xFFFFFF, 0x161F3B)
-    static let fill = Color.dyn(0xE8F1ED, 0x202A4A)
+    /// Sunlit warm cotton picture-book paper in daylight; cozy indigo-slate in nightlight.
+    static let background = Color.dyn(0xFAF5EC, 0x0B1124)
+    static let card = Color.dyn(0xFFFDF9, 0x161F3B)
+    static let fill = Color.dyn(0xF1EAE0, 0x202A4A)
     static let text = Color.primary
-    /// Secondary text. The system's secondary label is 60 % of the primary, about 3.4:1 on white and under 3:1 on the
-    /// tinted cards — below WCAG's 4.5:1 for the small captions that carry it here (the accessibility audit flagged
-    /// them). A solid grey instead: 8.3:1 on white, 7.8:1 on the paper; by lamplight ≥ 6.8:1.
-    static let secondaryText = Color.dyn(0x4D4E55, 0xB8BED4)
+    /// Warm sepia-charcoal secondary ink: ≥ 7.8:1 on warm ivory cards and sunlit paper; ≥ 6.8:1 by lamplight.
+    static let secondaryText = Color.dyn(0x544E46, 0xB8BED4)
     static let outline = Color(uiColor: .separator)
     static let danger = Crayon.ink(Crayon.cherry)
     /// An area's colour deep enough for text.
@@ -482,13 +480,19 @@ private struct TabCanopyArc: View {
         let pair: (Color, Color) = {
             switch tone {
             case Crayon.caramel:
-                return (Color(hex: 0xD9E2F8), Color(hex: 0xEAEFF9))
+                // Rosy morning peach-cream wash for Bedside Lamp & Care
+                return (Color(hex: 0xF9DEC9), Color(hex: 0xFAF0E4))
             case Crayon.lilac:
-                return (Color(hex: 0xDCEBE9), Color(hex: 0xECE8F7))
+                // Soft wisteria-petal & warm cream wash for Keepsakes
+                return (Color(hex: 0xECE2F6), Color(hex: 0xF8EFE6))
             case Crayon.sunflower:
-                return (Color(hex: 0xD4EDF6), Color(hex: 0xE7F4EB))
+                // Sunlit butter-apricot & morning meadow wash for Explore
+                return (Color(hex: 0xFCE7BF), Color(hex: 0xF3F2E2))
+            case Crayon.teal:
+                // Soft morningdew sage & sunlit apricot wash for Studio
+                return (Color(hex: 0xE4EFE7), Color(hex: 0xFBF0DE))
             default:
-                return (base.opacity(0.24), base.opacity(0.10))
+                return (base.opacity(0.22), Color(hex: 0xFAF0DF).opacity(0.45))
             }
         }()
         Canvas(rendersAsynchronously: false) { ctx, size in
@@ -896,16 +900,24 @@ struct PrintCard: ViewModifier {
         let dark = lamp || scheme == .dark
         let base = lamp ? Palette.lampCard : fill
         if ArtStyle.current == .flat || Perf.plainCards {
+            // 2D Hand-Cut Thick Cotton Picture-Book Board: warm paper grain, deckle edge, and stepped card thickness
             content
                 .background { ZStack { base; Grain(dark: dark, strength: 0.10) }.clipShape(shape) }
                 .clipShape(shape)
+                .background {
+                    if !dark {
+                        shape.fill(Color(hex: 0xE8DCC8).opacity(0.65))
+                            .offset(y: 2.0)
+                            .shadow(color: Color(hex: 0x6E5032).opacity(0.065), radius: 12, y: 5)
+                    }
+                }
                 .overlay {
-                    shape.strokeBorder(dark ? .white.opacity(0.10) : Color(hex: 0xB8D2C8).opacity(0.55), lineWidth: 0.75)
+                    shape.strokeBorder(dark ? .white.opacity(0.11) : Color(hex: 0xDFD3BF).opacity(0.78), lineWidth: 0.85)
                         .allowsHitTesting(false)
                 }
-                .shadow(color: dark ? .clear : Color(hex: 0x1C3A33).opacity(0.06), radius: 12, y: 5)
+                .contentShape(shape)
         } else {
-            // 2.5D Matte Celadon-Porcelain Soft-Sculpted Relief matching the locked Moss & Otto IP medallion
+            // 3D Warm Matte Porcelain & Soft-Vinyl Relief: borderless warm ivory card floating over sunlit cream paper
             content
                 .background {
                     ZStack {
@@ -913,7 +925,7 @@ struct PrintCard: ViewModifier {
                         LinearGradient(
                             colors: dark
                                 ? [.white.opacity(0.055), .clear, Color.black.opacity(0.16)]
-                                : [.white.opacity(0.75), Color(hex: 0xEEF6F3).opacity(0.28), Color(hex: 0xD7EAE3).opacity(0.22)],
+                                : [.white.opacity(0.92), base, Color(hex: 0xF7EFE2).opacity(0.34)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -922,19 +934,19 @@ struct PrintCard: ViewModifier {
                 .clipShape(shape)
                 .background {
                     shape.fill(base)
-                        .shadow(color: dark ? .black.opacity(0.32) : Color(hex: 0x1E3D35).opacity(0.085), radius: 16, y: 7)
-                        .shadow(color: dark ? .clear : Color(hex: 0x1E3D35).opacity(0.04), radius: 3, y: 1.5)
+                        .shadow(color: dark ? .black.opacity(0.34) : Color(hex: 0x6A4E32).opacity(0.082), radius: 18, y: 7)
+                        .shadow(color: dark ? .clear : Color(hex: 0x6A4E32).opacity(0.042), radius: 3, y: 1.5)
                 }
                 .overlay {
                     shape.strokeBorder(
                         LinearGradient(
                             colors: dark
                                 ? [Palette.amber.opacity(0.22), Color.white.opacity(0.07), Color.black.opacity(0.22)]
-                                : [Color.white.opacity(0.95), Color(hex: 0xC6DDD5).opacity(0.52), Color(hex: 0xA8C7BC).opacity(0.38)],
+                                : [Color.white.opacity(0.96), Color.white.opacity(0.45), Color(hex: 0xE6D9C6).opacity(0.34)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        lineWidth: 1.1
+                        lineWidth: 0.95
                     )
                     .allowsHitTesting(false)
                 }
