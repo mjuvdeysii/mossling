@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="磨石工坊 Mosto Works — BG1 纯白画廊液态玻璃精雕版">
+  <defs>
+    <clipPath id="sq-1">
+      <path d="M 512 0 C 958 0 1024 66 1024 512 C 1024 958 958 1024 512 1024 C 66 1024 0 958 0 512 C 0 66 66 0 512 0 Z"/>
+    </clipPath>
+    <clipPath id="bd-1">
+      <path d="M 239 736 C 198 736 176 710 176 668 L 176 472 C 176 340 264 270 388 270 C 478 270 546 312 586 382 C 604 378 622 376 640 376 C 748 376 830 456 830 560 C 830 664 748 744 640 744 C 532 744 450 664 450 560 L 450 474 C 450 412 418 376 376 376 C 332 376 302 412 302 474 L 302 668 C 302 710 280 736 239 736 Z M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z" clip-rule="evenodd"/>
+    </clipPath>
+    <clipPath id="hl-1">
+      <path d="M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z"/>
+    </clipPath>
+
+    <linearGradient id="bg-1" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="56%" stop-color="#F9FAFC"/>
+      <stop offset="100%" stop-color="#EDF0F6"/>
+    </linearGradient>
+    <radialGradient id="top-sheen-1" cx="0.28" cy="0.16" r="0.72">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#D8DFEC" stop-opacity="0.18"/>
+    </radialGradient>
+
+    <linearGradient id="caustic-ground-1" x1="0.16" y1="0.62" x2="0.84" y2="0.44">
+      <stop offset="0%" stop-color="#76A866" stop-opacity="0.34"/>
+      <stop offset="52%" stop-color="#3E76A8" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#5B48D6" stop-opacity="0.32"/>
+    </linearGradient>
+
+    <linearGradient id="m2o-1" x1="0.16" y1="0.62" x2="0.84" y2="0.44">
+      <stop offset="0%" stop-color="#537A47" stop-opacity="0.88"/>
+      <stop offset="34%" stop-color="#406C50" stop-opacity="0.89"/>
+      <stop offset="62%" stop-color="#255078" stop-opacity="0.91"/>
+      <stop offset="100%" stop-color="#1C397D" stop-opacity="0.93"/>
+    </linearGradient>
+
+    <linearGradient id="veil-1" x1="0.18" y1="0.04" x2="0.82" y2="0.96">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="30%" stop-color="#FFFFFF" stop-opacity="0.11"/>
+      <stop offset="58%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="86%" stop-color="#C8DEFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.36"/>
+    </linearGradient>
+
+    <linearGradient id="depth-1" x1="0.82" y1="0.92" x2="0.18" y2="0.08">
+      <stop offset="0%" stop-color="#0E1C40" stop-opacity="0.28"/>
+      <stop offset="44%" stop-color="#0E1C40" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="rim-1" x1="0.12" y1="0.06" x2="0.88" y2="0.94">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="25%" stop-color="#EBF5FF" stop-opacity="0.58"/>
+      <stop offset="52%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="80%" stop-color="#D6E6FF" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.82"/>
+    </linearGradient>
+
+    <linearGradient id="sq-rim-1" x1="0.10" y1="0.04" x2="0.90" y2="0.96">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="45%" stop-color="#CFD6E4" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#9AA5BC" stop-opacity="0.42"/>
+    </linearGradient>
+
+    <radialGradient id="mosto-1" cx="0.35" cy="0.29" r="0.74">
+      <stop offset="0%" stop-color="#9670F6"/>
+      <stop offset="50%" stop-color="#6E45D6"/>
+      <stop offset="100%" stop-color="#48259E"/>
+    </radialGradient>
+
+    <radialGradient id="lamp-glow-1" cx="0.54" cy="0.54" r="0.52">
+      <stop offset="0%" stop-color="#FFE89E" stop-opacity="0.78"/>
+      <stop offset="46%" stop-color="#FFC65C" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFC65C" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="bead-1" cx="0.36" cy="0.32" r="0.68">
+      <stop offset="0%" stop-color="#FFF7CE"/>
+      <stop offset="48%" stop-color="#FFCA5C"/>
+      <stop offset="100%" stop-color="#DD9420"/>
+    </radialGradient>
+
+    <radialGradient id="catch-1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="caustic-blur-1" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="shadow-1" x="-18%" y="-18%" width="136%" height="142%">
+      <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#1A294B" flood-opacity="0.16"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1A294B" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#sq-1)">
+    <rect width="1024" height="1024" fill="url(#bg-1)"/>
+    <rect width="1024" height="1024" fill="url(#top-sheen-1)"/>
+
+    <g filter="url(#caustic-blur-1)" transform="translate(8, 28)">
+      <path d="M 239 736 C 198 736 176 710 176 668 L 176 472 C 176 340 264 270 388 270 C 478 270 546 312 586 382 C 604 378 622 376 640 376 C 748 376 830 456 830 560 C 830 664 748 744 640 744 C 532 744 450 664 450 560 L 450 474 C 450 412 418 376 376 376 C 332 376 302 412 302 474 L 302 668 C 302 710 280 736 239 736 Z" fill="url(#caustic-ground-1)"/>
+    </g>
+
+    <g filter="url(#shadow-1)">
+      <path d="M 239 736 C 198 736 176 710 176 668 L 176 472 C 176 340 264 270 388 270 C 478 270 546 312 586 382 C 604 378 622 376 640 376 C 748 376 830 456 830 560 C 830 664 748 744 640 744 C 532 744 450 664 450 560 L 450 474 C 450 412 418 376 376 376 C 332 376 302 412 302 474 L 302 668 C 302 710 280 736 239 736 Z M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z" fill="url(#m2o-1)" fill-rule="evenodd"/>
+    </g>
+
+    <g clip-path="url(#bd-1)">
+      <rect x="160" y="250" width="700" height="520" fill="url(#veil-1)"/>
+      <path d="M 239 736 C 198 736 176 710 176 668 L 176 472 C 176 340 264 270 388 270 C 478 270 546 312 586 382 C 604 378 622 376 640 376 C 748 376 830 456 830 560 C 830 664 748 744 640 744 C 532 744 450 664 450 560 L 450 474 C 450 412 418 376 376 376 C 332 376 302 412 302 474 L 302 668 C 302 710 280 736 239 736 Z M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z" fill="none" stroke="url(#depth-1)" stroke-width="28"/>
+      <path d="M 239 736 C 198 736 176 710 176 668 L 176 472 C 176 340 264 270 388 270 C 478 270 546 312 586 382 C 604 378 622 376 640 376 C 748 376 830 456 830 560 C 830 664 748 744 640 744 C 532 744 450 664 450 560 L 450 474 C 450 412 418 376 376 376 C 332 376 302 412 302 474 L 302 668 C 302 710 280 736 239 736 Z M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z" fill="none" stroke="url(#rim-1)" stroke-width="12"/>
+    </g>
+
+    <g clip-path="url(#hl-1)">
+      <path d="M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z" fill="url(#mosto-1)"/>
+      <circle cx="640" cy="560" r="70" fill="url(#lamp-glow-1)"/>
+      <path d="M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z" fill="none" stroke="url(#rim-1)" stroke-width="8"/>
+    </g>
+
+    <circle cx="640" cy="560" r="30" fill="url(#bead-1)"/>
+    <circle cx="630" cy="549" r="9" fill="url(#catch-1)"/>
+
+    <path d="M 512 4 C 954 4 1020 70 1020 512 C 1020 954 954 1020 512 1020 C 70 1020 4 954 4 512 C 4 70 70 4 512 4 Z" fill="none" stroke="url(#sq-rim-1)" stroke-width="8"/>
+  </g>
+</svg>

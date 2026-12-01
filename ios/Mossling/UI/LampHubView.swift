@@ -126,6 +126,8 @@ struct LampHubView: View {
                     }
 
                     if app.journal {
+                        ottoLampSection(dark: effectiveDark)
+
                         topDualHeroActions(day: activeDay, isToday: isToday, dark: effectiveDark)
 
                         rhythmCollectionCard(
@@ -144,10 +146,6 @@ struct LampHubView: View {
                             entryCount: entryCount,
                             dark: effectiveDark
                         )
-
-                        handoverHighlightCard(day: activeDay, dark: effectiveDark)
-
-                        ottoLampSection(dark: effectiveDark)
                     } else {
                         ottoLampSection(dark: effectiveDark)
                         enableJournalInvitation(dark: effectiveDark)
@@ -990,8 +988,6 @@ struct LampHubView: View {
         dark: Bool
     ) -> some View {
         let baby = max(0, min(app.babyMonth ?? 0, 36))
-        let sleepSlices = AtelierDockMetrics.sleepSlices(in: dayLogs, on: day)
-        let feedFracs = AtelierDockMetrics.feedFractions(in: dayLogs, on: day)
         let prevDay = day.plus(days: -1)
         let nextDay = day.plus(days: 1)
         let canStepBack = app.birth.map { prevDay.epochDay >= $0.epochDay } ?? true
@@ -1004,9 +1000,7 @@ struct LampHubView: View {
                 : AnyLayout(HStackLayout(alignment: .center, spacing: LayoutSpec.iconTextGap))
             headerLayout {
                 HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
-                    MiniRhythmDialCanvas(sleepSlices: sleepSlices, feedFractions: feedFracs, dark: dark)
-                        .scaleEffect(0.86)
-                        .frame(width: 42, height: 42)
+                    IconTile(symbol: "sun.and.horizon.fill", color: Palette.amber, size: 34, round: true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(isToday ? L10n.t("今日节律一眼看懂", "Today's Rhythm at a Glance") : L10n.t("\(dayLabel) · 节律一眼看懂", "\(dayLabel) · Rhythm at a Glance"))
                             .font(.headline.weight(.semibold))
@@ -1183,85 +1177,38 @@ struct LampHubView: View {
         let activeSleep = j.timers.first { $0.type == LogType.sleep }
         let activeNurse = j.timers.first { $0.type == LogType.nurse }
         let extraTypes = LogType.buttons.filter { ![LogType.nurse, LogType.sleep, LogType.diaper, LogType.growth].contains($0) }
-        let dualCols = type.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
         let quickCols = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
-        return VStack(alignment: .leading, spacing: 12) {
-            LazyVGrid(columns: dualCols, spacing: 10) {
-                Button {
-                    openBedsideLamp()
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
+                GoldBead(size: 9)
+                Text(isToday ? L10n.t("随手轻记", "Quick Care") : L10n.t("补记 \(day.md)", "Log \(day.md)"))
+                    .font(.title3.weight(.bold))
+                    .tracking(LayoutSpec.sectionTracking)
+                Spacer(minLength: 4)
+                Menu {
+                    ForEach(extraTypes, id: \.self) { t in
+                        Button(LogType.name(t), systemImage: LogType.symbol(t)) {
+                            handleTap(t, day: day, isToday: isToday)
+                        }
+                    }
                 } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "lamp.desk.fill")
-                                .font(.headline.weight(.bold))
-                                .foregroundStyle(warmth.primaryGlow)
-                            Spacer(minLength: 0)
-                            Image(systemName: "waveform")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(warmth.primaryGlow.opacity(0.85))
-                        }
-                        Text(L10n.t("开床头夜灯 + 哄睡声", "Nightlight + Sleep Sound"))
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(Palette.lampInk)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(soundscape.activeSummary ?? L10n.t("柔暖护眼 · 6 种离线哄睡声景", "Warm glow · 6 offline sleep sounds"))
-                            .font(.caption2)
-                            .foregroundStyle(Palette.lampInk.opacity(0.78))
-                            .lineSpacing(1.5)
-                            .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 4) {
+                        Image(systemName: "plus")
+                            .font(.caption2.weight(.bold))
+                        Text(L10n.t("更多照护", "More"))
+                            .font(.caption.weight(.semibold))
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                            .fill(LinearGradient(colors: [Color(hex: 0x161E3B), Color(hex: 0x0D1328)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                            .strokeBorder(warmth.primaryGlow.opacity(0.32), lineWidth: 1)
-                    )
+                    .foregroundStyle(Palette.accent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
+                    .pillHitTarget()
                 }
-                .buttonStyle(.toy)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 6) {
-                        IconTile(symbol: "hand.tap.fill", color: Palette.accent, size: 24, round: true)
-                        Spacer(minLength: 0)
-                        Menu {
-                            ForEach(extraTypes, id: \.self) { t in
-                                Button(LogType.name(t), systemImage: LogType.symbol(t)) {
-                                    handleTap(t, day: day, isToday: isToday)
-                                }
-                            }
-                        } label: {
-                            Text(L10n.t("更多", "More"))
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(Palette.accent)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Capsule().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
-                        }
-                    }
-                    Text(isToday ? L10n.t("快速记一笔", "Quick Log") : L10n.t("补记 \(day.md)", "Log \(day.md)"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(L10n.t("单手盲点下方三个大按钮", "Tap feed, sleep or diaper below"))
-                        .font(.caption2)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(14)
-                .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-                .printCard(radius: Radius.card)
             }
+            .padding(.horizontal, 2)
 
             LazyVGrid(columns: quickCols, spacing: 10) {
                 Button {
@@ -1314,7 +1261,7 @@ struct LampHubView: View {
 
     private func quickBigPad(symbol: String, title: String, subtitle: String, color: Color, active: Bool, dark: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            IconTile(symbol: symbol, color: color, size: 30, round: true)
+            IconTile(symbol: symbol, color: color, size: 32, round: true)
             Text(title)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.primary)
@@ -1325,226 +1272,12 @@ struct LampHubView: View {
                 .lineSpacing(1.5)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
+        .padding(13)
         .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
         .background(
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .fill(color.opacity(active ? (dark ? 0.28 : 0.20) : (dark ? 0.16 : 0.10)))
+                .fill(color.opacity(active ? (dark ? 0.26 : 0.18) : (dark ? 0.14 : 0.08)))
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .strokeBorder(color.opacity(active ? 0.65 : (dark ? 0.26 : 0.20)), lineWidth: active ? 1.4 : 0.7)
-        )
-    }
-
-    private func handoverHighlightCard(day: Day, dark: Bool) -> some View {
-        Button {
-            TactileEngine.shared.beadClick()
-            showingHandover = true
-        } label: {
-            HStack(spacing: 12) {
-                IconTile(symbol: "person.2.wave.2.fill", color: Palette.amber, size: 38, round: true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L10n.t("一键交接卡", "1-Tap Care Handover"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                    Text(L10n.t("1 秒生成给家人或阿姨看的大白话摘要：上次几点吃、睡了多久一看就懂", "Instant plain-language summary for family or caregiver"))
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                Text(L10n.t("生成", "Open"))
-                    .dsPill(.primary, height: 32, horizontalPadding: 12)
-            }
-            .padding(LayoutSpec.cardPad)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                LinearGradient(
-                    colors: [Palette.amber.opacity(dark ? 0.18 : 0.14), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .printCard(radius: Radius.card)
-        }
-        .buttonStyle(.toy)
-    }
-
-    private func quietCareStrip(day: Day, isToday: Bool, dark: Bool) -> some View {
-        let diaperGraduated = app.graduatedModules.contains(CareGearEngine.diaperModule) && !app.careModeActive
-        let feedsGraduated = app.graduatedModules.contains(CareGearEngine.feedsModule) && !app.careModeActive
-        let primaryTypes: [String] = {
-            if app.careModeActive {
-                return [LogType.nurse, LogType.bottle, LogType.sleep, LogType.diaper, LogType.temp, LogType.medicine]
-            }
-            let gearThreeOrFour = app.currentGear == .gear3Autonomy || app.currentGear == .gear4Dialogue
-            var out: [String] = feedsGraduated
-                ? (gearThreeOrFour ? [LogType.solid, LogType.sleep, LogType.note] : [LogType.solid, LogType.sleep])
-                : (gearThreeOrFour ? [LogType.nurse, LogType.bottle, LogType.sleep, LogType.solid] : [LogType.nurse, LogType.bottle, LogType.sleep])
-            if !diaperGraduated { out.append(LogType.diaper) }
-            return out
-        }()
-        let careWatch = isToday ? CareWatchSummary.recent24h(in: j.logs) : nil
-        let extraTypes = LogType.buttons.filter { !primaryTypes.contains($0) && $0 != LogType.growth }
-        let hint = isToday
-            ? CareGearEngine.suggestedGraduation(
-                developmentalMonth: app.babyMonth ?? 0,
-                logs: j.logs,
-                graduatedModules: app.graduatedModules,
-                dismissedModules: app.dismissedGraduations,
-                today: app.today
-            )
-            : nil
-
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(isToday ? L10n.t("随手轻记", "Quiet Log") : L10n.t("补记 \(day.md)", "Log to \(day.md)"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(app.currentGear.title)
-                        .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .lineLimit(1)
-                }
-                Button {
-                    TactileEngine.shared.beadClick()
-                    withAnimation(reduce ? nil : .snappy) { app.careModeActive.toggle() }
-                } label: {
-                    Label(L10n.t("照护模式", "Care Mode"), systemImage: app.careModeActive ? "cross.case.fill" : "cross.case")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(app.careModeActive ? .white : Palette.secondaryText)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(app.careModeActive ? Crayon.buttonFill(Crayon.teal) : Palette.fill))
-                }
-                .pillHitTarget()
-                .buttonStyle(.plain)
-                Spacer()
-                Menu {
-                    Text(app.currentGear.title)
-                    Divider()
-                    ForEach(extraTypes, id: \.self) { t in
-                        Button(LogType.name(t), systemImage: LogType.symbol(t)) {
-                            handleTap(t, day: day, isToday: isToday)
-                        }
-                    }
-                    if !app.graduatedModules.isEmpty {
-                        Divider()
-                        Button(L10n.t("恢复全部快捷按钮", "Restore All Quick Buttons"), systemImage: "arrow.uturn.backward") {
-                            app.graduatedModules = []
-                            app.careModeActive = false
-                        }
-                    }
-                } label: {
-                    Label(L10n.t("更多照护", "More"), systemImage: "plus.circle")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(Palette.accent)
-                }
-            }
-
-            if let careWatch, careWatch.hasActivity {
-                HStack(spacing: 8) {
-                    Image(systemName: careWatch.hasFever ? "thermometer.high" : "cross.case.fill")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(careWatch.hasFever ? Palette.danger : Crayon.ink(Crayon.teal))
-                    Text([
-                        careWatch.latestTemp.map { L10n.t("24h 体温 \($0.summary)", "24h Temp \($0.summary)") },
-                        careWatch.latestMed.map { L10n.t("用药 \($0.summary.isEmpty ? LogType.name(LogType.medicine) : $0.summary)", "Med \($0.summary.isEmpty ? LogType.name(LogType.medicine) : $0.summary)") }
-                    ].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(careWatch.hasFever ? Palette.danger : .primary)
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
-                    Spacer(minLength: 4)
-                    if !app.careModeActive {
-                        Button(L10n.t("展开", "Focus")) {
-                            TactileEngine.shared.beadClick()
-                            withAnimation(reduce ? nil : .snappy) { app.careModeActive = true }
-                        }
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(Crayon.ink(Crayon.teal))
-                        .pillHitTarget()
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                        .fill((careWatch.hasFever ? Palette.danger : Crayon.teal).opacity(dark ? 0.18 : 0.10))
-                )
-            }
-
-            let normalCols = primaryTypes.count > 4 ? 3 : max(1, primaryTypes.count)
-            let cols = type.isAccessibilitySize
-                ? [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-                : Array(repeating: GridItem(.flexible(), spacing: 10), count: normalCols)
-
-            LazyVGrid(columns: cols, spacing: 10) {
-                ForEach(primaryTypes, id: \.self) { t in
-                    let col = LogType.color(t)
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        handleTap(t, day: day, isToday: isToday)
-                    } label: {
-                        VStack(spacing: 5) {
-                            IconTile(symbol: LogType.symbol(t), color: col, size: 28, round: true)
-                            Text(LogType.name(t))
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.84)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 62)
-                        .background(
-                            RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                                .fill(col.opacity(dark ? 0.16 : 0.10))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-                                .strokeBorder(col.opacity(dark ? 0.24 : 0.18), lineWidth: 0.6)
-                        )
-                    }
-                    .buttonStyle(.toy)
-                }
-            }
-
-            if let hint {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(hint.title)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(hint.message)
-                        .font(.caption2)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 8) {
-                        Button(hint.confirmLabel) {
-                            TactileEngine.shared.beadClick()
-                            withAnimation(reduce ? nil : .snappy) {
-                                _ = app.graduatedModules.insert(hint.moduleKey)
-                            }
-                        }
-                        .buttonStyle(.vinyl(Crayon.teal))
-                        Button(L10n.t("先留着", "Keep")) {
-                            TactileEngine.shared.beadClick()
-                            withAnimation(reduce ? nil : .snappy) {
-                                _ = app.dismissedGraduations.insert(hint.moduleKey)
-                            }
-                        }
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Palette.secondaryText)
-                        .pillHitTarget()
-                    }
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous).fill(Palette.fill.opacity(0.65)))
-            }
-        }
-        .padding(LayoutSpec.cardPad)
         .printCard(radius: Radius.card)
     }
 

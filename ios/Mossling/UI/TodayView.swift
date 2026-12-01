@@ -36,7 +36,6 @@ struct TodayView: View {
     @Binding var path: NavigationPath
     @State private var askBirth = false
     @State private var arranging = false
-    @State private var showDeepRead = false
     @State private var showEarlySolids = false
     @State private var foods = FoodAtlasStore.shared
     private let shelfTip = ShelfTip()
@@ -70,7 +69,6 @@ struct TodayView: View {
                     toddlerKeepsakeStrip(dark: dark)
                 }
                 sensoryDiscoveryDock(month: baby, stage: stage, dark: dark)
-                deepReadingDrawer(month: baby, dark: dark)
                 if baby >= 36 { StoryGoesOn(primary: app.companion) }
             }
             .padding(.top, 8)
@@ -224,62 +222,56 @@ struct TodayView: View {
 
         let toyboxLink = NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
             discoveryTile(
+                symbol: "puzzlepiece.fill",
                 color: Crayon.teal,
                 title: L10n.t("玩具箱互动", "Toybox"),
                 subtitle: toyTodayCount > 0
                     ? L10n.t("今天玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
                     : L10n.t("木琴、雨声棒等 5 个小玩具", "5 gentle sensory toys"),
                 dark: dark
-            ) {
-                MiniXylophoneArt(dark: dark)
-                    .scaleEffect(0.76)
-                    .frame(width: 40, height: 34)
-            }
+            )
         }
         .buttonStyle(.toy)
 
         let foodAtlasLink = NavigationLink(value: ExploreRoute.foodAtlas) {
             discoveryTile(
+                symbol: "fork.knife",
                 color: Crayon.leaf,
-                title: L10n.t("辅食怎么吃", "First Foods"),
+                title: L10n.t("百味食盒", "First Foods"),
                 subtitle: foodsTasted > 0
                     ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count) 种", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
-                    : L10n.t("60 种常见食材安全切法", "60 safe first foods"),
+                    : L10n.t("60 种常见食材与切法", "60 safe first foods"),
                 dark: dark
-            ) {
-                MiniFoodsWreathCanvas(foods: foods, dark: dark)
-                    .scaleEffect(0.76)
-                    .frame(width: 38, height: 38)
-            }
+            )
         }
         .buttonStyle(.toy)
 
         let planLink = NavigationLink(value: ExploreRoute.plan) {
             discoveryTile(
+                symbol: "checklist",
                 color: Crayon.tangerine,
-                title: L10n.t("本月发展计划", "This Month's Plan"),
-                subtitle: L10n.t("本周安排 \(weekCount) 个小游戏", "\(weekCount) plays picked this week"),
+                title: L10n.t("本周共玩安排", "Weekly Shelf"),
+                subtitle: L10n.t("已选 \(weekCount) 个适合月龄的小游戏", "\(weekCount) age-fitted plays"),
                 dark: dark
-            ) {
-                IconTile(symbol: "checklist", color: Crayon.tangerine, size: 30, round: true)
-            }
+            )
         }
         .buttonStyle(.toy)
 
-        VStack(alignment: .leading, spacing: LayoutSpec.gridGap) {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(
+                title: L10n.t("感官与百味", "Sensory & First Foods"),
+                detail: L10n.t("按孩子节奏试试", "At child's pace")
+            )
+
             if showSolidsProminent {
-                if stage == .solidsExplorer {
-                    foodAtlasLink
-                    LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+                LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+                    if stage == .solidsExplorer {
+                        foodAtlasLink
                         toyboxLink
-                        planLink
-                    }
-                } else {
-                    LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+                    } else {
                         toyboxLink
                         foodAtlasLink
                     }
-                    planLink
                 }
             } else {
                 LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
@@ -289,9 +281,9 @@ struct TodayView: View {
 
                 CalmAccordion(isExpanded: $showEarlySolids, spacing: 10) { open in
                     HStack(spacing: 10) {
-                        IconTile(symbol: "fork.knife", color: Crayon.leaf, size: 26, round: true)
+                        IconTile(symbol: "fork.knife", color: Crayon.leaf, size: 28, round: true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.t("辅食怎么吃（满 4 个月后再看）", "First Foods (ready from 4 mo)"))
+                            Text(L10n.t("百味食盒（满 4 个月后再看）", "First Foods (ready from 4 mo)"))
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(.primary)
                             Text(L10n.t("现在先安心喝奶，想提前了解也可点开", "No rush yet — tap anytime to preview"))
@@ -313,50 +305,17 @@ struct TodayView: View {
         }
     }
 
-    @ViewBuilder
-    private func deepReadingDrawer(month: Int, dark: Bool) -> some View {
-        CalmAccordion(isExpanded: $showDeepRead, spacing: 10) { open in
-            HStack(spacing: 10) {
-                IconTile(symbol: "book.pages.fill", color: Crayon.sky, size: 28, round: true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("顺手看一条育儿小知识", "Read a Short Parenting Tip"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(L10n.t("有空时再展开看，不影响现在陪宝宝玩", "Expand when you have a quiet minute"))
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.tertiary)
-                    .rotationEffect(.degrees(open ? 180 : 0))
-            }
-        } content: {
-            LampCardSpotlightCard(card: LampCardCatalog.spotlight(forMonth: month, day: app.today), dark: dark)
-        }
-        .padding(LayoutSpec.cardPad)
-        .printCard(radius: Radius.card)
-    }
-
-    private func discoveryTile<Art: View>(
+    private func discoveryTile(
+        symbol: String,
         color: Color,
         title: String,
         subtitle: String,
-        dark: Bool,
-        @ViewBuilder art: () -> Art
+        dark: Bool
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(color.opacity(dark ? 0.22 : 0.12))
-                    art()
-                }
-                .frame(width: 44, height: 44)
-
+                IconTile(symbol: symbol, color: color, size: 36, round: true)
                 Spacer(minLength: 4)
-
                 Image(systemName: "chevron.right")
                     .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                     .foregroundStyle(.tertiary)
@@ -379,12 +338,12 @@ struct TodayView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 15)
         .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
         .background(
             LinearGradient(
-                colors: [color.opacity(dark ? 0.20 : 0.14), color.opacity(dark ? 0.05 : 0.04)],
+                colors: [color.opacity(dark ? 0.18 : 0.12), color.opacity(dark ? 0.04 : 0.03)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -550,134 +509,7 @@ struct ExploreGreetingStrip: View {
     }
 }
 
-struct MiniRhythmDialCanvas: View {
-    let sleepSlices: [AtelierDockMetrics.RhythmSlice]
-    let feedFractions: [Double]
-    let dark: Bool
 
-    var body: some View {
-        ZStack {
-            Canvas(rendersAsynchronously: false) { ctx, size in
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let r = min(size.width, size.height) / 2 - 4
-                let track = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
-                ctx.stroke(track, with: .color(Crayon.lilac.opacity(dark ? 0.24 : 0.20)), lineWidth: 5)
-
-                let arcs: [AtelierDockMetrics.RhythmSlice] = sleepSlices.isEmpty
-                    ? [
-                        .init(startFrac: 0.0, endFrac: 0.27),
-                        .init(startFrac: 0.54, endFrac: 0.61),
-                        .init(startFrac: 0.85, endFrac: 1.0)
-                    ]
-                    : sleepSlices
-                let arcOpacity: Double = sleepSlices.isEmpty ? 0.34 : 0.92
-                for s in arcs {
-                    var p = Path()
-                    p.addArc(
-                        center: center,
-                        radius: r,
-                        startAngle: .degrees(-90 + s.startFrac * 360),
-                        endAngle: .degrees(-90 + s.endFrac * 360),
-                        clockwise: false
-                    )
-                    ctx.stroke(p, with: .color(Crayon.lilac.opacity(arcOpacity)), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                }
-
-                // Cardinal hour ticks (00, 06, 12, 18)
-                for q in 0..<4 {
-                    let a = CGFloat(q) * .pi / 2 - .pi / 2
-                    let pt = CGPoint(x: center.x + cos(a) * (r - 6), y: center.y + sin(a) * (r - 6))
-                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 1, y: pt.y - 1, width: 2, height: 2)), with: .color(Palette.secondaryText.opacity(0.45)))
-                }
-
-                // Feed event pips along inner track
-                for f in feedFractions {
-                    let a = CGFloat(f * 2 * .pi - .pi / 2)
-                    let pt = CGPoint(x: center.x + cos(a) * (r - 6.5), y: center.y + sin(a) * (r - 6.5))
-                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 2.3, y: pt.y - 2.3, width: 4.6, height: 4.6)), with: .color(Crayon.pink))
-                }
-            }
-            Text("24h")
-                .font(Typeface.numerals(11, relativeTo: .caption2, weight: .bold))
-                .foregroundStyle(Palette.secondaryText)
-        }
-        .frame(width: 48, height: 48)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct MiniFoodsWreathCanvas: View {
-    let foods: FoodAtlasStore
-    let dark: Bool
-
-    var body: some View {
-        let count = foods.tastedCount
-        ZStack {
-            Canvas(rendersAsynchronously: false) { ctx, size in
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let r = min(size.width, size.height) / 2 - 4
-                let cats = FoodCategory.allCases
-                let span = 360.0 / Double(cats.count)
-                let gap = 10.0
-                for (i, cat) in cats.enumerated() {
-                    let startDeg = -90.0 + Double(i) * span + gap / 2
-                    let fullEnd = -90.0 + Double(i + 1) * span - gap / 2
-                    var bg = Path()
-                    bg.addArc(center: center, radius: r, startAngle: .degrees(startDeg), endAngle: .degrees(fullEnd), clockwise: false)
-                    ctx.stroke(bg, with: .color(cat.color.opacity(dark ? 0.24 : 0.22)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-
-                    let done = foods.tastedCount(in: cat)
-                    let total = max(1, foods.totalCount(in: cat))
-                    if done > 0 {
-                        let frac = min(1.0, Double(done) / Double(total))
-                        let activeEnd = startDeg + (fullEnd - startDeg) * frac
-                        var fg = Path()
-                        fg.addArc(center: center, radius: r, startAngle: .degrees(startDeg), endAngle: .degrees(activeEnd), clockwise: false)
-                        ctx.stroke(fg, with: .color(cat.color), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-                    }
-                }
-            }
-            Text("\(count)")
-                .font(Typeface.numerals(13, relativeTo: .caption, weight: .bold))
-                .foregroundStyle(.primary)
-        }
-        .frame(width: 48, height: 48)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct MiniXylophoneArt: View {
-    let dark: Bool
-
-    var body: some View {
-        Canvas(rendersAsynchronously: false) { ctx, size in
-            let w = size.width, h = size.height
-            // Birch side rails
-            let leftRail = Path(roundedRect: CGRect(x: 9, y: 4, width: 3.5, height: h - 8), cornerRadius: 1.5)
-            let rightRail = Path(roundedRect: CGRect(x: w - 12.5, y: 4, width: 3.5, height: h - 8), cornerRadius: 1.5)
-            let birch = Color(hex: dark ? 0xC69C6D : 0xD6AC7A)
-            ctx.fill(leftRail, with: .color(birch))
-            ctx.fill(rightRail, with: .color(birch))
-
-            let colors: [Color] = [Crayon.pink, Crayon.lilac, Crayon.sky, Crayon.teal, Crayon.sunflower]
-            let barH: CGFloat = 5.4
-            let spacing: CGFloat = 2.0
-            let totalH = CGFloat(colors.count) * barH + CGFloat(colors.count - 1) * spacing
-            let startY = (h - totalH) / 2
-            for (idx, c) in colors.enumerated() {
-                let inset = CGFloat(colors.count - 1 - idx) * 2.1
-                let rect = CGRect(x: 4 + inset, y: startY + CGFloat(idx) * (barH + spacing), width: w - 8 - inset * 2, height: barH)
-                ctx.fill(Path(roundedRect: rect, cornerRadius: barH / 2), with: .color(c))
-                // Tiny brass rivets
-                let rivetColor = Palette.beadLight
-                ctx.fill(Path(ellipseIn: CGRect(x: rect.minX + 4, y: rect.midY - 0.9, width: 1.8, height: 1.8)), with: .color(rivetColor))
-                ctx.fill(Path(ellipseIn: CGRect(x: rect.maxX - 5.8, y: rect.midY - 0.9, width: 1.8, height: 1.8)), with: .color(rivetColor))
-            }
-        }
-        .frame(width: 52, height: 42)
-        .accessibilityHidden(true)
-    }
-}
 
 /// What is due this month and not yet done — vaccines and check-ups — as one line that opens them; shown only while
 /// something is left, so the home is quiet when nothing is.
@@ -881,6 +713,8 @@ struct TodayPlayCard: View {
     var openLamp: () -> Void = {}
     var story: () -> Void = {}
     let arrange: () -> Void
+    @State private var storyHops = 0
+    @State private var storyLit = false
     private var flat: Bool { ArtStyle.current == .flat }
 
     var body: some View {
@@ -892,18 +726,21 @@ struct TodayPlayCard: View {
             VStack(alignment: .leading, spacing: LayoutSpec.sectionHeaderGap) {
                 HStack(alignment: .center, spacing: 8) {
                     GoldBead(size: 9)
-                    TimelineView(.periodic(from: .now, by: 60)) { tl in
-                        Text(title(asleep: asleep, now: tl.date))
-                            .font(DS.TypeScale.sectionHeader)
-                            .tracking(LayoutSpec.sectionTracking)
-                            .accessibilityAddTraits(.isHeader)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .onTapGesture(count: 3) {
-                        TactileEngine.shared.beadClick()
-                        story()
+                    VStack(alignment: .leading, spacing: 1) {
+                        TimelineView(.periodic(from: .now, by: 60)) { tl in
+                            Text(title(asleep: asleep, now: tl.date))
+                                .font(DS.TypeScale.sectionHeader)
+                                .tracking(LayoutSpec.sectionTracking)
+                                .accessibilityAddTraits(.isHeader)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(Palette.secondaryText)
                     }
                     Spacer(minLength: 4)
+                    Duo(primary: app.companion, size: 28, cheer: storyHops, lit: storyLit || night)
+                        .storyKnock(hops: $storyHops, lamp: $storyLit) { story() }
                     if week.count > 1 {
                         Button {
                             guard app.mayKeep() else { return }

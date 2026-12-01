@@ -11,7 +11,7 @@ enum YouStudioCopy {
     }
 }
 
-/// Pure, testable layout budget metadata for the single-viewport Studio cockpit (`YouView`).
+/// Pure, testable layout budget metadata for the Studio page (`YouView`).
 enum YouViewportSpec {
     static let primaryPortalCount = 4
     static let preferenceTileCount = 4
@@ -34,9 +34,13 @@ private struct StudioBadge: View {
     }
 }
 
-/// Single-Viewport Studio Cockpit (`工坊`): fits cleanly within one `393 × 852pt` screen at standard text size
-/// with `.scrollBounceBehavior(.basedOnSize)` (zero unnecessary vertical scroll) while keeping every preference,
-/// companion switch, Story theater doorway, transparency portal, and legal drawer 1 tap away.
+/// Studio (`工坊`):
+/// Stratified cleanly by role, interaction frequency, brand craft, and legal clarity:
+/// 1) Baby Profile & Companion Switcher (`FamilyCard`),
+/// 2) Creative Motivation & Original IP Atelier (`StoryAtelierCard` — "孩子摸索，大人点灯", `StoryView` & `ActivityWallpaperSheet`),
+/// 3) Frequent Appearance & Comfort Controls (`StudioAppearanceCard` — Theme, 3D/2D ArtStyle, Auto Night Lamp & Gentle Audio),
+/// 4) One-Time Setup, Offline Data & Pediatric Evidence (`StudioSetupAndDataCard` — Language menu, Care Log toggle, Biometry, Backup & 41 Sources),
+/// 5) Official Mosto Works Brand Colophon (`StudioColophonCard` -> Categorized `StudioLegalSheet`).
 struct YouView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
@@ -57,7 +61,6 @@ struct YouView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
-                studioSectionHeader(L10n.t("宝宝档案与陪伴偏好", "Baby Profile & Preferences"))
                 FamilyCard(dark: dark) { focusBirth in
                     if app.mayKeep() {
                         editingFocusBirth = focusBirth
@@ -65,19 +68,33 @@ struct YouView: View {
                     }
                 }
 
-                ThemeLanguageCard(dark: dark)
-
-                PreferenceStudioCard(app: app, face: face, dark: dark)
-
-                studioSectionHeader(L10n.t("数据、循证与原创画室", "Data, Sources & IP Studio"))
-                StudioPortalGrid(dark: dark, openWallpapers: {
-                    TactileEngine.shared.beadClick()
-                    showingWallpapers = true
-                })
-
-                StudioColophonBar(
+                StoryAtelierCard(
                     dark: dark,
                     openStory: { path.append(StudioRoute.story) },
+                    openWallpapers: {
+                        TactileEngine.shared.beadClick()
+                        showingWallpapers = true
+                    }
+                )
+
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle(
+                        title: L10n.t("常用外观与声光", "Appearance & Comfort"),
+                        detail: L10n.t("高频偏好", "Frequent")
+                    )
+                    StudioAppearanceCard(app: app, dark: dark)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle(
+                        title: L10n.t("设置、数据与循证", "Setup, Data & Sources"),
+                        detail: L10n.t("纯本机离线", "100% Offline")
+                    )
+                    StudioSetupAndDataCard(app: app, face: face, dark: dark)
+                }
+
+                StudioColophonCard(
+                    dark: dark,
                     openLegal: { showingLegalSheet = true }
                 )
             }
@@ -102,19 +119,9 @@ struct YouView: View {
         .sheet(isPresented: $showingLegalSheet) { StudioLegalSheet(dark: dark).lampPresented() }
         .sheet(isPresented: $showingWallpapers) { ActivityWallpaperSheet().lampPresented() }
     }
-
-    @ViewBuilder
-    private func studioSectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Palette.secondaryText)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 6)
-            .padding(.top, 4)
-    }
 }
 
-/// Compact Baby + Companion header card integrating the 1-tap `StoryView` doorway without extra full-width banner bloat.
+/// Compact Baby + Companion header card.
 private struct FamilyCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var type
@@ -238,6 +245,111 @@ private struct FamilyCard: View {
     }
 }
 
+/// Editorial Creative Motivation & Original IP Atelier Card:
+/// Expresses the soul of Moss & Otto ("孩子摸索，大人点灯") and surfaces the interactive 3-act StoryView
+/// alongside the locked 2.5D Original Wallpaper Atelier.
+private struct StoryAtelierCard: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var type
+    let dark: Bool
+    let openStory: () -> Void
+    let openWallpapers: () -> Void
+    @State private var hops = 0
+    @State private var lampLit = false
+
+    var body: some View {
+        let ax = type.isAccessibilitySize
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                Duo(primary: app.companion, size: ax ? 54 : 46, cheer: hops, lit: lampLit || dark)
+                    .storyKnock(hops: $hops, lamp: $lampLit) { openStory() }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(L10n.t(
+                        "不打分、不比较、不联网上传——只把夜晚与桌面温柔照亮，陪 0–3 岁的孩子按自己的节奏长大。",
+                        "Zero scores, zero rush, and 100% offline—just a warm bedside light beside your child's own 0–3y pace."
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            let btnLayout = ax
+                ? AnyLayout(VStackLayout(spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 10))
+            btnLayout {
+                NavigationLink(value: StudioRoute.story) {
+                    HStack(spacing: 6) {
+                        IconTile(symbol: "lamp.desk.fill", color: Palette.amber, size: 22, round: true)
+                        Text(L10n.t("摸索台灯的故事", "Our Story"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.84)
+                        Spacer(minLength: 2)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                            .fill(Palette.amber.opacity(dark ? 0.18 : 0.11))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                            .strokeBorder(Palette.amber.opacity(dark ? 0.32 : 0.24), lineWidth: 0.75)
+                    )
+                }
+                .buttonStyle(.toy)
+
+                Button(action: openWallpapers) {
+                    HStack(spacing: 6) {
+                        IconTile(symbol: "book.pages.fill", color: Crayon.teal, size: 22, round: true)
+                        Text(L10n.t("原创壁纸画室", "Wallpaper Studio"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.84)
+                        Spacer(minLength: 2)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                            .fill(Crayon.teal.opacity(dark ? 0.18 : 0.10))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                            .strokeBorder(Crayon.teal.opacity(dark ? 0.30 : 0.22), lineWidth: 0.75)
+                    )
+                }
+                .buttonStyle(.toy)
+            }
+        }
+        .padding(LayoutSpec.cardPad)
+        .background(
+            LinearGradient(
+                colors: [Palette.amber.opacity(dark ? 0.12 : 0.08), Crayon.teal.opacity(dark ? 0.06 : 0.04)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .printCard(radius: Radius.card)
+    }
+}
+
 /// Clean circular baby stage portrait with luminous girl/boy/gold framing (no overlapping corner sticker).
 private struct BabyPortrait: View {
     let month: Int, sex: String?, giggle: Int
@@ -337,9 +449,10 @@ private struct StudioSegmentOption<Value: Hashable>: Identifiable, Equatable {
     let title: String
 }
 
-/// Compact unified Appearance (`日光 / 夜灯 / 自动`), Language (`自动 / 中文 / EN`) & Art Style (`3D 软陶 / 2D 水彩`) card.
-private struct ThemeLanguageCard: View {
-    @Environment(AppModel.self) private var app
+/// High-frequency visual & sensory controls grouped into one compact card:
+/// Appearance (`日光 / 夜灯 / 自动`), Art Style (`3D 软陶 / 2D 水彩`), and two compact pill switches (`夜间自动灯` + `按键轻响`).
+private struct StudioAppearanceCard: View {
+    @Bindable var app: AppModel
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduce
     let dark: Bool
@@ -347,16 +460,15 @@ private struct ThemeLanguageCard: View {
 
     var body: some View {
         let ax = type.isAccessibilitySize
-        VStack(alignment: .leading, spacing: 10) {
+        let nightResting = app.theme != .system
+        let nightStatus = nightResting ? L10n.t("需选自动", "Auto only") : (app.nightLight ? "19:00–06:00" : L10n.t("已关闭", "Off"))
+        let soundStatus = app.tactileSounds ? L10n.t("已开启", "On") : L10n.t("静音", "Muted")
+
+        VStack(alignment: .leading, spacing: 11) {
             if ax {
                 VStack(alignment: .leading, spacing: 8) {
                     themeLabel
                     themePills
-                }
-                Divider().opacity(0.42)
-                VStack(alignment: .leading, spacing: 8) {
-                    langLabel
-                    langPills
                 }
                 Divider().opacity(0.42)
                 VStack(alignment: .leading, spacing: 8) {
@@ -378,18 +490,6 @@ private struct ThemeLanguageCard: View {
                 Divider().opacity(0.42)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
-                        langLabel
-                        Spacer(minLength: 4)
-                        langPills
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        langLabel
-                        langPills
-                    }
-                }
-                Divider().opacity(0.42)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
                         styleLabel
                         Spacer(minLength: 4)
                         stylePills
@@ -400,9 +500,40 @@ private struct ThemeLanguageCard: View {
                     }
                 }
             }
+
+            Divider().opacity(0.42)
+
+            let toggleLayout = ax
+                ? AnyLayout(VStackLayout(spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 8))
+            toggleLayout {
+                compactComfortChip(
+                    title: L10n.t("夜间自动灯", "Auto Lamp"),
+                    status: nightStatus,
+                    symbol: "moon.stars.fill",
+                    color: Palette.lampTint,
+                    isOn: app.nightLight,
+                    resting: nightResting
+                ) {
+                    TactileEngine.shared.beadClick()
+                    withAnimation(.snappy) { app.nightLight.toggle() }
+                }
+
+                compactComfortChip(
+                    title: L10n.t("按键轻响", "Gentle Audio"),
+                    status: soundStatus,
+                    symbol: "hand.tap.fill",
+                    color: Crayon.teal,
+                    isOn: app.tactileSounds,
+                    resting: false
+                ) {
+                    withAnimation(.snappy) { app.tactileSounds.toggle() }
+                    if app.tactileSounds { TactileEngine.shared.beadClick() }
+                }
+            }
         }
         .padding(.horizontal, LayoutSpec.cardPad)
-        .padding(.vertical, 12)
+        .padding(.vertical, 13)
         .printCard(radius: Radius.card)
     }
 
@@ -470,30 +601,6 @@ private struct ThemeLanguageCard: View {
         }
     }
 
-    private var langLabel: some View {
-        HStack(spacing: 8) {
-            StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark)
-            Text(L10n.t("语言", "Language"))
-                .font(.subheadline.weight(.semibold))
-                .fixedSize(horizontal: true, vertical: false)
-        }
-    }
-
-    private var langPills: some View {
-        let options = AppLanguage.allCases.map { StudioSegmentOption(id: $0, title: $0.label) }
-        return DSSegmentedControl(
-            items: options,
-            selection: Binding(
-                get: { StudioSegmentOption(id: app.language, title: app.language.label) },
-                set: { app.language = $0.id }
-            ),
-            dark: dark,
-            compact: true,
-            title: { $0.title }
-        )
-        .sensoryFeedback(.selection, trigger: app.language)
-    }
-
     private var styleLabel: some View {
         HStack(spacing: 8) {
             StudioBadge(symbol: "paintbrush.pointed.fill", color: Crayon.peach, active: true, dark: dark)
@@ -521,83 +628,8 @@ private struct ThemeLanguageCard: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { styleAnchor = $0 }
         .sensoryFeedback(.selection, trigger: app.artStyle)
     }
-}
 
-/// Compact 2×2 Control-Center Preference Tile Grid (halving vertical height vs. 4 full-width rows while keeping 1-tap toggles).
-private struct PreferenceStudioCard: View {
-    @Bindable var app: AppModel
-    let face: Bool
-    let dark: Bool
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        let nightResting = app.theme != .system
-        let nightStatus = nightResting ? L10n.t("需选自动", "Auto only") : (app.nightLight ? "19:00–06:00" : L10n.t("已关闭", "Off"))
-        let soundStatus = app.tactileSounds ? L10n.t("已开启", "On") : L10n.t("静音", "Muted")
-        let logStatus = app.journal ? L10n.t("已显示", "Shown") : L10n.t("已隐藏", "Hidden")
-        let lockStatus = app.lock ? L10n.t("已锁定", "Locked") : L10n.t("未开启", "Off")
-        let ax = type.isAccessibilitySize
-        let cols = ax
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
-
-        LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-            preferenceTile(
-                title: L10n.t("夜间自动灯", "Auto Lamp"),
-                status: nightStatus,
-                symbol: "moon.stars.fill",
-                color: Palette.lampTint,
-                isOn: app.nightLight,
-                resting: nightResting
-            ) {
-                TactileEngine.shared.beadClick()
-                withAnimation(.snappy) { app.nightLight.toggle() }
-            }
-
-            preferenceTile(
-                title: L10n.t("按键轻响与触感", "Gentle Audio"),
-                status: soundStatus,
-                symbol: "hand.tap.fill",
-                color: Crayon.teal,
-                isOn: app.tactileSounds,
-                resting: false
-            ) {
-                withAnimation(.snappy) { app.tactileSounds.toggle() }
-                if app.tactileSounds { TactileEngine.shared.beadClick() }
-            }
-
-            preferenceTile(
-                title: L10n.t("喂奶与睡眠记录", "Care Log"),
-                status: logStatus,
-                symbol: "list.bullet.clipboard.fill",
-                color: Crayon.tangerine,
-                isOn: app.journal,
-                resting: false
-            ) {
-                let next = !app.journal
-                if !next || app.mayKeep() {
-                    TactileEngine.shared.beadClick()
-                    withAnimation(.snappy) { app.journal = next }
-                }
-            }
-
-            if face {
-                preferenceTile(
-                    title: Biometry.name,
-                    status: lockStatus,
-                    symbol: Biometry.symbol,
-                    color: Crayon.leaf,
-                    isOn: app.lock,
-                    resting: false
-                ) {
-                    TactileEngine.shared.beadClick()
-                    Biometry.turn(!app.lock) { app.lock = $0 }
-                }
-            }
-        }
-    }
-
-    private func preferenceTile(
+    private func compactComfortChip(
         title: String,
         status: String,
         symbol: String,
@@ -607,51 +639,40 @@ private struct PreferenceStudioCard: View {
         action: @escaping () -> Void
     ) -> some View {
         let active = isOn && !resting
-        let ax = type.isAccessibilitySize
         let ink = dark ? (color == Palette.lampTint ? Palette.amber : color) : Crayon.ink(color)
 
         return Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    StudioBadge(symbol: symbol, color: color, active: active, dark: dark, size: 26)
-                    Spacer(minLength: 2)
-                    Circle()
-                        .fill(active ? ink : Palette.outline.opacity(0.28))
-                        .frame(width: 7, height: 7)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                StudioBadge(symbol: symbol, color: color, active: active, dark: dark, size: 24)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(resting ? Palette.secondaryText : .primary)
-                        .lineSpacing(2)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.84)
                     Text(status)
-                        .font(.footnote.weight(.medium))
+                        .font(.caption2.weight(.medium))
                         .foregroundStyle(active ? ink : Palette.secondaryText)
                         .monospacedDigit()
-                        .lineSpacing(2)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
+                Spacer(minLength: 2)
+                Circle()
+                    .fill(active ? ink : Palette.outline.opacity(0.28))
+                    .frame(width: 7, height: 7)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: ax ? 78 : 74, alignment: .topLeading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
             .background(
-                LinearGradient(
-                    colors: [color.opacity(active ? (dark ? 0.16 : 0.09) : 0.01), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+                RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                    .fill(active ? color.opacity(dark ? 0.18 : 0.10) : DS.Surface.warmInset(dark: dark).opacity(0.65))
             )
-            .printCard(radius: Radius.inner)
             .overlay(
-                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                    .strokeBorder(active ? ink.opacity(dark ? 0.48 : 0.34) : .clear, lineWidth: 1.0)
+                RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                    .strokeBorder(active ? ink.opacity(dark ? 0.45 : 0.30) : Palette.outline.opacity(0.14), lineWidth: active ? 1.0 : 0.6)
             )
-            .opacity(resting ? 0.60 : 1.0)
+            .opacity(resting ? 0.58 : 1.0)
         }
         .buttonStyle(.toy)
         .disabled(resting)
@@ -661,21 +682,116 @@ private struct PreferenceStudioCard: View {
     }
 }
 
-/// Single deduplicated 4-row PrintCard housing Local Backup, Evidence Sources, Original 2.5D Wallpaper Studio & Release Notes.
-/// Legal & Privacy docs live exclusively inside `StudioLegalSheet` so zero destinations repeat on `YouView`.
-private struct StudioPortalGrid: View {
-    @Environment(AppModel.self) private var app
+/// Low-frequency one-time settings (`语言`, `喂奶与睡眠记录`, `面容 ID`) unified cleanly with Local Backup & Pediatric Sources.
+private struct StudioSetupAndDataCard: View {
+    @Bindable var app: AppModel
+    let face: Bool
     let dark: Bool
-    let openWallpapers: () -> Void
 
     var body: some View {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
-
         VStack(spacing: 0) {
+            // 1. One-time Language Menu row
+            HStack(spacing: LayoutSpec.iconTextGap) {
+                StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark, size: 28)
+                Text(L10n.t("语言", "Language"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 4)
+                Menu {
+                    ForEach(AppLanguage.allCases, id: \.self) { lang in
+                        Button {
+                            TactileEngine.shared.beadClick()
+                            app.language = lang
+                        } label: {
+                            if app.language == lang {
+                                Label(lang.label, systemImage: "checkmark")
+                            } else {
+                                Text(lang.label)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(app.language.label)
+                            .font(.footnote.weight(.semibold))
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2.weight(.bold))
+                    }
+                    .foregroundStyle(Palette.accent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.11)))
+                    .pillHitTarget()
+                }
+            }
+            .padding(.horizontal, LayoutSpec.cardPad)
+            .padding(.vertical, 10)
+
+            Divider().padding(.leading, 56).opacity(0.45)
+
+            // 2. Low-frequency Care Log visibility toggle
+            HStack(spacing: LayoutSpec.iconTextGap) {
+                StudioBadge(symbol: "list.bullet.clipboard.fill", color: Crayon.tangerine, active: app.journal, dark: dark, size: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.t("喂奶与睡眠记录", "Care Log"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.t("在「台灯」页显示日常喂养与睡眠轻记", "Show feed, sleep & diaper quick log under Lamp"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Toggle("", isOn: Binding(
+                    get: { app.journal },
+                    set: { next in
+                        if !next || app.mayKeep() {
+                            TactileEngine.shared.beadClick()
+                            withAnimation(.snappy) { app.journal = next }
+                        }
+                    }
+                ))
+                .labelsHidden()
+            }
+            .padding(.horizontal, LayoutSpec.cardPad)
+            .padding(.vertical, 10)
+
+            if face {
+                Divider().padding(.leading, 56).opacity(0.45)
+
+                // 3. Low-frequency Biometric Lock toggle
+                HStack(spacing: LayoutSpec.iconTextGap) {
+                    StudioBadge(symbol: Biometry.symbol, color: Crayon.leaf, active: app.lock, dark: dark, size: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Biometry.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(L10n.t("切到后台时自动锁定应用画面", "Lock screen when app leaves foreground"))
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 4)
+                    Toggle("", isOn: Binding(
+                        get: { app.lock },
+                        set: { want in
+                            TactileEngine.shared.beadClick()
+                            Biometry.turn(want) { app.lock = $0 }
+                        }
+                    ))
+                    .labelsHidden()
+                }
+                .padding(.horizontal, LayoutSpec.cardPad)
+                .padding(.vertical, 10)
+            }
+
+            Divider().padding(.leading, 56).opacity(0.45)
+
+            // 4. Local Offline Backup & Export
             NavigationLink(value: StudioRoute.data) {
                 portalRow(
                     title: L10n.t("本地离线备份与导出", "Offline Backup & Export"),
-                    subtitle: L10n.t("所有记录只存在本机，随时一键导出", "Stored on this iPhone, export anytime"),
+                    subtitle: L10n.t("所有记录只存在本机，随时一键导出年鉴或备份", "Stored strictly on this iPhone, export anytime"),
                     badge: L10n.t("纯本机", "Offline"),
                     symbol: "externaldrive.fill",
                     color: Crayon.teal
@@ -685,39 +801,14 @@ private struct StudioPortalGrid: View {
 
             Divider().padding(.leading, 56).opacity(0.45)
 
+            // 5. Pediatric Sources & Evidence
             NavigationLink(value: StudioRoute.sources) {
                 portalRow(
                     title: L10n.t("科学依据与参考文献", "Pediatric Sources"),
-                    subtitle: L10n.t("CDC、AAP、WHO 与中国卫健委指南", "CDC, AAP, WHO & NHC guidelines"),
+                    subtitle: L10n.t("CDC、AAP、WHO 与中国卫健委公开指南", "CDC, AAP, WHO & NHC guidelines"),
                     badge: L10n.t("\(app.content.sources.count + 1) 项", "\(app.content.sources.count + 1)"),
                     symbol: "books.vertical.fill",
                     color: Crayon.caramel
-                )
-            }
-            .buttonStyle(.toy)
-
-            Divider().padding(.leading, 56).opacity(0.45)
-
-            Button(action: openWallpapers) {
-                portalRow(
-                    title: L10n.t("2.5D 原创壁纸画室", "2.5D IP Wallpaper Studio"),
-                    subtitle: L10n.t("Moss & Otto 专属 2.5D 定稿资产，支持一键存图", "Original 2.5D Moss & Otto art"),
-                    badge: "2.5D",
-                    symbol: "photo.artframe",
-                    color: Crayon.leaf
-                )
-            }
-            .buttonStyle(.toy)
-
-            Divider().padding(.leading, 56).opacity(0.45)
-
-            NavigationLink(value: StudioRoute.releaseNotes) {
-                portalRow(
-                    title: L10n.t("更新志", "What's New"),
-                    subtitle: L10n.t("查看当前版本改进与细节", "Version notes and improvements"),
-                    badge: "v\(v)",
-                    symbol: "sparkles.rectangle.stack.fill",
-                    color: Crayon.lilac
                 )
             }
             .buttonStyle(.toy)
@@ -727,9 +818,9 @@ private struct StudioPortalGrid: View {
 
     private func portalRow(title: String, subtitle: String, badge: String, symbol: String, color: Color) -> some View {
         HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
-            StudioBadge(symbol: symbol, color: color, active: true, dark: dark, size: 30)
+            StudioBadge(symbol: symbol, color: color, active: true, dark: dark, size: 28)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
@@ -750,7 +841,7 @@ private struct StudioPortalGrid: View {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(2)
+                    .lineSpacing(1.5)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -762,20 +853,17 @@ private struct StudioPortalGrid: View {
                 .foregroundStyle(.tertiary)
         }
         .padding(.horizontal, LayoutSpec.cardPad)
-        .padding(.vertical, 13)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 }
 
-/// Compact Colophon bar preserving the 3-tap Duo Easter egg, version string, ICP link, and 1-tap `Legal & More` sheet.
-private struct StudioColophonBar: View {
-    @Environment(AppModel.self) private var app
+/// Official Mosto Works (`磨石工坊`) Brand Colophon Card with genuine adaptive `MostoWorksMark`,
+/// quick `v2.0` release-notes pill, and 1-tap `条款与关于` categorized sheet.
+private struct StudioColophonCard: View {
     @Environment(\.dynamicTypeSize) private var type
     let dark: Bool
-    let openStory: () -> Void
     let openLegal: () -> Void
-    @State private var hops = 0
-    @State private var lampLit = false
 
     var body: some View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
@@ -785,38 +873,36 @@ private struct StudioColophonBar: View {
 
         layout {
             HStack(alignment: .center, spacing: 10) {
-                Duo(primary: app.companion, size: 36, cheer: hops, lit: lampLit)
-                    .storyKnock(hops: $hops, lamp: $lampLit) { openStory() }
+                Image("MostoWorksMark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 34, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 8.5, style: .continuous))
+                    .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.t("\(L10n.appName) · v\(v)", "Moss & Otto · v\(v)"))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Palette.secondaryText)
-                        .monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 5) {
-                        Image("MostoWorksMark")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 18, height: 18)
-                            .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
                         Text(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    if let icp = Bundle.main.infoDictionary?["MosslingICP"] as? String, !icp.isEmpty {
-                        Link(destination: URL(string: "https://beian.miit.gov.cn/")!) {
-                            HStack(spacing: 3) {
-                                Text(L10n.t("ICP备案：\(icp)", "ICP: \(icp)"))
-                                Image(systemName: "arrow.up.right")
-                                    .imageScale(.small)
-                            }
-                            .font(.caption2.weight(.semibold))
-                            .pillHitTarget()
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        NavigationLink(value: StudioRoute.releaseNotes) {
+                            Text("v\(v)")
+                                .font(.caption2.weight(.bold))
+                                .monospacedDigit()
+                                .foregroundStyle(Palette.accent)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
                         }
+                        .buttonStyle(.plain)
                     }
+
+                    Text(L10n.t("独立离线软件工坊 · 纯本机零追踪", "Independent offline-first studio"))
+                        .font(.caption2)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -824,191 +910,235 @@ private struct StudioColophonBar: View {
                 Spacer(minLength: 4)
             }
 
-            Button(action: {
+            Button {
                 TactileEngine.shared.beadClick()
                 openLegal()
-            }) {
-                Label(L10n.t("条款与帮助", "Legal & Help"), systemImage: "doc.text.magnifyingglass")
+            } label: {
+                Label(L10n.t("条款与关于", "Legal & About"), systemImage: "doc.text.magnifyingglass")
                     .dsPill(.secondary, height: 34, horizontalPadding: 13)
             }
             .buttonStyle(.toy)
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 2)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .printCard(radius: Radius.card)
     }
 }
 
-/// Self-contained NavigationStack sheet housing legal docs, credits, tips replay, feedback & collapsible craft principles
-/// so the Studio root stays crisp inside a single viewport with zero duplicated links.
+/// Categorized `条款与关于` sheet organized into 3 logical chapters:
+/// 1) 关于磨石工坊与四个坚持 (`Mosto Works` & `CraftPillarsShowcaseCard`),
+/// 2) 帮助、版本与支持 (`更新志`, `重播提示`, `摸索台灯官网`, `在线支持`, `反馈问题`),
+/// 3) 法律与隐私合规 (`隐私政策`, `使用条款`, `免责声明`, `许可与致谢`, optional `ICP`).
 struct StudioLegalSheet: View {
     let dark: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var replay = false
-    @State private var pillarsExpanded = false
 
     var body: some View {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
+
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(spacing: 0) {
-                        NavigationLink(value: StudioRoute.doc("PRIVACY")) {
-                            DataRow(title: L10n.t("隐私政策", "Privacy Policy"), symbol: "hand.raised.fill", color: Crayon.teal)
-                        }
-                        .buttonStyle(.toy)
+                VStack(alignment: .leading, spacing: 18) {
+                    // Category 1: Studio Brand & Four Craft Commitments
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionTitle(
+                            title: L10n.t("关于磨石工坊", "About Mosto Works"),
+                            detail: L10n.t("创作初心与坚持", "Studio & Craft")
+                        )
 
-                        Divider().padding(.leading, 52).opacity(0.45)
-
-                        NavigationLink(value: StudioRoute.doc("TERMS")) {
-                            DataRow(title: L10n.t("使用条款", "Terms of Use"), symbol: "doc.text.fill", color: Crayon.pebble)
-                        }
-                        .buttonStyle(.toy)
-
-                        Divider().padding(.leading, 52).opacity(0.45)
-
-                        NavigationLink(value: StudioRoute.doc("DISCLAIMER")) {
-                            DataRow(title: L10n.t("免责声明", "Disclaimer"), symbol: "exclamationmark.shield.fill", color: Crayon.tangerine)
-                        }
-                        .buttonStyle(.toy)
-
-                        Divider().padding(.leading, 52).opacity(0.45)
-
-                        NavigationLink(value: StudioRoute.licenses) {
-                            DataRow(title: L10n.t("许可与致谢", "Licenses & Credits"), symbol: "checkmark.seal.fill", color: Crayon.aqua)
-                        }
-                        .buttonStyle(.toy)
-
-                        Divider().padding(.leading, 52).opacity(0.45)
-
-                        Button {
-                            TactileEngine.shared.beadClick()
-                            Guide.replayNextLaunch()
-                            replay = true
-                        } label: {
-                            HStack(spacing: 10) {
-                                IconTile(symbol: "lightbulb.fill", color: Crayon.sunflower, size: 28, round: true)
-                                Text(replay
-                                     ? L10n.t("下次打开时将重新显示提示", "Tips will appear on next launch")
-                                     : L10n.t("重新显示使用提示", "Replay Tips"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(replay ? Palette.accent : .primary)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.toy)
-                        .disabled(replay)
-
-                        if let productSite = Owner.productURL {
-                            Divider().padding(.leading, 52).opacity(0.45)
-                            Link(destination: productSite) {
-                                DataRow(title: L10n.t("摸索台灯官网", "Moss & Otto Website"), symbol: "globe", color: Crayon.teal, external: true)
-                            }
-                            .buttonStyle(.toy)
-                        }
-
-                        if let support = Owner.supportURL {
-                            Divider().padding(.leading, 52).opacity(0.45)
-                            Link(destination: support) {
-                                DataRow(title: L10n.t("在线支持与帮助", "Online Support & FAQ"), symbol: "questionmark.circle.fill", color: Crayon.sky, external: true)
-                            }
-                            .buttonStyle(.toy)
-                        }
-
-                        if let url = Owner.contactURL {
-                            Divider().padding(.leading, 52).opacity(0.45)
-                            Link(destination: url) {
-                                DataRow(title: L10n.t("反馈问题", "Send Feedback"), symbol: "envelope.fill", color: Crayon.leaf, external: true)
-                            }
-                            .buttonStyle(.toy)
-                        }
-                    }
-                    .printCard(radius: Radius.card)
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .center, spacing: 8) {
-                            Image("MostoWorksLockup")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 30, alignment: .leading)
-                                .accessibilityLabel(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
-                            Spacer(minLength: 0)
-                            if let studioSite = Owner.websiteURL {
-                                Link(destination: studioSite) {
-                                    HStack(spacing: 3) {
-                                        Text(L10n.t("磨石工坊总站", "Studio Home"))
-                                        Image(systemName: "arrow.up.right").imageScale(.small)
-                                    }
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(Palette.accent)
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 4)
-                                    .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
-                                }
-                            } else {
-                                Text(L10n.t("出品厂牌", "Studio"))
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(Palette.secondaryText)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Capsule().fill(DS.Surface.warmInset(dark: dark)))
-                            }
-                        }
-                        HStack(spacing: 10) {
-                            ForEach([
-                                ("CanonicalMossOtto25D", L10n.t("摸索台灯", "Moss & Otto")),
-                                ("CanonicalMosto25D", L10n.t("Mosto 键盘", "Mosto")),
-                                ("CanonicalMiemou25D", L10n.t("咩哞", "Mie & Mou"))
-                            ], id: \.0) { asset, name in
-                                HStack(spacing: 6) {
-                                    Image(asset)
-                                        .resizable()
-                                        .scaledToFit()
-                                        .frame(width: 28, height: 28)
-                                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                    Text(name)
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(alignment: .center, spacing: 8) {
+                                Image("MostoWorksLockup")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 28, alignment: .leading)
+                                    .accessibilityLabel(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
+                                Spacer(minLength: 4)
+                                if let studioSite = Owner.websiteURL {
+                                    Link(destination: studioSite) {
+                                        HStack(spacing: 3) {
+                                            Text(L10n.t("工坊总站", "Studio Site"))
+                                            Image(systemName: "arrow.up.right").imageScale(.small)
+                                        }
                                         .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                        .foregroundStyle(Palette.accent)
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 4)
+                                        .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
+                                    }
+                                }
+                            }
+
+                            Text(L10n.t(
+                                "磨石工坊专注打磨纯本机运行、零追踪边界、能陪伴家庭很多年的安静小工具。",
+                                "Mosto Works crafts calm, 100% offline-first iOS tools with zero tracking and enduring tactile warmth."
+                            ))
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                            FlowRow(spacing: 10, lineSpacing: 8) {
+                                ForEach([
+                                    ("CanonicalMossOtto25D", L10n.t("摸索台灯", "Moss & Otto")),
+                                    ("CanonicalMosto25D", L10n.t("Mosto 键盘", "Mosto")),
+                                    ("CanonicalMiemou25D", L10n.t("咩哞", "Mie & Mou"))
+                                ], id: \.0) { asset, name in
+                                    HStack(spacing: 6) {
+                                        Image(asset)
+                                            .resizable()
+                                            .scaledToFit()
+                                            .frame(width: 26, height: 26)
+                                            .clipShape(RoundedRectangle(cornerRadius: 6.5, style: .continuous))
+                                        Text(name)
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(.primary)
+                                    }
+                                    .padding(.trailing, 4)
                                 }
                             }
                         }
-                        Text(L10n.t(
-                            "独立离线软件工坊，专注纯本机运行、零追踪边界与温柔耐用的 2.5D 交互细节。",
-                            "An independent offline-first iOS studio crafting private, zero-tracking 2.5D companions."
-                        ))
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(14)
-                    .printCard(radius: Radius.card)
+                        .padding(14)
+                        .printCard(radius: Radius.card)
 
-                    CalmAccordion(isExpanded: $pillarsExpanded, spacing: 10) { open in
-                        HStack(spacing: 10) {
-                            IconTile(symbol: "sparkles", color: Palette.bead, size: 28, round: true)
-                            Text(L10n.t("设计工艺四柱", "Four Principles of Craft"))
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(.primary)
-                            Spacer(minLength: 4)
-                            Image(systemName: "chevron.down")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.tertiary)
-                                .rotationEffect(.degrees(open ? 180 : 0))
-                        }
-                    } content: {
                         CraftPillarsShowcaseCard(dark: dark)
                     }
-                    .padding(12)
-                    .printCard(radius: Radius.card)
+
+                    // Category 2: Help, Version & Support
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionTitle(
+                            title: L10n.t("帮助与支持", "Help & Support"),
+                            detail: "v\(v)"
+                        )
+
+                        VStack(spacing: 0) {
+                            NavigationLink(value: StudioRoute.releaseNotes) {
+                                DataRow(
+                                    title: L10n.t("版本更新志", "What's New"),
+                                    detail: L10n.t("查看 v\(v) 改进细节", "Version \(v) highlights"),
+                                    symbol: "sparkles.rectangle.stack.fill",
+                                    color: Crayon.lilac
+                                )
+                            }
+                            .buttonStyle(.toy)
+
+                            Divider().padding(.leading, 52).opacity(0.45)
+
+                            Button {
+                                TactileEngine.shared.beadClick()
+                                Guide.replayNextLaunch()
+                                replay = true
+                            } label: {
+                                HStack(spacing: 10) {
+                                    IconTile(symbol: "lightbulb.fill", color: Crayon.sunflower, size: 28, round: true)
+                                    Text(replay
+                                         ? L10n.t("下次打开时将重新显示提示", "Tips will appear on next launch")
+                                         : L10n.t("重新显示使用提示", "Replay Tips"))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(replay ? Palette.accent : .primary)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 11)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.toy)
+                            .disabled(replay)
+
+                            if let productSite = Owner.productURL {
+                                Divider().padding(.leading, 52).opacity(0.45)
+                                Link(destination: productSite) {
+                                    DataRow(title: L10n.t("摸索台灯官网", "Moss & Otto Website"), symbol: "globe", color: Crayon.teal, external: true)
+                                }
+                                .buttonStyle(.toy)
+                            }
+
+                            if let support = Owner.supportURL {
+                                Divider().padding(.leading, 52).opacity(0.45)
+                                Link(destination: support) {
+                                    DataRow(title: L10n.t("在线支持与常见问题", "Online Support & FAQ"), symbol: "questionmark.circle.fill", color: Crayon.sky, external: true)
+                                }
+                                .buttonStyle(.toy)
+                            }
+
+                            if let url = Owner.contactURL {
+                                Divider().padding(.leading, 52).opacity(0.45)
+                                Link(destination: url) {
+                                    DataRow(title: L10n.t("反馈建议与问题", "Send Feedback"), symbol: "envelope.fill", color: Crayon.leaf, external: true)
+                                }
+                                .buttonStyle(.toy)
+                            }
+                        }
+                        .printCard(radius: Radius.card)
+                    }
+
+                    // Category 3: Legal, Privacy & Compliance
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionTitle(
+                            title: L10n.t("法律与隐私合规", "Legal & Privacy"),
+                            detail: L10n.t("条款与致谢", "Compliance")
+                        )
+
+                        VStack(spacing: 0) {
+                            NavigationLink(value: StudioRoute.doc("PRIVACY")) {
+                                DataRow(
+                                    title: L10n.t("隐私政策", "Privacy Policy"),
+                                    detail: L10n.t("零网络访问、零收集、本机随时清空", "Zero network, zero data collection"),
+                                    symbol: "hand.raised.fill",
+                                    color: Crayon.teal
+                                )
+                            }
+                            .buttonStyle(.toy)
+
+                            Divider().padding(.leading, 52).opacity(0.45)
+
+                            NavigationLink(value: StudioRoute.doc("TERMS")) {
+                                DataRow(title: L10n.t("使用条款", "Terms of Use"), symbol: "doc.text.fill", color: Crayon.pebble)
+                            }
+                            .buttonStyle(.toy)
+
+                            Divider().padding(.leading, 52).opacity(0.45)
+
+                            NavigationLink(value: StudioRoute.doc("DISCLAIMER")) {
+                                DataRow(
+                                    title: L10n.t("医疗与养育免责声明", "Medical Disclaimer"),
+                                    detail: L10n.t("家庭陪伴参考，不能替代医生诊断", "Home guidance, not medical advice"),
+                                    symbol: "exclamationmark.shield.fill",
+                                    color: Crayon.tangerine
+                                )
+                            }
+                            .buttonStyle(.toy)
+
+                            Divider().padding(.leading, 52).opacity(0.45)
+
+                            NavigationLink(value: StudioRoute.licenses) {
+                                DataRow(title: L10n.t("数据与框架许可致谢", "Licenses & Credits"), symbol: "checkmark.seal.fill", color: Crayon.aqua)
+                            }
+                            .buttonStyle(.toy)
+                        }
+                        .printCard(radius: Radius.card)
+
+                        if let icp = Bundle.main.infoDictionary?["MosslingICP"] as? String, !icp.isEmpty {
+                            Link(destination: URL(string: "https://beian.miit.gov.cn/")!) {
+                                HStack(spacing: 4) {
+                                    Text(L10n.t("ICP备案：\(icp)", "ICP: \(icp)"))
+                                    Image(systemName: "arrow.up.right").imageScale(.small)
+                                }
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Palette.secondaryText)
+                                .padding(.horizontal, 6)
+                                .pillHitTarget()
+                            }
+                        }
+                    }
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
             .pageBackground(tone: Crayon.lilac)
-            .navigationTitle(L10n.t("条款、工艺与帮助", "Legal, Craft & Help"))
+            .navigationTitle(L10n.t("条款与关于", "Legal & About"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -1017,7 +1147,7 @@ struct StudioLegalSheet: View {
             }
             .studioRoutes()
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
     }
 }
 
@@ -1030,7 +1160,7 @@ private struct DataRow: View {
     var body: some View {
         HStack(spacing: 10) {
             IconTile(symbol: symbol, color: color, size: 28, round: true)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
@@ -1047,7 +1177,7 @@ private struct DataRow: View {
             Spacer(minLength: 0)
             Image(systemName: external ? "arrow.up.right" : "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
-        .padding(.horizontal, 14).padding(.vertical, 10).contentShape(Rectangle())
+        .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
     }
 }
 
@@ -1064,7 +1194,6 @@ struct ProfileSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                // the child's own portrait at the head of the sheet, as on 我的
                 Section {
                     HStack { Spacer(); BabyPortrait(month: app.babyMonth ?? 0, sex: sex ?? app.sex, giggle: 0).frame(width: 92, height: 92); Spacer() }
                         .listRowBackground(Color.clear)
@@ -1219,8 +1348,6 @@ struct StoryView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                // Interactive Theater Stage wrapped in StyleDoor (10 taps -> 2D paper world; 3s finger loop -> 3D world)
-                // Act 1 mounts Otto's tactile Golden Bulb pull-cord cleanly at top-trailing outside StyleDoor's gesture zone.
                 ZStack(alignment: .topTrailing) {
                     StyleDoor(radius: Radius.card) {
                         StoryMicroTheaterStage(
@@ -1254,7 +1381,6 @@ struct StoryView: View {
                 }
                 .printCard(radius: Radius.card)
 
-                // Chapter Bead Selector & Act-Coupled Prop Controls (placed cleanly outside StyleDoor to avoid gesture conflict)
                 VStack(alignment: .leading, spacing: 8) {
                     actSelectorBar(dark: dark)
 
@@ -1277,7 +1403,6 @@ struct StoryView: View {
                         .foregroundStyle(Palette.secondaryText)
                 }
 
-                // Moss & Otto dual interactive TurnCards
                 Group {
                     if type.isAccessibilitySize {
                         VStack(spacing: 8) {
@@ -1291,7 +1416,6 @@ struct StoryView: View {
                     }
                 }
 
-                // Three Silent Promises visual strip (replaces verbose prose + 3 stacked cards)
                 promisesStrip(dark: dark)
 
                 StoryGoesOn(primary: app.companion)
@@ -1770,7 +1894,6 @@ private struct StoryMicroTheaterStage: View {
 
         return Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [skyTop, skyBot]), startPoint: .zero, endPoint: CGPoint(x: 0, y: deskY)))
-            // Warm sun
             let sunPt = CGPoint(x: w * 0.82, y: h * 0.18)
             ctx.fill(Path(ellipseIn: CGRect(x: sunPt.x - 24, y: sunPt.y - 24, width: 48, height: 48)), with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE39A), Color(hex: 0xFFE39A).opacity(0)]), center: sunPt, startRadius: 4, endRadius: 24))
 
@@ -1786,7 +1909,6 @@ private struct StoryMicroTheaterStage: View {
             front.addLine(to: CGPoint(x: w, y: h)); front.addLine(to: CGPoint(x: 0, y: h)); front.closeSubpath()
             ctx.fill(front, with: .color(hillFront))
 
-            // 37-station bead path across the meadow horizon with live month marker bead
             var dotPath = Path()
             dotPath.move(to: CGPoint(x: 20, y: deskY + 14))
             dotPath.addLine(to: CGPoint(x: w - 20, y: deskY + 14))
@@ -1801,8 +1923,7 @@ private struct StoryMicroTheaterStage: View {
     }
 }
 
-/// A card that turns over when tapped: a picture and a line on its face, the whole of it on the back — the page says
-/// little until it is touched. Both faces take the size of the larger; under Reduce Motion it simply changes face.
+/// A card that turns over when tapped: a picture and a line on its face, the whole of it on the back.
 struct TurnCard<Front: View, Back: View>: View {
     let label: String
     var radius: CGFloat = 22
@@ -1828,8 +1949,6 @@ struct TurnCard<Front: View, Back: View>: View {
         .accessibilityHint(L10n.t("点一下翻面", "Tap to flip"))
     }
 }
-
-// `DocView` and `SourcesView` moved to `EditorialViews.swift` with structured privacy & citation cards.
 
 struct LicensesView: View {
     var body: some View {
@@ -1945,9 +2064,7 @@ enum Biometry {
     }
 }
 
-/// Who stands behind the app, from the build settings (MOSSLING_DEVELOPER, MOSSLING_EMAIL): named in the documents
-/// and reached by 反馈问题. Until they are set, the documents point to what every App Store page has — the
-/// developer's name and its 「App 支持」 link — never a placeholder, and never a site that needs an account.
+/// Who stands behind the app, from the build settings (MOSSLING_DEVELOPER, MOSSLING_EMAIL).
 enum Owner {
     private static func value(_ key: String) -> String {
         (Bundle.main.infoDictionary?[key] as? String ?? "").trimmingCharacters(in: .whitespaces)
@@ -1962,12 +2079,9 @@ enum Owner {
     static var termsURL: URL? { websiteURL?.appendingPathComponent("terms.html") }
     static var licensesURL: URL? { websiteURL?.appendingPathComponent("licenses.html") }
     static var websiteDisplay: String { website.isEmpty ? L10n.t("本应用 App Store 页面", "the App Store page") : website }
-    /// How to reach the developer, as the documents say it.
     static var contact: String { email.isEmpty ? L10n.t("本应用 App Store 页面上的「App 支持」链接", "the App Support link on the App Store page") : L10n.t("电子邮件 ", "email ") + email }
-    /// 反馈问题 opens mail; with no address yet there is no button (the documents name the App Store page instead).
     static var contactURL: URL? { email.isEmpty ? nil : URL(string: "mailto:" + email) }
     static var developerName: String { developer.isEmpty ? L10n.t("本应用 App Store 页面上显示的开发者", "the developer listed on the App Store page") : developer }
-    /// A document with the developer, contact, and official website put in.
     static func fill(_ text: String) -> String {
         text
             .replacingOccurrences(of: "{{DEVELOPER}}", with: developerName)

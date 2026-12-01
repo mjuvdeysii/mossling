@@ -43,7 +43,7 @@ jobs:
           ls -d /Applications/Xcode*.app
           X=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
           SDK=$(xcodebuild -showsdks | grep -oE 'iphoneos[0-9.]+' | sort -V | tail -1 || true)
-          echo "::notice title=Xcode::$(xcodebuild -version | tr '\n' ' ') (${SDK:-unknown})"
+          echo "- **Xcode**: $(xcodebuild -version | tr '\n' ' ') (${SDK:-unknown})" >> "$GITHUB_STEP_SUMMARY"
           xcodebuild -showComponent MetalToolchain 2>/dev/null | grep -q "Status: installed" || xcodebuild -downloadComponent MetalToolchain
           brew install xcodegen >/dev/null
       - name: Single-source-of-truth & privacy gate
@@ -54,13 +54,13 @@ jobs:
           [ "$VER" = "$YML_VER" ] || { echo "::error::VERSION ($VER) != ios/project.yml MARKETING_VERSION ($YML_VER)"; exit 1; }
           ! grep -q "下载安装包" PRIVACY.md || { echo "::error::Root PRIVACY.md still contains legacy Android updater text"; exit 1; }
           ! grep -q "安卓应用" TERMS.md DISCLAIMER.md || { echo "::error::Root TERMS.md or DISCLAIMER.md still contains legacy Android text"; exit 1; }
-          if grep -q "Google Play" store/listing.md 2>/dev/null; then echo "::warning::store/listing.md still contains legacy Google Play text — update to iOS v2.0 copy"; fi
+          ! grep -q "Google Play" store/listing.md 2>/dev/null || { echo "::error::store/listing.md still contains legacy Google Play text"; exit 1; }
           grep -q "2026 年 11 月 27 日" PRIVACY.md || { echo "::error::Root PRIVACY.md date out of sync with ios/Docs/PRIVACY.md"; exit 1; }
           grep -q "未成年人网络保护条例" PRIVACY.md && grep -q "未成年人网络保护条例" ios/Docs/PRIVACY.md && grep -q "未成年人网络保护条例" docs/privacy.html || { echo "::error::Missing 未成年人网络保护条例 citation"; exit 1; }
           grep -q "温树垚" docs/privacy.html || { echo "::error::docs/privacy.html missing PIPL processor name"; exit 1; }
           ! grep -q "Android 发布版" README.md || { echo "::error::README.md still links discontinued Android release"; exit 1; }
           ! grep -qE "chimmo|Chimmo|index\.htmlkeyboard" README.md README_EN.md docs/keyboard/*.html || { echo "::error::Found leaked legacy chimmo text or broken keyboard link"; exit 1; }
-          echo "::notice title=SSOT Gate::VERSION=$VER, privacy, legal, brand & README single-source checks passed"
+          echo "- **SSOT Gate**: VERSION=$VER, privacy, legal, brand & store listing checks passed" >> "$GITHUB_STEP_SUMMARY"
       - name: Generate project
         working-directory: ios
         run: xcodegen generate
@@ -89,7 +89,7 @@ jobs:
               raise SystemExit('No available iOS iPhone simulator found')
           pool.sort()
           print(pool[-1][2])")
-          echo "::notice title=Simulator::$DEV"
+          echo "- **Simulator UDID**: \`$DEV\`" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p "$PWD/shots"
           echo "$DEV" > sim.txt
           # network probe: every network event the app's own processes make while the tests run (the app should make none;
@@ -124,7 +124,10 @@ jobs:
         run: |
           xcodebuild test -project Mossling.xcodeproj -scheme Mossling -destination "id=$(cat sim.txt)" \
             -only-testing:MosslingUITests/ScrollPerfTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee perf.log | grep -E "Test Case.*(passed|failed)|\*\* " || true
-          grep -iE "hitch|measured \[" perf.log | sed -E 's/.*(testHomeScroll[23]D[A-Za-z]*).*measured \[([^]]+)\].*average: ([0-9.]+).*/\1 \2 avg \3/' | head -20 | while IFS= read -r l; do echo "::notice title=Scroll::$l"; done
+          {
+            echo "### Scroll Performance"
+            grep -iE "hitch|measured \[" perf.log | sed -E 's/.*(testHomeScroll[23]D[A-Za-z]*).*measured \[([^]]+)\].*average: ([0-9.]+).*/- \1 \2 avg \3/' | head -20 || true
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Network probe report & offline assertion
         if: always()
         working-directory: ios
@@ -140,29 +143,22 @@ jobs:
             echo "-- every line, deduplicated (timestamps and ids removed) --"
             sed -E 's/^[0-9-]+ [0-9:.]+ //; s/\[[0-9:]+\]//g; s/0x[0-9a-f]+//g' net.log 2>/dev/null | cut -c1-220 | sort | uniq -c | sort -rn | head -60
           } > shots/ios_network.txt
-          head -40 shots/ios_network.txt | while IFS= read -r l; do echo "::notice title=Network::$l"; done
           if [ -n "$NET_HITS" ]; then
             echo "::error::Pure-offline violation: Mossling process made outbound network calls during simulator tests."
             exit 1
           fi
+          echo "- **Offline Network Assertion**: 0 outbound connections during simulator run" >> "$GITHUB_STEP_SUMMARY"
       - name: App icon check
         if: always()
         continue-on-error: true
         run: |
           APP=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/Mossling.app" -maxdepth 6 | head -1)
-          plutil -p "$APP/Info.plist" | grep -A8 CFBundleIcons | tr '\n' ' ' | sed 's/^/::notice title=Icons::/'; echo
-          ls "$APP" | grep -i -E "icon|Assets.car" | tr '\n' ' ' | sed 's/^/::notice title=Bundle::/'; echo
-          grep -iE "AppIcon|actool.*warning|\.icon" ios/build.log | head -8 | while IFS= read -r l; do echo "::notice title=actool::$l"; done
-          # the icon as the system draws it (Icon Composer's own renderer), light, dark and tinted, with the screens
-          mkdir -p ios/shots; cp "$APP/AppIcon60x60@2x.png" ios/shots/icon_compiled_60@2x.png 2>/dev/null || true
-          # Icon Composer's own ictool (bounded direct path lookup instead of scanning all of /Applications)
-          IC=$(find /Applications/Xcode*.app /Applications/Icon*.app -name ictool -type f 2>/dev/null | grep "Icon Composer.app" | head -1 || true)
-          if [ -n "$IC" ]; then
-            echo "$IC" > ios/shots/icon_ictool.txt
-            for r in Light Dark TintedLight TintedDark ClearLight ClearDark; do
-              "$IC" ios/Mossling/Resources/AppIcon.icon --export-preview iOS "$r" 512 512 1 "ios/shots/icon_$r.png" >> ios/shots/icon_ictool.txt 2>&1 || true
-            done
-          fi
+          [ -n "$APP" ] || exit 0
+          mkdir -p ios/shots
+          cp "$APP/AppIcon60x60@2x.png" ios/shots/icon_compiled_60@2x.png 2>/dev/null || true
+          {
+            echo "- **Compiled AppIcon**: $(ls "$APP" | grep -i -E 'AppIcon|Assets.car' | tr '\n' ' ')"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Report errors
         if: failure()
         working-directory: ios
@@ -173,7 +169,7 @@ jobs:
         # as a download: Actions › this run › Artifacts › appstore-screenshots
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: appstore-screenshots
           path: ios/shots/ios_store_*.png
@@ -255,7 +251,7 @@ jobs:
           [ "$(/usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' "$APPDIR/Info.plist" 2>/dev/null || echo missing)" = "false" ] || { echo "::error::UIFileSharingEnabled must be false"; exit 1; }
           [ "$(/usr/libexec/PlistBuddy -c 'Print :LSSupportsOpeningDocumentsInPlace' "$APPDIR/Info.plist" 2>/dev/null || echo missing)" = "false" ] || { echo "::error::LSSupportsOpeningDocumentsInPlace must be false"; exit 1; }
           [ -f "$APPDIR/PrivacyInfo.xcprivacy" ] || { echo "::error::Missing PrivacyInfo.xcprivacy in app bundle"; exit 1; }
-          for doc in CHANGELOG.md CHANGELOG_EN.md TESTFLIGHT_NOTES.md TESTFLIGHT_NOTES_EN.md; do
+          for doc in CHANGELOG.md CHANGELOG_EN.md TESTFLIGHT_NOTES.md TESTFLIGHT_NOTES_EN; do
             if [ -e "$APPDIR/$doc" ]; then
               echo "::error::Internal doc $doc must not be bundled in .app"; exit 1
             fi
@@ -263,19 +259,21 @@ jobs:
           DEV_VAL=$(/usr/libexec/PlistBuddy -c 'Print :MosslingDeveloper' "$APPDIR/Info.plist" 2>/dev/null || true)
           ICP_VAL=$(/usr/libexec/PlistBuddy -c 'Print :MosslingICP' "$APPDIR/Info.plist" 2>/dev/null || true)
           [ -n "$DEV_VAL" ] || { echo "::error::MosslingDeveloper must not be empty in Release Info.plist (PIPL Art. 17)"; exit 1; }
-          echo "::notice title=Release Metadata::MosslingDeveloper=set, MosslingICP=$([ -n "$ICP_VAL" ] && echo set || echo pure-offline-exempt)"
           APP_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APPDIR/Info.plist")
           APP_BLD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APPDIR/Info.plist")
           for x in "$APPDIR"/PlugIns/*.appex; do
             [ -f "$x/PrivacyInfo.xcprivacy" ] || { echo "::error::Missing PrivacyInfo.xcprivacy in $(basename "$x")"; exit 1; }
             EXT_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$x/Info.plist")
             EXT_BLD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$x/Info.plist")
-            echo "::notice title=Bundle Check::$(basename "$x") v${EXT_VER} (${EXT_BLD}) inside app v${APP_VER} (${APP_BLD})"
             [ "$EXT_VER" = "$APP_VER" ] && [ "$EXT_BLD" = "$APP_BLD" ] && [ "$APP_BLD" = "$BUILD" ] || { echo "::error::Version/build mismatch between app and $(basename "$x")"; exit 1; }
             codesign -f -s - --entitlements Widget/Widget.entitlements "$x"
           done
           codesign -f -s - --entitlements Mossling/Resources/Mossling.entitlements "$APPDIR"
-          for x in "$APPDIR" "$APPDIR"/PlugIns/*.appex; do echo "::notice title=Entitlements $(basename "$x")::$(codesign -d --entitlements - --xml "$x" 2>/dev/null | tr -d '\n\t' | sed 's/.*<dict>//;s/<\/dict>.*//')"; done
+          {
+            echo "### TestFlight Archive Summary"
+            echo "- **Version**: v${APP_VER} (build ${BUILD})"
+            echo "- **Developer**: set · **ICP**: $([ -n "$ICP_VAL" ] && echo set || echo pure-offline-exempt)"
+          } >> "$GITHUB_STEP_SUMMARY"
           cat > ExportOptions.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -292,7 +290,7 @@ jobs:
           VER="$APP_VER"
           echo "BUILD=$BUILD" >> "$GITHUB_ENV"
           echo "MARKETING_VERSION=$VER" >> "$GITHUB_ENV"
-          echo "::notice title=TestFlight::v${VER} build $BUILD uploaded; it appears in TestFlight after Apple finishes processing (usually 10–30 minutes)"
+          echo "- **TestFlight Upload**: v${VER} build ${BUILD} uploaded to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
       - name: Certificate for the App filing (备案 public key and SHA-1)
         # Explicit opt-in via workflow_dispatch with filing_cert=true so personal real-name cert details are never leaked on push.
         if: env.ASC_KEY_ID != '' && github.event_name == 'workflow_dispatch' && inputs.filing_cert == true
@@ -307,9 +305,12 @@ jobs:
           SHA1=$(openssl x509 -inform der -in cert0 -noout -fingerprint -sha1 | cut -d= -f2)
           MOD=$(openssl x509 -inform der -in cert0 -noout -modulus | cut -d= -f2)
           SUBJ=$(openssl x509 -inform der -in cert0 -noout -subject -enddate | tr '\n' ' ')
-          echo "::notice title=备案证书::$SUBJ"
-          echo "::notice title=备案 SHA-1::$SHA1"
-          echo "::notice title=备案 公钥（RSA 模数，十六进制）::$MOD"
+          {
+            echo "### App Filing Certificate"
+            echo "- **Subject**: $SUBJ"
+            echo "- **SHA-1**: \`$SHA1\`"
+            echo "- **RSA Modulus**: \`$MOD\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Update TestFlight What to Test
         # Automatically copies curated tester release notes from ios/Docs/TESTFLIGHT_NOTES.md (and _EN.md) into
         # TestFlight's zh-Hans & en-US "What to Test" (betaBuildLocalizations.whatsNew) once ASC processes the build.

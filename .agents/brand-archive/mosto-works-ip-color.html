@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磨石工坊 · Moss × Otto × Mosto 三角色 IP 色彩融合方案</title>
+<style>
+  :root {
+    --bg: #F4F1EA;
+    --surface: #FAF8F4;
+    --surface-2: #FFFFFF;
+    --ink: #1C1714;
+    --ink-2: #635B54;
+    --line: rgba(28, 23, 20, 0.10);
+    --accent: #55704A;
+    --mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #121017;
+    --surface: #1B1822;
+    --surface-2: #221E2B;
+    --ink: #F5F2EB;
+    --ink-2: #A9A2B3;
+    --line: rgba(245, 242, 235, 0.11);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+    gap: 16px; padding-bottom: 22px; border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 6px;
+  }
+  h1 { font-size: clamp(22px, 2.8vw, 32px); font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; max-width: 840px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.ctrl {
+    font-family: var(--mono); font-size: 12px; padding: 8px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  button.ctrl:hover { border-color: var(--ink); }
+  button.ctrl.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  section { margin-top: 32px; }
+  h2 {
+    font-size: 16.5px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2 .num {
+    font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+    border: 1px solid var(--line); padding: 2px 8px; border-radius: 6px;
+  }
+
+  .ip-trio {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px;
+  }
+  .ip-card {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 20px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ip-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ip-head strong { font-size: 15px; }
+  .ip-role { font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); }
+  .ip-card p { font-size: 12.5px; color: var(--ink-2); }
+  .swatches { display: flex; gap: 5px; flex-wrap: wrap; }
+  .sw {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: var(--mono); font-size: 9.5px; color: var(--ink-2);
+    background: var(--surface); border: 1px solid var(--line);
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.14); }
+
+  .grid-cards {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px;
+  }
+  .card {
+    background: var(--surface-2); border: 2px solid var(--line); border-radius: 24px;
+    padding: 20px 20px 18px; display: flex; flex-direction: column; gap: 12px;
+    cursor: pointer; transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--ink-2); }
+  .card.selected { border-color: var(--ink); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tag {
+    font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink-2);
+  }
+  .card.selected .tag.code { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .icon-pair {
+    display: flex; align-items: flex-end; justify-content: center; gap: 16px; padding: 6px 0 2px;
+  }
+  .icon-pair svg.big {
+    width: 146px; height: 146px; border-radius: 32px; display: block;
+    box-shadow: 0 14px 28px rgba(24, 18, 32, 0.16);
+  }
+  .icon-pair svg.small {
+    width: 68px; height: 68px; border-radius: 15px; display: block;
+    box-shadow: 0 8px 16px rgba(24, 18, 32, 0.14);
+  }
+  .card h3 { font-size: 15.5px; font-weight: 700; }
+  .card p.summary { font-size: 12.5px; color: var(--ink-2); }
+  .map-list {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+  }
+  .map-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-2); }
+  .map-item b { color: var(--ink); font-weight: 600; }
+
+  .card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 2px; }
+  .mini-btn {
+    flex: 1; font-family: var(--mono); font-size: 11px; padding: 7px 10px;
+    border-radius: 9px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink); cursor: pointer;
+  }
+  .mini-btn:hover { border-color: var(--ink); }
+
+  .family-panel {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 24px;
+    padding: 20px 22px; display: flex; flex-direction: column; gap: 16px;
+    position: sticky; bottom: 14px; z-index: 10;
+    box-shadow: 0 14px 36px rgba(20, 14, 24, 0.15);
+  }
+  @media (max-width: 900px) { .family-panel { position: static; box-shadow: none; } }
+  .family-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px;
+  }
+  .family-head h3 { font-size: 15.5px; font-weight: 700; }
+  .family-head span { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+  .family-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px;
+  }
+  .fam-item {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .fam-item.master { border: 2px solid var(--ink); }
+  .fam-item img, .fam-item svg {
+    width: 96px; height: 96px; border-radius: 22px; object-fit: cover; display: block;
+    box-shadow: 0 8px 18px rgba(24, 18, 32, 0.14);
+  }
+  .fam-item strong { font-size: 13px; }
+  .fam-item span { font-family: var(--mono); font-size: 10px; color: var(--ink-2); }
+
+  .scale-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .scale-group { display: flex; align-items: flex-end; gap: 16px; }
+  .sc { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .sc span { font-family: var(--mono); font-size: 9.5px; color: var(--ink-2); }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .l-zh { font-size: 19px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.1; }
+  .l-en { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.2em; color: var(--ink-2); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker">MOSTO WORKS × 磨石工坊 · CHARACTER IP COLOR SYNTHESIS</div>
+      <h1>Moss × Otto × Mosto 三角色基因色彩融合（Flat B）</h1>
+      <div class="subtitle">直接从《摸索台灯 IP 正典》与《Mosto 角色设定》提取三角色的官方正典色值与性格定位，把「摸索（苔绿）」「守望（深蓝）」「另一面（紫罗兰/炭紫）」与「共同不灭的暖金光（灯珠 = 尾尖金光）」精准落位到 Flat B 的四个结构层，彻底零小米感、100% 属于磨石工坊自己的宇宙。</div>
+    </div>
+    <div class="controls">
+      <button class="ctrl" id="btn-night" type="button">切换页面昼/夜背景</button>
+    </div>
+  </header>
+
+  <section>
+    <h2><span class="num">IP</span>三位角色性格定位与官方正典色值（提取自 ip3d.py / mosto3d.py）</h2>
+    <div class="ip-trio">
+      <div class="ip-card">
+        <div class="ip-head"><strong>Moss · 摸索</strong><span class="ip-role">孩子的好奇心 · 向前摸索的圆石</span></div>
+        <p>圆润饱满、没有尖角的苔绿圆石，总在向前看、凑过去摸索世界，代表工坊里「从原石出发的探索欲与生命力」。</p>
+        <div class="swatches">
+          <span class="sw"><span class="dot" style="background:#55704A"></span>苔石 #55704A</span>
+          <span class="sw"><span class="dot" style="background:#4E9A6C"></span>薄荷叶 #4E9A6C</span>
+          <span class="sw"><span class="dot" style="background:#8CCBA5"></span>新芽 #8CCBA5</span>
+        </div>
+      </div>
+      <div class="ip-card">
+        <div class="ip-head"><strong>Otto · 台灯</strong><span class="ip-role">大人的沉静陪伴 · 守望与照亮</span></div>
+        <p>站在身后半步的深蓝高圆顶，慵懒沉静却从不灭灯；头顶金色灯珠替人照亮桌面而不替人走路，代表工坊的「克制与托底」。</p>
+        <div class="swatches">
+          <span class="sw"><span class="dot" style="background:#203872"></span>深蓝 #203872</span>
+          <span class="sw"><span class="dot" style="background:#F3E6D3"></span>日光桌墙 #F3E6D3</span>
+          <span class="sw"><span class="dot" style="background:#FFC66E"></span>灯珠金 #FFC66E</span>
+        </div>
+      </div>
+      <div class="ip-card">
+        <div class="ip-head"><strong>Mosto · 小魔王</strong><span class="ip-role">两者的另一面 · 被认出来的光</span></div>
+        <p>Moss 的不放手 + Otto 的想躲进暗处；戴歪金冠的潮玩深紫罗兰，夜灯下被认出后尾巴尖亮起与 Otto 灯珠一样的暖金光。</p>
+        <div class="swatches">
+          <span class="sw"><span class="dot" style="background:#633EBF"></span>紫罗兰 #633EBF</span>
+          <span class="sw"><span class="dot" style="background:#2D283E"></span>曜石炭紫 #2D283E</span>
+          <span class="sw"><span class="dot" style="background:#FFE4A8"></span>奶油角 #FFE4A8</span>
+          <span class="sw"><span class="dot" style="background:#FFC45A"></span>尾尖金 #FFC45A</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">01</span>五套三角色基因落位方案（IP1 – IP5，点击任意卡片实时并排实测）</h2>
+    <div class="grid-cards" id="grid-ip"></div>
+  </section>
+
+  <section>
+    <div class="family-panel" id="family-panel"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const node = document.createElementNS(NS, tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    if (parent) parent.appendChild(node);
+    return node;
+  };
+
+  function lameSquirclePath(cx, cy, a, n, steps) {
+    const pts = [];
+    for (let i = 0; i < steps; i++) {
+      const t = (2 * Math.PI * i) / steps;
+      const ct = Math.cos(t), st = Math.sin(t);
+      const sx = Math.sign(ct) * Math.pow(Math.abs(ct), 2 / n) * a + cx;
+      const sy = Math.sign(st) * Math.pow(Math.abs(st), 2 / n) * a + cy;
+      pts.push((i === 0 ? "M " : "L ") + sx.toFixed(2) + " " + sy.toFixed(2));
+    }
+    return pts.join(" ") + " Z";
+  }
+  const SQ_1024 = lameSquirclePath(512, 512, 512, 5, 128);
+  const PATH_3A = "M 239 736 C 198 736 176 710 176 668 L 176 472 C 176 340 264 270 388 270 C 478 270 546 312 586 382 C 604 378 622 376 640 376 C 748 376 830 456 830 560 C 830 664 748 744 640 744 C 532 744 450 664 450 560 L 450 474 C 450 412 418 376 376 376 C 332 376 302 412 302 474 L 302 668 C 302 710 280 736 239 736 Z M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z";
+  const HOLE_3A = "M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z";
+
+  const PALETTES = [
+    {
+      id: "IP1",
+      name: "IP1 · 矮桌日光 · 三位一体",
+      badge: "叙事最完整 · 推荐首看",
+      summary: "日光暖桌托底；左边迈步的 m 是 Moss 苔绿，向右圆润成环的 o 是 Otto 深蓝；圆心藏着两者共同的另一面 Mosto 紫罗兰，正中点亮共同的暖金灯珠。",
+      mapping: [
+        { k: "外底", v: "日光暖桌 #F3E6D3", c: "#F3E6D3" },
+        { k: "3A 左→右", v: "Moss苔 → Otto蓝", c: "#55704A" },
+        { k: "内圆", v: "Mosto 紫 #633EBF", c: "#633EBF" },
+        { k: "磨心", v: "灯珠/尾尖金 #FFC45A", c: "#FFC45A" }
+      ],
+      day:  { bg: "#F3E6D3", s0: "#55704A", s1: "#335461", s2: "#203872", hole: "#633EBF", dot: "#FFC45A" },
+      dark: { bg: "#1E1B2B", s0: "#7DA36E", s1: "#58808F", s2: "#4E6EC2", hole: "#7B56D6", dot: "#FFC966" }
+    },
+    {
+      id: "IP2",
+      name: "IP2 · 暗夜炭紫 · 小魔王舞台",
+      badge: "最酷潮玩工坊感",
+      summary: "取自 Mosto 键盘暗夜曜石炭紫作沉稳舞台；3A 从 Mosto 奶油角磨成暖瓷玉；内圆留给 Moss 沉静苔绿，正中亮起 Otto 灯珠与 Mosto 被认出的尾尖金光。",
+      mapping: [
+        { k: "外底", v: "Mosto 炭紫 #261F38", c: "#261F38" },
+        { k: "3A 左→右", v: "奶油角 → 暖瓷玉", c: "#EBD7AA" },
+        { k: "内圆", v: "Moss 苔绿 #527048", c: "#527048" },
+        { k: "磨心", v: "尾尖/灯珠金 #FFC45A", c: "#FFC45A" }
+      ],
+      day:  { bg: "#261F38", s0: "#E8D5A8", s1: "#F4EDE0", s2: "#FFFDF8", hole: "#527048", dot: "#FFC45A" },
+      dark: { bg: "#171324", s0: "#E8D5A8", s1: "#F4EDE0", s2: "#FFFDF8", hole: "#5B7E50", dot: "#FFCC6B" }
+    },
+    {
+      id: "IP3",
+      name: "IP3 · 苔石为主 · 暗核守望",
+      badge: "最扣「磨石 / Moss」",
+      summary: "Moss 哑光苔绿作为大面积温暖生命底色；3A 从奶油角磨向瓷白；内圆沉入 Mosto 深紫罗兰（或 Otto 深夜），正中是永不熄灭的暖金灯珠。",
+      mapping: [
+        { k: "外底", v: "Moss 苔绿 #4F6B46", c: "#4F6B46" },
+        { k: "3A 左→右", v: "奶油角 → 暖瓷白", c: "#E9DAB8" },
+        { k: "内圆", v: "Mosto 深紫 #4A2D94", c: "#4A2D94" },
+        { k: "磨心", v: "灯珠/金冠 #FFC45A", c: "#FFC45A" }
+      ],
+      day:  { bg: "#4F6B46", s0: "#E8D9B6", s1: "#F4EFE2", s2: "#FFFDF8", hole: "#4A2D94", dot: "#FFC45A" },
+      dark: { bg: "#1F2B1D", s0: "#E8D9B6", s1: "#F4EFE2", s2: "#FFFDF8", hole: "#633EBF", dot: "#FFCB66" }
+    },
+    {
+      id: "IP4",
+      name: "IP4 · 台灯深蓝 · 嫩苔入玉",
+      badge: "Otto 沉稳托底",
+      summary: "Otto 沉静深蓝在身后宽厚托底；3A 从左端 Moss 淡嫩苔石磨向右端暖瓷玉；内圆藏着调皮的 Mosto 紫罗兰，中心亮起 Otto 不灭的暖金灯珠。",
+      mapping: [
+        { k: "外底", v: "Otto 深蓝 #203872", c: "#203872" },
+        { k: "3A 左→右", v: "Moss嫩苔 → 暖瓷玉", c: "#B4CE9F" },
+        { k: "内圆", v: "Mosto 紫 #5B38B2", c: "#5B38B2" },
+        { k: "磨心", v: "灯珠金 #FFC66E", c: "#FFC66E" }
+      ],
+      day:  { bg: "#203872", s0: "#B8D0A5", s1: "#E9ECE0", s2: "#FFFDF8", hole: "#5B38B2", dot: "#FFC66E" },
+      dark: { bg: "#15234A", s0: "#B8D0A5", s1: "#E9ECE0", s2: "#FFFDF8", hole: "#6D49C9", dot: "#FFCE78" }
+    },
+    {
+      id: "IP5",
+      name: "IP5 · 潮玩紫罗兰 · 活力主标",
+      badge: "最年轻跳脱 · 高辨识",
+      summary: "直接用 Mosto 标志性哑光紫罗兰（微压沉至 #5736A8 更耐看）作年轻潮玩主底；3A 左苔石右瓷玉；内圆是 Otto 沉静深蓝，中心亮起共同的暖金灯珠。",
+      mapping: [
+        { k: "外底", v: "Mosto 紫罗兰 #5736A8", c: "#5736A8" },
+        { k: "3A 左→右", v: "Moss浅苔 → 奶油玉", c: "#C7D8B6" },
+        { k: "内圆", v: "Otto 深蓝 #1E3468", c: "#1E3468" },
+        { k: "磨心", v: "尾尖/灯珠金 #FFC45A", c: "#FFC45A" }
+      ],
+      day:  { bg: "#5736A8", s0: "#C7D8B6", s1: "#EEF0E4", s2: "#FFFDF8", hole: "#1E3468", dot: "#FFC45A" },
+      dark: { bg: "#27194D", s0: "#C7D8B6", s1: "#EEF0E4", s2: "#FFFDF8", hole: "#264385", dot: "#FFCB66" }
+    }
+  ];
+
+  const APPS = [
+    {
+      title: "摸索台灯", meta: "Moss & Otto",
+      day: "../../../mossottokeyboard/App/Assets.xcassets/MosslingAppIcon.imageset/MosslingAppIcon.png",
+      night: "../../../mossottokeyboard/App/Assets.xcassets/MosslingAppIcon.imageset/MosslingAppIcon-Dark.png"
+    },
+    {
+      title: "Mosto 键盘", meta: "Mosto Keyboard",
+      day: "../../../mossottokeyboard/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+      night: "../../../mossottokeyboard/App/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark-1024.png"
+    },
+    {
+      title: "咩哞", meta: "Mie & Mou",
+      day: "../../../chimmo/Chimmo/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Light.png",
+      night: "../../../chimmo/Chimmo/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark.png"
+    }
+  ];
+
+  function buildSVG(cfg, uid, size, cls) {
+    const svg = el("svg", {
+      xmlns: NS,
+      viewBox: "0 0 1024 1024",
+      width: size,
+      height: size,
+      class: cls || ""
+    });
+    const defs = el("defs", null, svg);
+    const clip = el("clipPath", { id: `sq-${uid}` }, defs);
+    el("path", { d: SQ_1024 }, clip);
+
+    const g = el("g", { "clip-path": `url(#sq-${uid})` }, svg);
+    if (size >= 64) {
+      const flt = el("filter", { id: `pg-${uid}`, x: "0%", y: "0%", width: "100%", height: "100%" }, defs);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.92", numOctaves: "2", stitchTiles: "stitch", result: "n" }, flt);
+      el("feColorMatrix", { type: "saturate", values: "0", in: "n", result: "m" }, flt);
+      const ct = el("feComponentTransfer", { in: "m", result: "s" }, flt);
+      el("feFuncA", { type: "linear", slope: "0.042" }, ct);
+      el("feComposite", { in: "s", in2: "SourceGraphic", operator: "atop" }, flt);
+      g.setAttribute("filter", `url(#pg-${uid})`);
+    }
+
+    const lg = el("linearGradient", { id: `g-${uid}`, x1: "0.14", y1: "0.78", x2: "0.86", y2: "0.28" }, defs);
+    el("stop", { offset: "0%", "stop-color": cfg.s0 }, lg);
+    el("stop", { offset: "48%", "stop-color": cfg.s1 }, lg);
+    el("stop", { offset: "100%", "stop-color": cfg.s2 }, lg);
+
+    el("rect", { width: 1024, height: 1024, fill: cfg.bg }, g);
+    el("path", { d: PATH_3A, fill: `url(#g-${uid})`, "fill-rule": "evenodd" }, g);
+    el("path", { d: HOLE_3A, fill: cfg.hole }, g);
+    el("circle", { cx: 640, cy: 560, r: 29, fill: cfg.dot }, g);
+    return svg;
+  }
+
+  function download(p, mode) {
+    const svg = buildSVG(p[mode], `dl-${p.id}-${mode}`, 1024);
+    const xml = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mosto-works-${p.id.toLowerCase()}-${mode}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  let selectedId = "IP1";
+  let isNight = false;
+  const grid = document.getElementById("grid-ip");
+  const panel = document.getElementById("family-panel");
+
+  function render() {
+    grid.replaceChildren();
+    for (const p of PALETTES) {
+      const card = document.createElement("div");
+      card.className = "card" + (p.id === selectedId ? " selected" : "");
+      card.addEventListener("click", () => { selectedId = p.id; render(); });
+
+      const top = document.createElement("div"); top.className = "card-top";
+      const code = document.createElement("span"); code.className = "tag code"; code.textContent = p.id;
+      const badge = document.createElement("span"); badge.className = "tag"; badge.textContent = p.badge;
+      top.append(code, badge);
+
+      const pair = document.createElement("div"); pair.className = "icon-pair";
+      pair.appendChild(buildSVG(p.day, `c-${p.id}-d`, 146, "big"));
+      pair.appendChild(buildSVG(p.dark, `c-${p.id}-n`, 68, "small"));
+
+      const h3 = document.createElement("h3"); h3.textContent = p.name;
+      const sum = document.createElement("p"); sum.className = "summary"; sum.textContent = p.summary;
+
+      const ml = document.createElement("div"); ml.className = "map-list";
+      for (const m of p.mapping) {
+        const mi = document.createElement("div"); mi.className = "map-item";
+        const dt = document.createElement("span"); dt.className = "dot"; dt.style.background = m.c;
+        const b = document.createElement("b"); b.textContent = m.k + "：";
+        mi.append(dt, b, document.createTextNode(m.v));
+        ml.appendChild(mi);
+      }
+
+      const acts = document.createElement("div"); acts.className = "card-actions";
+      const b1 = document.createElement("button"); b1.className = "mini-btn"; b1.type = "button"; b1.textContent = "下载日光主标 SVG";
+      b1.addEventListener("click", (e) => { e.stopPropagation(); download(p, "day"); });
+      const b2 = document.createElement("button"); b2.className = "mini-btn"; b2.type = "button"; b2.textContent = "下载暗夜伴生 SVG";
+      b2.addEventListener("click", (e) => { e.stopPropagation(); download(p, "dark"); });
+      acts.append(b1, b2);
+
+      card.append(top, pair, h3, sum, ml, acts);
+      grid.appendChild(card);
+    }
+
+    const active = PALETTES.find((x) => x.id === selectedId) || PALETTES[0];
+    const modeCfg = isNight ? active.dark : active.day;
+
+    panel.replaceChildren();
+    const hd = document.createElement("div"); hd.className = "family-head";
+    const h3 = document.createElement("h3"); h3.textContent = `当前实时并排：${active.name}`;
+    const sp = document.createElement("span"); sp.textContent = isNight ? "暗夜模式" : "日光模式";
+    hd.append(h3, sp);
+
+    const row = document.createElement("div"); row.className = "family-row";
+    const mItem = document.createElement("div"); mItem.className = "fam-item master";
+    mItem.appendChild(buildSVG(modeCfg, `fam-${active.id}-${isNight}`, 96));
+    const ms = document.createElement("strong"); ms.textContent = "磨石工坊（母厂牌）";
+    const mm = document.createElement("span"); mm.textContent = `${active.id} · Mosto Works`;
+    mItem.append(ms, mm);
+    row.appendChild(mItem);
+
+    for (const a of APPS) {
+      const it = document.createElement("div"); it.className = "fam-item";
+      const im = document.createElement("img"); im.src = isNight ? a.night : a.day; im.alt = a.title;
+      const st = document.createElement("strong"); st.textContent = a.title;
+      const sm = document.createElement("span"); sm.textContent = a.meta;
+      it.append(im, st, sm);
+      row.appendChild(it);
+    }
+
+    const bar = document.createElement("div"); bar.className = "scale-bar";
+    const sg = document.createElement("div"); sg.className = "scale-group";
+    for (const px of [16, 24, 32, 48, 64]) {
+      const sc = document.createElement("div"); sc.className = "sc";
+      sc.appendChild(buildSVG(modeCfg, `sc-${active.id}-${px}-${isNight}`, px));
+      const lb = document.createElement("span"); lb.textContent = `${px}px`;
+      sc.appendChild(lb);
+      sg.appendChild(sc);
+    }
+    const lk = document.createElement("div"); lk.className = "lockup";
+    lk.appendChild(buildSVG(modeCfg, `lk-${active.id}-${isNight}`, 42));
+    const lt = document.createElement("div");
+    const lz = document.createElement("div"); lz.className = "l-zh"; lz.textContent = "磨石工坊";
+    const le = document.createElement("div"); le.className = "l-en"; le.textContent = "MOSTO WORKS";
+    lt.append(lz, le);
+    lk.appendChild(lt);
+
+    bar.append(sg, lk);
+    panel.append(hd, row, bar);
+  }
+
+  render();
+
+  const btn = document.getElementById("btn-night");
+  btn.addEventListener("click", () => {
+    isNight = !isNight;
+    document.documentElement.setAttribute("data-theme", isNight ? "dark" : "light");
+    btn.classList.toggle("active", isNight);
+    btn.textContent = isNight ? "切回日光背景" : "切换页面昼/夜背景";
+    render();
+  });
+})();
+</script>
+</body>
+</html>

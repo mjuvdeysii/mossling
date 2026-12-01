@@ -2,7 +2,7 @@
 <html lang="zh-Hans">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>咩哞 · Mie &amp; Mou｜100% 离线声波共振与室内乐工坊</title>
   <meta name="description" content="咩哞（Mie &amp; Mou）是一款纯本机离线的声波共振与室内乐听觉艺术工具：四重声波频段、个人轻哼调频、琥珀夜灯暗屏与静态明信片分享。" />
   <meta property="og:type" content="website">
@@ -58,7 +58,8 @@
       padding: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+      -webkit-text-size-adjust: 100%;
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
       overflow-x: clip;
@@ -139,7 +140,8 @@
       font-size: 0.84rem; font-weight: 700; color: var(--accent);
     }
     h1 {
-      font-family: "Fraunces", "Noto Serif SC", Georgia, serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+      text-wrap: balance;
       margin: 0 0 14px; font-size: clamp(2.0rem, 4.1vw, 3.0rem);
       line-height: 1.16; letter-spacing: -0.025em;
     }
@@ -302,6 +304,68 @@
     .footer-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-weight: 600; }
     .footer-links a:hover { color: var(--ink); }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .read-progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 60; background: linear-gradient(90deg, var(--accent), var(--amber)); pointer-events: none; transition: width 80ms linear; }
+    .sticky-cta { position: fixed; left: 50%; bottom: 18px; z-index: 45; transform: translate(-50%, 110px); opacity: 0; pointer-events: none; transition: transform 240ms ease, opacity 240ms ease; display: inline-flex; align-items: center; gap: 14px; padding: 8px 10px 8px 18px; border-radius: 999px; background: rgba(11, 18, 32, 0.94); color: #F1F5F9; border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.36); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+    .sticky-cta.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .sticky-cta a { padding: 7px 14px; border-radius: 999px; background: #7ECBC5; color: #080B12; font-weight: 700; font-size: 13px; }
+    .sticky-cta a:hover { text-decoration: none; opacity: 0.92; }
+    .mock-track-row.playing-now { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+    .band-viz-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 860px) { .band-viz-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .band-viz-grid { grid-template-columns: 1fr; } }
+    .band-viz-card { text-align: left; background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius-card); padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; transition: transform 160ms ease, border-color 160ms ease; }
+    .band-viz-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .band-viz-card.active { border-color: var(--accent); box-shadow: 0 12px 26px -12px color-mix(in srgb, var(--accent) 45%, transparent); }
+    .band-viz-card svg { width: 100%; height: 48px; display: block; border-radius: 10px; background: var(--surface); }
+    .band-viz-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--accent); }
+    .hum-eq { display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 74px; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); margin: 12px 0; }
+    .hum-bar { width: 10px; border-radius: 999px; background: var(--accent); transition: height 280ms cubic-bezier(.22,1,.36,1); }
+    .hum-readout { font-family: "JetBrains Mono", monospace; font-size: 13.5px; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+    .postcard-stage { display: flex; gap: 18px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+    .postcard-frame { width: 152px; aspect-ratio: 4 / 5; border-radius: 18px; padding: 16px 12px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; background: #F5F7FA; color: #0F172A; border: 1px solid rgba(15, 23, 42, 0.12); box-shadow: var(--shadow); transition: background 240ms ease, color 240ms ease; flex-shrink: 0; }
+    .postcard-frame.is-oled { background: #000000; color: #F2C97D; border-color: rgba(242, 201, 125, 0.30); }
+    .postcard-frame img { width: 52px; height: 52px; border-radius: 14px; display: block; }
+    /* Mobile-Tailored Layout (iPhone Portrait <= 680px) */
+    @media (max-width: 680px) {
+      .wrap { padding: 0 16px; }
+      section { padding: 28px 0; scroll-margin-top: 102px; }
+      .nav-bar { padding: 8px 0 6px; gap: 8px; }
+      .nav-actions { width: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
+      .nav-actions::-webkit-scrollbar { display: none; }
+      .nav-actions > * { flex-shrink: 0; white-space: nowrap; }
+      .nav-link { min-height: 36px; font-size: 0.84rem; padding: 0 10px; background: var(--card); border: 1px solid var(--border); }
+      .pill-btn { min-height: 36px; padding: 0 12px; font-size: 0.82rem; }
+      .hero { padding: 16px 0 16px; gap: 16px; }
+      .hero-app-icon { width: 44px; height: 44px; border-radius: 12px; }
+      h1 { font-size: 1.65rem; line-height: 1.2; margin-bottom: 10px; }
+      .lead { font-size: 0.92rem; margin-bottom: 12px; }
+      .hero-meta { gap: 6px; font-size: 0.78rem; }
+      .meta-tag { padding: 5px 10px; border-radius: 10px; }
+      .hero-cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+      .hero-cta-row .pill-btn { width: 100%; min-height: 44px; padding: 0 10px; font-size: 0.82rem; }
+      .studio-card { padding: 14px; border-radius: 22px; }
+      .canvas-shell { height: 202px; touch-action: pan-y; }
+      .controls-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .band-btn { min-height: 46px; padding: 5px 4px; font-size: 0.78rem; }
+      .band-btn span.sub { font-size: 0.68rem; }
+      .preview-grid { padding: 16px 14px; gap: 18px; border-radius: 22px; }
+      .preview-tabs { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .preview-tab-card { padding: 10px 6px; text-align: center; border-radius: 14px; }
+      .preview-tab-card strong { font-size: 0.82rem; margin-bottom: 0; }
+      .preview-tab-card span { display: none; }
+      .ios-device { width: 246px; border-radius: 38px; padding: 9px; }
+      .band-viz-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .band-viz-card { padding: 13px; border-radius: 18px; gap: 7px; }
+      .band-viz-card svg { height: 38px; }
+      .card { padding: 16px; border-radius: 18px; }
+      .postcard-stage { justify-content: center; }
+      .sticky-cta { bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); padding: 7px 8px 7px 14px; gap: 10px; font-size: 12px; }
+      .sticky-cta span { overflow: hidden; text-overflow: ellipsis; }
+      footer { padding: 24px 0 max(82px, env(safe-area-inset-bottom)); }
+    }
+    a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button:active, .pill-btn:active { transform: scale(0.97); }
+    h2 { text-wrap: balance; }
   </style>
 </head>
 <body>
@@ -309,7 +373,7 @@
   <header>
     <div class="wrap nav-bar">
       <a class="brand" href="#field" id="brandLink" aria-label="咩哞 · Mie &amp; Mou">
-        <img class="miemou-icon-sync" src="../assets/apps/miemou-day.png" data-day="../assets/apps/miemou-day.png" data-dark="../assets/apps/miemou-dark.png" alt="咩哞声学共振盘图标" width="30" height="30">
+        <img class="miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞声学共振盘图标" width="30" height="30">
         <span data-i18n="brandTitle">咩哞 · Mie &amp; Mou</span>
       </a>
 
@@ -333,7 +397,7 @@
     <section class="hero" id="field">
       <div>
         <div class="hero-icon-row">
-          <img class="hero-app-icon miemou-icon-sync" src="../assets/apps/miemou-day.png" data-day="../assets/apps/miemou-day.png" data-dark="../assets/apps/miemou-dark.png" alt="咩哞应用图标" width="54" height="54">
+          <img class="hero-app-icon miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞应用图标" width="54" height="54">
           <div class="eyebrow"><span data-i18n="eyebrow">iOS 纯离线助眠白噪音与轻音乐</span></div>
         </div>
         <h1 data-i18n="heroTitle">纯离线助眠声波与轻音乐，睡前专注随时听。</h1>
@@ -396,7 +460,7 @@
     <section id="preview">
       <div class="sec-head">
         <h2 data-i18n="previewTitle">打开 iPhone 的三页声学工坊</h2>
-        <p data-i18n="previewLead">点选左侧任意标签，在右侧实机框里直观预览「声场 / 声库 / 工坊」界面与夜灯模式。</p>
+        <p data-i18n="previewLead">点选任意标签，在实机框里直观预览「声场 / 声库 / 工坊」界面与夜灯模式。</p>
       </div>
       <div class="preview-grid">
         <div class="preview-tabs" role="tablist" aria-label="切换咩哞 iOS 三页预览">
@@ -424,7 +488,7 @@
                   <span>声场 · Field</span><span>216 Hz</span>
                 </div>
                 <div class="mock-dial-ring">
-                  <img class="mock-dial-icon miemou-icon-sync" src="../assets/apps/miemou-day.png" data-day="../assets/apps/miemou-day.png" data-dark="../assets/apps/miemou-dark.png" alt="声场共振盘">
+                  <img class="mock-dial-icon miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="声场共振盘">
                   <strong style="font-size:20px;font-family:'JetBrains Mono',monospace">10.0 Hz</strong>
                   <small style="font-size:11px;opacity:.7">Alpha · 松弛心流</small>
                 </div>
@@ -459,7 +523,7 @@
                   <span>工坊 · OLED 夜灯</span><span>#000000</span>
                 </div>
                 <div class="mock-postcard">
-                  <img src="../assets/apps/miemou-dark.png" alt="共振明信片徽标" width="58" height="58">
+                  <img src="../assets/apps/miemou-dark.png?v=20261130i2" alt="共振明信片徽标" width="58" height="58">
                   <strong style="display:block;font-size:15px">今晚静听 · 25 分钟</strong>
                   <small style="opacity:.8;font-size:11.5px">432 Hz · 1080×1350 静态 PNG</small>
                 </div>
@@ -479,18 +543,80 @@
 
     <section id="pillars">
       <div class="sec-head">
-        <h2 data-i18n="pillarsTitle">三页一体的纯声学体验</h2>
-        <p data-i18n="pillarsLead">对应 iOS 端「声场 / 声库 / 工坊」统一架构，打开即直达共振驻波盘。</p>
+        <h2 data-i18n="pillarsTitle">四重声波频段可视化图谱</h2>
+        <p data-i18n="pillarsLead">点击任意波形卡片，即可实时切换上方共振主盘频段并试听和声。</p>
       </div>
-      <div class="grid-3" id="pillarsGrid"></div>
+      <div class="band-viz-grid" id="bandVizGrid" role="group" aria-label="四重声波频段可视化卡片">
+        <button type="button" class="band-viz-card" data-vizband="delta">
+          <div class="band-viz-meta"><span>Delta</span><span>2.5 Hz</span></div>
+          <svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 24 Q 45 4 90 24 T 180 24" fill="none" stroke="#6246A8" stroke-width="2.6"/></svg>
+          <strong style="font-size:15px;">深睡休整</strong>
+          <span style="font-size:12.5px;color:var(--muted);">极慢波幅，适合夜间入眠伴听</span>
+        </button>
+        <button type="button" class="band-viz-card" data-vizband="theta">
+          <div class="band-viz-meta"><span>Theta</span><span>6.0 Hz</span></div>
+          <svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 24 Q 22 6 45 24 T 90 24 T 135 24 T 180 24" fill="none" stroke="#A63C28" stroke-width="2.4"/></svg>
+          <strong style="font-size:15px;">午休放空</strong>
+          <span style="font-size:12.5px;color:var(--muted);">柔和慢节奏，舒缓短休与闭目冥想</span>
+        </button>
+        <button type="button" class="band-viz-card active" data-vizband="alpha">
+          <div class="band-viz-meta"><span>Alpha</span><span>10.0 Hz</span></div>
+          <svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 24 Q 15 6 30 24 T 60 24 T 90 24 T 120 24 T 150 24 T 180 24" fill="none" stroke="#2B6865" stroke-width="2.2"/></svg>
+          <strong style="font-size:15px;">看书专注</strong>
+          <span style="font-size:12.5px;color:var(--muted);">平稳清澈心流，工作阅读背景声</span>
+        </button>
+        <button type="button" class="band-viz-card" data-vizband="gamma">
+          <div class="band-viz-meta"><span>Gamma</span><span>40.0 Hz</span></div>
+          <svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 24 Q 7.5 6 15 24 T 30 24 T 45 24 T 60 24 T 75 24 T 90 24 T 105 24 T 120 24 T 135 24 T 150 24 T 165 24 T 180 24" fill="none" stroke="#256291" stroke-width="2"/></svg>
+          <strong style="font-size:15px;">清醒提神</strong>
+          <span style="font-size:12.5px;color:var(--muted);">高频细密脉冲，午后高效整理思绪</span>
+        </button>
+      </div>
     </section>
 
     <section id="details">
       <div class="sec-head">
-        <h2 data-i18n="techTitle">手工艺质感与隐私边界</h2>
-        <p data-i18n="techLead">所有数学运算、音高追踪与静心明信片渲染均在设备端直接完成。</p>
+        <h2 data-i18n="techTitle">本机声学交互实验室</h2>
+        <p data-i18n="techLead">轻哼调频与静态共振明信片均在 iPhone 本地实时完成，零录音、零上传。</p>
       </div>
-      <div class="grid-2" id="detailsGrid"></div>
+      <div class="grid-2">
+        <article class="card">
+          <h3>轻哼两秒 · 本机基频锁定</h3>
+          <p>点击下方嗓音预设，体验本机如何在内存中锁定基频并合成纯五度共振和声（不保存录音）。</p>
+          <div class="hum-eq" id="humEq" aria-hidden="true">
+            <span class="hum-bar" style="height:22px"></span><span class="hum-bar" style="height:40px"></span><span class="hum-bar" style="height:56px"></span><span class="hum-bar" style="height:48px"></span><span class="hum-bar" style="height:62px"></span><span class="hum-bar" style="height:44px"></span><span class="hum-bar" style="height:54px"></span><span class="hum-bar" style="height:34px"></span><span class="hum-bar" style="height:20px"></span>
+          </div>
+          <div class="hum-readout" id="humReadout">自然中音 174 Hz → 锁定 261 Hz 纯五度共振</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" role="group" aria-label="轻哼嗓音预设">
+            <button type="button" class="pill-btn" data-hum="110" data-humlabel="低沉男声 110 Hz → 锁定 165 Hz 纯五度共振">低沉男声 110 Hz</button>
+            <button type="button" class="pill-btn primary" data-hum="174" data-humlabel="自然中音 174 Hz → 锁定 261 Hz 纯五度共振">自然中音 174 Hz</button>
+            <button type="button" class="pill-btn" data-hum="220" data-humlabel="柔和女声 220 Hz → 锁定 330 Hz 纯五度共振">柔和女声 220 Hz</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>1080×1350 静态共振明信片预览</h3>
+          <p>每次离线静听后可单次导出 4:5 静态 PNG 留念，点击切换昼瓷与纯黑 OLED 夜灯版式。</p>
+          <div class="postcard-stage">
+            <div class="postcard-frame" id="postcardFrame">
+              <span style="font-size:10px;font-weight:700;opacity:.7;letter-spacing:.08em;">MIE &amp; MOU</span>
+              <div>
+                <img id="postcardIcon" src="../assets/apps/miemou-day.png?v=20261130i2" alt="共振明信片图标" width="52" height="52" style="margin:0 auto 8px;">
+                <strong id="postcardHz" style="display:block;font-size:17px;font-family:'JetBrains Mono',monospace;">10.0 Hz</strong>
+                <small id="postcardBand" style="font-size:11px;opacity:.75;">Alpha · 松弛心流</small>
+              </div>
+              <span style="font-size:10.5px;opacity:.72;">静听 25 分钟 · 1080×1350</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;flex:1;min-width:160px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;" role="group" aria-label="切换明信片样式">
+                <button type="button" class="pill-btn primary" data-pcstyle="day">昼瓷冷白</button>
+                <button type="button" class="pill-btn" data-pcstyle="oled">OLED 纯黑</button>
+              </div>
+              <p style="font-size:13px;color:var(--muted);margin:0;">纯本机 Canvas 离屏渲染，不连网、不读相册，仅在你点击保存时申请一次写入权限。</p>
+            </div>
+          </div>
+        </article>
+      </div>
     </section>
 
     <section id="safety">
@@ -504,7 +630,7 @@
   <footer>
     <div class="wrap footer-flex">
       <div style="display:inline-flex;align-items:center;gap:10px;">
-        <img class="miemou-icon-sync" src="../assets/apps/miemou-day.png" data-day="../assets/apps/miemou-day.png" data-dark="../assets/apps/miemou-dark.png" alt="咩哞图标" width="22" height="22" style="border-radius:6px;display:block;">
+        <img class="miemou-icon-sync" src="../assets/apps/miemou-day.png?v=20261130i2" data-day="../assets/apps/miemou-day.png?v=20261130i2" data-dark="../assets/apps/miemou-dark.png?v=20261130i2" alt="咩哞图标" width="22" height="22" style="border-radius:6px;display:block;">
         <span data-i18n="footerCopy">© 2026 磨石工坊 · Mosto Works · 咩哞 Mie &amp; Mou</span>
       </div>
       <div class="footer-links">
@@ -517,6 +643,8 @@
       </div>
     </div>
   </footer>
+  <div class="read-progress" id="mmReadBar" aria-hidden="true"></div>
+  <div class="sticky-cta" id="mmStickyCta" role="region" aria-label="返回声场试听"><span>咩哞 · 离线声波与 28 首室内乐</span><a href="#field">开启试听</a></div>
 
   <script>
     (() => {
@@ -589,7 +717,7 @@
           subDelta: "睡前放松", subTheta: "午休放空", subAlpha: "看书专注", subGamma: "清醒提神",
           playBtn: "开启离线试听", pauseBtn: "暂停试听", frissonBtn: "按住释放和声", frissonCharging: "蓄力和声中...",
           routeHeadphone: "耳机立体声", routeSpeaker: "外放轻柔脉动",
-          previewTitle: "打开 iPhone 的三页声学工坊", previewLead: "点选左侧任意标签，在右侧实机框里直观预览「声场 / 声库 / 工坊」界面与夜灯模式。",
+          previewTitle: "打开 iPhone 的三页声学工坊", previewLead: "点选任意标签，在实机框里直观预览「声场 / 声库 / 工坊」界面与夜灯模式。",
           m1Title: "01 声场 · 共振驻波盘", m1Desc: "冷白瓷质感共振主盘，1.5–42 Hz 无级微调；戴耳机自动立体声差频，外放自动切换柔和脉动。",
           m2Title: "02 声库 · 28 首双语室内乐", m2Desc: "12 组昼夜配方、8 枚古典和声胶囊，以及 28 首毛毡钢琴、大提琴与竖琴纯离线作品。",
           m3Title: "03 工坊 · OLED 琥珀夜灯与明信片", m3Desc: "纯黑 #000000 护眼暗屏盲操，支持单次离线导出 1080×1350 静态共振明信片。",
@@ -653,39 +781,13 @@
       }
 
       function renderCards() {
-        const pGrid = $("pillarsGrid");
-        pGrid.replaceChildren();
-        PILLARS.forEach((p, idx) => {
-          const card = document.createElement("article");
-          card.className = "card";
-          const iconWrap = document.createElement("div");
-          iconWrap.className = "card-icon";
-          iconWrap.style.color = activeAccent();
-          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-          svg.setAttribute("width", "22"); svg.setAttribute("height", "22");
-          svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
-          svg.innerHTML = PILLAR_PATHS[idx] || PILLAR_PATHS[0];
-          iconWrap.appendChild(svg);
-          const h3 = document.createElement("h3");
-          h3.textContent = state.lang === "zh" ? p.zhTitle : p.enTitle;
-          const body = document.createElement("p");
-          body.textContent = state.lang === "zh" ? p.zhBody : p.enBody;
-          card.append(iconWrap, h3, body);
-          pGrid.appendChild(card);
+        document.querySelectorAll("[data-vizband]").forEach((c) => {
+          c.classList.toggle("active", c.getAttribute("data-vizband") === state.band);
         });
-
-        const dGrid = $("detailsGrid");
-        dGrid.replaceChildren();
-        DETAILS.forEach((d) => {
-          const card = document.createElement("article");
-          card.className = "card";
-          const h3 = document.createElement("h3");
-          h3.textContent = state.lang === "zh" ? d.zhTitle : d.enTitle;
-          const body = document.createElement("p");
-          body.textContent = state.lang === "zh" ? d.zhBody : d.enBody;
-          card.append(h3, body);
-          dGrid.appendChild(card);
-        });
+        const pcHz = $("postcardHz"), pcBand = $("postcardBand");
+        const b = BANDS[state.band];
+        if (pcHz) pcHz.textContent = `${state.beatHz.toFixed(1)} Hz`;
+        if (pcBand) pcBand.textContent = state.lang === "zh" ? b.zh : b.en;
       }
 
       function syncWashButtons() {
@@ -768,7 +870,7 @@
       document.querySelectorAll("[data-track-hz]").forEach((row) => {
         row.addEventListener("click", () => {
           const freq = parseFloat(row.getAttribute("data-track-hz") || "261.6");
-          document.querySelectorAll("[data-track-hz]").forEach((r) => { r.style.borderColor = r === row ? "var(--accent)" : "var(--border)"; });
+          document.querySelectorAll("[data-track-hz]").forEach((r) => { r.classList.toggle("playing-now", r === row); });
           ensureAudioGraph();
           if (state.ctx && state.ctx.state === "suspended") state.ctx.resume().catch(() => {});
           if (state.ctx && state.master) {
@@ -998,6 +1100,68 @@
         }, { rootMargin: "-30% 0px -60% 0px" });
         navIds.forEach((id) => { const el = $(id); if (el) spy.observe(el); });
       }
+
+      const mmReadBar = $("mmReadBar"), mmStickyCta = $("mmStickyCta");
+      window.addEventListener("scroll", () => {
+        const y = window.scrollY || 0;
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        if (mmReadBar && h > 0) mmReadBar.style.width = Math.min(100, (y / h) * 100).toFixed(1) + "%";
+        if (mmStickyCta) mmStickyCta.classList.toggle("show", y > 560);
+      }, { passive: true });
+
+      /* Visual Lab: 4-Band Waveform Cards + Hum-to-Tune + Postcard Previewer */
+      document.querySelectorAll("[data-vizband]").forEach((card) => {
+        card.addEventListener("click", () => {
+          const bk = card.getAttribute("data-vizband");
+          if (!BANDS[bk]) return;
+          state.band = bk; state.beatHz = BANDS[bk].beat;
+          updateUI(); updateAudioParams(); triggerFrissonBloom(0.65); drawFrame(performance.now());
+        });
+      });
+      const humEq = $("humEq"), humReadout = $("humReadout");
+      const humHeights = {
+        "110": [46, 58, 42, 64, 52, 38, 44, 30, 22],
+        "174": [24, 42, 58, 50, 66, 46, 54, 36, 22],
+        "220": [18, 32, 48, 62, 54, 68, 56, 44, 28]
+      };
+      document.querySelectorAll("[data-hum]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const hz = parseFloat(btn.getAttribute("data-hum") || "174");
+          const lbl = btn.getAttribute("data-humlabel") || "";
+          document.querySelectorAll("[data-hum]").forEach((b) => { b.classList.toggle("primary", b === btn); });
+          if (humReadout) humReadout.textContent = lbl;
+          if (humEq) {
+            const arr = humHeights[String(hz)] || humHeights["174"];
+            humEq.querySelectorAll(".hum-bar").forEach((bar, i) => { bar.style.height = (arr[i] || 30) + "px"; });
+          }
+          ensureAudioGraph();
+          if (state.ctx && state.ctx.state === "suspended") state.ctx.resume().catch(() => {});
+          if (state.ctx && state.master) {
+            [1, 1.5].forEach((m, idx) => {
+              const t = state.ctx.currentTime + idx * 0.06;
+              const o = state.ctx.createOscillator(), g = state.ctx.createGain();
+              o.type = "sine"; o.frequency.value = hz * m;
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.exponentialRampToValueAtTime(0.08 / (idx + 1), t + 0.05);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+              o.connect(g).connect(state.master); o.start(t); o.stop(t + 1.25);
+            });
+            if (!state.playing) {
+              state.master.gain.setTargetAtTime(0.85, state.ctx.currentTime, 0.03);
+              setTimeout(() => { if (!state.playing && state.ctx && state.master) state.master.gain.setTargetAtTime(0.0001, state.ctx.currentTime, 0.12); }, 1250);
+            }
+          }
+        });
+      });
+      const pcFrame = $("postcardFrame"), pcIcon = $("postcardIcon");
+      document.querySelectorAll("[data-pcstyle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const isOled = btn.getAttribute("data-pcstyle") === "oled";
+          document.querySelectorAll("[data-pcstyle]").forEach((b) => { b.classList.toggle("primary", b === btn); });
+          if (pcFrame) pcFrame.classList.toggle("is-oled", isOled);
+          if (pcIcon) pcIcon.src = isOled ? "../assets/apps/miemou-dark.png?v=20261130i2" : "../assets/apps/miemou-day.png?v=20261130i2";
+        });
+      });
 
       updateUI();
       resizeCanvas();

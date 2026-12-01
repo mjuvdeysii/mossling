@@ -126,11 +126,17 @@ final class ScreenshotTests: XCTestCase {
     /// The 4-Screen Pure-Blood Narrative Tab Bar: 摸索 · 台灯 · 留念 · 工坊.
     func test38TabBar() {
         let m = model(); m.journal = true
+        func tabItem(_ title: String, _ sticker: String, _ fallback: String, _ selected: Bool) -> Label<Text, Image> {
+            if let img = TabBarIconCache.shared.icon(sticker: sticker, style: m.artStyle, selected: selected) {
+                return Label { Text(title) } icon: { Image(uiImage: img) }
+            }
+            return Label(title, systemImage: fallback)
+        }
         let v = TabView(selection: .constant(0)) {
-            Tab("摸索", systemImage: "leaf.fill", value: 0) { Palette.background }
-            Tab("台灯", systemImage: "lamp.desk", value: 1) { Palette.background }
-            Tab("留念", systemImage: "book.pages", value: 2) { Palette.background }
-            Tab("工坊", systemImage: "square.grid.2x2", value: 3) { Palette.background }
+            Tab(value: 0) { Palette.background } label: { tabItem("摸索", "ic_leaf_fill.webp", "leaf.fill", true) }
+            Tab(value: 1) { Palette.background } label: { tabItem("台灯", "ic_lamp_desk_fill.webp", "lamp.desk.fill", false) }
+            Tab(value: 2) { Palette.background } label: { tabItem("留念", "ic_book_pages_fill.webp", "book.pages.fill", false) }
+            Tab(value: 3) { Palette.background } label: { tabItem("工坊", "ic_square_grid_2x2_fill.webp", "square.grid.2x2.fill", false) }
         }
         shot("38_tabbar", height: 300, v.environment(m).environment(journal).tint(Palette.accent).fontDesign(.rounded))
         shot("38_tabbar_dark", dark: true, height: 300, v.environment(m).environment(journal).tint(Palette.accent).fontDesign(.rounded))

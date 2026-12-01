@@ -2,7 +2,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mosto键盘 · 全拼九宫格离线精准中文输入法</title>
 <meta name="description" content="Mosto键盘是磨石工坊 · Mosto Works 出品的纯离线 iOS 中文输入法，原生支持全拼全键盘与单手九宫格，并内置可选双拼方案，以触点几何纠错与零联网隐私守护每天的高频输入。">
 <meta property="og:type" content="website">
@@ -49,7 +49,8 @@ body{
   margin:0;
   background:var(--bg);
   color:var(--ink);
-  font:16px/1.68 "Plus Jakarta Sans","Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;
+  font:16px/1.68 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;
   -webkit-font-smoothing:antialiased;
 }
 a{color:var(--violet);text-decoration:none}
@@ -262,13 +263,83 @@ details p{margin:8px 0 0;color:var(--sub);font-size:14.5px}
 .kb-demo-pill.active{background:var(--violet);color:var(--on-violet);border-color:transparent}
 .theme-pill{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer}
 .ip-avatar{width:46px;height:46px;object-fit:contain;margin-bottom:6px;display:block}
+.read-progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;background:linear-gradient(90deg,var(--violet),var(--amber));pointer-events:none;transition:width 80ms linear}
+.layout-switch{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.layout-switch button{padding:4px 10px;border-radius:999px;border:none;background:none;color:var(--sub);font-size:12px;font-weight:700;cursor:pointer}
+.layout-switch button.active{background:var(--violet);color:var(--on-violet)}
+.t9-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.t9-cap{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 8%,transparent)}
+.t9-cap small{font-size:10px;font-weight:600;color:var(--sub)}
+.t9-cap.accent{background:var(--violet);color:var(--on-violet);border-color:transparent}
+.t9-cap.accent small{color:var(--on-violet);opacity:.85}
+.sticky-cta{position:fixed;left:50%;bottom:18px;z-index:45;transform:translate(-50%,110px);opacity:0;pointer-events:none;transition:transform 240ms ease,opacity 240ms ease;display:inline-flex;align-items:center;gap:14px;padding:8px 10px 8px 18px;border-radius:999px;background:rgba(19,23,36,.94);color:#F4F1FA;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 40px rgba(0,0,0,.36);font-size:13.5px;font-weight:600;white-space:nowrap}
+.sticky-cta.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.sticky-cta a{padding:7px 14px;border-radius:999px;background:#A78BFA;color:#130F21;font-weight:700;font-size:13px}
+.sticky-cta a:hover{text-decoration:none;opacity:.92}
+.viz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:900px){.viz-grid{grid-template-columns:1fr}}
+.viz-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.viz-stage{background:var(--surface-muted);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.viz-stage svg{width:100%;height:auto;display:block}
+.viz-pills{display:flex;gap:6px;flex-wrap:wrap}
+.viz-pill{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--sub);font-size:12px;font-weight:600;cursor:pointer}
+.viz-pill.active{background:var(--violet);color:var(--on-violet);border-color:transparent}
+.math-bubble{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:ui-monospace,monospace;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.math-cand{padding:5px 12px;border-radius:999px;border:none;background:var(--violet);color:var(--on-violet);font-weight:700;font-size:13px;cursor:pointer}
+.kb-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+@media (max-width:680px){.kb-metrics{grid-template-columns:1fr}}
+.kb-metric{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:4px}
+.kb-metric strong{font-size:22px;letter-spacing:-.02em;color:var(--violet)}
+.kb-metric span{font-size:13px;color:var(--sub)}
+@media (max-width:680px){
+  html,body{overflow-x:clip}
+  .topbar-inner{padding:10px 14px 8px;gap:8px}
+  nav{width:100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:8px;padding-bottom:2px}
+  nav::-webkit-scrollbar{display:none}
+  nav a,nav button{flex-shrink:0;white-space:nowrap}
+  nav a{padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px}
+  .wrap{padding:16px 14px max(80px,env(safe-area-inset-bottom))}
+  .hero{padding:18px 14px;border-radius:22px;gap:18px;grid-template-columns:minmax(0,1fr)}
+  .hero>*{min-width:0;max-width:100%}
+  .hero h1{font-size:24px;line-height:1.22}
+  .hero p{font-size:14px;margin-bottom:14px}
+  .hero-cta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hero-cta .btn-primary{grid-column:1 / -1;min-height:46px}
+  .hero-cta .btn-secondary{min-height:42px;padding:8px 10px;font-size:13.5px}
+  .hero-stage{padding:12px 10px;border-radius:18px;gap:10px;min-width:0;max-width:100%;overflow:hidden}
+  .preview-bar{padding:8px 10px;flex-wrap:wrap}
+  #kb-visual-grid{width:100%;min-width:0}
+  #kb-visual-grid>div{padding:0!important;gap:3px!important;width:100%;min-width:0}
+  .kcap{min-width:0;width:100%;padding:0;height:38px;font-size:13px;border-radius:7px}
+  .t9-cap{height:46px;min-width:0}
+  .kb-demo-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;max-width:100%}
+  .kb-demo-pills::-webkit-scrollbar{display:none}
+  .kb-demo-pill{flex-shrink:0;white-space:nowrap}
+  .section-head{margin:34px 0 14px}
+  .section-head h2{font-size:21px}
+  .viz-card{padding:16px 14px;border-radius:18px;min-width:0}
+  .kb-metrics{grid-template-columns:repeat(3,1fr);gap:8px}
+  .kb-metric{padding:12px 10px;border-radius:14px;min-width:0}
+  .kb-metric strong{font-size:17px}
+  .kb-metric span{font-size:11.5px;line-height:1.35}
+  .family-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  .family-grid .card{padding:12px 8px;border-radius:16px;text-align:center;min-width:0}
+  .family-grid .ip-avatar{margin:0 auto 6px;width:48px;height:48px}
+  .family-grid .member-tag,.family-grid p{display:none}
+  .family-grid h3{font-size:14px;margin:0!important}
+  .card{padding:18px 16px;border-radius:18px}
+  .sticky-cta{bottom:max(14px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px);padding:7px 8px 7px 14px;gap:10px;font-size:12px}
+  .sticky-cta span{overflow:hidden;text-overflow:ellipsis}
+}
+a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active,.btn:active{transform:scale(0.97)}
+h1,h2{text-wrap:balance}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.001ms!important}}
-
 </style>
 <link rel="canonical" href="https://mostoworks.com/keyboard/">
 </head>
 <body>
-<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img id="kb-app-icon" src="../assets/apps/keyboard-day.png" data-day="../assets/apps/keyboard-day.png" data-dark="../assets/apps/keyboard-dark.png" alt="Mosto键盘图标" width="26" height="26" style="border-radius:7px;"><span>Mosto键盘</span></a><nav><a href="../index.html" style="font-weight:700;color:var(--ink);">← 磨石工坊</a><a href="#demo" aria-current="page">在线试打</a><a href="#features">核心能力</a><a href="#family">三位伙伴</a><a href="#support">三步启用</a><a href="../mossotto.html">摸索台灯</a><a href="../miemou/">咩哞</a><button class="theme-pill" id="kb-theme-btn" type="button">月夜</button></nav></div></header>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html"><img id="kb-app-icon" src="../assets/apps/keyboard-day.png?v=20261130i2" data-day="../assets/apps/keyboard-day.png?v=20261130i2" data-dark="../assets/apps/keyboard-dark.png?v=20261130i2" alt="Mosto键盘图标" width="26" height="26" style="border-radius:7px;"><span>Mosto键盘</span></a><nav><a href="../index.html" style="font-weight:700;color:var(--ink);">← 磨石工坊</a><a href="#demo" aria-current="page">在线试打</a><a href="#features">核心能力</a><a href="#family">三位伙伴</a><a href="#support">三步启用</a><a href="../mossotto.html">摸索台灯</a><a href="../miemou/">咩哞</a><button class="theme-pill" id="kb-theme-btn" type="button">月夜</button></nav></div></header>
 <main class="wrap">
   <section class="hero" id="demo">
     <div>
@@ -277,7 +348,7 @@ details p{margin:8px 0 0;color:var(--sub);font-size:14.5px}
         <span class="pill pill-moss">全拼 · 九宫格 · 小鹤双拼 · 免完全访问</span>
       </div>
       <h1>iOS 纯离线中文输入法，手滑按偏照样出对字</h1>
-      <p>原生支持 26 键全拼、单手九宫格与小鹤双拼。内置 34.6 万本机词库，不联网、不读剪贴板，直接在右侧点字母键就能试打。</p>
+      <p>原生支持 26 键全拼、单手九宫格与小鹤双拼。内置 34.6 万本机词库，不联网、不读剪贴板，直接点键盘就能在线试打。</p>
       <div class="hero-cta">
         <a class="btn btn-primary" href="https://testflight.apple.com/join/WakjSuwF" target="_blank" rel="noopener noreferrer">加入 TestFlight 公测</a>
         <a class="btn btn-secondary" href="#support">三步启用指引</a>
@@ -285,14 +356,35 @@ details p{margin:8px 0 0;color:var(--sub);font-size:14.5px}
       </div>
     </div>
   <div class="hero-stage" aria-label="Mosto键盘真机在线纠错试玩">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:12px;font-weight:700;color:var(--sub);">在线真实试打 · 支持切换布局</span>
+      <div class="layout-switch" role="group" aria-label="切换26键与九宫格">
+        <button type="button" class="active" data-kbmode="qwerty">26 键全拼</button>
+        <button type="button" data-kbmode="t9">单手九宫格</button>
+      </div>
+    </div>
     <div class="preview-bar">
-      <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;"><img src="../assets/ip/mosto_day.png" data-day="../assets/ip/mosto_day.png" data-dark="../assets/ip/mosto_night.png" alt="Mosto" width="24" height="24" style="object-fit:contain;"><span id="kb-input-view" style="font-family:monospace;font-weight:700;color:var(--violet);">nihap</span><div class="preview-cands" id="kb-cands"><button type="button" id="kb-c1" style="background:none;border:none;color:var(--ink);font:inherit;cursor:pointer;padding:2px 6px;">你好</button><button type="button" id="kb-c2" style="background:none;border:none;color:var(--sub);font:inherit;font-weight:500;cursor:pointer;padding:2px 6px;">你好吗</button><button type="button" id="kb-c3" style="background:none;border:none;color:var(--sub);font:inherit;font-weight:500;cursor:pointer;padding:2px 6px;">你好呀</button></div></div>
+      <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;"><img src="../assets/ip/mosto_day.png?v=20261130i2" data-day="../assets/ip/mosto_day.png?v=20261130i2" data-dark="../assets/ip/mosto_night.png?v=20261130i2" alt="Mosto" width="24" height="24" style="object-fit:contain;"><span id="kb-input-view" style="font-family:monospace;font-weight:700;color:var(--violet);">nihap</span><div class="preview-cands" id="kb-cands"><button type="button" id="kb-c1" style="background:none;border:none;color:var(--ink);font:inherit;cursor:pointer;padding:2px 6px;">你好</button><button type="button" id="kb-c2" style="background:none;border:none;color:var(--sub);font:inherit;font-weight:500;cursor:pointer;padding:2px 6px;">你好吗</button><button type="button" id="kb-c3" style="background:none;border:none;color:var(--sub);font:inherit;font-weight:500;cursor:pointer;padding:2px 6px;">你好呀</button></div></div>
       <span class="preview-fix" id="kb-fix">按偏 p 自动纠为 o</span>
     </div>
     <div id="kb-visual-grid" style="display:flex;flex-direction:column;gap:5px;">
       <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:4px;"><button type="button" class="kcap" data-k="q">q</button><button type="button" class="kcap" data-k="w">w</button><button type="button" class="kcap" data-k="e">e</button><button type="button" class="kcap" data-k="r">r</button><button type="button" class="kcap" data-k="t">t</button><button type="button" class="kcap" data-k="y">y</button><button type="button" class="kcap" data-k="u">u</button><button type="button" class="kcap" data-k="i">i</button><button type="button" class="kcap amber" data-k="o">o</button><button type="button" class="kcap accent" data-k="p">p</button></div>
       <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:4px;padding:0 12px;"><button type="button" class="kcap" data-k="a">a</button><button type="button" class="kcap" data-k="s">s</button><button type="button" class="kcap" data-k="d">d</button><button type="button" class="kcap" data-k="f">f</button><button type="button" class="kcap" data-k="g">g</button><button type="button" class="kcap" data-k="h">h</button><button type="button" class="kcap" data-k="j">j</button><button type="button" class="kcap" data-k="k">k</button><button type="button" class="kcap" data-k="l">l</button></div>
       <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:0 22px;"><button type="button" class="kcap" data-k="z">z</button><button type="button" class="kcap" data-k="x">x</button><button type="button" class="kcap" data-k="c">c</button><button type="button" class="kcap" data-k="v">v</button><button type="button" class="kcap" data-k="b">b</button><button type="button" class="kcap" data-k="n">n</button><button type="button" class="kcap" data-k="m">m</button><button type="button" class="kcap" data-k="back" aria-label="退格" style="font-size:12px;">删</button></div>
+    </div>
+    <div id="kb-t9-grid" class="t9-grid" hidden>
+      <button type="button" class="t9-cap" data-t9="1">1<small>符号</small></button>
+      <button type="button" class="t9-cap" data-t9="2">2<small>ABC</small></button>
+      <button type="button" class="t9-cap" data-t9="3">3<small>DEF</small></button>
+      <button type="button" class="t9-cap" data-t9="4">4<small>GHI</small></button>
+      <button type="button" class="t9-cap" data-t9="5">5<small>JKL</small></button>
+      <button type="button" class="t9-cap" data-t9="6">6<small>MNO</small></button>
+      <button type="button" class="t9-cap" data-t9="7">7<small>PQRS</small></button>
+      <button type="button" class="t9-cap" data-t9="8">8<small>TUV</small></button>
+      <button type="button" class="t9-cap" data-t9="9">9<small>WXYZ</small></button>
+      <button type="button" class="t9-cap" data-t9="clear">清空<small>重置</small></button>
+      <button type="button" class="t9-cap" data-t9="0">0<small>空格</small></button>
+      <button type="button" class="t9-cap" data-t9="back">删<small>退格</small></button>
     </div>
     <div class="kb-demo-pills" role="group" aria-label="点击体验日常手滑纠错">
       <button type="button" class="kb-demo-pill active" data-c1="你好" data-c2="你好吗" data-c3="你好呀" data-fix="按偏 p 自动纠为 o" data-hit="p" data-target="o">nihap → 你好</button>
@@ -308,42 +400,85 @@ details p{margin:8px 0 0;color:var(--sub);font-size:14.5px}
 </section>
 
   <div id="features" class="section-head">
-    <span class="pill">六大核心能力</span>
-    <h2>为大众高频中文输入而设的精准引擎</h2>
-    <p>打开就能安心打字，把每天用得最多的输入体验做顺手。</p>
+    <span class="pill">可视化交互实验室</span>
+    <h2>看得见、点得动的离线中文引擎</h2>
+    <p>把触点几何纠错、行内实时心算与纯本机隐私链路直接拆开给你看。</p>
   </div>
-  <section class="bento">
-    <article class="card">
-      <div class="icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h2M11 10h2M15 10h2M8 14h8"/></svg></div>
-      <h3>全拼全键盘，整句直接顺打</h3>
-      <p>针对日常全拼习惯优化整句解码、简拼（如 bzd）与中英混输，长句首词精准命中，无需逐词确认。</p>
+  <section class="viz-grid">
+    <article class="viz-card">
+      <div>
+        <span class="pill pill-amber">触点几何纠错</span>
+        <h3 style="margin:8px 0 4px;font-size:18px;">手滑按偏邻键，2D 概率场自动拉回</h3>
+        <p style="margin:0;font-size:13.5px;color:var(--sub);">点下方场景，观察拇指落点与热力轮廓如何自动纠偏。</p>
+      </div>
+      <div class="viz-stage">
+        <svg id="kbHeatSvg" viewBox="0 0 300 132" role="img" aria-label="触点几何热力纠错示意图">
+          <rect x="16" y="18" width="82" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+          <rect x="109" y="18" width="82" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+          <rect x="202" y="18" width="82" height="46" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+          <text id="hmK1" x="57" y="47" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">i</text>
+          <text id="hmK2" x="150" y="47" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">o</text>
+          <text id="hmK3" x="243" y="47" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">p</text>
+          <circle id="hmHalo" cx="212" cy="42" r="26" fill="var(--violet)" opacity="0.18"/>
+          <circle id="hmDot" cx="212" cy="42" r="7" fill="var(--violet)"/>
+          <path id="hmArrow" d="M 205 42 Q 180 12 156 38" fill="none" stroke="var(--amber)" stroke-width="2.6" stroke-dasharray="4 3"/>
+          <circle id="hmTarget" cx="150" cy="42" r="9" fill="none" stroke="var(--amber)" stroke-width="2.6"/>
+          <rect x="16" y="78" width="268" height="38" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+          <text id="hmLabel" x="150" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="var(--violet)">nihap · 落点偏右 → 96% 纠回「你好」</text>
+        </svg>
+        <div class="viz-pills" role="group" aria-label="切换纠错热力场景">
+          <button type="button" class="viz-pill active" data-hm="nihap">nihap → 你好</button>
+          <button type="button" class="viz-pill" data-hm="woxiangg">woxiangg → 我想</button>
+          <button type="button" class="viz-pill" data-hm="bzd">bzd → 不知道</button>
+        </div>
+      </div>
     </article>
-    <article class="card">
-      <div class="icon-box otto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></div>
-      <h3>九宫格全拼，单手顺滑跟手</h3>
-      <p>2–9 键单手快速拼词，左侧动态拼音微调栏随打随选，右侧独立符号面板保持底栏零漂移。</p>
+
+    <article class="viz-card">
+      <div>
+        <span class="pill">行内四则心算</span>
+        <h3 style="margin:8px 0 4px;font-size:18px;">聊天算账免切计算器，打等号直接出结果</h3>
+        <p style="margin:0;font-size:13.5px;color:var(--sub);">点算式立即在候选栏算好，点右侧紫色结果可直接上屏。</p>
+      </div>
+      <div class="viz-stage">
+        <div class="math-bubble">
+          <span id="mathInput" style="color:var(--ink);font-weight:700;">晚饭 AA：128*3=</span>
+          <button type="button" class="math-cand" id="mathResultBtn">= 384</button>
+        </div>
+        <div id="mathHint" style="font-size:12px;color:var(--sub);">点击紫色候选芯片，把答案直接拼进输入框</div>
+        <div class="viz-pills" role="group" aria-label="切换行内算式">
+          <button type="button" class="viz-pill active" data-expr="晚饭 AA：128*3=" data-ans="384">128*3=</button>
+          <button type="button" class="viz-pill" data-expr="人均分摊：256/4=" data-ans="64">256/4=</button>
+          <button type="button" class="viz-pill" data-expr="买菜合计：99+45=" data-ans="144">99+45=</button>
+          <button type="button" class="viz-pill" data-expr="立减优惠：1800-360=" data-ans="1440">1800-360=</button>
+        </div>
+      </div>
     </article>
-    <article class="card">
-      <div class="icon-box amber"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
-      <h3>手滑按歪、多按，照样出对字</h3>
-      <p>单手打字按偏邻键或多按尾键，自动帮你改成对的词，也能一键撤回。</p>
-    </article>
-    <article class="card">
-      <div class="icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
-      <h3>手机自带 34 万常用词，断网也秒出词</h3>
-      <p>34 万日常高频词装进手机本地，坐飞机、进电梯没信号照样秒出词。</p>
-    </article>
-    <article class="card">
-      <div class="icon-box moss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9.5 12.2l1.8 1.8 3.6-3.8"/></svg></div>
-      <h3>不用开联网权限，不偷看剪贴板</h3>
-      <p>不用开「允许完全访问」就能完整打字，不联网、不读剪贴板。</p>
-    </article>
-    <article class="card">
-      <div class="icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
-      <h3>高效手势与可选双拼支持</h3>
-      <p>自带标点轻上滑、空格游标微调、行内四则心算与横滑表情/颜文字面板，并可在设置中按需开启双拼方案。</p>
+
+    <article class="viz-card">
+      <div>
+        <span class="pill pill-moss">零联网隐私链路</span>
+        <h3 style="margin:8px 0 4px;font-size:18px;">免开「允许完全访问」，按键绝不出手机</h3>
+        <p style="margin:0;font-size:13.5px;color:var(--sub);">全部解码与个人词频锁在本机沙盒，不读剪贴板、不连云端。</p>
+      </div>
+      <div class="viz-stage">
+        <svg viewBox="0 0 300 132" role="img" aria-label="本机离线隐私流图对比">
+          <rect x="10" y="12" width="280" height="52" rx="12" fill="var(--surface)" stroke="var(--moss)" stroke-width="1.6"/>
+          <text x="22" y="31" font-size="11" font-weight="700" fill="var(--moss)">Mosto键盘 · 100% 本机沙盒</text>
+          <text x="22" y="51" font-size="12" font-weight="700" fill="var(--ink)">按键 → 9.70 MB 本机词库 → 直接上屏</text>
+          <rect x="10" y="76" width="280" height="44" rx="12" fill="var(--surface)" stroke="var(--line)" stroke-dasharray="4 3"/>
+          <text x="22" y="95" font-size="11" font-weight="700" fill="var(--sub)">常规云端键盘 · 需完全访问</text>
+          <text x="22" y="111" font-size="11.5" fill="var(--sub)">按键 / 剪贴板 ⇢ 上传云端服务器 ⇢ 回传</text>
+        </svg>
+        <div style="font-size:12px;color:var(--moss);font-weight:700;">0 网络请求 · 0 剪贴板读取 · 一键清空个人词频</div>
+      </div>
     </article>
   </section>
+  <div class="kb-metrics" aria-label="核心技术规格">
+    <div class="kb-metric"><strong>346,768</strong><span>本机常用词条（含日常口语与高频短语）</span></div>
+    <div class="kb-metric"><strong>9.70 MB</strong><span>紧凑本地索引，断网电梯地库毫秒出词</span></div>
+    <div class="kb-metric"><strong>3 合 1</strong><span>26 键全拼 · 单手九宫格 · 小鹤双拼自由切换</span></div>
+  </div>
 
   <div id="family" class="section-head">
     <span class="pill pill-amber">磨石工坊 · Mosto Works</span>
@@ -352,19 +487,19 @@ details p{margin:8px 0 0;color:var(--sub);font-size:14.5px}
   </div>
   <section class="family-grid">
     <article class="card">
-      <img class="ip-avatar" src="../assets/ip/ip_moss_idle.webp" alt="Moss 3D 软石形象" width="54" height="54" loading="lazy">
+      <img class="ip-avatar" src="../assets/ip/moss_icon.png?v=20261130i2" alt="Moss 2.5D 软石形象" width="54" height="54" loading="lazy">
       <div class="member-tag">Moss · 摸索与好奇心</div>
       <h3 style="margin:4px 0 6px">Moss</h3>
       <p style="color:var(--sub);margin:0;font-size:14.5px">顶着薄荷嫩芽的苔绿小鹅卵石，象征每一次下意识探索时的轻快与克制。</p>
     </article>
     <article class="card">
-      <img class="ip-avatar" src="../assets/ip/mosto_day.png" data-day="../assets/ip/mosto_day.png" data-dark="../assets/ip/mosto_night.png" alt="Mosto 3D 小魔王形象" width="54" height="54" loading="lazy">
+      <img class="ip-avatar" src="../assets/ip/mosto_day.png?v=20261130i2" data-day="../assets/ip/mosto_day.png?v=20261130i2" data-dark="../assets/ip/mosto_night.png?v=20261130i2" alt="Mosto 3D 小魔王形象" width="54" height="54" loading="lazy">
       <div class="member-tag">Mosto · 键盘里的伙伴</div>
       <h3 style="margin:4px 0 6px">Mosto</h3>
       <p style="color:var(--sub);margin:0;font-size:14.5px">住在键盘底栏的紫色小魔王：单击切面板、长按直达控制台，安静陪你打完每一句话。</p>
     </article>
     <article class="card">
-      <img class="ip-avatar" src="../assets/ip/ip_otto_idle.webp" alt="Otto 3D 台灯形象" width="54" height="54" loading="lazy">
+      <img class="ip-avatar" src="../assets/ip/otto_icon.png?v=20261130i2" alt="Otto 2.5D 台灯形象" width="54" height="54" loading="lazy">
       <div class="member-tag">Otto · 台灯与柔和陪伴</div>
       <h3 style="margin:4px 0 6px">Otto</h3>
       <p style="color:var(--sub);margin:0;font-size:14.5px">头顶暖金灯珠的深蓝台灯大人，在深夜里为键盘与床头调亮一束不刺眼的微光。</p>
@@ -421,6 +556,8 @@ details p{margin:8px 0 0;color:var(--sub);font-size:14.5px}
     </div>
   </section>
 
+  <div class="read-progress" id="kbReadBar" aria-hidden="true"></div>
+  <div class="sticky-cta" id="kbStickyCta" role="region" aria-label="快速启用Mosto键盘"><span>Mosto键盘 · 纯离线免完全访问</span><a href="#support">三步启用</a></div>
   <footer><div class="footer-brand"><a href="../index.html" aria-label="磨石工坊 · Mosto Works"><picture><source srcset="../brand/mosto-works-lockup-dark.svg" media="(prefers-color-scheme: dark)"><img src="../brand/mosto-works-lockup.svg" alt="磨石工坊 · Mosto Works" height="22"></picture></a><span>Mosto键盘 · 纯离线零追踪 · © 2026 磨石工坊 · Mosto Works</span></div><div class="footer-links"><a href="../index.html">← 磨石工坊总站</a><a href="../mossotto.html">摸索台灯</a><a href="../miemou/">咩哞</a><a href="privacy.html">隐私政策</a><a href="terms.html">用户协议</a><a href="notices.html">致谢与合规</a><a href="#support">官方支持</a></div></footer>
 </main>
 <script>
@@ -517,6 +654,95 @@ details p{margin:8px 0 0;color:var(--sub);font-size:14.5px}
       syncKb();
     });
   });
+  var qwGrid = document.getElementById("kb-visual-grid");
+  var t9Grid = document.getElementById("kb-t9-grid");
+  var t9Map = {
+    "6442":["你好","你好吗","你好呀","九宫格单手匹配：6-4-4-2"],
+    "9694":["我想","我想说","我想去","九宫格单手匹配：9-6-9-4"],
+    "293":["不知道","不知情","标志着","九宫格简拼：2-9-3"],
+    "6464":["明天","明天见","明朝","九宫格高频联想"],
+    "9262":["晚安","晚安啦","晚点","九宫格高频匹配"]
+  };
+  document.querySelectorAll("[data-kbmode]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var isT9 = b.getAttribute("data-kbmode") === "t9";
+      document.querySelectorAll("[data-kbmode]").forEach(function(x){ x.classList.toggle("active", x === b); });
+      if(qwGrid) qwGrid.style.display = isT9 ? "none" : "flex";
+      if(t9Grid) t9Grid.hidden = !isT9;
+      buf = isT9 ? "6442" : "nihap";
+      committed = "";
+      if(isT9){
+        if(inpView) inpView.textContent = "6442";
+        if(c1) c1.textContent = "你好"; if(c2) c2.textContent = "你好吗"; if(c3) c3.textContent = "你好呀";
+        if(fix) fix.textContent = "九宫格单手匹配：6-4-4-2（点数字键试打）";
+      } else { syncKb(); }
+    });
+  });
+  document.querySelectorAll("[data-t9]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var v = btn.getAttribute("data-t9") || "";
+      btn.classList.add("accent");
+      setTimeout(function(){ btn.classList.remove("accent"); }, 160);
+      if(v === "clear"){ buf = ""; committed = ""; }
+      else if(v === "back"){ if(buf.length) buf = buf.slice(0,-1); else committed = committed.slice(0,-1); }
+      else if(v === "0"){ if(c1 && c1.textContent){ committed = (committed + c1.textContent).slice(-12); buf = ""; } }
+      else { if(buf === "6442" && !committed) buf = ""; buf = (buf + v).slice(0, 8); }
+      if(inpView) inpView.textContent = (committed ? committed + " " : "") + (buf || "点 2-9 键试打");
+      var h = t9Map[buf];
+      if(!h && buf){ Object.keys(t9Map).some(function(k){ if(k.indexOf(buf)===0){ h = t9Map[k]; return true; } return false; }); }
+      if(h){ c1.textContent = h[0]; c2.textContent = h[1]; c3.textContent = h[2]; fix.textContent = h[3]; }
+      else if(buf){ c1.textContent = buf; c2.textContent = "你好"; c3.textContent = "好的"; fix.textContent = "试试九宫格：6442 / 9694 / 293"; }
+      else { c1.textContent = "你好"; c2.textContent = "谢谢"; c3.textContent = "晚安"; fix.textContent = "已上屏，可继续点数字键"; }
+    });
+  });
+  /* Visual Lab: Touch-Geometry Heatmap + Inline Math */
+  var hmScenarios = {
+    nihap: { k1:"i", k2:"o", k3:"p", dx:212, tx:150, path:"M 205 42 Q 180 12 156 38", label:"nihap · 落点偏右 → 96% 纠回「你好」" },
+    woxiangg: { k1:"f", k2:"g", k3:"h", dx:168, tx:150, path:"M 168 42 Q 159 18 150 38", label:"woxiangg · 尾键连击去抖 → 98% 纠回「我想」" },
+    bzd: { k1:"b", k2:"z", k3:"d", dx:57, tx:243, path:"M 64 42 Q 150 6 236 38", label:"bzd · 三键简拼联合解码 → 99% 直出「不知道」" }
+  };
+  document.querySelectorAll("[data-hm]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-hm") || "nihap";
+      var d = hmScenarios[key]; if(!d) return;
+      document.querySelectorAll("[data-hm]").forEach(function(b){ b.classList.toggle("active", b === btn); });
+      var k1 = document.getElementById("hmK1"), k2 = document.getElementById("hmK2"), k3 = document.getElementById("hmK3");
+      var halo = document.getElementById("hmHalo"), dot = document.getElementById("hmDot"), tgt = document.getElementById("hmTarget");
+      var arrow = document.getElementById("hmArrow"), lbl = document.getElementById("hmLabel");
+      if(k1) k1.textContent = d.k1; if(k2) k2.textContent = d.k2; if(k3) k3.textContent = d.k3;
+      if(halo) halo.setAttribute("cx", d.dx); if(dot) dot.setAttribute("cx", d.dx); if(tgt) tgt.setAttribute("cx", d.tx);
+      if(arrow) arrow.setAttribute("d", d.path); if(lbl) lbl.textContent = d.label;
+    });
+  });
+  var mathInp = document.getElementById("mathInput"), mathRes = document.getElementById("mathResultBtn"), mathHint = document.getElementById("mathHint");
+  var curExpr = "晚饭 AA：128*3=", curAns = "384";
+  document.querySelectorAll("[data-expr]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("[data-expr]").forEach(function(b){ b.classList.toggle("active", b === btn); });
+      curExpr = btn.getAttribute("data-expr") || ""; curAns = btn.getAttribute("data-ans") || "";
+      if(mathInp) mathInp.textContent = curExpr;
+      if(mathRes) mathRes.textContent = "= " + curAns;
+      if(mathHint) mathHint.textContent = "点击紫色候选芯片，把答案直接拼进输入框";
+    });
+  });
+  if(mathRes){
+    mathRes.addEventListener("click", function(){
+      if(mathInp) mathInp.textContent = curExpr + curAns;
+      if(mathHint) mathHint.textContent = "已上屏：" + curAns + "（点下方其他算式继续试）";
+    });
+  }
+  var rBar = document.getElementById("kbReadBar");
+  var sCta = document.getElementById("kbStickyCta");
+  var supSec = document.getElementById("support");
+  window.addEventListener("scroll", function(){
+    var y = window.scrollY || 0;
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    if(rBar && h > 0) rBar.style.width = Math.min(100, (y / h) * 100).toFixed(1) + "%";
+    if(sCta){
+      var nearSup = supSec ? supSec.getBoundingClientRect().top < window.innerHeight - 100 : false;
+      sCta.classList.toggle("show", y > 460 && !nearSup);
+    }
+  }, { passive: true });
 })();
 </script>
 

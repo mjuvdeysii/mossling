@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import ImageIO
 import LocalAuthentication
 import TipKit
 
@@ -325,9 +327,18 @@ struct RootView: View {
         }
     }
 
-    /// Crisp unified SF Symbol mark for the 4-Screen Pure-Blood Narrative Tab Bar: 摸索 · 台灯 · 留念 · 工坊.
-    private func tabLabel(_ title: String, symbol: String, selectedSymbol: String, value: Int) -> Label<Text, Image> {
-        Label(title, systemImage: router.selectedTab == value ? selectedSymbol : symbol)
+    /// Original 3D soft-vinyl / 2D watercolor dual-state mark for the 4-Tab Bar (`摸索 · 台灯 · 留念 · 工坊`),
+    /// following `ArtStyle` with full colour when selected and quietened `0.35` saturation + `0.18` warm stone blend when unselected.
+    private func tabLabel(_ title: String, sticker: String, fallbackSymbol: String, value: Int) -> Label<Text, Image> {
+        let selected = (router.selectedTab == value)
+        if let uiImg = TabBarIconCache.shared.icon(sticker: sticker, style: app.artStyle, selected: selected) {
+            return Label {
+                Text(title)
+            } icon: {
+                Image(uiImage: uiImg)
+            }
+        }
+        return Label(title, systemImage: fallbackSymbol)
     }
 
     private var tabView: some View {
@@ -338,28 +349,28 @@ struct RootView: View {
                     TodayView(path: $r.explorePath).exploreRoutes(path: $r.explorePath)
                 }
                 .environment(\.zoomNS, zoomToday)
-            } label: { tabLabel(L10n.t("摸索", "Explore"), symbol: "leaf", selectedSymbol: "leaf.fill", value: AppTab.explore.rawValue) }
+            } label: { tabLabel(L10n.t("摸索", "Explore"), sticker: "ic_leaf_fill.webp", fallbackSymbol: "leaf.fill", value: AppTab.explore.rawValue) }
 
             Tab(value: AppTab.lamp.rawValue) {
                 NavigationStack(path: $r.lampPath) {
                     LampHubView(path: $r.lampPath).lampRoutes()
                 }
                 .environment(\.zoomNS, zoomJournal)
-            } label: { tabLabel(L10n.t("台灯", "Lamp"), symbol: "lamp.desk", selectedSymbol: "lamp.desk.fill", value: AppTab.lamp.rawValue) }
+            } label: { tabLabel(L10n.t("台灯", "Lamp"), sticker: "ic_lamp_desk_fill.webp", fallbackSymbol: "lamp.desk.fill", value: AppTab.lamp.rawValue) }
 
             Tab(value: AppTab.keepsakes.rawValue) {
                 NavigationStack(path: $r.keepsakesPath) {
                     JourneyHubView(isRootTab: true).keepsakesRoutes()
                 }
                 .environment(\.zoomNS, zoomJourney)
-            } label: { tabLabel(L10n.t("留念", "Keepsakes"), symbol: "book.pages", selectedSymbol: "book.pages.fill", value: AppTab.keepsakes.rawValue) }
+            } label: { tabLabel(L10n.t("留念", "Keepsakes"), sticker: "ic_book_pages_fill.webp", fallbackSymbol: "book.pages.fill", value: AppTab.keepsakes.rawValue) }
 
             Tab(value: AppTab.studio.rawValue) {
                 NavigationStack(path: $r.studioPath) {
                     YouView(path: $r.studioPath).studioRoutes()
                 }
                 .environment(\.zoomNS, zoomYou)
-            } label: { tabLabel(L10n.t("工坊", "Studio"), symbol: "square.grid.2x2", selectedSymbol: "square.grid.2x2.fill", value: AppTab.studio.rawValue) }
+            } label: { tabLabel(L10n.t("工坊", "Studio"), sticker: "ic_square_grid_2x2_fill.webp", fallbackSymbol: "square.grid.2x2.fill", value: AppTab.studio.rawValue) }
         }
         .environment(\.night, app.theme == .light ? false : (night || resolvedDark))
         // a light tick as the chosen tab changes, like turning to a tabbed page
@@ -932,3 +943,102 @@ struct OnboardingView: View {
 }
 
 private struct DocName: Identifiable { let id: String }
+
+/// Renders and caches 30pt `@3x` `.alwaysOriginal` 3D soft-vinyl & 2D watercolor tab bar icons across all 4 tabs,
+/// reproducing the exact `tools/tab_icons3d.py` & `tools/tab_icons2d.py` unselected quietening formula.
+@MainActor
+final class TabBarIconCache {
+    static let shared = TabBarIconCache()
+    private var cache: [String: UIImage] = [:]
+
+    func icon(sticker: String, style: ArtStyle, selected: Bool) -> UIImage? {
+        let key = "\(sticker)|\(style.rawValue)|\(selected ? 1 : 0)"
+        if let hit = cache[key] { return hit }
+        let fileName = style == .flat ? ("2d_" + sticker) : sticker
+        guard let url = Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: "art"),
+              let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let rawCG = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+        guard let rendered = Self.renderTabCG(from: rawCG, quiet: !selected) else { return nil }
+        let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
+        cache[key] = img
+        return img
+    }
+
+    private static func renderTabCG(from cg: CGImage, quiet: Bool) -> CGImage? {
+        let sw = cg.width, sh = cg.height
+        guard sw > 0, sh > 0 else { return nil }
+        let cs = CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
+        var srcBuf = [UInt8](repeating: 0, count: sw * sh * 4)
+        guard let srcCtx = CGContext(
+            data: &srcBuf,
+            width: sw,
+            height: sh,
+            bitsPerComponent: 8,
+            bytesPerRow: sw * 4,
+            space: cs,
+            bitmapInfo: bitmapInfo
+        ) else { return nil }
+        srcCtx.draw(cg, in: CGRect(x: 0, y: 0, width: sw, height: sh))
+
+        var minX = sw, minY = sh, maxX = -1, maxY = -1
+        for y in 0..<sh {
+            let row = y * sw * 4
+            for x in 0..<sw {
+                if srcBuf[row + x * 4 + 3] > 8 {
+                    if x < minX { minX = x }
+                    if x > maxX { maxX = x }
+                    if y < minY { minY = y }
+                    if y > maxY { maxY = y }
+                }
+            }
+        }
+        let cropRect: CGRect = (maxX >= minX && maxY >= minY)
+            ? CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+            : CGRect(x: 0, y: 0, width: sw, height: sh)
+        let cropped = cg.cropping(to: cropRect) ?? cg
+
+        let side = 90 // 30pt @3x
+        let pad: CGFloat = 4
+        let avail = CGFloat(side) - pad * 2
+        let cw = CGFloat(cropped.width), ch = CGFloat(cropped.height)
+        let scale = min(avail / max(1, cw), avail / max(1, ch))
+        let dw = cw * scale, dh = ch * scale
+        let drawRect = CGRect(x: (CGFloat(side) - dw) * 0.5, y: (CGFloat(side) - dh) * 0.5, width: dw, height: dh)
+
+        var outBuf = [UInt8](repeating: 0, count: side * side * 4)
+        guard let outCtx = CGContext(
+            data: &outBuf,
+            width: side,
+            height: side,
+            bitsPerComponent: 8,
+            bytesPerRow: side * 4,
+            space: cs,
+            bitmapInfo: bitmapInfo
+        ) else { return nil }
+        outCtx.interpolationQuality = .high
+        outCtx.draw(cropped, in: drawRect)
+
+        if quiet {
+            for i in stride(from: 0, to: outBuf.count, by: 4) {
+                let a = outBuf[i + 3]
+                guard a > 0 else { continue }
+                let af = Double(a) / 255.0
+                let r = min(255.0, Double(outBuf[i]) / af)
+                let g = min(255.0, Double(outBuf[i + 1]) / af)
+                let b = min(255.0, Double(outBuf[i + 2]) / af)
+                let lum = 0.299 * r + 0.587 * g + 0.114 * b
+                let r1 = lum + (r - lum) * 0.35
+                let g1 = lum + (g - lum) * 0.35
+                let b1 = lum + (b - lum) * 0.35
+                let r2 = r1 * 0.82 + 236.0 * 0.18
+                let g2 = g1 * 0.82 + 232.0 * 0.18
+                let b2 = b1 * 0.82 + 226.0 * 0.18
+                outBuf[i] = UInt8(min(255, max(0, Int((r2 * af).rounded()))))
+                outBuf[i + 1] = UInt8(min(255, max(0, Int((g2 * af).rounded()))))
+                outBuf[i + 2] = UInt8(min(255, max(0, Int((b2 * af).rounded()))))
+            }
+        }
+        return outCtx.makeImage()
+    }
+}

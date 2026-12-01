@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磨石工坊 · IP1 液态玻璃主体锁定 × 8套发散背景实验室</title>
+<style>
+  :root {
+    --bg: #F4F1EA;
+    --surface: #FAF8F4;
+    --surface-2: #FFFFFF;
+    --ink: #1C1A22;
+    --ink-2: #625C68;
+    --line: rgba(28, 26, 34, 0.10);
+    --accent: #203872;
+    --mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #110F18;
+    --surface: #1A1725;
+    --surface-2: #221E30;
+    --ink: #F5F2EB;
+    --ink-2: #A9A2B8;
+    --line: rgba(245, 242, 235, 0.11);
+    --accent: #84B072;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+    gap: 16px; padding-bottom: 22px; border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 6px;
+  }
+  h1 { font-size: clamp(22px, 2.8vw, 32px); font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; max-width: 840px; }
+  button.ctrl {
+    font-family: var(--mono); font-size: 12px; padding: 8px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer;
+  }
+  button.ctrl.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  section { margin-top: 32px; }
+  h2 {
+    font-size: 16.5px; font-weight: 700; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2 .num {
+    font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+    border: 1px solid var(--line); padding: 2px 8px; border-radius: 6px;
+  }
+
+  .grid-8 {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 18px;
+  }
+  .card {
+    background: var(--surface-2); border: 2px solid var(--line); border-radius: 24px;
+    padding: 20px 18px 16px; display: flex; flex-direction: column; gap: 11px;
+    cursor: pointer; transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--ink-2); }
+  .card.selected { border-color: var(--ink); }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .tag {
+    font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink-2);
+  }
+  .card.selected .tag.code { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .stage { display: flex; justify-content: center; padding: 8px 0 4px; }
+  .stage svg {
+    width: 172px; height: 172px; border-radius: 38px; display: block;
+    box-shadow: 0 14px 30px rgba(20, 18, 32, 0.15);
+  }
+  .card h3 { font-size: 15px; font-weight: 700; }
+  .card p { font-size: 12px; color: var(--ink-2); }
+  .card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 2px; }
+  .mini-btn {
+    flex: 1; font-family: var(--mono); font-size: 10.5px; padding: 7px 10px;
+    border-radius: 9px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink); cursor: pointer;
+  }
+  .mini-btn:hover { border-color: var(--ink); }
+
+  .family-panel {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 24px;
+    padding: 20px 22px; display: flex; flex-direction: column; gap: 16px;
+    position: sticky; bottom: 14px; z-index: 10;
+    box-shadow: 0 14px 36px rgba(20, 14, 24, 0.15);
+  }
+  @media (max-width: 900px) { .family-panel { position: static; box-shadow: none; } }
+  .family-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .family-head h3 { font-size: 15.5px; font-weight: 700; }
+  .family-head span { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+  .family-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .fam-item {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    padding: 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .fam-item.master { border: 2px solid var(--ink); }
+  .fam-item img, .fam-item svg {
+    width: 96px; height: 96px; border-radius: 22px; object-fit: cover; display: block;
+    box-shadow: 0 8px 18px rgba(24, 18, 32, 0.14);
+  }
+  .fam-item strong { font-size: 13px; }
+  .fam-item span { font-family: var(--mono); font-size: 10px; color: var(--ink-2); }
+
+  .scale-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .scale-group { display: flex; align-items: flex-end; gap: 16px; }
+  .sc { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .sc span { font-family: var(--mono); font-size: 9.5px; color: var(--ink-2); }
+  .lockup { display: flex; align-items: center; gap: 10px; }
+  .l-zh { font-size: 19px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.1; }
+  .l-en { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.2em; color: var(--ink-2); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker">MOSTO WORKS × 磨石工坊 · LOCKED IP1 LIQUID GLASS × 8 DIVERGENT BACKGROUNDS</div>
+      <h1>主体锁定（IP1 液态玻璃）× 八套发散背景方向横评</h1>
+      <div class="subtitle">主体 100% 锁定「Moss 苔绿 → Otto 深蓝 + Mosto 紫罗兰 + 暖金灯珠」液态玻璃雕塑，彻底放开思路尝试 8 种不同气质的背景：纯白画廊、暖钛拉丝银、弥散暖霞、曜石黑、薄荷青瓷、暮色薰衣草、深焙核桃木、午夜靛海。点击任意卡片底部实时并排三款 App。</div>
+    </div>
+    <button class="ctrl" id="btn-night" type="button">切换页面昼/夜环境</button>
+  </header>
+
+  <section>
+    <h2><span class="num">01</span>八套发散背景方案（BG1 – BG8）</h2>
+    <div class="grid-8" id="grid-bg"></div>
+  </section>
+
+  <section>
+    <div class="family-panel" id="family-panel"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => {
+    const node = document.createElementNS(NS, tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    if (parent) parent.appendChild(node);
+    return node;
+  };
+
+  const PATH_3A = "M 239 736 C 198 736 176 710 176 668 L 176 472 C 176 340 264 270 388 270 C 478 270 546 312 586 382 C 604 378 622 376 640 376 C 748 376 830 456 830 560 C 830 664 748 744 640 744 C 532 744 450 664 450 560 L 450 474 C 450 412 418 376 376 376 C 332 376 302 412 302 474 L 302 668 C 302 710 280 736 239 736 Z M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z";
+  const HOLE_3A = "M 640 478 C 596 478 564 514 564 560 C 564 606 596 642 640 642 C 684 642 716 606 716 560 C 716 514 684 478 640 478 Z";
+
+  const BACKGROUNDS = [
+    {
+      id: "BG1", dark: false, badge: "Apple 原生极简",
+      name: "BG1 · 纯白画廊玻璃（Pure White）",
+      desc: "像 Apple 原生系统图标的纯净白玻璃底（#FFFFFF → #F1F3F7），零发黄奶感，把 Moss-Otto-Mosto 液态玻璃主体衬托得最通透高级。",
+      bgStops: ["#FFFFFF", "#F8F9FC", "#ECEFF5"],
+      blobs: [{ cx: 0.25, cy: 0.20, r: 0.65, c: "#FFFFFF", o: 0.9 }],
+      shadow: "#1D2B4C", rimBounce: "#D4E4FF"
+    },
+    {
+      id: "BG2", dark: false, badge: "徕卡 / 工业硬件",
+      name: "BG2 · 暖钛阳极银（Titanium Silver）",
+      desc: "细腻的阳极氧化暖钛银（#EEECE8 → #CFCBC3），像一块精密打磨的金属底板托起彩色玻璃雕塑，工坊器物感拉满。",
+      bgStops: ["#F2F0EC", "#E2DFD9", "#CCC7BE"],
+      blobs: [{ cx: 0.26, cy: 0.18, r: 0.68, c: "#FFFFFF", o: 0.62 }],
+      shadow: "#282830", rimBounce: "#FFF4E0"
+    },
+    {
+      id: "BG3", dark: false, badge: "多色弥散霞光",
+      name: "BG3 · 晨霞弥散光（Warm Mesh）",
+      desc: "打破单色橙：左上桃杏暖光、右下珊瑚玫瑰、右缘微融一缕 Mosto 淡薰衣草，像玻璃折射出的真实晨霞，年轻又不沾小米。",
+      bgStops: ["#FFE2C4", "#F8C2A8", "#E6B6C9"],
+      blobs: [
+        { cx: 0.18, cy: 0.16, r: 0.62, c: "#FFF2DC", o: 0.80 },
+        { cx: 0.85, cy: 0.22, r: 0.52, c: "#D8C6F4", o: 0.55 },
+        { cx: 0.72, cy: 0.88, r: 0.56, c: "#F49E7A", o: 0.50 }
+      ],
+      shadow: "#4E2A38", rimBounce: "#FFE2BA"
+    },
+    {
+      id: "BG4", dark: true, badge: "Pro 级旗舰暗底",
+      name: "BG4 · 曜石黑玻璃（Obsidian Pro）",
+      desc: "极深纯黑曜石（#14131A → #0C0B10）配极淡紫金暗晕，让发光的苔绿→深蓝→紫罗兰液态玻璃像黑暗里的宝石一样吸睛。",
+      bgStops: ["#181621", "#121019", "#0B0A10"],
+      blobs: [{ cx: 0.64, cy: 0.54, r: 0.52, c: "#4F3696", o: 0.36 }],
+      shadow: "#000000", rimBounce: "#FFD98E"
+    },
+    {
+      id: "BG5", dark: false, badge: "清透薄荷青瓷",
+      name: "BG5 · 晨雾青瓷（Mist Celadon）",
+      desc: "呼应 Moss 嫩薄荷叶与龙泉青瓷的清透雾绿玻璃底（#E6F2EA → #BDD6C7），干净清爽、有呼吸感，完全不同于常见科技图标。",
+      bgStops: ["#EAF5EE", "#D3E7DB", "#B4D1C1"],
+      blobs: [{ cx: 0.24, cy: 0.18, r: 0.62, c: "#FFFFFF", o: 0.68 }],
+      shadow: "#1B3B30", rimBounce: "#E0FFE8"
+    },
+    {
+      id: "BG6", dark: false, badge: "潮玩淡薰衣草",
+      name: "BG6 · 暮光薰衣草（Soft Lavender）",
+      desc: "呼应 Mosto 的浅雾薰衣草玻璃底（#EDE8FA → #C9BCEB），柔和梦幻又不失利落，衬得暖金灯珠与苔绿玻璃格外跳脱。",
+      bgStops: ["#F1ECFC", "#DFD6F6", "#C4B4E8"],
+      blobs: [
+        { cx: 0.22, cy: 0.16, r: 0.60, c: "#FFFFFF", o: 0.65 },
+        { cx: 0.80, cy: 0.84, r: 0.52, c: "#FFD8B0", o: 0.32 }
+      ],
+      shadow: "#2A1F54", rimBounce: "#FFE4BE"
+    },
+    {
+      id: "BG7", dark: true, badge: "暗木台灯书桌",
+      name: "BG7 · 焦糖胡桃暗桌（Warm Espresso）",
+      desc: "取自《IP 正典》夜里的那张木头矮桌（#332117 → #1A100B），暖金台灯微光洒在胡桃木桌面上，温厚、治愈、极具工坊温度。",
+      bgStops: ["#382419", "#281911", "#190F0A"],
+      blobs: [{ cx: 0.62, cy: 0.54, r: 0.56, c: "#B87432", o: 0.32 }],
+      shadow: "#0A0502", rimBounce: "#FFCE78"
+    },
+    {
+      id: "BG8", dark: true, badge: "Otto 深夜星穹",
+      name: "BG8 · 靛海午夜（Midnight Indigo）",
+      desc: "呼应 Otto 沉静守望的深夜星海蓝（#1C2A4D → #0E162B），中心浮现柔和暖光，克制、理性、像深夜里永远亮着的一盏台灯。",
+      bgStops: ["#1E2E54", "#15213F", "#0D1529"],
+      blobs: [{ cx: 0.64, cy: 0.55, r: 0.54, c: "#3B4A99", o: 0.42 }],
+      shadow: "#050914", rimBounce: "#A8C8FF"
+    }
+  ];
+
+  const APPS = [
+    {
+      title: "摸索台灯", meta: "Moss & Otto",
+      day: "../../../mossottokeyboard/App/Assets.xcassets/MosslingAppIcon.imageset/MosslingAppIcon.png",
+      night: "../../../mossottokeyboard/App/Assets.xcassets/MosslingAppIcon.imageset/MosslingAppIcon-Dark.png"
+    },
+    {
+      title: "Mosto 键盘", meta: "Mosto Keyboard",
+      day: "../../../mossottokeyboard/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+      night: "../../../mossottokeyboard/App/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark-1024.png"
+    },
+    {
+      title: "咩哞", meta: "Mie & Mou",
+      day: "../../../chimmo/Chimmo/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Light.png",
+      night: "../../../chimmo/Chimmo/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark.png"
+    }
+  ];
+
+  function buildSVG(cfg, uid, size) {
+    const isDark = cfg.dark;
+    const svg = el("svg", { xmlns: NS, viewBox: "0 0 1024 1024", width: size, height: size });
+    const defs = el("defs", null, svg);
+
+    const sqClip = el("clipPath", { id: `sq-${uid}` }, defs);
+    el("rect", { x: 0, y: 0, width: 1024, height: 1024, rx: 228, ry: 228 }, sqClip);
+
+    const bodyClip = el("clipPath", { id: `bd-${uid}` }, defs);
+    el("path", { d: PATH_3A, "clip-rule": "evenodd" }, bodyClip);
+
+    const holeClip = el("clipPath", { id: `hl-${uid}` }, defs);
+    el("path", { d: HOLE_3A }, holeClip);
+
+    const bgG = el("linearGradient", { id: `bg-${uid}`, x1: "0.14", y1: "0.04", x2: "0.86", y2: "0.96" }, defs);
+    el("stop", { offset: "0%", "stop-color": cfg.bgStops[0] }, bgG);
+    el("stop", { offset: "52%", "stop-color": cfg.bgStops[1] }, bgG);
+    el("stop", { offset: "100%", "stop-color": cfg.bgStops[2] }, bgG);
+
+    const m2o = el("linearGradient", { id: `m2o-${uid}`, x1: "0.16", y1: "0.62", x2: "0.84", y2: "0.44" }, defs);
+    if (isDark) {
+      el("stop", { offset: "0%", "stop-color": "#84B272", "stop-opacity": "0.88" }, m2o);
+      el("stop", { offset: "34%", "stop-color": "#689974", "stop-opacity": "0.88" }, m2o);
+      el("stop", { offset: "62%", "stop-color": "#4E80A6", "stop-opacity": "0.90" }, m2o);
+      el("stop", { offset: "100%", "stop-color": "#4E76D6", "stop-opacity": "0.92" }, m2o);
+    } else {
+      el("stop", { offset: "0%", "stop-color": "#557A49", "stop-opacity": "0.84" }, m2o);
+      el("stop", { offset: "34%", "stop-color": "#426C50", "stop-opacity": "0.85" }, m2o);
+      el("stop", { offset: "62%", "stop-color": "#265076", "stop-opacity": "0.88" }, m2o);
+      el("stop", { offset: "100%", "stop-color": "#1D3A7C", "stop-opacity": "0.90" }, m2o);
+    }
+
+    const veil = el("linearGradient", { id: `vl-${uid}`, x1: "0.18", y1: "0.04", x2: "0.82", y2: "0.96" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#FFFFFF", "stop-opacity": isDark ? "0.36" : "0.46" }, veil);
+    el("stop", { offset: "32%", "stop-color": "#FFFFFF", "stop-opacity": "0.10" }, veil);
+    el("stop", { offset: "62%", "stop-color": "#FFFFFF", "stop-opacity": "0" }, veil);
+    el("stop", { offset: "100%", "stop-color": cfg.rimBounce, "stop-opacity": isDark ? "0.20" : "0.34" }, veil);
+
+    const rim = el("linearGradient", { id: `rm-${uid}`, x1: "0.12", y1: "0.06", x2: "0.88", y2: "0.94" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#FFFFFF", "stop-opacity": "0.96" }, rim);
+    el("stop", { offset: "26%", "stop-color": "#FFFFFF", "stop-opacity": "0.52" }, rim);
+    el("stop", { offset: "54%", "stop-color": "#FFFFFF", "stop-opacity": "0.08" }, rim);
+    el("stop", { offset: "82%", "stop-color": cfg.rimBounce, "stop-opacity": "0.52" }, rim);
+    el("stop", { offset: "100%", "stop-color": "#FFFFFF", "stop-opacity": "0.74" }, rim);
+
+    const sqRim = el("linearGradient", { id: `sqr-${uid}`, x1: "0.10", y1: "0.04", x2: "0.90", y2: "0.96" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#FFFFFF", "stop-opacity": isDark ? "0.36" : "0.92" }, sqRim);
+    el("stop", { offset: "45%", "stop-color": "#FFFFFF", "stop-opacity": isDark ? "0.10" : "0.20" }, sqRim);
+    el("stop", { offset: "100%", "stop-color": isDark ? cfg.rimBounce : "#4A4858", "stop-opacity": isDark ? "0.24" : "0.16" }, sqRim);
+
+    const mosto = el("radialGradient", { id: `ms-${uid}`, cx: "0.36", cy: "0.30", r: "0.74" }, defs);
+    el("stop", { offset: "0%", "stop-color": isDark ? "#A17EFF" : "#926CF2" }, mosto);
+    el("stop", { offset: "52%", "stop-color": isDark ? "#7D56E0" : "#6D45D4" }, mosto);
+    el("stop", { offset: "100%", "stop-color": isDark ? "#5130A8" : "#48269C" }, mosto);
+
+    const caust = el("radialGradient", { id: `cs-${uid}`, cx: "0.54", cy: "0.54", r: "0.52" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#FFE89E", "stop-opacity": isDark ? "0.84" : "0.74" }, caust);
+    el("stop", { offset: "46%", "stop-color": "#FFC65C", "stop-opacity": "0.28" }, caust);
+    el("stop", { offset: "100%", "stop-color": "#FFC65C", "stop-opacity": "0" }, caust);
+
+    const bead = el("radialGradient", { id: `be-${uid}`, cx: "0.36", cy: "0.32", r: "0.68" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#FFF5C8" }, bead);
+    el("stop", { offset: "48%", "stop-color": "#FFCC5E" }, bead);
+    el("stop", { offset: "100%", "stop-color": "#DE9622" }, bead);
+
+    const sh = el("filter", { id: `sh-${uid}`, x: "-16%", y: "-16%", width: "132%", height: "140%" }, defs);
+    el("feDropShadow", { dx: "0", dy: "20", stdDeviation: "20", "flood-color": cfg.shadow, "flood-opacity": isDark ? "0.58" : "0.22" }, sh);
+
+    const g = el("g", { "clip-path": `url(#sq-${uid})` }, svg);
+    el("rect", { width: 1024, height: 1024, fill: `url(#bg-${uid})` }, g);
+
+    cfg.blobs.forEach((b, idx) => {
+      const rg = el("radialGradient", { id: `bl-${uid}-${idx}`, cx: b.cx, cy: b.cy, r: b.r }, defs);
+      el("stop", { offset: "0%", "stop-color": b.c, "stop-opacity": b.o }, rg);
+      el("stop", { offset: "100%", "stop-color": b.c, "stop-opacity": "0" }, rg);
+      el("rect", { width: 1024, height: 1024, fill: `url(#bl-${uid}-${idx})` }, g);
+    });
+
+    const shG = el("g", size >= 48 ? { filter: `url(#sh-${uid})` } : null, g);
+    el("path", { d: PATH_3A, fill: `url(#m2o-${uid})`, "fill-rule": "evenodd" }, shG);
+
+    const bG = el("g", { "clip-path": `url(#bd-${uid})` }, g);
+    el("rect", { x: 160, y: 250, width: 700, height: 520, fill: `url(#vl-${uid})` }, bG);
+    el("path", { d: PATH_3A, fill: "none", stroke: `url(#rm-${uid})`, "stroke-width": size >= 48 ? "13" : "18" }, bG);
+
+    const hG = el("g", { "clip-path": `url(#hl-${uid})` }, g);
+    el("path", { d: HOLE_3A, fill: `url(#ms-${uid})` }, hG);
+    el("circle", { cx: 640, cy: 560, r: 70, fill: `url(#cs-${uid})` }, hG);
+    el("path", { d: HOLE_3A, fill: "none", stroke: `url(#rm-${uid})`, "stroke-width": "9" }, hG);
+
+    el("circle", { cx: 640, cy: 560, r: 30, fill: `url(#be-${uid})` }, g);
+    el("circle", { cx: 630, cy: 549, r: 7, fill: "#FFFDF4", "fill-opacity": "0.78" }, g);
+    if (size >= 48) {
+      el("rect", { x: 4, y: 4, width: 1016, height: 1016, rx: 224, ry: 224, fill: "none", stroke: `url(#sqr-${uid})`, "stroke-width": "8" }, g);
+    }
+    return svg;
+  }
+
+  function download(cfg) {
+    const svg = buildSVG(cfg, `dl-${cfg.id}`, 1024);
+    const xml = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mosto-works-ip1-${cfg.id.toLowerCase()}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  let selectedId = "BG1";
+  let isNight = false;
+  const grid = document.getElementById("grid-bg");
+  const panel = document.getElementById("family-panel");
+
+  function render() {
+    grid.replaceChildren();
+    for (const cfg of BACKGROUNDS) {
+      const card = document.createElement("div");
+      card.className = "card" + (cfg.id === selectedId ? " selected" : "");
+      card.addEventListener("click", () => { selectedId = cfg.id; render(); });
+
+      const top = document.createElement("div"); top.className = "top-row";
+      const t1 = document.createElement("span"); t1.className = "tag code"; t1.textContent = cfg.id;
+      const t2 = document.createElement("span"); t2.className = "tag"; t2.textContent = cfg.badge;
+      top.append(t1, t2);
+
+      const st = document.createElement("div"); st.className = "stage";
+      st.appendChild(buildSVG(cfg, `card-${cfg.id}`, 172));
+
+      const h3 = document.createElement("h3"); h3.textContent = cfg.name;
+      const p = document.createElement("p"); p.textContent = cfg.desc;
+
+      const acts = document.createElement("div"); acts.className = "card-actions";
+      const btn = document.createElement("button"); btn.className = "mini-btn"; btn.type = "button"; btn.textContent = "下载该方案 SVG";
+      btn.addEventListener("click", (e) => { e.stopPropagation(); download(cfg); });
+      acts.appendChild(btn);
+
+      card.append(top, st, h3, p, acts);
+      grid.appendChild(card);
+    }
+
+    const active = BACKGROUNDS.find((x) => x.id === selectedId) || BACKGROUNDS[0];
+    panel.replaceChildren();
+
+    const hd = document.createElement("div"); hd.className = "family-head";
+    const h3 = document.createElement("h3"); h3.textContent = `当前实时并排：${active.name}`;
+    const sp = document.createElement("span"); sp.textContent = active.badge;
+    hd.append(h3, sp);
+
+    const row = document.createElement("div"); row.className = "family-row";
+    const mItem = document.createElement("div"); mItem.className = "fam-item master";
+    mItem.appendChild(buildSVG(active, `fam-${active.id}`, 96));
+    const ms = document.createElement("strong"); ms.textContent = "磨石工坊（母厂牌）";
+    const mm = document.createElement("span"); mm.textContent = `${active.id} · Mosto Works`;
+    mItem.append(ms, mm);
+    row.appendChild(mItem);
+
+    for (const a of APPS) {
+      const it = document.createElement("div"); it.className = "fam-item";
+      const im = document.createElement("img"); im.src = isNight ? a.night : a.day; im.alt = a.title;
+      const st = document.createElement("strong"); st.textContent = a.title;
+      const sm = document.createElement("span"); sm.textContent = a.meta;
+      it.append(im, st, sm);
+      row.appendChild(it);
+    }
+
+    const bar = document.createElement("div"); bar.className = "scale-bar";
+    const sg = document.createElement("div"); sg.className = "scale-group";
+    for (const px of [16, 24, 32, 48, 64]) {
+      const sc = document.createElement("div"); sc.className = "sc";
+      sc.appendChild(buildSVG(active, `sc-${active.id}-${px}`, px));
+      const lb = document.createElement("span"); lb.textContent = `${px}px`;
+      sc.appendChild(lb);
+      sg.appendChild(sc);
+    }
+    const lk = document.createElement("div"); lk.className = "lockup";
+    lk.appendChild(buildSVG(active, `lk-${active.id}`, 42));
+    const lt = document.createElement("div");
+    const lz = document.createElement("div"); lz.className = "l-zh"; lz.textContent = "磨石工坊";
+    const le = document.createElement("div"); le.className = "l-en"; le.textContent = "MOSTO WORKS";
+    lt.append(lz, le);
+    lk.appendChild(lt);
+
+    bar.append(sg, lk);
+    panel.append(hd, row, bar);
+  }
+
+  render();
+
+  const btn = document.getElementById("btn-night");
+  btn.addEventListener("click", () => {
+    isNight = !isNight;
+    document.documentElement.setAttribute("data-theme", isNight ? "dark" : "light");
+    btn.classList.toggle("active", isNight);
+    btn.textContent = isNight ? "切回日光环境" : "切换页面昼/夜环境";
+    render();
+  });
+})();
+</script>
+</body>
+</html>

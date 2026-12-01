@@ -2,7 +2,7 @@
 <html lang="zh-Hans">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>摸索台灯 Moss &amp; Otto | 0–3 岁育儿记录、床头夜灯与亲子陪玩</title>
   <meta name="description" content="摸索台灯（Moss &amp; Otto）：0–3 岁纯离线 iPhone 育儿应用。单手记喂奶睡觉尿布、凌晨 3 点纯黑护眼床头灯、WHO 生长曲线与 46 场每日亲子陪玩，一次买断无订阅。">
   <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
   <link rel="canonical" href="https://mostoworks.com/mossotto.html">
   <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark.svg" media="(prefers-color-scheme: light)">
   <link rel="icon" type="image/svg+xml" href="brand/mosto-works-mark-dark.svg" media="(prefers-color-scheme: dark)">
-  <link rel="apple-touch-icon" href="assets/apps/mossotto-day.png">
+  <link rel="apple-touch-icon" href="assets/apps/mossotto-day.png?v=20261130i2">
   <style>
     :root {
       --bg: #F5F7FA;
@@ -462,6 +462,66 @@
       .orb-btn { animation: none; }
       *, *::before, *::after { transition-duration: 0.01ms !important; }
     }
+    .read-progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 60; background: linear-gradient(90deg, var(--accent), var(--amber)); pointer-events: none; transition: width 80ms linear; }
+    /* Mobile-Tailored Layout (iPhone Portrait <= 680px) */
+    @media (max-width: 680px) {
+      .wrap { padding: 0 16px; }
+      section { padding: 46px 0; scroll-margin-top: 98px; }
+      .nav-inner { padding: 8px 0 6px; gap: 6px; }
+      .brand { font-size: 13.5px; gap: 7px; }
+      .brand img { width: 24px; height: 24px; }
+      .nav-actions { gap: 5px; }
+      .chip-btn { padding: 5px 8px; font-size: 11.5px; }
+      .nav-cta { padding: 5px 10px; font-size: 11.5px; }
+      .nav-links { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding: 2px 0; }
+      .nav-links::-webkit-scrollbar { display: none; }
+      .nav-links a { flex-shrink: 0; white-space: nowrap; font-size: 13px; padding: 6px 11px; background: var(--surface); border: 1px solid var(--line); }
+      .hero { padding: 28px 0 28px; }
+      .hero-duo { gap: 12px; margin-bottom: 14px; }
+      .hero-duo .ip-char { width: 44px; height: 44px; }
+      .hero-duo .app-icon { width: 64px; height: 64px; border-radius: 16px; }
+      .hero h1 { font-size: 1.85rem; }
+      .hero-sub { font-size: 0.95rem; margin-bottom: 20px; }
+      .hero-cta { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 28px; }
+      .hero-cta a { min-height: 46px; }
+      .triptych { grid-template-columns: minmax(0, 224px); margin-bottom: 26px; }
+      .facts { padding: 14px 16px; gap: 12px; border-radius: 18px; }
+      .sec-head { margin-bottom: 20px; }
+      .sec-head h2 { font-size: 1.45rem; }
+      .story-grid { gap: 20px; }
+      .story-steps { flex-direction: row; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 10px; padding-bottom: 4px; }
+      .story-steps::-webkit-scrollbar { display: none; }
+      .story-step { flex: 0 0 80%; scroll-snap-align: start; padding: 14px 16px; border-radius: 18px; }
+      .story-step h3 { font-size: 16px; margin-bottom: 4px; }
+      .story-step p { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+      .story-sticky { position: relative; top: auto; }
+      .story-phone-wrap { max-width: 228px; }
+      .lamp-console { padding: 18px 14px; gap: 16px; border-radius: 20px; }
+      .orb-box { padding: 14px; gap: 14px; justify-content: center; text-align: center; }
+      .orb-btn { width: 84px; height: 84px; }
+      .orb-meta .dark-seg { justify-content: center; }
+      .audio-row { flex-direction: column; align-items: stretch; }
+      .audio-row .dark-seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+      .audio-play-btn { width: 100%; min-height: 46px; }
+      .bento-card { padding: 20px 18px; border-radius: 20px; }
+      .bento-card h3 { font-size: 17.5px; }
+      th, td { padding: 11px 12px; font-size: 13px; }
+      .faq-list { padding: 4px 16px; border-radius: 18px; }
+      summary { font-size: 14.5px; }
+      .dl-card { padding: 24px 18px; border-radius: 22px; gap: 18px; }
+      .dl-left { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .dl-left img { width: 60px; height: 60px; border-radius: 15px; }
+      .qr-box { display: none; }
+      .dl-right, .dl-btns { width: 100%; }
+      .dl-btns button, .dl-btns a { width: 100%; min-height: 46px; }
+      .sticky-cta { bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); padding: 7px 8px 7px 14px; gap: 10px; font-size: 12.5px; }
+      .sticky-cta span { overflow: hidden; text-overflow: ellipsis; }
+      footer { padding: 24px 0 max(82px, env(safe-area-inset-bottom)); }
+    }
+    html { -webkit-text-size-adjust: 100%; }
+    a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button:active, .btn-primary:active, .btn-secondary:active { transform: scale(0.97); }
+    h1, h2 { text-wrap: balance; }
   </style>
 </head>
 <body>
@@ -491,9 +551,9 @@
     <section class="hero" id="top">
       <div class="wrap">
         <div class="hero-duo">
-          <img class="ip-char" src="assets/ip/ip_moss_hop.webp" alt="Moss 3D 形象" width="54" height="54">
-          <img class="app-icon theme-img" src="assets/apps/mossotto-day.png" data-day="assets/apps/mossotto-day.png" data-dark="assets/apps/mossotto-dark.png" alt="摸索台灯图标" width="76" height="76">
-          <img class="ip-char" src="assets/ip/ip_otto_idle.webp" alt="Otto 3D 形象" width="54" height="54">
+          <img class="ip-char" src="assets/ip/moss_icon.png?v=20261130i2" alt="Moss 2.5D 形象" width="54" height="54">
+          <img class="app-icon theme-img" src="assets/apps/mossotto-day.png?v=20261130i2" data-day="assets/apps/mossotto-day.png?v=20261130i2" data-dark="assets/apps/mossotto-dark.png?v=20261130i2" alt="摸索台灯图标" width="76" height="76">
+          <img class="ip-char" src="assets/ip/otto_icon.png?v=20261130i2" alt="Otto 2.5D 形象" width="54" height="54">
         </div>
         <p class="kicker" data-zh="小孩摸索 · 大人点灯 · 0–3 岁纯离线 iPhone 育儿应用" data-en="Moss &amp; Otto · 0–3y Offline iPhone Parenting App">小孩摸索 · 大人点灯 · 0–3 岁纯离线 iPhone 育儿应用</p>
         <h1 data-zh="0–3 岁育儿记录、床头夜灯与亲子陪玩" data-en="0–3y Baby Care, Bedside Lamp &amp; Daily Play">0–3 岁育儿记录、床头夜灯与亲子陪玩</h1>
@@ -555,8 +615,8 @@
         <div class="sec-head">
           <p class="sec-eyebrow" data-zh="真实的一天 · 滚动或点击切换时刻" data-en="A REAL DAY · SCROLL OR TAP">真实的一天 · 滚动或点击切换时刻</p>
           <h2 data-zh="从清晨陪玩到凌晨 3 点，一盏灯陪你走完 0–3 岁" data-en="From morning play to 3 AM care, one calm rhythm">从清晨陪玩到凌晨 3 点，一盏灯陪你走完 0–3 岁</h2>
-          <p data-zh="滚到不同时间段，右侧真机会自动切到对应应用界面；滚入凌晨 3 点时，整页也会自动沉入护眼暗夜。" data-en="Scroll through four daily moments to see the real iPhone screens shift from morning light into pure-black 3 AM mode.">
-            滚到不同时间段，右侧真机会自动切到对应应用界面；滚入凌晨 3 点时，整页也会自动沉入护眼暗夜。
+          <p data-zh="切换不同时间段，真机画面会自动切到对应应用界面；切入凌晨 3 点时，整页也会自动沉入护眼暗夜。" data-en="Switch across four daily moments to see the real iPhone screens shift from morning light into pure-black 3 AM mode.">
+            切换不同时间段，真机画面会自动切到对应应用界面；切入凌晨 3 点时，整页也会自动沉入护眼暗夜。
           </p>
         </div>
 
@@ -818,7 +878,7 @@
       <div class="wrap">
         <div class="dl-card">
           <div class="dl-left">
-            <img src="assets/apps/mossotto-dark.png" alt="摸索台灯深色图标" width="74" height="74">
+            <img src="assets/apps/mossotto-dark.png?v=20261130i2" alt="摸索台灯深色图标" width="74" height="74">
             <div>
               <h2 data-zh="在 iPhone 上点亮摸索台灯" data-en="Get Moss &amp; Otto for iPhone">在 iPhone 上点亮摸索台灯</h2>
               <p data-zh="0–3 岁育儿记录、床头夜灯与亲子陪玩。纯离线运行，一次买断安心长伴。" data-en="0–3y baby care, 3 AM bedside lamp &amp; daily play. 100% offline, one-time purchase.">0–3 岁育儿记录、床头夜灯与亲子陪玩。纯离线运行，一次买断安心长伴。</p>
@@ -839,6 +899,7 @@
     </section>
   </main>
 
+  <div class="read-progress" id="moReadBar" aria-hidden="true"></div>
   <div class="sticky-cta" id="stickyCta" role="region" aria-label="快速获取应用">
     <span data-zh="摸索台灯 · 一次买断纯离线" data-en="Moss &amp; Otto · Buy Once Offline">摸索台灯 · 一次买断纯离线</span>
     <a href="#download" data-zh="获取 App" data-en="Get App">获取 App</a>
@@ -1099,13 +1160,31 @@
 
       /* Floating Sticky Conversion Pill + Nav Spy */
       var stickyCta = document.getElementById("stickyCta");
+      var moReadBar = document.getElementById("moReadBar");
       var dlSec = document.getElementById("download");
       window.addEventListener("scroll", function () {
-        if (!stickyCta) return;
         var y = window.scrollY || 0;
-        var nearDl = dlSec ? dlSec.getBoundingClientRect().top < window.innerHeight - 100 : false;
-        stickyCta.classList.toggle("show", y > 520 && !nearDl);
+        var h = document.documentElement.scrollHeight - window.innerHeight;
+        if (moReadBar && h > 0) moReadBar.style.width = Math.min(100, (y / h) * 100).toFixed(1) + "%";
+        if (stickyCta) {
+          var nearDl = dlSec ? dlSec.getBoundingClientRect().top < window.innerHeight - 100 : false;
+          stickyCta.classList.toggle("show", y > 520 && !nearDl);
+        }
       }, { passive: true });
+      if ("IntersectionObserver" in window) {
+        var navSpy = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            var id = "#" + entry.target.id;
+            document.querySelectorAll(".nav-links a[href^=\"#\"]").forEach(function (a) {
+              a.classList.toggle("active", a.getAttribute("href") === id);
+            });
+          });
+        }, { rootMargin: "-30% 0px -60% 0px" });
+        ["story", "midnight-stage", "bento", "compare"].forEach(function (id) {
+          var el = document.getElementById(id); if (el) navSpy.observe(el);
+        });
+      }
 
       /* Copy App Name */
       if (copyBtn) {

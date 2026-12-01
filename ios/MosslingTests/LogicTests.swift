@@ -5028,4 +5028,60 @@ final class LogicTests: XCTestCase {
             }
         }
     }
+
+    @MainActor
+    func testUnified3DAnd2DIconsTabBarAndBrandAssets() {
+        let originalStyle = ArtStyle.current
+        defer { ArtStyle.current = originalStyle }
+
+        let allUISymbols: [String] = [
+            "leaf.fill", "lamp.desk.fill", "book.pages.fill", "square.grid.2x2.fill",
+            "paintpalette.fill", "globe", "globe.americas.fill", "safari",
+            "character.bubble.fill", "waveform.and.mic", "calendar", "calendar.badge.clock",
+            "clock.badge.checkmark.fill", "arrow.trianglehead.2.clockwise",
+            "sparkles.rectangle.stack.fill", "newspaper.fill", "checklist", "music.note",
+            "carrot.fill", "fish.fill", "drop.fill", "laurel.leading", "book.closed.fill",
+            "photo.artframe", "person.2.wave.2.fill", "checkmark.circle.fill", "trash.fill",
+            "hand.raised.slash.fill", "lock.shield.fill", "lightbulb.max.fill", "sparkles",
+            "hand.draw.fill", "paintbrush.pointed.fill", "wifi.slash", "hand.tap.fill",
+            "ear.badge.checkmark", "moon.stars.fill", "iphone.gen3.radiowaves.left.and.right",
+            "sun.max.fill", "thermometer.high", "cross.case", "touchid", "opticid", "lock.fill",
+            "envelope.badge.fill", "square.and.arrow.up.on.square", "list.bullet.clipboard",
+            "questionmark.circle.fill", "circle.grid.3x3.fill", "puzzlepiece.fill", "fork.knife",
+            "checkmark.seal.fill", "envelope.fill", "chart.line.uptrend.xyaxis", "externaldrive.fill",
+            "books.vertical.fill", "books.vertical", "doc.text.fill", "hand.raised.fill",
+            "exclamationmark.shield.fill", "iphone.gen3", "arrow.uturn.backward.circle.fill",
+            "arrow.counterclockwise", "iphone.slash", "info.circle", "heart.text.square.fill",
+            "pencil.line", "hand.point.up.left.fill"
+        ]
+
+        for style in [ArtStyle.vinyl, .flat] {
+            ArtStyle.current = style
+            for sym in allUISymbols {
+                XCTAssertNotNil(
+                    IconTile.sticker(sym),
+                    "Symbol '\(sym)' must map to an authored \(style.rawValue) sticker asset"
+                )
+            }
+        }
+
+        let tabFiles = [
+            "ic_leaf_fill.webp",
+            "ic_lamp_desk_fill.webp",
+            "ic_book_pages_fill.webp",
+            "ic_square_grid_2x2_fill.webp"
+        ]
+        for style in [ArtStyle.vinyl, .flat] {
+            for selected in [true, false] {
+                for file in tabFiles {
+                    let img = TabBarIconCache.shared.icon(sticker: file, style: style, selected: selected)
+                    XCTAssertNotNil(img, "Missing tab icon for \(file) style=\(style.rawValue) selected=\(selected)")
+                    XCTAssertEqual(img?.renderingMode, .alwaysOriginal)
+                }
+            }
+        }
+
+        XCTAssertNotNil(UIImage(named: "MostoWorksMark"), "Official MostoWorksMark vector asset must load")
+        XCTAssertNotNil(UIImage(named: "CanonicalMossOtto25D"), "Canonical 2.5D Moss & Otto icon asset must load")
+    }
 }

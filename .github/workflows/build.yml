@@ -58,7 +58,7 @@ jobs:
         run: |
           msg=$(grep -E "^e: |error:|FAILED|What went wrong|R8|Missing class" build-release.log | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
           echo "::error title=Release build::${msg}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: success()
         with:
           name: mossling-apk

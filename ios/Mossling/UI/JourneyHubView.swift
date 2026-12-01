@@ -349,6 +349,7 @@ struct JourneyHubView: View {
     @State private var capsules = CapsuleStore.shared
     @State private var photoVersion = FirstPhotoVersion.shared
     @State private var showingClinicSnapshot = false
+    @State private var digestExpanded = false
     @State private var digestPeriod: GrowthDigestPeriod = .week
     @State private var renderedDigestImage: UIImage? = nil
 
@@ -404,45 +405,50 @@ struct JourneyHubView: View {
                 VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
                     currentStationHero()
 
-                    growthDigestCard()
-
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(L10n.t("珍藏与成长档案", "Keepsakes & Growth Archive"))
-                            .font(.headline.weight(.bold))
-                            .tracking(LayoutSpec.sectionTracking)
-                            .foregroundStyle(.primary)
-                            .padding(.horizontal, 2)
+                        SectionTitle(
+                            title: L10n.t("珍藏与成长档案", "Keepsakes & Growth Archive"),
+                            detail: L10n.t("绘本 · 勋章 · 胶囊 · 曲线", "Archive")
+                        )
                         keepsakeShelf
                     }
+
+                    growthDigestCard()
 
                     if app.age != nil {
                         DueCard(month: app.actualAge?.bookMonth ?? baby)
                         upcomingCheckupPrepBanner
                     }
 
-                    // Compact Bead Journey header bar + inline filters (zero horizontal scrolling)
+                    // Unified Bead Journey section header + inline filters (zero horizontal scrolling)
                     Group {
                         if type.isAccessibilitySize {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37 Stations"))
-                                    .font(.headline.weight(.bold))
-                                    .tracking(LayoutSpec.sectionTracking)
-                                    .foregroundStyle(.primary)
+                                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                                    GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
+                                    Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37 Stations"))
+                                        .font(.title3.weight(.bold))
+                                        .tracking(LayoutSpec.sectionTracking)
+                                        .foregroundStyle(.primary)
+                                }
                                 FlowRow(spacing: 6, lineSpacing: 6) { beadFilterPills }
                             }
                         } else {
                             HStack(spacing: 8) {
-                                Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37"))
-                                    .font(.headline.weight(.bold))
-                                    .tracking(LayoutSpec.sectionTracking)
-                                    .foregroundStyle(.primary)
+                                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                                    GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
+                                    Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37"))
+                                        .font(.title3.weight(.bold))
+                                        .tracking(LayoutSpec.sectionTracking)
+                                        .foregroundStyle(.primary)
+                                }
                                 Spacer(minLength: 4)
                                 beadFilterPills
                             }
                             .padding(.horizontal, 2)
                         }
                     }
-                    .padding(.top, 6)
+                    .padding(.top, 10)
 
                     // Collapsible vertical winding Montessori bead chain grouped by the 3 Lands (all collapsed by default)
                     VStack(alignment: .leading, spacing: 10) {
@@ -719,72 +725,96 @@ struct JourneyHubView: View {
     private func growthDigestCard() -> some View {
         let digest = GrowthDigestSummary.build(logs: j.logs, firsts: j.firsts, period: digestPeriod, today: app.today)
         let babyName = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                IconTile(symbol: "newspaper.fill", color: Palette.bead, size: 28, round: true)
-                VStack(alignment: .leading, spacing: 2) {
+        CalmAccordion(isExpanded: digestExpanded, spacing: 8) {
+            digestExpanded.toggle()
+        } header: { open in
+            HStack(spacing: 12) {
+                IconTile(symbol: "doc.text.fill", color: Palette.bead, size: 32, round: true)
+                VStack(alignment: .leading, spacing: 3) {
                     Text(digestPeriod == .week ? L10n.t("本周成长小报", "This Week's Keepsake") : L10n.t("本月成长小报", "This Month's Keepsake"))
-                        .font(.headline.weight(.bold))
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
-                    Text(L10n.t("自动汇总你零散记下的点滴，回头看满是成长", "Your daily logs gently woven into a keepsake"))
+                    Text(L10n.t("\(digest.playCount) 次共玩 · \(digest.feedCount) 顿喂养 · 展开生成海报", "\(digest.playCount) plays · \(digest.feedCount) feeds · tap for poster"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
                 Spacer(minLength: 4)
-                DSSegmentedControl(
-                    items: GrowthDigestPeriod.allCases,
-                    selection: $digestPeriod,
-                    dark: dark,
-                    compact: true,
-                    title: { $0.title },
-                    onSelect: { _ in renderedDigestImage = nil }
-                )
+                Text(open ? L10n.t("收起", "Hide") : L10n.t("展开", "Open"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Palette.bead.opacity(dark ? 0.22 : 0.14)))
+                Image(systemName: "chevron.down")
+                    .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
+                    .foregroundStyle(Palette.secondaryText)
+                    .rotationEffect(.degrees(open ? 180 : 0))
             }
+            .padding(.horizontal, LayoutSpec.rowPadH)
+            .padding(.vertical, LayoutSpec.rowPadV)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .printCard(radius: Radius.card)
+        } content: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Text(L10n.t("自动汇总零散点滴，可保存长图留念", "Daily logs woven into a shareable keepsake"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                    Spacer(minLength: 4)
+                    DSSegmentedControl(
+                        items: GrowthDigestPeriod.allCases,
+                        selection: $digestPeriod,
+                        dark: dark,
+                        compact: true,
+                        title: { $0.title },
+                        onSelect: { _ in renderedDigestImage = nil }
+                    )
+                }
 
-            growthDigestPosterBody(digest: digest, babyName: babyName, dark: dark)
+                growthDigestPosterBody(digest: digest, babyName: babyName, dark: dark)
 
-            HStack(spacing: 8) {
-                if let img = renderedDigestImage {
-                    ShareLink(
-                        item: Image(uiImage: img),
-                        preview: SharePreview(
-                            L10n.t("\(babyName)的\(digestPeriod.title)成长小报", "\(babyName)'s \(digestPeriod.title) Keepsake"),
-                            image: Image(uiImage: img)
-                        )
-                    ) {
-                        Label(L10n.t("保存图片或发给家人", "Save or Share Poster"), systemImage: "square.and.arrow.up")
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(Capsule().fill(Palette.accentFill))
+                HStack(spacing: 8) {
+                    if let img = renderedDigestImage {
+                        ShareLink(
+                            item: Image(uiImage: img),
+                            preview: SharePreview(
+                                L10n.t("\(babyName)的\(digestPeriod.title)成长小报", "\(babyName)'s \(digestPeriod.title) Keepsake"),
+                                image: Image(uiImage: img)
+                            )
+                        ) {
+                            Label(L10n.t("保存图片或发给家人", "Save or Share Poster"), systemImage: "square.and.arrow.up")
+                                .font(.footnote.weight(.bold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity, minHeight: 40)
+                                .background(Capsule().fill(Palette.accentFill))
+                        }
+                        .buttonStyle(.toy)
+                    } else {
+                        Button {
+                            TactileEngine.shared.goldChime()
+                            let renderer = ImageRenderer(
+                                content: growthDigestPosterBody(digest: digest, babyName: babyName, dark: false)
+                                    .padding(20)
+                                    .frame(width: 360)
+                                    .background(Color.white)
+                            )
+                            renderer.scale = 3.0
+                            renderedDigestImage = renderer.uiImage
+                        } label: {
+                            Label(L10n.t("生成小报图片留念", "Render Keepsake Image"), systemImage: "photo.badge.arrow.down")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Palette.accent)
+                                .frame(maxWidth: .infinity, minHeight: 40)
+                                .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
+                        }
+                        .buttonStyle(.toy)
                     }
-                    .buttonStyle(.toy)
-                } else {
-                    Button {
-                        TactileEngine.shared.goldChime()
-                        let renderer = ImageRenderer(
-                            content: growthDigestPosterBody(digest: digest, babyName: babyName, dark: false)
-                                .padding(20)
-                                .frame(width: 360)
-                                .background(Color.white)
-                        )
-                        renderer.scale = 3.0
-                        renderedDigestImage = renderer.uiImage
-                    } label: {
-                        Label(L10n.t("生成小报图片留念", "Render Keepsake Image"), systemImage: "photo.badge.arrow.down")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Palette.accent)
-                            .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
-                    }
-                    .buttonStyle(.toy)
                 }
             }
+            .padding(LayoutSpec.cardPad)
+            .printCard(radius: Radius.card)
         }
-        .padding(LayoutSpec.cardPad)
-        .printCard(radius: Radius.card)
     }
 
     private func growthDigestPosterBody(digest: GrowthDigestSummary, babyName: String, dark: Bool) -> some View {
@@ -858,7 +888,7 @@ struct JourneyHubView: View {
         )
     }
 
-    // MARK: - Section 2: 2×2 Montessori Keepsake Cabinet (Zero Horizontal Scroll)
+    // MARK: - Section 2: 2×2 Montessori Keepsake Cabinet (Unified 3D/2D Stickers)
 
     private var keepsakeShelf: some View {
         let cols = type.isAccessibilitySize
@@ -867,8 +897,6 @@ struct JourneyHubView: View {
         let bookMonths = app.birth != nil ? max(1, min((app.actualAge?.bookMonth ?? app.age?.bookMonth) ?? 0, 36) + 1) : 0
         let capsuleTotal = capsules.items.count
         let capsuleReady = capsules.readyCount(on: app.today)
-        let latestSeal = capsules.items.first?.seal ?? .gold
-        let weights = JourneyKeepsakeMetrics.normalizedWeights(from: j.measures)
         let latestWeight = JourneyKeepsakeMetrics.latestWeightText(from: j.measures)
 
         return LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
@@ -887,8 +915,7 @@ struct JourneyHubView: View {
                         : L10n.t("填生日开启", "Add birthday"),
                     tint: Crayon.caramel
                 ) {
-                    MiniStorybookArtifact(month: baby, dark: dark)
-                        .scaleEffect(0.84)
+                    IconTile(symbol: "book.pages.fill", color: Crayon.caramel, size: 34, round: true)
                 }
             }
             .buttonStyle(.toy)
@@ -901,8 +928,7 @@ struct JourneyHubView: View {
                         : L10n.t("已点亮 \(j.firsts.count) 个第一次", "\(j.firsts.count) captured"),
                     tint: Crayon.pink
                 ) {
-                    MiniPolaroidArtifact(latestFirst: j.firsts.first, dark: dark)
-                        .scaleEffect(0.84)
+                    IconTile(symbol: "checkmark.seal.fill", color: Crayon.pink, size: 34, round: true)
                 }
             }
             .buttonStyle(.toy)
@@ -917,8 +943,16 @@ struct JourneyHubView: View {
                             : L10n.t("火漆写给未来", "Wax-sealed")),
                     tint: Palette.bead
                 ) {
-                    MiniCapsuleEnvelopeArtifact(seal: latestSeal, readyCount: capsuleReady, dark: dark)
-                        .scaleEffect(0.84)
+                    ZStack(alignment: .topTrailing) {
+                        IconTile(symbol: "envelope.fill", color: Palette.bead, size: 34, round: true)
+                        if capsuleReady > 0 {
+                            Circle()
+                                .fill(Palette.amber)
+                                .frame(width: 8.5, height: 8.5)
+                                .overlay(Circle().strokeBorder(dark ? Palette.lampCard : .white, lineWidth: 1.2))
+                                .offset(x: 2, y: -2)
+                        }
+                    }
                 }
             }
             .buttonStyle(.toy)
@@ -929,8 +963,7 @@ struct JourneyHubView: View {
                     detail: latestWeight ?? L10n.t("WHO 百分位", "WHO curves"),
                     tint: Crayon.leaf
                 ) {
-                    MiniGrowthCurveArtifact(weights: weights, dark: dark)
-                        .scaleEffect(0.84)
+                    IconTile(symbol: "chart.line.uptrend.xyaxis", color: Crayon.leaf, size: 34, round: true)
                 }
             }
             .buttonStyle(.toy)
@@ -1014,146 +1047,79 @@ struct JourneyHubView: View {
             }
             expandedLandsOverride = next
         } header: { open in
-            ZStack {
-                // Kid's book cut-paper rolling hills & stitched footpath backdrop
-                Canvas(rendersAsynchronously: false) { ctx, size in
-                    let skyTop = dark ? Color(hex: 0x241F1A) : Color(hex: 0xFFFBF2)
-                    let skyBot = dark ? land.ground.opacity(0.65) : land.ground.opacity(0.85)
-                    ctx.fill(
-                        Path(CGRect(origin: .zero, size: size)),
-                        with: .linearGradient(
-                            Gradient(colors: [skyTop, skyBot]),
-                            startPoint: .zero,
-                            endPoint: CGPoint(x: 0, y: size.height)
-                        )
-                    )
+            headerLayout {
+                HStack(spacing: 10) {
+                    IconTile(symbol: land.symbol, color: land.crayon, size: 32, round: true)
 
-                    let orbCenter = CGPoint(x: size.width * 0.56, y: size.height * 0.30)
-                    let orbRect = CGRect(x: orbCenter.x - 22, y: orbCenter.y - 22, width: 44, height: 44)
-                    ctx.fill(
-                        Path(ellipseIn: orbRect),
-                        with: .color(dark ? Color(hex: 0xF5D26B).opacity(0.22) : Color(hex: 0xFFE9A8).opacity(0.85))
-                    )
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(land.name)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
 
-                    var backHill = Path()
-                    backHill.move(to: CGPoint(x: 0, y: size.height * 0.70))
-                    backHill.addQuadCurve(
-                        to: CGPoint(x: size.width, y: size.height * 0.62),
-                        control: CGPoint(x: size.width * 0.48, y: size.height * 0.44)
-                    )
-                    backHill.addLine(to: CGPoint(x: size.width, y: size.height))
-                    backHill.addLine(to: CGPoint(x: 0, y: size.height))
-                    backHill.closeSubpath()
-                    ctx.fill(backHill, with: .color(land.crayon.opacity(dark ? 0.24 : 0.20)))
-
-                    var frontHill = Path()
-                    frontHill.move(to: CGPoint(x: 0, y: size.height * 0.84))
-                    frontHill.addQuadCurve(
-                        to: CGPoint(x: size.width, y: size.height * 0.78),
-                        control: CGPoint(x: size.width * 0.56, y: size.height * 0.66)
-                    )
-                    frontHill.addLine(to: CGPoint(x: size.width, y: size.height))
-                    frontHill.addLine(to: CGPoint(x: 0, y: size.height))
-                    frontHill.closeSubpath()
-                    ctx.fill(frontHill, with: .color(land.crayon.opacity(dark ? 0.34 : 0.30)))
-
-                    var path = Path()
-                    path.move(to: CGPoint(x: 16, y: size.height * 0.90))
-                    path.addCurve(
-                        to: CGPoint(x: size.width - 98, y: size.height * 0.84),
-                        control1: CGPoint(x: size.width * 0.30, y: size.height * 0.76),
-                        control2: CGPoint(x: size.width * 0.52, y: size.height * 0.95)
-                    )
-                    ctx.stroke(
-                        path,
-                        with: .color((dark ? Color.white : Color(hex: 0xFFF9EE)).opacity(0.75)),
-                        style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5])
-                    )
-                }
-                .allowsHitTesting(false)
-
-                headerLayout {
-                    HStack(spacing: 8) {
-                        IconTile(symbol: land.symbol, color: land.crayon, size: 26, round: true)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text(land.name)
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(.primary)
-                                    .fixedSize(horizontal: false, vertical: true)
-
-                                Text(land.years)
-                                    .font(.footnote.weight(.medium))
-                                    .foregroundStyle(Palette.secondaryText)
-                            }
+                            Text(land.years)
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(Palette.secondaryText)
                         }
-                    }
-
-                    if !type.isAccessibilitySize {
-                        Spacer(minLength: 4)
-                    }
-
-                    HStack(spacing: 8) {
-                        Text(countLabel)
-                            .font(.caption.weight(.bold))
-                            .monospacedDigit()
-                            .fixedSize()
-                            .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(
-                                Capsule().fill(dark ? Palette.lampCard.opacity(0.90) : Color.white.opacity(0.92))
-                            )
-
-                        let bannerMonth = landCoverMonth(for: land)
-                        LivingMonthCoverStage(
-                            month: bannerMonth,
-                            dark: dark,
-                            posterPhase: LivingMonthCoverCatalog.script(for: bannerMonth).posterPhase,
-                            interactive: false,
-                            compact: true
-                        )
-                        .frame(width: 52, height: 39)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(Palette.outline.opacity(0.24), lineWidth: 0.75)
-                        )
-                        .accessibilityHidden(true)
-
-                        Image(systemName: "chevron.down")
-                            .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
-                            .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
-                            .frame(width: 24, height: 24)
-                            .background(
-                                Circle().fill(dark ? Palette.lampCard.opacity(0.88) : Color.white.opacity(0.88))
-                            )
-                            .rotationEffect(.degrees(open ? 180 : 0))
+                        Text(landTagline(for: land))
+                            .font(.caption2)
+                            .foregroundStyle(Palette.secondaryText)
+                            .lineLimit(1)
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-            }
-            .frame(minHeight: 58)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                    .strokeBorder(
-                        land.crayon.opacity(dark ? 0.45 : 0.34),
-                        style: StrokeStyle(lineWidth: 1.2, dash: [6, 4])
+
+                if !type.isAccessibilitySize {
+                    Spacer(minLength: 4)
+                }
+
+                HStack(spacing: 8) {
+                    Text(countLabel)
+                        .font(.caption.weight(.bold))
+                        .monospacedDigit()
+                        .fixedSize()
+                        .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(
+                            Capsule().fill(land.crayon.opacity(dark ? 0.22 : 0.14))
+                        )
+
+                    let bannerMonth = landCoverMonth(for: land)
+                    LivingMonthCoverStage(
+                        month: bannerMonth,
+                        dark: dark,
+                        posterPhase: LivingMonthCoverCatalog.script(for: bannerMonth).posterPhase,
+                        interactive: false,
+                        compact: true
                     )
+                    .frame(width: 48, height: 36)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Palette.outline.opacity(0.22), lineWidth: 0.75)
+                    )
+                    .accessibilityHidden(true)
+
+                    Image(systemName: "chevron.down")
+                        .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
+                        .foregroundStyle(Palette.secondaryText)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                }
+            }
+            .padding(.horizontal, LayoutSpec.rowPadH)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                LinearGradient(
+                    colors: [land.crayon.opacity(dark ? 0.16 : 0.10), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
             )
+            .printCard(radius: Radius.card)
         } content: {
             VStack(spacing: 0) {
-                Text(landTagline(for: land))
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Palette.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 8)
-                    .padding(.bottom, 4)
-
                 ForEach(Array(months.enumerated()), id: \.element) { idx, m in
                     let isLast = idx == months.count - 1
                     stationRow(month: m, land: land, hasNext: !isLast)
@@ -1319,270 +1285,5 @@ struct JourneyHubView: View {
             }
         }
         .shadow(color: here ? Palette.amber.opacity(0.35) : .clear, radius: 5, y: 2)
-    }
-}
-
-// MARK: - Keepsake Cabinet Miniature Physical Artifacts (Zero TimelineView)
-
-/// Cloth-bound Storybook artifact with stitched spine, live cover plate, and golden Ex Libris ribbon.
-private struct MiniStorybookArtifact: View {
-    let month: Int
-    let dark: Bool
-
-    var body: some View {
-        let m = JourneyStripMetrics.clampedMonth(month)
-        ZStack(alignment: .leading) {
-            // Back page layer peeking slightly out
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(dark ? Color(hex: 0x263156) : Color(hex: 0xF5EBDC))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Crayon.caramel.opacity(0.35), lineWidth: 0.8)
-                )
-                .frame(width: 44, height: 34)
-                .offset(x: 4, y: 2)
-
-            ZStack(alignment: .leading) {
-                LivingMonthCoverStage(
-                    month: m,
-                    dark: dark,
-                    posterPhase: LivingMonthCoverCatalog.script(for: m).posterPhase,
-                    interactive: false,
-                    compact: true
-                )
-                .frame(width: 44, height: 34)
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-
-                // Cloth-bound caramel spine band
-                Rectangle()
-                    .fill(Crayon.caramel.mix(with: .black, by: dark ? 0.15 : 0.05))
-                    .frame(width: 6, height: 34)
-                    .clipShape(
-                        UnevenRoundedRectangle(
-                            topLeadingRadius: 6,
-                            bottomLeadingRadius: 6,
-                            bottomTrailingRadius: 0,
-                            topTrailingRadius: 0
-                        )
-                    )
-            }
-            .padding(2)
-            .background(
-                RoundedRectangle(cornerRadius: 7.5, style: .continuous)
-                    .fill(dark ? Palette.lampCard : .white)
-                    .shadow(color: .black.opacity(dark ? 0.28 : 0.12), radius: 2.5, y: 1.5)
-            )
-            .overlay(alignment: .topTrailing) {
-                // Ex Libris golden ribbon marker
-                RoundedRectangle(cornerRadius: 1, style: .continuous)
-                    .fill(Palette.bead)
-                    .frame(width: 5, height: 10)
-                    .offset(x: -5, y: -2)
-            }
-        }
-        .frame(width: 48, height: 38)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Fanned Polaroid stack topped with washi tape, displaying the latest First photo or bespoke charm badge.
-private struct MiniPolaroidArtifact: View {
-    let latestFirst: First?
-    let dark: Bool
-
-    var body: some View {
-        let photo = latestFirst.flatMap { FirstPhotoStore.load(for: $0.id) }
-        let paperBg = dark ? Color(hex: 0x242D4E) : Color(hex: 0xFFFDF8)
-        let borderCol = dark ? Color.white.opacity(0.14) : Palette.outline.opacity(0.22)
-
-        ZStack {
-            RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                .fill(paperBg)
-                .overlay(RoundedRectangle(cornerRadius: 4.5, style: .continuous).strokeBorder(borderCol, lineWidth: 0.7))
-                .frame(width: 30, height: 34)
-                .rotationEffect(.degrees(-8))
-                .offset(x: -6, y: 1)
-
-            VStack(spacing: 2) {
-                Group {
-                    if let photo {
-                        Image(uiImage: photo)
-                            .resizable()
-                            .scaledToFill()
-                    } else {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(Crayon.pink.opacity(dark ? 0.24 : 0.16))
-                            FirstCharmBadge(key: latestFirst?.key ?? "smile", color: Crayon.pink, size: 19)
-                        }
-                    }
-                }
-                .frame(width: 24, height: 22)
-                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-
-                Capsule()
-                    .fill(Palette.secondaryText.opacity(0.24))
-                    .frame(width: 14, height: 2)
-            }
-            .padding(3)
-            .background(
-                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                    .fill(paperBg)
-                    .overlay(RoundedRectangle(cornerRadius: 4.5, style: .continuous).strokeBorder(borderCol, lineWidth: 0.75))
-                    .shadow(color: .black.opacity(dark ? 0.28 : 0.12), radius: 2, y: 1)
-            )
-            .overlay(alignment: .top) {
-                RoundedRectangle(cornerRadius: 1, style: .continuous)
-                    .fill(Color(hex: 0xEFE1B8).opacity(0.90))
-                    .frame(width: 14, height: 4.5)
-                    .offset(y: -2)
-            }
-            .rotationEffect(.degrees(5))
-            .offset(x: 4, y: 0)
-        }
-        .frame(width: 48, height: 38)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Folded cotton-paper envelope with delicate V-flap geometry, matching wax seal, and amber ready dot.
-private struct MiniCapsuleEnvelopeArtifact: View {
-    let seal: CapsuleSeal
-    let readyCount: Int
-    let dark: Bool
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(dark ? Color(hex: 0x222B4C) : Color(hex: 0xFAF3E3))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder((dark ? Palette.amber : Crayon.caramel).opacity(dark ? 0.30 : 0.34), lineWidth: 0.85)
-                    )
-
-                Canvas(rendersAsynchronously: false) { ctx, size in
-                    var flap = Path()
-                    flap.move(to: CGPoint(x: 3, y: 2))
-                    flap.addLine(to: CGPoint(x: size.width * 0.5, y: size.height * 0.54))
-                    flap.addLine(to: CGPoint(x: size.width - 3, y: 2))
-                    ctx.stroke(
-                        flap,
-                        with: .color((dark ? Palette.amber : Crayon.caramel).opacity(dark ? 0.36 : 0.42)),
-                        style: StrokeStyle(lineWidth: 1.0, lineCap: .round, lineJoin: .round)
-                    )
-                }
-
-                WaxSealBadge(seal: seal, size: 22)
-                    .offset(y: 3)
-            }
-            .frame(width: 44, height: 34)
-            .shadow(color: .black.opacity(dark ? 0.24 : 0.08), radius: 2, y: 1)
-
-            if readyCount > 0 {
-                Circle()
-                    .fill(Palette.amber)
-                    .frame(width: 8.5, height: 8.5)
-                    .overlay(Circle().strokeBorder(dark ? Palette.lampCard : .white, lineWidth: 1.2))
-                    .offset(x: 3, y: -3)
-            }
-        }
-        .frame(width: 48, height: 38)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Live WHO P15-P85 river & baby measurement weight sparkline (`Canvas`, zero TimelineView).
-private struct MiniGrowthCurveArtifact: View {
-    let weights: [Double]
-    let dark: Bool
-
-    var body: some View {
-        Canvas(rendersAsynchronously: false) { ctx, size in
-            let padX: CGFloat = 4
-            let padY: CGFloat = 4
-            let w = size.width - padX * 2
-            let h = size.height - padY * 2
-
-            // Soft sage WHO P15-P85 reference band
-            var band = Path()
-            band.move(to: CGPoint(x: padX, y: padY + h * 0.78))
-            band.addCurve(
-                to: CGPoint(x: padX + w, y: padY + h * 0.14),
-                control1: CGPoint(x: padX + w * 0.35, y: padY + h * 0.42),
-                control2: CGPoint(x: padX + w * 0.68, y: padY + h * 0.22)
-            )
-            band.addLine(to: CGPoint(x: padX + w, y: padY + h * 0.46))
-            band.addCurve(
-                to: CGPoint(x: padX, y: padY + h * 0.94),
-                control1: CGPoint(x: padX + w * 0.68, y: padY + h * 0.56),
-                control2: CGPoint(x: padX + w * 0.35, y: padY + h * 0.72)
-            )
-            band.closeSubpath()
-            ctx.fill(band, with: .color(Crayon.leaf.opacity(dark ? 0.24 : 0.20)))
-
-            // Dashed P50 median curve
-            var p50 = Path()
-            p50.move(to: CGPoint(x: padX, y: padY + h * 0.86))
-            p50.addCurve(
-                to: CGPoint(x: padX + w, y: padY + h * 0.30),
-                control1: CGPoint(x: padX + w * 0.35, y: padY + h * 0.57),
-                control2: CGPoint(x: padX + w * 0.68, y: padY + h * 0.39)
-            )
-            ctx.stroke(
-                p50,
-                with: .color(Crayon.leaf.opacity(dark ? 0.75 : 0.65)),
-                style: StrokeStyle(lineWidth: 1.1, lineCap: .round, dash: [2.5, 2.5])
-            )
-
-            // Actual baby weight sparkline & golden beads
-            if !weights.isEmpty {
-                let pts: [CGPoint] = weights.enumerated().map { idx, norm in
-                    let fx: CGFloat = weights.count == 1 ? 0.65 : CGFloat(idx) / CGFloat(weights.count - 1)
-                    let x = padX + w * (0.10 + fx * 0.82)
-                    let y = padY + h * (1.0 - CGFloat(norm))
-                    return CGPoint(x: x, y: y)
-                }
-
-                if pts.count >= 2 {
-                    var line = Path()
-                    line.move(to: pts[0])
-                    for pt in pts.dropFirst() {
-                        line.addLine(to: pt)
-                    }
-                    ctx.stroke(
-                        line,
-                        with: .color(Palette.bead),
-                        style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)
-                    )
-                }
-
-                for (idx, pt) in pts.enumerated() {
-                    let isLatest = idx == pts.count - 1
-                    let r: CGFloat = isLatest ? 2.8 : 2.0
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)),
-                        with: .color(isLatest ? Palette.amber : Palette.bead)
-                    )
-                    if isLatest {
-                        ctx.stroke(
-                            Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)),
-                            with: .color(dark ? Palette.lampCard : .white),
-                            lineWidth: 0.9
-                        )
-                    }
-                }
-            }
-        }
-        .frame(width: 48, height: 36)
-        .background(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(dark ? Color(hex: 0x1B263B) : Color(hex: 0xF4F8EF))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .strokeBorder(Crayon.leaf.opacity(dark ? 0.34 : 0.28), lineWidth: 0.75)
-        )
-        .accessibilityHidden(true)
     }
 }
