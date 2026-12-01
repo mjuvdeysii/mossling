@@ -5308,13 +5308,18 @@ final class LogicTests: XCTestCase {
         body.logs = [LogEntry(id: logUUID, type: LogType.nurse, start: nowMs - 1_200_000, end: nowMs, side: "l")]
         let exported = RecordFile.json(app, body)
         let rootObj = try XCTUnwrap(try JSONSerialization.jsonObject(with: exported) as? [String: Any])
-        let exportedLogs = try XCTUnwrap(rootObj["logs"] as? [[String: Any]])
+        let payloadObj = try XCTUnwrap(rootObj["mossling"] as? [String: Any])
+        let exportedLogs = try XCTUnwrap(payloadObj["logs"] as? [[String: Any]])
         let firstKeys = Set(try XCTUnwrap(exportedLogs.first?.keys.map { $0 }))
         XCTAssertTrue(firstKeys.isSubset(of: ["type", "start", "end", "amount", "side", "detail"]))
-        let exportedIds = try XCTUnwrap(rootObj["logIds"] as? [String])
+        let exportedIds = try XCTUnwrap(payloadObj["logIds"] as? [String])
         XCTAssertEqual(exportedIds.first, logUUID.uuidString)
 
-        let restoredApp = AppModel(defaults: UserDefaults(suiteName: "\(suite)-dst")!)
+        let restoredSuite = "\(suite)-dst"
+        let restoredDefaults = UserDefaults(suiteName: restoredSuite)!
+        defer { restoredDefaults.removePersistentDomain(forName: restoredSuite) }
+        let restoredApp = AppModel(defaults: restoredDefaults)
+        restoredApp.consent = Consent.version
         let restoredJournal = JournalStore(preview: JournalFile.Body())
         try RecordFile.load(exported, into: restoredApp, journal: restoredJournal)
         XCTAssertEqual(restoredJournal.logs.first?.id, logUUID)
