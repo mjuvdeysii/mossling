@@ -2227,4 +2227,61 @@ final class ScreenshotTests: XCTestCase {
             }
         }
     }
+
+    /// Sequential Picture-Book Spreads & Moment-of-Use Suite:
+    /// Unfolded Studio Painting (3D Soft-Clay vs 2D Watercolor), Explore Close-Up Prelude -> Wide Co-Play Reveal,
+    /// 3 AM One-Handed Nursing Lamp + Fullscreen Night Lamp, and Keepsakes Memory-First Bead Trace.
+    func test77UnfoldedSpreadAndMomentOfUseSuite() {
+        defer {
+            ArtStyle.current = .vinyl
+            L10n.overrideEnglish = nil
+        }
+
+        let m = model(birth: Day(y: 2026, m: 7, d: 3))
+        m.today = Day(y: 2026, m: 12, d: 1)
+        m.nickname = "小薄荷"
+        m.journal = true
+
+        let nowMs = m.today.date.timeIntervalSince1970 * 1000
+        var body = JournalFile.Body()
+        body.logs = [
+            LogEntry(type: LogType.nurse, start: nowMs - 22 * 60_000, end: nowMs - 14 * 60_000, side: "l"),
+            LogEntry(type: LogType.note, start: nowMs - 32 * 86_400_000, detail: "趴在草地垫上盯着布球缝线看了好久，忽然抬头冲我笑出声")
+        ]
+        body.timers = [
+            RunningTimer(type: LogType.nurse, start: nowMs - 6 * 60_000, side: "r", carried: 8 * 60_000)
+        ]
+        let firstRoll = First(at: nowMs - 34 * 86_400_000, key: "roll", title: "翻身", note: "自己使劲翻到垫子中央，抓住了软布球")
+        body.firsts = [firstRoll]
+        let sameStore = JournalStore(preview: body)
+
+        func hostTab<V: View>(_ v: V) -> some View {
+            NavigationStack { v }.environment(m).environment(sameStore).environment(AppRouter()).tint(Palette.accent).fontDesign(.rounded)
+        }
+
+        // 1. Studio Unfolded Painting: 3D Soft-Clay vs 2D Watercolor in identical scene + 1-level-in Wallpaper Studio
+        m.artStyle = .vinyl
+        shot("77_studio_unfolded_3d_zh", height: 852, hostTab(YouView(path: .constant(NavigationPath()))))
+        m.artStyle = .flat
+        shot("77_studio_unfolded_2d_zh", height: 852, hostTab(YouView(path: .constant(NavigationPath()))))
+        m.artStyle = .vinyl
+        shot("77_studio_wallpaper_sheet_zh", height: 852, ActivityWallpaperSheet(initialMonth: 4).environment(m).environment(sameStore).fontDesign(.rounded))
+
+        // 2. Explore Close-Up Prelude -> 1-level-in Wide Co-Play Reveal
+        shot("77_explore_closeup_prelude_zh", height: 852, hostTab(TodayView(path: .constant(NavigationPath()))))
+        if let playA18 = m.content.play("A18") {
+            shot("77_play_wide_reveal_zh", height: 852, hostTab(PlayView(play: playA18, month: 4)))
+        }
+
+        // 3. 3 AM One-Handed Nursing Lamp + Fullscreen Night Bedside Lamp
+        shot("77_lamp_3am_onehand_zh", dark: true, height: 852, lamp: true,
+             hostTab(LampHubView(path: .constant(NavigationPath()), initialQuickNight3AM: true).lamp(true)))
+        let threeAM = Day.cal.date(bySettingHour: 3, minute: 12, second: 0, of: m.today.date) ?? m.today.date
+        shot("77_bedside_lamp_night_zh", dark: true, height: 852,
+             BedsideLampView(initialBrightness: 0.74, previewClock: threeAM).environment(m).environment(sameStore).fontDesign(.rounded))
+
+        // 4. Keepsakes Memory-First Frontispiece + 1-level-in Echoed Month
+        shot("77_keepsakes_memory_first_zh", height: 852, hostTab(JourneyHubView(isRootTab: true)))
+        shot("77_month_echoed_keepsake_zh", height: 852, hostTab(MonthView(month: 3)))
+    }
 }

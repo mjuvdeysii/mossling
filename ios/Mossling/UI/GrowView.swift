@@ -199,6 +199,8 @@ private struct MonthBody: View {
     var body: some View {
         let c = app.content, m = month
         VStack(alignment: .leading, spacing: 18) {
+            MonthKeepsakeEchoCard(month: m)
+
             MonthPoints(month: m, folded: false)
 
             let plays = c.plays(of: m)
@@ -217,6 +219,99 @@ private struct MonthBody: View {
             Topics()
 
             if m == 36 { StoryGoesOn(primary: app.companion) }
+        }
+    }
+}
+
+/// Surfaces the family's saved photos, child quotes, and Firsts recorded during Month `month` right at the top of `MonthView`,
+/// completing the emotional bead-trail return from `留念` (`顺着月龄珠回到那一天`).
+private struct MonthKeepsakeEchoCard: View {
+    @Environment(AppModel.self) private var app
+    @Environment(JournalStore.self) private var j
+    @Environment(\.lamp) private var lamp
+    @Environment(\.colorScheme) private var scheme
+    @State private var photoVersion = FirstPhotoVersion.shared
+    let month: Int
+
+    var body: some View {
+        let _ = photoVersion.tick
+        let dark = lamp || scheme == .dark
+        let items: [First] = {
+            guard let birth = app.birth else { return [] }
+            return j.firsts.filter { f in
+                JourneyStripMetrics.clampedMonth(Age.on(birth: birth, today: Day(f.date)).bookMonth) == month
+            }
+        }()
+
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    GoldBead(size: 9)
+                    Text(L10n.t("这一站留下的照片与话语", "Memories Kept in This Month"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 4)
+                    NavigationLink(value: KeepsakesRoute.firsts) {
+                        Text(L10n.t("全部留念", "All Firsts"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.accent)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                VStack(spacing: 10) {
+                    ForEach(items.prefix(3)) { f in
+                        let photo = FirstPhotoStore.load(for: f.id)
+                        let rawNote = (f.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        let dayStr = app.birth.map { Firsts.age(from: $0, to: Day(f.date)) + " · " + Day(f.date).md } ?? Day(f.date).md
+
+                        NavigationLink(value: KeepsakesRoute.firsts) {
+                            HStack(alignment: .center, spacing: 12) {
+                                if let photo {
+                                    Image(uiImage: photo)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 56, height: 56)
+                                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                        .padding(3)
+                                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(dark ? Color(hex: 0xF5EFE4) : .white))
+                                        .shadow(color: .black.opacity(0.14), radius: 3, y: 1.5)
+                                } else {
+                                    FirstCharmBadge(key: f.key, color: Firsts.color(f), size: 34, active: true)
+                                }
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(rawNote.isEmpty ? Firsts.displayTitle(f) : "「\(rawNote)」")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                    Text((!rawNote.isEmpty ? Firsts.displayTitle(f) + " · " : "") + dayStr)
+                                        .font(.caption)
+                                        .foregroundStyle(Palette.secondaryText)
+                                        .monospacedDigit()
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right")
+                                    .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                            .padding(11)
+                            .background(
+                                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                                    .fill(dark ? Color.white.opacity(0.06) : Color(hex: 0xFFFDF8))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                                    .strokeBorder(Palette.bead.opacity(dark ? 0.30 : 0.24), lineWidth: 0.8)
+                            )
+                        }
+                        .buttonStyle(.toy)
+                    }
+                }
+            }
+            .padding(14)
+            .printCard(radius: Radius.card, fill: dark ? Palette.lampCard : Palette.card)
         }
     }
 }

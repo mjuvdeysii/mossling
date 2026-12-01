@@ -121,7 +121,7 @@ struct LampHubView: View {
                 } else {
                     if app.journal && !j.timers.isEmpty {
                         ForEach(j.timers, id: \.type) { t in
-                            RunningRow(timer: t)
+                            activeCareSightlineHero(t, day: activeDay, oled: false)
                         }
                     }
 
@@ -257,6 +257,11 @@ struct LampHubView: View {
         .sheet(item: $editing) { e in
             EntrySheet(entry: e, isNew: !j.logs.contains { $0.id == e.id }, feed: j.feedEntries(containing: e.id)).lampPresented(forceLamp: is3AMOled || lamp)
         }
+        .safeAreaBar(edge: .bottom) {
+            if app.journal && isToday, let active = j.timers.first {
+                oneHandThumbFinishBar(active, oled: is3AMOled)
+            }
+        }
         .onChange(of: app.today) { old, t in if selectedDay == old { selectedDay = t } }
         .onChange(of: j.jumpToToday) { _, _ in selectedDay = app.today }
         .onChange(of: router?.expandLampLedgerToken ?? 0) { _, _ in
@@ -298,72 +303,81 @@ struct LampHubView: View {
         cols: [GridItem]
     ) -> some View {
 
-        VStack(alignment: .leading, spacing: 12) {
-            // 1. Minimalist OLED midnight facts banner + 1-tap Full Lamp / Handover actions
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(warmth.primaryGlow)
-                        .frame(width: 8, height: 8)
-                    Text(summary.nightStatusLine ?? L10n.t("凌晨照护极速模式 · 单手轻点即记", "3AM One-Hand Mode · Instant tap logging"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Palette.lampInk)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
+        VStack(alignment: .leading, spacing: 14) {
+            // 1. Eye-level sightline stage: giant live feed/sleep clock when active, or calm Otto lantern breath when idle
+            if !j.timers.isEmpty {
+                ForEach(j.timers, id: \.type) { t in
+                    activeCareSightlineHero(t, day: app.today, oled: true)
                 }
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .center, spacing: 14) {
+                        ottoLivingStage(brightness: max(0.20, min(1.0, app.lampBrightness)), playing: soundscape.isPlaying)
+                            .frame(width: 62, height: 62)
+                            .contentShape(Circle())
+                            .onTapGesture { openBedsideLamp() }
 
-                if !summary.facts.isEmpty {
-                    HStack(spacing: 8) {
-                        ForEach(summary.facts) { item in
-                            HStack(spacing: 4) {
-                                Image(systemName: item.symbol)
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(warmth.primaryGlow)
-                                Text("\(item.label) \(item.agoText)")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(Palette.lampInk.opacity(0.84))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(summary.nightStatusLine ?? L10n.t("夜深了，Otto 替你留着微光", "Quiet 3AM light ready for one hand"))
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(Palette.lampInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(suggestedSide == "l"
+                                 ? L10n.t("单手轻点下方开始 · 建议先喂左侧", "Tap below with one thumb · Left side next")
+                                 : L10n.t("单手轻点下方开始 · 建议先喂右侧", "Tap below with one thumb · Right side next"))
+                                .font(.caption)
+                                .foregroundStyle(warmth.primaryGlow.opacity(0.90))
+                        }
+                        Spacer(minLength: 0)
+                    }
+
+                    if !summary.facts.isEmpty {
+                        HStack(spacing: 8) {
+                            ForEach(summary.facts) { item in
+                                HStack(spacing: 4) {
+                                    Image(systemName: item.symbol)
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(warmth.primaryGlow)
+                                    Text("\(item.label) \(item.agoText)")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(Palette.lampInk.opacity(0.82))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
-
-                HStack(spacing: 8) {
-                    Button {
-                        openBedsideLamp()
-                    } label: {
-                        Label(L10n.t("全屏夜灯", "Bedside Lamp"), systemImage: "lamp.desk.fill")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(warmth.primaryGlow)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Capsule().fill(Color(hex: 0x161E3B)))
-                            .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.65), lineWidth: 1))
-                    }
-                    .buttonStyle(.toy)
-
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        showingHandover = true
-                    } label: {
-                        Label(L10n.t("传灯交接", "Handover"), systemImage: "person.2.wave.2.fill")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(Palette.lampInk)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Capsule().fill(Color.white.opacity(0.10)))
-                    }
-                    .buttonStyle(.toy)
-                }
+                .padding(16)
+                .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Palette.oledSurface))
+                .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(warmth.primaryGlow.opacity(0.26), lineWidth: 1))
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Palette.oledSurface))
-            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(warmth.primaryGlow.opacity(0.28), lineWidth: 1))
 
-            // 2. Active running timer deck (pause / switch side / finish right here without unlocking extra screens)
-            ForEach(j.timers, id: \.type) { t in
-                oledActiveTimerBar(t)
+            HStack(spacing: 8) {
+                Button {
+                    openBedsideLamp()
+                } label: {
+                    Label(L10n.t("全屏夜灯", "Bedside Lamp"), systemImage: "lamp.desk.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(warmth.primaryGlow)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Capsule().fill(Color(hex: 0x161E3B)))
+                        .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.65), lineWidth: 1))
+                }
+                .buttonStyle(.toy)
+
+                Button {
+                    TactileEngine.shared.beadClick()
+                    showingHandover = true
+                } label: {
+                    Label(L10n.t("传灯交接", "Handover"), systemImage: "person.2.wave.2.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Palette.lampInk)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Capsule().fill(Color.white.opacity(0.10)))
+                }
+                .buttonStyle(.toy)
             }
 
             // 3. Thumb-zone 2x1 primary pads + stacked full-width bottle & diaper quick rows
@@ -562,55 +576,164 @@ struct LampHubView: View {
         }
     }
 
-    private func oledActiveTimerBar(_ t: RunningTimer) -> some View {
+    /// Eye-level 3AM & live-care sightline stage: giant warm-amber numerals readable in half a glance while holding baby,
+    /// paired with `.safeAreaBar(edge: .bottom)` so Finish sits naturally under one thumb.
+    private func activeCareSightlineHero(_ t: RunningTimer, day: Day, oled: Bool) -> some View {
         let paused = t.pausedAt != nil
         return TimelineView(.periodic(from: .now, by: 1)) { tl in
-            let elapsed = t.total(tl.date.timeIntervalSince1970 * 1000)
-            HStack(spacing: 10) {
-                Image(systemName: LogType.symbol(t.type))
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(warmth.primaryGlow)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(L10n.timerStatus(t.type, side: t.side, paused: paused))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Palette.lampInk.opacity(0.84))
-                    Text(clock(elapsed))
-                        .font(Typeface.numerals(20, relativeTo: .title3, weight: .bold))
-                        .foregroundStyle(warmth.primaryGlow)
+            let nowMs = tl.date.timeIntervalSince1970 * 1000
+            let elapsed = t.total(nowMs)
+            let rhythm = CareSessionRhythm.build(timer: t, logs: j.logs, day: day, nowMs: nowMs)
+            let sideLine: String = {
+                if t.type == LogType.nurse {
+                    let l = rhythm.leftSeconds >= 1 ? clock(rhythm.leftSeconds) : "00:00"
+                    let r = rhythm.rightSeconds >= 1 ? clock(rhythm.rightSeconds) : "00:00"
+                    return L10n.t("左 \(l) · 右 \(r) · 轻点打开微调", "L \(l) · R \(r) · Tap to adjust")
                 }
-                Spacer(minLength: 4)
+                let since = hm(Date(timeIntervalSince1970: t.start / 1000))
+                return L10n.t("睡着于 \(since) · 底部单手结束", "Asleep since \(since) · Finish below")
+            }()
+
+            Button {
+                TactileEngine.shared.beadClick()
+                j.focus = t.type
+            } label: {
+                HStack(alignment: .center, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(paused ? Palette.secondaryText : warmth.primaryGlow)
+                                .frame(width: 8, height: 8)
+                            Text(L10n.timerStatus(t.type, side: t.side, paused: paused))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(Palette.lampInk.opacity(0.92))
+                        }
+
+                        Text(clock(elapsed))
+                            .font(Typeface.numerals(type.isAccessibilitySize ? 38 : 48, relativeTo: .largeTitle, weight: .bold))
+                            .foregroundStyle(warmth.primaryGlow)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.70)
+                            .contentTransition(.numericText())
+
+                        Text(sideLine)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Palette.lampInk.opacity(0.72))
+                            .monospacedDigit()
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    if !type.isAccessibilitySize {
+                        ottoLivingStage(brightness: max(0.25, min(1.0, app.lampBrightness)), playing: soundscape.isPlaying)
+                            .frame(width: 64, height: 64)
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.stage, style: .continuous)
+                        .fill(
+                            oled
+                                ? LinearGradient(colors: [Color(hex: 0x141B36), Palette.oledSurface], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                : LinearGradient(colors: [Color(hex: 0x192244), Color(hex: 0x101730)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.stage, style: .continuous)
+                        .strokeBorder(warmth.primaryGlow.opacity(paused ? 0.25 : 0.52), lineWidth: 1.3)
+                )
+                .shadow(color: Color.black.opacity(0.26), radius: 14, y: 6)
+            }
+            .buttonStyle(.toy)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(L10n.t("打开完整计时页修改开始时间", "Open full timer screen"))
+        }
+    }
+
+    /// Anchored right above the bottom tab bar so a parent holding baby in one arm can switch sides or end the feed effortlessly with one thumb.
+    private func oneHandThumbFinishBar(_ t: RunningTimer, oled: Bool) -> some View {
+        let paused = t.pausedAt != nil
+        let isNurse = t.type == LogType.nurse
+        let switchTitle = (t.side == "l") ? L10n.t("换右侧", "Switch R") : L10n.t("换左侧", "Switch L")
+
+        return HStack(spacing: 10) {
+            if isNurse {
                 Button {
                     guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
-                    j.togglePause(t.type)
+                    withAnimation(.snappy) { j.switchSide(LogType.nurse) }
                 } label: {
-                    Image(systemName: paused ? "play.fill" : "pause.fill")
-                        .font(.caption.weight(.bold))
+                    Label(switchTitle, systemImage: "arrow.left.arrow.right")
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(Palette.lampInk)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .background(Circle().fill(Color.white.opacity(0.12)))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(paused ? L10n.t("继续计时", "Resume timer") : L10n.t("暂停计时", "Pause timer"))
-
-                Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.goldChime()
-                    j.stop(t.type)
-                } label: {
-                    Text(t.type == LogType.sleep ? L10n.t("醒了", "Awake") : L10n.t("完成", "Done"))
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(warmth.onPrimaryInk)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .background(Capsule().fill(warmth.primaryGlow))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 52)
+                        .background(Capsule().fill(Color(hex: 0x202A4F)))
+                        .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.32), lineWidth: 1))
                 }
                 .buttonStyle(.toy)
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Palette.oledSurface))
-            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(warmth.primaryGlow.opacity(0.45), lineWidth: 1.2))
+
+            Button {
+                guard app.mayKeep() else { return }
+                TactileEngine.shared.beadClick()
+                withAnimation(.snappy) { j.togglePause(t.type) }
+            } label: {
+                Image(systemName: paused ? "play.fill" : "pause.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Palette.lampInk)
+                    .frame(width: 52, height: 52)
+                    .background(Circle().fill(Color(hex: 0x202A4F)))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+            }
+            .buttonStyle(.toy)
+            .accessibilityLabel(paused ? L10n.t("继续计时", "Resume timer") : L10n.t("暂停计时", "Pause timer"))
+
+            Button {
+                guard app.mayKeep() else { return }
+                TactileEngine.shared.goldChime()
+                withAnimation(.snappy) { j.stop(t.type) }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.headline.weight(.bold))
+                    Text(isNurse ? L10n.t("喂完了 · 记下", "Done · Save") : L10n.t("醒了 · 记下", "Awake · Save"))
+                        .font(.headline.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                }
+                .foregroundStyle(warmth.onPrimaryInk)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(
+                    Capsule().fill(
+                        LinearGradient(
+                            colors: [warmth.highlightCore, warmth.primaryGlow],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                )
+                .shadow(color: warmth.primaryGlow.opacity(0.30), radius: 8, y: 3)
+            }
+            .buttonStyle(.toy)
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill((oled ? Color(hex: 0x0D1226) : Color(hex: 0x131B38)).opacity(0.96))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .strokeBorder(warmth.primaryGlow.opacity(0.28), lineWidth: 0.9)
+                )
+                .shadow(color: .black.opacity(0.32), radius: 12, y: 4)
+        )
+        .padding(.horizontal, LayoutSpec.pageH)
+        .padding(.bottom, 6)
     }
 
     private func oledPadSurface(symbol: String, title: String, subtitle: String, tint: Color, active: Bool) -> some View {

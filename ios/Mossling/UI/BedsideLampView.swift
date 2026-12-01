@@ -1680,8 +1680,11 @@ struct BedsideLampView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     Text(clock(t.total(now)))
-                        .font(Typeface.numerals(22, relativeTo: .title2, weight: .bold))
+                        .font(Typeface.numerals(34, relativeTo: .largeTitle, weight: .bold))
+                        .monospacedDigit()
                         .foregroundStyle(warmth.primaryGlow)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 4)
 
@@ -1695,7 +1698,7 @@ struct BedsideLampView: View {
                     Image(systemName: LogType.symbol(LogType.diaper))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(quickCareMode == .diaper ? warmth.onPrimaryInk : warmth.primaryGlow)
-                        .frame(width: 34, height: 34)
+                        .frame(width: 36, height: 36)
                         .background(Circle().fill(quickCareMode == .diaper ? warmth.primaryGlow : Color(hex: 0x222D54)))
                         .hitTarget(LayoutSpec.hitMin)
                 }
@@ -1714,7 +1717,7 @@ struct BedsideLampView: View {
                         Image(systemName: LogType.symbol(LogType.bottle))
                             .font(.caption.weight(.bold))
                             .foregroundStyle(quickCareMode == .bottle ? warmth.onPrimaryInk : warmth.primaryGlow)
-                            .frame(width: 34, height: 34)
+                            .frame(width: 36, height: 36)
                             .background(Circle().fill(quickCareMode == .bottle ? warmth.primaryGlow : Color(hex: 0x222D54)))
                             .hitTarget(LayoutSpec.hitMin)
                     }
@@ -1729,12 +1732,13 @@ struct BedsideLampView: View {
                         rekindleFromEmber()
                         withAnimation(.snappy) { j.switchSide(t.type) }
                     } label: {
-                        Label(t.side == "l" ? L10n.t("换右", "Right") : L10n.t("换左", "Left"), systemImage: "arrow.left.arrow.right")
+                        Label(t.side == "l" ? L10n.t("换右侧", "Right") : L10n.t("换左侧", "Left"), systemImage: "arrow.left.arrow.right")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(Palette.lampInk)
-                            .padding(.horizontal, 10)
-                            .frame(minHeight: 36)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 40)
                             .background(Capsule().fill(Color(hex: 0x222D54)))
+                            .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.24), lineWidth: 0.9))
                             .pillHitTarget(LayoutSpec.hitMin)
                     }
                     .buttonStyle(.toy)
@@ -1749,7 +1753,7 @@ struct BedsideLampView: View {
                     Image(systemName: paused ? "play.fill" : "pause.fill")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(Palette.lampInk)
-                        .frame(width: 38, height: 36)
+                        .frame(width: 40, height: 40)
                         .background(Capsule().fill(Color(hex: 0x222D54)))
                         .hitTarget(LayoutSpec.hitMin)
                 }
@@ -1772,28 +1776,31 @@ struct BedsideLampView: View {
                 withAnimation(.snappy) { j.stop(t.type) }
             } label: {
                 Label(
-                    t.type == LogType.sleep ? L10n.t("醒了，记下这次睡眠", "Awake — Save Sleep") : L10n.t("喂完了，记下这次亲喂", "Done — Save Feed"),
-                    systemImage: "checkmark"
+                    t.type == LogType.sleep ? L10n.t("醒了 · 记下睡眠", "Awake — Save Sleep") : L10n.t("喂完了 · 记下亲喂", "Done — Save Feed"),
+                    systemImage: "checkmark.circle.fill"
                 )
-                .font(.callout.weight(.semibold))
+                .font(.headline.weight(.bold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.88)
+                .minimumScaleFactor(0.86)
                 .foregroundStyle(warmth.actionInk)
-                .frame(maxWidth: .infinity, minHeight: 46)
+                .frame(maxWidth: .infinity, minHeight: 52)
                 .background(
-                    Capsule().fill(warmth.actionFill.opacity(0.92))
+                    Capsule().fill(warmth.actionFill.opacity(0.95))
+                )
+                .overlay(
+                    Capsule().strokeBorder(warmth.primaryGlow.opacity(0.36), lineWidth: 1.0)
                 )
             }
             .buttonStyle(.toy)
         }
-        .padding(13)
+        .padding(14)
         .background(
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .fill(Color(hex: 0x151D3B).opacity(0.84))
+                .fill(Color(hex: 0x151D3B).opacity(0.88))
         )
         .overlay(
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .strokeBorder(warmth.primaryGlow.opacity(0.20), lineWidth: 0.9)
+                .strokeBorder(warmth.primaryGlow.opacity(0.24), lineWidth: 1.0)
         )
     }
 

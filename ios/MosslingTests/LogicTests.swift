@@ -5119,4 +5119,107 @@ final class LogicTests: XCTestCase {
             }
         }
     }
+
+    @MainActor
+    func testSequentialPictureBookSpreadAndMomentOfUseSuite() throws {
+        defer {
+            ArtStyle.current = .vinyl
+            L10n.overrideEnglish = nil
+        }
+
+        // 1. Every authoritative activity resolves a close-up tactile household motif for Explore home prelude
+        let content = try Content.load()
+        XCTAssertEqual(content.activities.count, 46)
+        var seenMotifs: Set<CloseUpPropMotif> = []
+        for play in content.activities {
+            let motif = CloseUpPropMotif.resolve(for: play)
+            seenMotifs.insert(motif)
+        }
+        XCTAssertGreaterThanOrEqual(seenMotifs.count, 5, "CloseUpPropMotif must differentiate soft ball, wood ring, rattle, blocks, mirror, and peek cloth")
+
+        // 2. Studio unfolded painting + ActivityWallpaperSheet(initialMonth:) render cleanly in both 3D soft-clay and 2D watercolor
+        let suiteName = "spread-moment-\(UUID().uuidString)"
+        let app = AppModel(defaults: UserDefaults(suiteName: suiteName)!)
+        app.consent = Consent.version
+        app.birth = Day(y: 2026, m: 7, d: 3)
+        app.today = Day(y: 2026, m: 12, d: 1)
+        app.nickname = "小薄荷"
+        app.journal = true
+
+        let nowMs = app.today.date.timeIntervalSince1970 * 1000
+        var body = JournalFile.Body()
+        body.logs = [
+            LogEntry(type: LogType.nurse, start: nowMs - 22 * 60_000, end: nowMs - 14 * 60_000, side: "l"),
+            LogEntry(type: LogType.note, start: nowMs - 32 * 86_400_000, detail: "趴在草地垫上盯着布球缝线看了好久，忽然抬头冲我笑出声")
+        ]
+        body.timers = [
+            RunningTimer(type: LogType.nurse, start: nowMs - 6 * 60_000, side: "r", carried: 8 * 60_000)
+        ]
+        body.firsts = [
+            First(at: nowMs - 34 * 86_400_000, key: "roll", title: "翻身", note: "自己使劲翻到垫子中央，抓住了软布球")
+        ]
+        let store = JournalStore(preview: body)
+        let router = AppRouter()
+
+        for style in [ArtStyle.vinyl, .flat] {
+            app.artStyle = style
+            let studioImg = renderHostedSnapshot(
+                NavigationStack { YouView(path: .constant(NavigationPath())) }
+                    .environment(app)
+                    .environment(store)
+                    .environment(router)
+            )
+            XCTAssertNotNil(studioImg.cgImage)
+
+            let exploreImg = renderHostedSnapshot(
+                NavigationStack { TodayView(path: .constant(NavigationPath())) }
+                    .environment(app)
+                    .environment(store)
+                    .environment(router)
+            )
+            XCTAssertNotNil(exploreImg.cgImage)
+        }
+
+        // 3. 1-level-in Wallpaper Studio seeded with baby's current month spread
+        let wallSheetImg = renderHostedSnapshot(
+            ActivityWallpaperSheet(initialMonth: 4)
+                .environment(app)
+                .environment(store)
+        )
+        XCTAssertNotNil(wallSheetImg.cgImage)
+
+        // 4. 3 AM one-handed nursing LampHubView + CareTimer + BedsideLampView + Keepsake memory bead trace
+        let lamp3AMImg = renderHostedSnapshot(
+            NavigationStack { LampHubView(path: .constant(NavigationPath()), initialQuickNight3AM: true) }
+                .environment(app)
+                .environment(store)
+                .environment(router),
+            dark: true
+        )
+        XCTAssertNotNil(lamp3AMImg.cgImage)
+
+        let bedsideActiveImg = renderHostedSnapshot(
+            BedsideLampView(initialBrightness: 0.74, previewClock: app.today.date)
+                .environment(app)
+                .environment(store),
+            dark: true
+        )
+        XCTAssertNotNil(bedsideActiveImg.cgImage)
+
+        let keepsakesImg = renderHostedSnapshot(
+            NavigationStack { JourneyHubView(isRootTab: true) }
+                .environment(app)
+                .environment(store)
+                .environment(router)
+        )
+        XCTAssertNotNil(keepsakesImg.cgImage)
+
+        let echoedMonthImg = renderHostedSnapshot(
+            NavigationStack { MonthView(month: 3) }
+                .environment(app)
+                .environment(store)
+                .environment(router)
+        )
+        XCTAssertNotNil(echoedMonthImg.cgImage)
+    }
 }

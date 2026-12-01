@@ -497,8 +497,14 @@ private struct PlayLivingHeroCard: View {
     let onNext: () -> Void
 
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var cameraPulledWide = false
 
     var body: some View {
+        let key = Palette.areaKey(of: play)
+        let accent = Palette.area(key)
+        let propNote = play.prepare.trimmingCharacters(in: .whitespacesAndNewlines)
+
         VStack(alignment: .leading, spacing: 0) {
             ActivityMotionStage(
                 play: play,
@@ -512,8 +518,22 @@ private struct PlayLivingHeroCard: View {
                 scrubPhase: scrubPhase,
                 showOverlays: false
             )
+            .scaleEffect(
+                (stepIndex == 0 && !cameraPulledWide && !reduce && !Perf.still) ? 1.15 : 1.0,
+                anchor: UnitPoint(x: 0.68, y: 0.74)
+            )
+            .clipped()
             .padding(.horizontal, 12)
             .padding(.top, 12)
+            .onAppear {
+                if reduce || Perf.still {
+                    cameraPulledWide = true
+                } else {
+                    withAnimation(.spring(response: 0.58, dampingFraction: 0.84)) {
+                        cameraPulledWide = true
+                    }
+                }
+            }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 42)
                     .onEnded { value in
@@ -527,6 +547,40 @@ private struct PlayLivingHeroCard: View {
                         }
                     }
             )
+
+            if stepIndex == 0 {
+                HStack(alignment: .top, spacing: 9) {
+                    Image(systemName: "person.2.fill")
+                        .font(Typeface.label(12, relativeTo: .caption, weight: .bold))
+                        .foregroundStyle(dark ? Palette.amber : Palette.areaInk(key))
+                        .padding(.top, 2)
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.t("地垫对坐摆法 · 拿一件小物坐到孩子对面", "Floor-Mat Setup · Sit across with one household item"))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(
+                            propNote.isEmpty
+                                ? L10n.t("中间留出半臂空地，像 Otto 点灯一样静等宝宝自己伸手。", "Leave half an arm's space in the middle and wait warmly for baby's reach.")
+                                : propNote
+                        )
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(
+                    RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                        .fill(accent.opacity(dark ? 0.16 : 0.09))
+                )
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+            }
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline, spacing: 11) {

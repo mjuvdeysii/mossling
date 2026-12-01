@@ -350,37 +350,57 @@ struct ActivityWallpaperPoster: View {
     }
 }
 
-/// Interactive Art Wallpaper Atelier sheet powered strictly by the locked canonical 2.5D Moss & Otto asset.
+/// Interactive Art Wallpaper Atelier sheet: lets families take home the unfolded Baby Month Spread (`本月原画`)
+/// directly alongside the 6 curated canonical 2.5D studio plates.
 struct ActivityWallpaperSheet: View {
     let initialCode: String?
+    let initialMonth: Int?
 
+    @Environment(AppModel.self) private var app: AppModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
+    @State private var useMonthSpread: Bool
     @State private var selected: ActivityWallpaperPlate
     @State private var format: ActivityWallpaperFormat = .lockScreen
     @State private var eveningWarmth: Bool
-    @State private var showPlaque = false
+    @State private var showPlaque = true
 
-    init(initialCode: String? = nil) {
+    init(initialCode: String? = nil, initialMonth: Int? = nil) {
         let plate = ActivityWallpaperPlate.plate(matching: initialCode)
         self.initialCode = initialCode
+        self.initialMonth = initialMonth
+        _useMonthSpread = State(initialValue: initialMonth != nil)
         _selected = State(initialValue: plate)
-        _eveningWarmth = State(initialValue: plate.prefersEveningGlaze)
+        _eveningWarmth = State(initialValue: initialMonth != nil ? false : plate.prefersEveningGlaze)
+    }
+
+    private var resolvedMonth: Int {
+        max(0, min(36, initialMonth ?? app?.babyMonth ?? 6))
     }
 
     var body: some View {
         let dark = lamp || scheme == .dark
-        let accentColor = Color(hex: selected.accentHex)
+        let monthLand = Land.of(resolvedMonth)
+        let monthTitle = app?.content.month(resolvedMonth).title ?? monthLand.name
+        let babyName = (app?.nickname.isEmpty == false) ? (app?.nickname ?? "") : L10n.t("宝宝", "Baby")
+        let headerTitle = useMonthSpread
+            ? L10n.t("第 \(resolvedMonth) 月原画 · \(monthLand.name)", "Month \(resolvedMonth) Spread · \(monthLand.name)")
+            : selected.title
+        let headerSubtitle = useMonthSpread
+            ? L10n.t("工坊当前摊开的这一幅原画：\(monthTitle)", "The unfolded studio spread for \(monthTitle)")
+            : selected.subtitle
+        let accentColor = useMonthSpread ? monthLand.crayon : Color(hex: selected.accentHex)
+
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
                     VStack(spacing: 6) {
-                        Text(selected.title)
+                        Text(headerTitle)
                             .font(.title3.weight(.bold))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(selected.subtitle)
+                        Text(headerSubtitle)
                             .font(.footnote)
                             .foregroundStyle(Palette.secondaryText)
                             .multilineTextAlignment(.center)
@@ -392,30 +412,44 @@ struct ActivityWallpaperSheet: View {
 
                     // Live Lock Screen / 4:3 Gallery Preview Stage
                     ZStack(alignment: .top) {
-                        ActivityWallpaperPoster(
-                            plate: selected,
-                            format: format,
-                            eveningWarmth: eveningWarmth,
-                            showMuseumPlaque: showPlaque,
-                            targetSize: format.previewSize,
-                            maxPixel: 1400
-                        )
+                        if useMonthSpread {
+                            MonthSpreadWallpaperPoster(
+                                month: resolvedMonth,
+                                babyName: babyName,
+                                monthTitle: monthTitle,
+                                format: format,
+                                night: eveningWarmth,
+                                showBookplate: showPlaque,
+                                flat: ArtStyle.current == .flat,
+                                targetSize: format.previewSize
+                            )
+                        } else {
+                            ActivityWallpaperPoster(
+                                plate: selected,
+                                format: format,
+                                eveningWarmth: eveningWarmth,
+                                showMuseumPlaque: showPlaque,
+                                targetSize: format.previewSize,
+                                maxPixel: 1400
+                            )
+                        }
 
                         if format == .lockScreen {
-                            let night = eveningWarmth || selected.prefersEveningGlaze
+                            let night = eveningWarmth || (!useMonthSpread && selected.prefersEveningGlaze)
                             VStack(spacing: 2) {
                                 Text("9:41")
                                     .font(Typeface.numerals(44, relativeTo: .largeTitle, weight: .semibold))
-                                    .foregroundStyle((night ? Color.white : Color(hex: 0x1A2421)).opacity(0.90))
-                                Text(selected.biome)
+                                    .foregroundStyle((night ? Color.white : Color(hex: 0x22201D)).opacity(0.90))
+                                Text(useMonthSpread ? monthLand.name : selected.biome)
                                     .font(.caption.weight(.medium))
-                                    .foregroundStyle((night ? Color.white : Color(hex: 0x3A4F48)).opacity(0.84))
+                                    .foregroundStyle((night ? Color.white : Color(hex: 0x4E4940)).opacity(0.84))
                             }
                             .padding(.top, 30)
                             .allowsHitTesting(false)
                         }
                     }
                     .animation(.spring(response: 0.36, dampingFraction: 0.86), value: format)
+                    .animation(.easeInOut(duration: 0.25), value: useMonthSpread)
                     .animation(.easeInOut(duration: 0.25), value: selected.id)
 
                     // Format Selector (pure unified 2.5D canonical Moss & Otto asset)
@@ -461,11 +495,49 @@ struct ActivityWallpaperSheet: View {
                         .accessibilityAddTraits(showPlaque ? .isSelected : [])
                     }
 
-                    // 6-Plate Wrapped Switcher using the locked 2.5D Moss & Otto artwork
+                    // Featured Unfolded Month Spread + 6 Canonical Studio Plates
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 102), spacing: 10)], spacing: 10) {
+                        Button {
+                            TactileEngine.shared.beadClick()
+                            useMonthSpread = true
+                        } label: {
+                            VStack(spacing: 6) {
+                                MonthSpreadWallpaperPoster(
+                                    month: resolvedMonth,
+                                    babyName: babyName,
+                                    monthTitle: monthTitle,
+                                    format: .galleryPrint,
+                                    night: eveningWarmth,
+                                    showBookplate: false,
+                                    flat: ArtStyle.current == .flat,
+                                    targetSize: CGSize(width: 104, height: 78)
+                                )
+                                .frame(height: 78)
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(
+                                            useMonthSpread ? Palette.accentFill : Color.primary.opacity(0.10),
+                                            lineWidth: useMonthSpread ? 2.4 : 0.8
+                                        )
+                                )
+
+                                Text(L10n.t("第\(resolvedMonth)月原画", "Month \(resolvedMonth)"))
+                                    .font(.caption2.weight(useMonthSpread ? .bold : .medium))
+                                    .foregroundStyle(useMonthSpread ? Color.primary : Palette.secondaryText)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L10n.t("带走第 \(resolvedMonth) 月原画", "Month \(resolvedMonth) Spread"))
+
                         ForEach(ActivityWallpaperPlate.all) { item in
+                            let isCurrent = !useMonthSpread && selected.id == item.id
                             Button {
                                 TactileEngine.shared.beadClick()
+                                useMonthSpread = false
                                 selected = item
                                 eveningWarmth = item.prefersEveningGlaze
                             } label: {
@@ -485,14 +557,14 @@ struct ActivityWallpaperSheet: View {
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 12, style: .continuous)
                                             .stroke(
-                                                selected.id == item.id ? Color(hex: item.accentHex) : Color.primary.opacity(0.10),
-                                                lineWidth: selected.id == item.id ? 2.4 : 0.8
+                                                isCurrent ? Color(hex: item.accentHex) : Color.primary.opacity(0.10),
+                                                lineWidth: isCurrent ? 2.4 : 0.8
                                             )
                                     )
 
                                     Text(L10n.t(String(item.titleZH.prefix(4)), item.titleEN))
-                                        .font(.caption2.weight(selected.id == item.id ? .bold : .medium))
-                                        .foregroundStyle(selected.id == item.id ? Color.primary : Palette.secondaryText)
+                                        .font(.caption2.weight(isCurrent ? .bold : .medium))
+                                        .foregroundStyle(isCurrent ? Color.primary : Palette.secondaryText)
                                         .multilineTextAlignment(.center)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -502,29 +574,49 @@ struct ActivityWallpaperSheet: View {
                         }
                     }
 
-                    let exportPoster = RenderedPoster(filename: "moss-otto-\(selected.code.lowercased())") {
-                        let poster = ActivityWallpaperPoster(
-                            plate: selected,
-                            format: format,
-                            eveningWarmth: eveningWarmth,
-                            showMuseumPlaque: showPlaque,
-                            targetSize: format.exportSize,
-                            maxPixel: 2400,
-                            isExport: true
-                        )
-                        let renderer = ImageRenderer(content: poster)
-                        renderer.scale = 3.0
-                        return renderer.uiImage
+                    let exportPoster = RenderedPoster(
+                        filename: useMonthSpread ? "moss-otto-month-\(resolvedMonth)" : "moss-otto-\(selected.code.lowercased())"
+                    ) {
+                        if useMonthSpread {
+                            let poster = MonthSpreadWallpaperPoster(
+                                month: resolvedMonth,
+                                babyName: babyName,
+                                monthTitle: monthTitle,
+                                format: format,
+                                night: eveningWarmth,
+                                showBookplate: showPlaque,
+                                flat: ArtStyle.current == .flat,
+                                targetSize: format.exportSize
+                            )
+                            let renderer = ImageRenderer(content: poster)
+                            renderer.scale = 3.0
+                            return renderer.uiImage
+                        } else {
+                            let poster = ActivityWallpaperPoster(
+                                plate: selected,
+                                format: format,
+                                eveningWarmth: eveningWarmth,
+                                showMuseumPlaque: showPlaque,
+                                targetSize: format.exportSize,
+                                maxPixel: 2400,
+                                isExport: true
+                            )
+                            let renderer = ImageRenderer(content: poster)
+                            renderer.scale = 3.0
+                            return renderer.uiImage
+                        }
                     }
 
                     ShareLink(
                         item: exportPoster,
                         preview: SharePreview(
-                            L10n.t("摸索台灯 · \(selected.title)", "Moss & Otto · \(selected.title)")
+                            L10n.t("摸索台灯 · \(headerTitle)", "Moss & Otto · \(headerTitle)")
                         )
                     ) {
                         Label(
-                            L10n.t("保存或分享超清原创壁纸", "Save or Share Original Wallpaper"),
+                            useMonthSpread
+                                ? L10n.t("带走这张月龄原画（保存或分享）", "Take This Month's Spread")
+                                : L10n.t("保存或分享超清原创壁纸", "Save or Share Original Wallpaper"),
                             systemImage: "square.and.arrow.down"
                         )
                         .dsPill(.primary, height: LayoutSpec.ctaPrimaryHeight, fullWidth: true)
@@ -535,13 +627,103 @@ struct ActivityWallpaperSheet: View {
                 .padding(.bottom, 24)
             }
             .pageBackground(tone: accentColor)
-            .navigationTitle(L10n.t("原创壁纸画室", "IP Wallpaper Studio"))
+            .navigationTitle(L10n.t("壁纸画室", "Wallpaper Studio"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.t("关闭", "Close")) { dismiss() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    DSIconButton(symbol: "xmark", accessibilityLabel: L10n.t("关闭", "Close"), visualSize: 32, dark: dark) {
+                        dismiss()
+                    }
                 }
             }
         }
+    }
+}
+
+/// Collector-grade wallpaper composition built directly from the baby's unfolded `LivingMonthCoverStage` painting.
+private struct MonthSpreadWallpaperPoster: View {
+    let month: Int
+    let babyName: String
+    let monthTitle: String
+    let format: ActivityWallpaperFormat
+    let night: Bool
+    let showBookplate: Bool
+    let flat: Bool
+    let targetSize: CGSize
+
+    var body: some View {
+        let w = targetSize.width
+        let h = targetSize.height
+        let paperTop = night ? Color(hex: 0x101733) : Color(hex: 0xFAF5EC)
+        let paperBot = night ? Color(hex: 0x1D2547) : Color(hex: 0xF3EAD9)
+
+        ZStack {
+            LinearGradient(colors: [paperTop, paperBot], startPoint: .top, endPoint: .bottom)
+
+            if format == .lockScreen {
+                VStack(spacing: h * 0.025) {
+                    Spacer(minLength: h * 0.25)
+                    LivingMonthCoverStage(
+                        month: month,
+                        dark: night,
+                        festive: false,
+                        posterPhase: LivingMonthCoverCatalog.script(for: month).posterPhase,
+                        interactive: false,
+                        compact: false,
+                        forceFlat: flat,
+                        exportSafe: true
+                    )
+                    .frame(width: w * 0.88, height: w * 0.66)
+                    .clipShape(RoundedRectangle(cornerRadius: w * 0.055, style: .continuous))
+                    .padding(w * 0.022)
+                    .background(
+                        RoundedRectangle(cornerRadius: w * 0.072, style: .continuous)
+                            .fill(night ? Color(hex: 0x202A4C) : Color(hex: 0xFFFDF9))
+                            .shadow(color: Color.black.opacity(night ? 0.36 : 0.10), radius: 14, y: 6)
+                    )
+
+                    if showBookplate {
+                        VStack(spacing: 3) {
+                            Text(L10n.t("\(babyName) · 第 \(month) 月", "\(babyName) · Month \(month)"))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(night ? Color.white.opacity(0.88) : Color(hex: 0x2C2823))
+                            Text(monthTitle)
+                                .font(.caption2)
+                                .foregroundStyle(night ? Color.white.opacity(0.66) : Color(hex: 0x696156))
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: h * 0.08)
+                }
+            } else {
+                ZStack(alignment: .bottomLeading) {
+                    LivingMonthCoverStage(
+                        month: month,
+                        dark: night,
+                        festive: false,
+                        posterPhase: LivingMonthCoverCatalog.script(for: month).posterPhase,
+                        interactive: false,
+                        compact: false,
+                        forceFlat: flat,
+                        exportSafe: true
+                    )
+                    .frame(width: w - 16, height: h - 16)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(8)
+
+                    if showBookplate {
+                        Text(L10n.t("\(babyName) · 第 \(month) 月", "\(babyName) · Mo \(month)"))
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(night ? Color.white : Color(hex: 0x22201D))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill((night ? Color(hex: 0x161F3B) : Color(hex: 0xFFFDF9)).opacity(0.90)))
+                            .padding(16)
+                    }
+                }
+            }
+        }
+        .frame(width: w, height: h)
+        .clipShape(RoundedRectangle(cornerRadius: w > 350 ? 28 : 16, style: .continuous))
     }
 }

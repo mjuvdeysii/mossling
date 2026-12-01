@@ -26,8 +26,8 @@ struct Month06ShowcaseCover: View {
 
             let bounce = sin(phase.raw * .pi * 2.0) * 0.5 + 0.5
             let mossLift = CGFloat(tapBurst > 0 ? sin(tapBurst * .pi) * ms * 0.08 : bounce * 2.5)
-            let ottoLean = 4.0 + sin(phase.raw * .pi * 2.0) * 2.5
-            let mossLean = -3.0 - sin(phase.raw * .pi * 2.0 + 0.5) * 3.0
+            let ottoLean = 4.2 + sin(phase.raw * .pi * 2.0) * 2.2
+            let mossLean = -5.6 - sin(phase.raw * .pi * 2.0 + 0.5) * 2.4
 
             let ottoX = w * 0.255
             let mossX = w * 0.745
@@ -40,8 +40,8 @@ struct Month06ShowcaseCover: View {
                 y: BespokeStageHelpers.actorCenterY(kind: .moss, size: ms, groundY: groundY, flat: flat, lift: mossLift)
             )
 
-            let ottoLook = CGPoint(x: 0.74, y: 0.14)
-            let mossLook = CGPoint(x: -0.70, y: 0.10)
+            let ottoLook = CGPoint(x: 0.76, y: 0.34)
+            let mossLook = CGPoint(x: -0.68, y: 0.54)
             let ottoState = Creature.state(.otto, face: .happy, look: ottoLook, lid: dark ? 0.40 : 0.24, hopping: false, yawning: false)
             let beadWorld = LampLightRig.beadWorldPosition(
                 ottoCenter: ottoCenter,
@@ -65,6 +65,16 @@ struct Month06ShowcaseCover: View {
                     dark: dark,
                     flat: flat,
                     layer: .floorPool
+                )
+
+                DualWorldFootShadowCanvas(
+                    mossFoot: CGPoint(x: mossX, y: groundY),
+                    mossWidth: ms * 0.62,
+                    ottoFoot: CGPoint(x: ottoX, y: groundY),
+                    ottoWidth: os * 0.52,
+                    lampX: beadWorld.x,
+                    dark: dark,
+                    flat: flat
                 )
 
                 StoryTheaterActorView(

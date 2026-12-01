@@ -371,6 +371,17 @@ struct TimerScreen: View {
                     LastLine(type: type, until: t.start - t.carried - t.carriedPause, compact: true)
 
                     if type == LogType.nurse {
+                        VStack(spacing: 3) {
+                            Text(L10n.timerStatus(type, side: side, paused: paused))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(lamp ? Palette.amber : Crayon.ink(c))
+                            Ticking(text: clock(t.total(now)), tint: lamp ? Palette.amber : Crayon.ink(c))
+                                .font(Typeface.numerals(dynamicTypeSize.isAccessibilitySize ? 36 : 44, relativeTo: .largeTitle, weight: .bold))
+                                .foregroundStyle(lamp ? Palette.amber : .primary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 2)
+
                         HStack(spacing: 12) {
                             ForEach(["l", "r"], id: \.self) { k in
                                 let sec = k == "l" ? rhythm.leftSeconds : rhythm.rightSeconds
@@ -476,15 +487,30 @@ struct TimerScreen: View {
                 } label: { Image(systemName: "ellipsis") }.accessibilityLabel(L10n.t("更多", "More"))
             }
         }
-        // ending, alone: a full-width button in its own band, nothing beside it to hit by mistake
+        // One-handed bottom thumb dock: switch nursing side or finish right under natural thumb reach
         .safeAreaBar(edge: .bottom) {
-            Button {
-                finish(t)
-            } label: {
-                Label(type == LogType.sleep ? L10n.t("醒了，记下", "Awake — Save") : L10n.t("喂完了，记下", "Done — Save"), systemImage: "checkmark")
-                    .font(.headline).frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                if type == LogType.nurse && !dynamicTypeSize.isAccessibilitySize {
+                    Button {
+                        guard app.mayKeep() else { return }
+                        TactileEngine.shared.beadClick()
+                        sideSwitchNotice &+= 1
+                        withAnimation(.snappy) { j.switchSide(type) }
+                    } label: {
+                        Label(side == "l" ? L10n.t("换右侧", "Switch R") : L10n.t("换左侧", "Switch L"), systemImage: "arrow.left.arrow.right")
+                            .font(.subheadline.weight(.bold))
+                    }
+                    .buttonStyle(.vinyl(Crayon.pebble, prominent: false, large: true))
+                }
+
+                Button {
+                    finish(t)
+                } label: {
+                    Label(type == LogType.sleep ? L10n.t("醒了，记下", "Awake — Save") : L10n.t("喂完了，记下", "Done — Save"), systemImage: "checkmark")
+                        .font(.headline).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.vinyl(c, prominent: true, large: true))
             }
-            .buttonStyle(.vinyl(c, prominent: true, large: true))
             .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 6)
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: paused)

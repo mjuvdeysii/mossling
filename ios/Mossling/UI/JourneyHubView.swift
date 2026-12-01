@@ -184,6 +184,7 @@ struct MonthPostcardArt: View {
 /// Interactive-looking 37-station Montessori bead chain summarizing 0–3 years in a single glanceable visual strip.
 struct MiniJourneyBeadStrip: View {
     let month: Int
+    var memoryMonth: Int? = nil
     var monthFraction: Double = 0
     var hasBirth: Bool = true
     var countdownText: String? = nil
@@ -194,6 +195,7 @@ struct MiniJourneyBeadStrip: View {
 
     var body: some View {
         let m = JourneyStripMetrics.clampedMonth(month)
+        let mem = memoryMonth.map { JourneyStripMetrics.clampedMonth($0) }
         let ordinal = JourneyStripMetrics.stationOrdinal(month: m)
         let frac = hasBirth && m < 36 ? max(0, min(1, monthFraction)) : 0
         let posStations = CGFloat(m) + CGFloat(frac)
@@ -226,18 +228,38 @@ struct MiniJourneyBeadStrip: View {
                         }
                     }
 
+                    // Curved dotted time-bridge arc from Now back to the memory's month bead
+                    if let mem, mem != m {
+                        let memX = xOf(CGFloat(mem))
+                        Path { p in
+                            p.move(to: CGPoint(x: activeX, y: cy - 2))
+                            p.addQuadCurve(
+                                to: CGPoint(x: memX, y: cy - 2),
+                                control: CGPoint(x: (activeX + memX) * 0.5, y: max(1, cy - 11))
+                            )
+                        }
+                        .stroke(
+                            (dark ? Palette.amber : Crayon.pink).opacity(0.68),
+                            style: StrokeStyle(lineWidth: 1.3, lineCap: .round, dash: [3, 3])
+                        )
+                    }
+
                     // 37 bead markers (year landmarks 0, 12, 24, 36 slightly larger)
                     ForEach(0..<JourneyStripMetrics.totalStations, id: \.self) { i in
                         if i != m {
+                            let isMemoryBead = (mem == i)
                             let isLandmark = i == 0 || i == 12 || i == 24 || i == 36
                             let past = hasBirth && i < m
                             let landCol = Land.of(min(i, 35)).crayon
-                            let d: CGFloat = isLandmark ? 6.5 : 3.4
+                            let d: CGFloat = isMemoryBead ? 9.5 : (isLandmark ? 6.5 : 3.4)
                             Circle()
-                                .fill(past ? landCol : (dark ? Color.white.opacity(0.18) : Palette.outline.opacity(0.28)))
+                                .fill(isMemoryBead ? Crayon.pink : (past ? landCol : (dark ? Color.white.opacity(0.18) : Palette.outline.opacity(0.28))))
                                 .frame(width: d, height: d)
                                 .overlay {
-                                    if isLandmark && !past {
+                                    if isMemoryBead {
+                                        Circle()
+                                            .strokeBorder(dark ? Palette.amber : .white, lineWidth: 1.6)
+                                    } else if isLandmark && !past {
                                         Circle().strokeBorder(landCol.opacity(0.65), lineWidth: 1.2)
                                     }
                                 }
@@ -262,7 +284,7 @@ struct MiniJourneyBeadStrip: View {
                         .position(x: activeX, y: cy)
                 }
             }
-            .frame(height: 22)
+            .frame(height: 24)
 
             // Year anchor ticks aligned below 0, 1y, 2y, 3y
             HStack {
@@ -409,10 +431,10 @@ struct JourneyHubView: View {
         let _ = photoVersion.tick
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
-                    currentStationHero()
+                VStack(alignment: .leading, spacing: 22) {
+                    latestMemoryFrontispiece(proxy: proxy)
 
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 10) {
                         SectionTitle(
                             title: L10n.t("珍藏与成长档案", "Keepsakes & Growth Archive"),
                             detail: L10n.t("绘本 · 勋章 · 胶囊 · 曲线", "Archive")
@@ -583,8 +605,25 @@ struct JourneyHubView: View {
 
     // MARK: - Section 1: Compact Current Station Hero
 
-    private func currentStationHero() -> some View {
-        let mo = app.content.month(baby)
+    // MARK: - Section 1: Memory-First Album Frontispiece + Bead-Trail Time Bridge
+
+    private func scrollToBead(_ targetMonth: Int, proxy: ScrollViewProxy) {
+        let clamped = JourneyStripMetrics.clampedMonth(targetMonth)
+        TactileEngine.shared.beadClick()
+        var next = activeExpandedLands
+        next.insert(Land.of(clamped))
+        withAnimation(reduce ? nil : CalmMotion.accordionSpring) {
+            expandedLandsOverride = next
+        }
+        Task { @MainActor in
+            await Task.yield()
+            withAnimation(reduce ? nil : .spring(response: 0.48, dampingFraction: 0.82)) {
+                proxy.scrollTo("station-\(clamped)", anchor: .center)
+            }
+        }
+    }
+
+    private func latestMemoryFrontispiece(proxy: ScrollViewProxy) -> some View {
         let land = Land.of(baby)
         let monthFrac = app.age.map { JourneyStripMetrics.monthProgressFraction(days: $0.days, toNext: $0.toNext) } ?? 0
         let countdown: String? = app.age.flatMap { a in
@@ -594,104 +633,246 @@ struct JourneyHubView: View {
             }
             return L10n.t("\(a.toNext) 天后满 \(baby + 1) 个月", "\(a.toNext)d to mo \(baby + 1)")
         }
-        let headerLayout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
 
-        return VStack(alignment: .leading, spacing: 14) {
-            headerLayout {
-                MonthPostcardArt(
+        // Prefer the most recent saved photo first; otherwise the most recent spoken quote / First keepsake
+        let latestPhotoPair: (First, UIImage)? = j.firsts.lazy.compactMap { item in
+            FirstPhotoStore.load(for: item.id).map { (item, $0) }
+        }.first
+        let featuredFirst: First? = latestPhotoPair?.0 ?? j.firsts.first
+        let featuredPhoto: UIImage? = latestPhotoPair?.1
+        let memoryMonth: Int? = featuredFirst.map { f in
+            if let b = app.birth {
+                return JourneyStripMetrics.clampedMonth(Age.on(birth: b, today: Day(f.date)).bookMonth)
+            }
+            return baby
+        }
+
+        return VStack(alignment: .leading, spacing: 16) {
+            if let f = featuredFirst, let memMonth = memoryMonth {
+                let memDay = Day(f.date)
+                let ageBadge = app.birth.map { Firsts.age(from: $0, to: memDay) } ?? whenLabelDay(f.date)
+                let dayBadge = whenLabelDay(f.date)
+                let rawNote = (f.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let titleText = Firsts.displayTitle(f)
+                let hasVoice = FirstVoiceStore.loadMeta(for: f.id) != nil
+
+                // 1. Recognizable last saved Polaroid photo or child's spoken words right on open
+                if let photo = featuredPhoto {
+                    let mediaLayout = type.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+                        : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+                    mediaLayout {
+                        ZStack(alignment: .top) {
+                            VStack(spacing: 5) {
+                                Image(uiImage: photo)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: type.isAccessibilitySize ? 148 : 112, height: type.isAccessibilitySize ? 148 : 112)
+                                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                Text(dayBadge)
+                                    .font(Typeface.label(10, relativeTo: .caption2, weight: .semibold))
+                                    .foregroundStyle(Color(hex: 0x6B5A45))
+                                    .monospacedDigit()
+                            }
+                            .padding(7)
+                            .padding(.bottom, 2)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(dark ? Color(hex: 0xF6EFE3) : .white))
+                            .shadow(color: Color(hex: 0x5C3D20).opacity(dark ? 0.36 : 0.16), radius: 8, y: 4)
+                            .rotationEffect(.degrees(reduce ? 0 : -2.0))
+
+                            WashiTapePin(tint: Firsts.color(f).opacity(0.85), width: 42, height: 11, angle: 2.2)
+                                .offset(y: -5)
+                        }
+
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack(spacing: 6) {
+                                Text(L10n.t("上回留下的相纸", "Last Saved Photo"))
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Crayon.pink))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(Crayon.pink.opacity(dark ? 0.22 : 0.14)))
+                                if hasVoice {
+                                    Image(systemName: "waveform")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(Crayon.tangerine)
+                                }
+                            }
+
+                            Text(rawNote.isEmpty ? titleText : "「\(rawNote)」")
+                                .font(.title3.weight(.bold))
+                                .tracking(LayoutSpec.titleTracking)
+                                .foregroundStyle(.primary)
+                                .lineLimit(type.isAccessibilitySize ? nil : 3)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            if !rawNote.isEmpty {
+                                Text(titleText + " · " + ageBadge)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Palette.secondaryText)
+                            } else {
+                                Text(ageBadge + " · " + memDay.ymd)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Palette.secondaryText)
+                                    .monospacedDigit()
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else {
+                    // Spoken quote or cherished First slip pinned onto warm cotton paper
+                    ZStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 6) {
+                                FirstCharmBadge(key: f.key, color: Firsts.color(f), size: 24, active: true)
+                                Text(f.key == "quote" || !rawNote.isEmpty
+                                     ? L10n.t("上回记下的话语", "Last Words Kept")
+                                     : L10n.t("上回记下的第一次", "Last Moment Kept"))
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Firsts.color(f)))
+                                Spacer(minLength: 4)
+                                Text(ageBadge + " · " + dayBadge)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Palette.secondaryText)
+                                    .monospacedDigit()
+                            }
+
+                            Text(rawNote.isEmpty ? "「\(titleText)」" : "「\(rawNote)」")
+                                .font(.title3.weight(.bold))
+                                .tracking(LayoutSpec.titleTracking)
+                                .foregroundStyle(.primary)
+                                .lineSpacing(3)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            if !rawNote.isEmpty && rawNote != titleText {
+                                Text(titleText)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Palette.secondaryText)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 15)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                                .fill(dark ? Color.white.opacity(0.06) : Color(hex: 0xFFFDF8))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                                .strokeBorder(Firsts.color(f).opacity(dark ? 0.34 : 0.26), lineWidth: 0.9)
+                        )
+
+                        WashiTapePin(tint: Color(hex: 0xF5D57A), width: 48, height: 11, angle: -1.8)
+                            .offset(y: -5)
+                    }
+                    .padding(.top, 4)
+                }
+
+                // 2. Follow the Montessori month bead right back to that day
+                VStack(alignment: .leading, spacing: 10) {
+                    MiniJourneyBeadStrip(
+                        month: baby,
+                        memoryMonth: memMonth,
+                        monthFraction: monthFrac,
+                        hasBirth: app.age != nil,
+                        countdownText: countdown,
+                        dark: dark,
+                        night: lamp
+                    )
+
+                    WrapLayout(spacing: 8) {
+                        NavigationLink(value: KeepsakesRoute.month(memMonth)) {
+                            HStack(spacing: 6) {
+                                GoldBead(size: 9)
+                                Text(
+                                    memMonth == 0
+                                        ? L10n.t("顺着出生珠 · 回到那一天", "Follow Birth Bead · Revisit That Day")
+                                        : L10n.t("顺着第 \(memMonth) 月龄珠 · 回到那一天", "Follow Month \(memMonth) Bead · Revisit That Day")
+                                )
+                                Image(systemName: "chevron.right")
+                                    .font(Typeface.label(10, relativeTo: .caption2, weight: .bold))
+                            }
+                            .dsPill(.primary, height: 36, horizontalPadding: 13)
+                        }
+                        .buttonStyle(.toy)
+
+                        Button {
+                            scrollToBead(memMonth, proxy: proxy)
+                        } label: {
+                            Label(L10n.t("在珠链展开", "Locate on Path"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                                .dsPill(.tinted(Palette.bead), height: 36, horizontalPadding: 12)
+                        }
+                        .buttonStyle(.toy)
+
+                        NavigationLink(value: KeepsakesRoute.firsts) {
+                            Label(L10n.t("再记一笔", "Add Memory"), systemImage: "plus")
+                                .dsPill(.secondary, height: 36, horizontalPadding: 12)
+                        }
+                        .buttonStyle(.toy)
+                    }
+                }
+            } else {
+                // Gentle blank Polaroid & quote invitation when no keepsake has been saved yet
+                NavigationLink(value: KeepsakesRoute.firsts) {
+                    HStack(alignment: .center, spacing: 14) {
+                        MonthPostcardArt(
+                            month: baby,
+                            festive: !app.isPreEDD && app.age?.days == 0 && app.age != nil,
+                            night: lamp,
+                            width: type.isAccessibilitySize ? 84 : 74,
+                            pinned: true
+                        )
+
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(L10n.t("贴一张照片，或记下孩子说过的话", "Pin a photo or a funny little quote"))
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(.primary)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(
+                                app.age.map { L10n.t("已一起走过 \($0.lived) 天 · 下次打开先重逢那一刻", "\($0.lived) days together · Waiting here next time you open") }
+                                ?? L10n.t("存在本机的相纸与童言，每次打开都会先迎面重逢", "Saved locally on this iPhone, greeting you first whenever you return")
+                            )
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Spacer(minLength: 4)
+
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(Palette.accent)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.toy)
+
+                MiniJourneyBeadStrip(
                     month: baby,
-                    festive: !app.isPreEDD && app.age?.days == 0 && app.age != nil,
-                    night: lamp,
-                    width: type.isAccessibilitySize ? 84 : 68,
-                    pinned: true
+                    monthFraction: monthFrac,
+                    hasBirth: app.age != nil,
+                    countdownText: countdown,
+                    dark: dark,
+                    night: lamp
                 )
 
-                VStack(alignment: .leading, spacing: 4) {
-                    FlowRow(spacing: 6, lineSpacing: 4) {
-                        Label(land.name, systemImage: land.symbol)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(land.crayon.opacity(dark ? 0.22 : 0.16)))
-                            .fixedSize(horizontal: true, vertical: false)
-
-                        if let a = app.age {
-                            Text(app.isUsingCorrectedAge ? app.displayAgeText(includeActualWhenCorrected: true) : L10n.livedDays(a.lived))
-                                .font(.footnote)
-                                .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(app.isUsingCorrectedAge ? 2 : 1)
-                        }
-                    }
-
-                    if app.isPreEDD {
-                        Text(L10n.t("待产矫正期", "Pre-EDD Window"))
-                            .font(.title2.weight(.bold))
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: 3) {
-                            Text(baby == 0 ? L10n.t("出生", "Birth") : "\(baby)")
-                                .font(Typeface.numerals(24, relativeTo: .title2, weight: .bold))
-                            if baby > 0 {
-                                Text(L10n.t("个月", "mo"))
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(Palette.secondaryText)
-                            }
-                            if let d = app.age?.days, d > 0 {
-                                Text("\(d)")
-                                    .font(Typeface.numerals(24, relativeTo: .title2, weight: .bold))
-                                    .padding(.leading, 3)
-                                Text(L10n.t("天", "d"))
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(Palette.secondaryText)
-                            }
-                        }
-                    }
-
-                    if let a = app.age {
-                        Text(L10n.t("你们已经一起走过 \(a.lived) 个安稳的日子", "\(a.lived) calm days walked together"))
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Palette.accent)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        Text(mo.title)
-                            .font(.footnote)
-                            .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(type.isAccessibilitySize ? nil : 2)
-                            .lineSpacing(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-
-                if !type.isAccessibilitySize {
-                    Spacer(minLength: 4)
+                HStack {
                     monthGuidePill
+                    Spacer(minLength: 0)
                 }
             }
-
-            if type.isAccessibilitySize {
-                monthGuidePill
-            }
-
-            MiniJourneyBeadStrip(
-                month: baby,
-                monthFraction: monthFrac,
-                hasBirth: app.age != nil,
-                countdownText: countdown,
-                dark: dark,
-                night: lamp
-            )
         }
         .padding(LayoutSpec.cardPadHero)
         .background(
             LinearGradient(
-                colors: [land.crayon.opacity(dark ? 0.16 : 0.12), Palette.bead.opacity(dark ? 0.08 : 0.06)],
+                colors: [Palette.bead.opacity(dark ? 0.14 : 0.10), land.crayon.opacity(dark ? 0.10 : 0.06)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
-        .stackedHeroCard(radius: Radius.card, accent: land.crayon)
+        .stackedHeroCard(radius: Radius.card, accent: Palette.bead)
     }
 
     private var monthGuidePill: some View {
