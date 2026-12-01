@@ -1127,15 +1127,11 @@ struct FannedPicturePlates: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
 
-    private func coverName(_ m: Int) -> String {
-        let clamped = max(0, min(36, m))
-        return String(format: "cover_%02d", clamped)
-    }
-
     var body: some View {
         let dark = lamp || scheme == .dark
-        let m1 = max(0, primaryMonth - 2)
-        let m2 = min(36, primaryMonth + 2)
+        let clamped = max(0, min(36, primaryMonth))
+        let m1 = max(0, clamped - 2)
+        let m2 = min(36, clamped + 2)
         ZStack {
             plate(month: m2, dark: dark)
                 .rotationEffect(.degrees(7.5))
@@ -1143,7 +1139,7 @@ struct FannedPicturePlates: View {
             plate(month: m1, dark: dark)
                 .rotationEffect(.degrees(-6.5))
                 .offset(x: -6, y: 1.0)
-            plate(month: primaryMonth, dark: dark)
+            plate(month: clamped, dark: dark)
                 .rotationEffect(.degrees(-1.2))
         }
         .frame(width: width + 18, height: height + 10)
@@ -1152,14 +1148,22 @@ struct FannedPicturePlates: View {
     }
 
     private func plate(month: Int, dark: Bool) -> some View {
+        let clamped = max(0, min(36, month))
         let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         let inner = RoundedRectangle(cornerRadius: 7, style: .continuous)
         return ZStack {
             shape.fill(dark ? Color(hex: 0x243056) : Color(hex: 0xFFFDF9))
                 .shadow(color: Color(hex: 0x5C4328).opacity(dark ? 0.35 : 0.14), radius: 4, y: 2)
-            ArtImage(name: coverName(month), tint: Palette.moss)
-                .padding(3)
-                .clipShape(inner)
+            LivingMonthCoverStage(
+                month: clamped,
+                dark: dark,
+                festive: false,
+                posterPhase: LivingMonthCoverCatalog.script(for: clamped).posterPhase,
+                interactive: false,
+                compact: true
+            )
+            .frame(width: max(12, width - 6), height: max(12, height - 6))
+            .clipShape(inner)
             shape.strokeBorder(dark ? Color.white.opacity(0.18) : Color.white, lineWidth: 2.2)
             shape.strokeBorder(Color(hex: 0xD9CCB8).opacity(dark ? 0.20 : 0.45), lineWidth: 0.6)
         }

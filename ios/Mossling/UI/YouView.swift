@@ -154,7 +154,7 @@ private struct FamilyCard: View {
         let baby = app.babyMonth ?? 0
         let land = Land.of(baby)
         let ax = type.isAccessibilitySize
-        let stretchTitle = app.content.month(baby)?.title ?? land.name
+        let stretchTitle = app.content.month(baby).title
 
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 14) {
@@ -169,7 +169,7 @@ private struct FamilyCard: View {
                         Text(app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname)
                             .font(.title3.weight(.bold))
                             .tracking(LayoutSpec.titleTracking)
-                            .lineLimit(1)
+                            .lineLimit(ax ? 2 : 1)
                             .minimumScaleFactor(0.84)
 
                         Spacer(minLength: 4)
@@ -181,7 +181,7 @@ private struct FamilyCard: View {
 
                     if app.age != nil {
                         Text(app.displayAgeText(includeActualWhenCorrected: true))
-                            .font(Typeface.display(19, relativeTo: .headline))
+                            .font(Typeface.numerals(19, relativeTo: .headline, weight: .bold))
                             .foregroundStyle(Palette.accent)
                             .monospacedDigit()
                             .fixedSize(horizontal: false, vertical: true)
@@ -223,7 +223,7 @@ private struct FamilyCard: View {
                             Color(hex: 0xFBE5BE).opacity(dark ? 0.14 : 0.42),
                             Crayon.leaf.opacity(dark ? 0.16 : 0.12),
                         ]),
-                        startPoint: .topLeading,
+                        startPoint: .zero,
                         endPoint: CGPoint(x: size.width, y: h)
                     )
                 )
@@ -235,31 +235,33 @@ private struct FamilyCard: View {
 
     @ViewBuilder
     private func metaLine(baby: Int, land: Land, stretchTitle: String) -> some View {
+        let ax = type.isAccessibilitySize
         if let a = app.age {
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Label(L10n.livedDays(a.lived), systemImage: "sun.max.fill")
+                HStack(spacing: 5) {
+                    Image(systemName: land.symbol)
+                        .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
+                        .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
+                        .accessibilityHidden(true)
+                    Text("\(land.name) · \(L10n.livedDays(a.lived))")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Palette.secondaryText)
-                    Text("·")
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText.opacity(0.6))
-                    Text(land.name)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
+                        .lineLimit(ax ? 2 : 1)
+                        .minimumScaleFactor(0.86)
+                        .fixedSize(horizontal: false, vertical: ax)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.86)
 
                 HStack(spacing: 4) {
                     Image(systemName: "leaf.fill")
-                        .font(Typeface.label(10, relativeTo: .caption2, weight: .bold))
+                        .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
                         .foregroundStyle(Palette.moss)
+                        .accessibilityHidden(true)
                     Text(L10n.t("这一段：\(stretchTitle)", "Now: \(stretchTitle)"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(1)
+                        .lineLimit(ax ? 2 : 1)
                         .minimumScaleFactor(0.86)
+                        .fixedSize(horizontal: false, vertical: ax)
                 }
             }
         } else {
@@ -299,11 +301,6 @@ private struct StoryAtelierCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
                 FannedPicturePlates(primaryMonth: month, width: ax ? 72 : 64, height: ax ? 56 : 50)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        TactileEngine.shared.beadClick()
-                        openWallpapers()
-                    }
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
@@ -781,8 +778,8 @@ private struct StudioSetupAndDataCard: View {
     private func shortLanguageTitle(_ lang: AppLanguage) -> String {
         switch lang {
         case .system: L10n.t("自动", "Auto")
-        case .zhHans: "中文"
-        case .english: "EN"
+        case .zh: "中文"
+        case .en: "EN"
         }
     }
 
@@ -996,20 +993,17 @@ private struct StudioColophonCard: View {
                         Text(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(.primary)
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
                             .minimumScaleFactor(0.82)
 
-                        NavigationLink(value: StudioRoute.releaseNotes) {
-                            Text("v\(v)")
-                                .font(.caption2.weight(.bold))
-                                .monospacedDigit()
-                                .foregroundStyle(Palette.accent)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
-                                .fixedSize(horizontal: true, vertical: false)
-                        }
-                        .buttonStyle(.plain)
+                        Text("v\(v)")
+                            .font(.caption2.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.accent)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
+                            .fixedSize(horizontal: true, vertical: false)
                     }
 
                     Text(L10n.t("独立离线软件工坊 · 纯本机零追踪", "Independent offline-first studio"))
@@ -1065,7 +1059,7 @@ struct StudioLegalSheet: View {
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(L10n.t("摸索台灯", "Moss & Otto"))
-                                .font(Typeface.display(22, relativeTo: .title2))
+                                .font(Typeface.label(22, relativeTo: .title2, weight: .bold))
                                 .foregroundStyle(.primary)
                             Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
                                 .font(.subheadline.weight(.bold))
@@ -1298,8 +1292,10 @@ private struct ThemeSceneWindowTile: View {
     let mode: ThemeMode
     let selected: Bool
     let dark: Bool
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
+        let ax = type.isAccessibilitySize
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         let pillSymbol: String = {
             switch mode {
@@ -1310,14 +1306,14 @@ private struct ThemeSceneWindowTile: View {
         }()
         let pillTint: Color = {
             switch mode {
-            case .light: Color(hex: 0xD98600)
-            case .dark: Color(hex: 0xC97A10)
+            case .light: Color(hex: 0x7A4B00)
+            case .dark: Color(hex: 0x7A4B00)
             case .system: Palette.accentFill
             }
         }()
 
         ZStack(alignment: .bottom) {
-            // Painted miniature scene
+            // Painted miniature scene (strict CGPoint coordinates for Canvas Shading)
             Canvas { ctx, size in
                 let w = size.width, h = size.height
                 switch mode {
@@ -1326,8 +1322,8 @@ private struct ThemeSceneWindowTile: View {
                         Path(CGRect(origin: .zero, size: size)),
                         with: .linearGradient(
                             Gradient(colors: [Color(hex: 0xFBE39E), Color(hex: 0xFFF5D8)]),
-                            startPoint: .top,
-                            endPoint: .bottom
+                            startPoint: .zero,
+                            endPoint: CGPoint(x: 0, y: h)
                         )
                     )
                     ctx.fill(
@@ -1347,8 +1343,8 @@ private struct ThemeSceneWindowTile: View {
                         Path(CGRect(origin: .zero, size: size)),
                         with: .linearGradient(
                             Gradient(colors: [Color(hex: 0x26213A), Color(hex: 0x4A3628)]),
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                            startPoint: .zero,
+                            endPoint: CGPoint(x: w, y: h)
                         )
                     )
                     ctx.fill(
@@ -1370,16 +1366,16 @@ private struct ThemeSceneWindowTile: View {
                         Path(leftRect),
                         with: .linearGradient(
                             Gradient(colors: [Color(hex: 0xFBE39E), Color(hex: 0xE6F0CE)]),
-                            startPoint: .top,
-                            endPoint: .bottom
+                            startPoint: .zero,
+                            endPoint: CGPoint(x: 0, y: h)
                         )
                     )
                     ctx.fill(
                         Path(rightRect),
                         with: .linearGradient(
                             Gradient(colors: [Color(hex: 0x2A243E), Color(hex: 0x573E2B)]),
-                            startPoint: .top,
-                            endPoint: .bottom
+                            startPoint: CGPoint(x: w * 0.5, y: 0),
+                            endPoint: CGPoint(x: w * 0.5, y: h)
                         )
                     )
                     ctx.fill(
@@ -1389,26 +1385,30 @@ private struct ThemeSceneWindowTile: View {
                 }
             }
             .clipShape(shape)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
 
             // Crisp white caption pill inside bottom of window
             HStack(spacing: 3.5) {
                 Image(systemName: pillSymbol)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(Typeface.label(12, relativeTo: .caption2, weight: .bold))
                     .foregroundStyle(pillTint)
+                    .accessibilityHidden(true)
                 Text(mode.label)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Color(hex: 0x22201D))
-                    .lineLimit(1)
+                    .lineLimit(ax ? 2 : 1)
                     .minimumScaleFactor(0.84)
+                    .fixedSize(horizontal: false, vertical: ax)
             }
             .padding(.horizontal, 9)
-            .padding(.vertical, 3.5)
-            .background(Capsule().fill(Color(hex: 0xFFFDF9).opacity(0.95)))
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Color(hex: 0xFFFDF9)))
             .shadow(color: Color.black.opacity(0.10), radius: 2, y: 1)
-            .padding(.bottom, 6)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 4)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 54)
+        .frame(maxWidth: .infinity, minHeight: 54)
         .overlay(alignment: .topTrailing) {
             if selected {
                 Image(systemName: "checkmark.circle.fill")
@@ -1416,6 +1416,7 @@ private struct ThemeSceneWindowTile: View {
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, Palette.accentFill)
                     .padding(5)
+                    .accessibilityHidden(true)
             }
         }
         .overlay(
@@ -1433,8 +1434,10 @@ private struct StyleDioramaWindowTile: View {
     let style: ArtStyle
     let selected: Bool
     let dark: Bool
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
+        let ax = type.isAccessibilitySize
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         let subtitle = style == .vinyl
             ? L10n.t("温润立塑光影", "Sculpted relief")
@@ -1500,17 +1503,20 @@ private struct StyleDioramaWindowTile: View {
                 }
             }
             .frame(width: 42, height: 42)
+            .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(style.title)
                     .font(.footnote.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(ax ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: ax)
                 Text(subtitle)
                     .font(.caption2)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(1)
+                    .lineLimit(ax ? 2 : 1)
                     .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: ax)
             }
 
             Spacer(minLength: 0)
@@ -1520,6 +1526,7 @@ private struct StyleDioramaWindowTile: View {
                     .font(.system(size: 15, weight: .bold))
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, Palette.accentFill)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 10)

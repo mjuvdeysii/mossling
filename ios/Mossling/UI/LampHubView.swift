@@ -1019,11 +1019,13 @@ struct LampHubView: View {
                         Text(L10n.isEnglish ? "\(Day.enMonths[day.m - 1]) · \(day.weekday)" : "\(day.m)月 \(day.weekday)")
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
                         Text(isToday ? L10n.t("今天 · 节律手账", "Today · Rhythm Sheet") : L10n.t("\(dayLabel) · 节律手账", "\(dayLabel) · Rhythm"))
                             .font(.caption)
                             .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
                     }
                 }
 
@@ -1194,7 +1196,7 @@ struct LampHubView: View {
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
         let miniCols = type.isAccessibilitySize
-            ? [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+            ? [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
             : Array(repeating: GridItem(.flexible(), spacing: 4), count: max(1, extraTypes.count))
 
         return VStack(alignment: .leading, spacing: 10) {
@@ -1262,8 +1264,9 @@ struct LampHubView: View {
                             Text(LogType.name(t))
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.primary)
-                                .lineLimit(1)
+                                .lineLimit(type.isAccessibilitySize ? 2 : 1)
                                 .minimumScaleFactor(0.80)
+                                .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
                         }
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .contentShape(Rectangle())

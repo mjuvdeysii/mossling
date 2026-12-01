@@ -1411,6 +1411,7 @@ private struct CuriosityPeekSlip: View {
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
                     .padding(.top, 2)
+                    .accessibilityHidden(true)
 
                 Text(CuriosityPeekCatalog.note(month: month, index: noteIndex))
                     .font(.caption)
@@ -1422,12 +1423,14 @@ private struct CuriosityPeekSlip: View {
                 Spacer(minLength: 4)
 
                 Image(systemName: "arrow.trianglehead.2.clockwise")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(Palette.secondaryText.opacity(0.65))
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Palette.secondaryText)
                     .padding(.top, 3)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 9)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin, alignment: .leading)
             .background(
                 shape.fill(dark ? Color.white.opacity(0.06) : Color(hex: 0xFBF5E6))
             )
@@ -1437,6 +1440,7 @@ private struct CuriosityPeekSlip: View {
                     style: StrokeStyle(lineWidth: 0.9, dash: [4, 3])
                 )
             )
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.t("童心小观察：\(CuriosityPeekCatalog.note(month: month, index: noteIndex))，轻点换一条", "Childlike observation, tap for another"))
