@@ -16,6 +16,7 @@ struct LampScene: View {
     var pick: ((Kind) -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.scenePhase) private var scenePhase
     @State private var light = 0.0
     @State private var awake = false
     @State private var mossLook = CGPoint(x: 0.2, y: 0.5)
@@ -46,7 +47,7 @@ struct LampScene: View {
                     Ellipse().fill(RadialGradient(colors: [Palette.amber.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: (c == .moss ? ms : os) * 0.5))
                         .frame(width: (c == .moss ? ms : os) * 1.1, height: 22)
                         .position(x: c == .moss ? mossX : ottoX, y: deskY + 9)
-                        .animation(reduce ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: chosen)
+                        .animation((reduce || Perf.still) ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: chosen)
                 }
                 companion(.moss, size: ms, at: CGPoint(x: mossX, y: mossTop + ms / 2))
                 companion(.otto, size: os, at: CGPoint(x: ottoX, y: ottoTop + os / 2))
@@ -157,7 +158,7 @@ struct LampScene: View {
     // MARK: the four seconds
 
     private func run() async {
-        guard play, !reduce, !Perf.still, !played else {
+        guard play, !reduce, !Perf.still, !played, scenePhase == .active else {
             finalFrame()
             return
         }
@@ -168,7 +169,7 @@ struct LampScene: View {
 
         func wait(_ ms: Int) async -> Bool {
             try? await Task.sleep(for: .milliseconds(ms))
-            return !Task.isCancelled
+            return !Task.isCancelled && scenePhase == .active
         }
         guard await wait(450) else { finalFrame(); return }
         ottoLid = nil                                                     // Otto opens his eye, slowly

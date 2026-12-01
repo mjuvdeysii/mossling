@@ -27,10 +27,11 @@ enum RecordFile {
         if !app.observationStates.isEmpty { settings["observationStates"] = app.observationStates.mapValues(\.rawValue) }
         let ticks = app.ticks.values.map { ["key": $0.key, "month": $0.month, "kind": $0.kind, "label": $0.label, "at": safeInt64($0.at)] as [String: Any] }
         let logs = j.logs.map { e -> [String: Any] in
-            var o: [String: Any] = ["id": e.id.uuidString, "type": e.type, "start": safeInt64(e.start)]
+            var o: [String: Any] = ["type": e.type, "start": safeInt64(e.start)]
             if let v = e.end { o["end"] = safeInt64(v) }; if let v = e.amount { o["amount"] = v }; if let v = e.side { o["side"] = v }; if let v = e.detail { o["detail"] = v }
             return o
         }
+        let logIds = j.logs.map(\.id.uuidString)
         let measures = j.measures.map { m -> [String: Any] in
             var o: [String: Any] = ["at": safeInt64(m.at)]
             if let v = m.weightG { o["weightG"] = v }; if let v = m.lengthMm { o["lengthMm"] = v }; if let v = m.headMm { o["headMm"] = v }
@@ -59,7 +60,7 @@ enum RecordFile {
             if let op = c.openedAt { o["openedAt"] = safeInt64(op) }
             return o
         }
-        let payload: [String: Any] = ["v": 1, "settings": settings, "ticks": ticks, "logs": logs, "measures": measures, "firsts": firsts, "timers": timers, "foods": foodsPayload, "capsules": capsulesPayload]
+        let payload: [String: Any] = ["v": 1, "settings": settings, "ticks": ticks, "logs": logs, "logIds": logIds, "measures": measures, "firsts": firsts, "timers": timers, "foods": foodsPayload, "capsules": capsulesPayload]
         let root: [String: Any] = ["app": "mossling", "v": 1, "at": ISO8601DateFormatter().string(from: Date()), "mossling": payload]
         return (try? JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])) ?? Data()
     }
@@ -116,12 +117,15 @@ enum RecordFile {
             return Tick(key: key, month: mo, kind: kind, label: t["label"] as? String ?? "", at: validMs(t["at"]) ?? 0)
         }
         var body = JournalFile.Body()
+        let savedLogIds = m["logIds"] as? [String] ?? []
         var seenLogIDs: Set<UUID> = []
-        body.logs = (try dictArray(m["logs"]) ?? []).compactMap { o in
+        body.logs = (try dictArray(m["logs"]) ?? []).enumerated().compactMap { idx, o in
             guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
             let rawEnd = validMs(o["end"])
             let clampedEnd = rawEnd.flatMap { $0 >= start ? $0 : nil }
-            let lid = (o["id"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
+            let lid = (idx < savedLogIds.count ? UUID(uuidString: savedLogIds[idx]) : nil)
+                ?? (o["id"] as? String).flatMap(UUID.init(uuidString:))
+                ?? UUID()
             guard seenLogIDs.insert(lid).inserted else { return nil }
             return LogEntry(id: lid, type: type, start: start, end: clampedEnd, amount: safeInt(o["amount"]), side: o["side"] as? String, detail: o["detail"] as? String)
         }
@@ -222,15 +226,15 @@ enum RecordFile {
                 }
             }
         }
-        // Full profile replacement: backups omitting optional `foods`/`capsules` keys clear stale entries from a prior profile.
-        let targetFoods = parsedFoods ?? []
-        let targetCapsules = parsedCapsules ?? []
-        if let foodStore {
-            guard foodStore.replaceAll(targetFoods, pruneStickers: false) else { throw Failure.saveFailed }
+        // Optional modern modules (`foods`, `capsules`):
+        // - Backups explicitly containing `"foods": [...]` or `"capsules": [...]` replace (or clear if empty `[]`).
+        // - Legacy backups omitting those keys preserve existing iOS First Foods & Time Capsules.
+        if let parsedFoods, let foodStore {
+            guard foodStore.replaceAll(parsedFoods, pruneStickers: false) else { throw Failure.saveFailed }
             wroteFoods = true
         }
-        if let capsuleStore {
-            guard capsuleStore.replaceAll(targetCapsules) else {
+        if let parsedCapsules, let capsuleStore {
+            guard capsuleStore.replaceAll(parsedCapsules) else {
                 rollbackStores()
                 throw Failure.saveFailed
             }
@@ -244,8 +248,8 @@ enum RecordFile {
             let validFirsts = Set(body.firsts.map(\.id))
             FirstPhotoStore.prune(keeping: validFirsts)
             FirstVoiceStore.prune(keeping: validFirsts)
-            if let foodStore, foodStore.isDefaultStore {
-                FoodStickerStore.prune(keeping: Set(targetFoods.map(\.foodId)))
+            if let parsedFoods, let foodStore, foodStore.isDefaultStore {
+                FoodStickerStore.prune(keeping: Set(parsedFoods.map(\.foodId)))
             }
         }
         app.birth = parsedBirth

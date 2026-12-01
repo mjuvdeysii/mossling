@@ -248,7 +248,7 @@ struct TodayView: View {
                 title: L10n.t("百味食盒", "First Foods"),
                 subtitle: foodsTasted > 0
                     ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count) 种", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
-                    : L10n.t("60 种常见食材与切法", "60 safe first foods"),
+                    : L10n.t("60 种常见食材初尝与致敏标记", "60 first foods & allergen tags"),
                 dark: dark
             )
         }
@@ -732,36 +732,52 @@ struct TodayPlayCard: View {
         let rest = week.filter { $0.code != today?.code }
         let asleep = j.timers.contains { $0.type == LogType.sleep }
         if let p = today {
+            let needMinuteClock = app.journal && !asleep && !night
+            let headerLayout = size.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
             VStack(alignment: .leading, spacing: LayoutSpec.sectionHeaderGap) {
-                HStack(alignment: .center, spacing: 8) {
-                    GoldBead(size: 9)
-                    VStack(alignment: .leading, spacing: 1) {
-                        TimelineView(.periodic(from: .now, by: 60)) { tl in
-                            Text(title(asleep: asleep, now: tl.date))
-                                .font(DS.TypeScale.sectionHeader)
-                                .tracking(LayoutSpec.sectionTracking)
-                                .accessibilityAddTraits(.isHeader)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(Palette.secondaryText)
-                    }
-                    Spacer(minLength: 4)
-                    Duo(primary: app.companion, size: 28, cheer: storyHops, lit: storyLit || night)
-                        .storyKnock(hops: $storyHops, lamp: $storyLit) { story() }
-                    if week.count > 1 {
-                        Button {
-                            guard app.mayKeep() else { return }
-                            withAnimation(reduce ? nil : .spring(response: 0.38, dampingFraction: 0.84)) {
-                                app.anotherToday(month, j)
+                headerLayout {
+                    HStack(alignment: .center, spacing: 8) {
+                        GoldBead(size: 9)
+                        VStack(alignment: .leading, spacing: 1) {
+                            if needMinuteClock {
+                                TimelineView(.periodic(from: .now, by: 60)) { tl in
+                                    Text(title(asleep: asleep, now: tl.date))
+                                        .font(DS.TypeScale.sectionHeader)
+                                        .tracking(LayoutSpec.sectionTracking)
+                                        .accessibilityAddTraits(.isHeader)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            } else {
+                                Text(title(asleep: asleep, now: Date()))
+                                    .font(DS.TypeScale.sectionHeader)
+                                    .tracking(LayoutSpec.sectionTracking)
+                                    .accessibilityAddTraits(.isHeader)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                        } label: {
-                            Text(L10n.t("换一个", "Swap"))
-                                .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 11)
+                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(Palette.secondaryText)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityHint(L10n.t("在这周的几个活动里换一个", "Swap to another play this week"))
+                    }
+                    if !size.isAccessibilitySize { Spacer(minLength: 4) }
+                    HStack(spacing: 8) {
+                        Duo(primary: app.companion, size: 28, cheer: storyHops, lit: storyLit || night)
+                            .storyKnock(hops: $storyHops, lamp: $storyLit) { story() }
+                        if week.count > 1 {
+                            Button {
+                                guard app.mayKeep() else { return }
+                                withAnimation(reduce ? nil : .spring(response: 0.38, dampingFraction: 0.84)) {
+                                    app.anotherToday(month, j)
+                                }
+                            } label: {
+                                Text(L10n.t("换一个", "Swap"))
+                                    .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 11)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityHint(L10n.t("在这周的几个活动里换一个", "Swap to another play this week"))
+                        }
                     }
                 }
                 .padding(.horizontal, 2).padding(.top, 2)
@@ -1188,6 +1204,7 @@ struct BirthSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var date = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
     @State private var gestationalWeeks: Int? = nil
     /// Asked the first time only: whether to keep the day's records too (under 台灯), so a parent of a newborn has
@@ -1243,11 +1260,17 @@ struct BirthSheet: View {
                     .printCard(radius: Radius.card)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 10) {
-                            IconTile(symbol: "leaf.fill", color: Crayon.leaf, size: 28, round: true)
-                            Text(L10n.t("出生孕周", "Gestational Age"))
-                                .font(.subheadline.weight(.semibold))
-                            Spacer(minLength: 4)
+                        let birthGestationalLayout = typeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 10))
+                        birthGestationalLayout {
+                            HStack(spacing: 10) {
+                                IconTile(symbol: "leaf.fill", color: Crayon.leaf, size: 28, round: true)
+                                Text(L10n.t("出生孕周", "Gestational Age"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
                             Menu {
                                 Button {
                                     TactileEngine.shared.beadClick()

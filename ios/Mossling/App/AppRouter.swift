@@ -192,11 +192,11 @@ final class AppRouter {
             explorePath = NavigationPath()
             pendingRouteTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(90))
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self?.selectedTab == AppTab.explore.rawValue else { return }
                 self?.explorePath = NavigationPath([route])
             }
         } else {
-            explorePath.append(route)
+            explorePath = NavigationPath([route])
         }
     }
 
@@ -216,11 +216,11 @@ final class AppRouter {
             lampPath = NavigationPath()
             pendingRouteTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(90))
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self?.selectedTab == AppTab.lamp.rawValue else { return }
                 self?.lampPath = NavigationPath([route])
             }
         } else {
-            lampPath.append(route)
+            lampPath = NavigationPath([route])
         }
     }
 
@@ -241,11 +241,11 @@ final class AppRouter {
             keepsakesPath = NavigationPath()
             pendingRouteTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(90))
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self?.selectedTab == AppTab.keepsakes.rawValue else { return }
                 self?.keepsakesPath = NavigationPath([route])
             }
         } else {
-            keepsakesPath.append(route)
+            keepsakesPath = NavigationPath([route])
         }
     }
 
@@ -266,11 +266,11 @@ final class AppRouter {
             studioPath = NavigationPath()
             pendingRouteTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(90))
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self?.selectedTab == AppTab.studio.rawValue else { return }
                 self?.studioPath = NavigationPath([route])
             }
         } else {
-            studioPath.append(route)
+            studioPath = NavigationPath([route])
         }
     }
 

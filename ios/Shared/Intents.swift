@@ -241,7 +241,7 @@ struct ToggleCareTimerIntent: LiveActivityIntent {
 }
 
 /// Stateful Control Center / Lock Screen toggle intent for sleep and nursing timers.
-struct SetCareTimerIntent: SetValueIntent {
+struct SetCareTimerIntent: SetValueIntent, LiveActivityIntent {
     static var title: LocalizedStringResource = "切换照护计时"
     static var isDiscoverable = false
     @Parameter(title: "运行中") var value: Bool

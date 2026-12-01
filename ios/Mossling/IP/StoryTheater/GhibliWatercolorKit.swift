@@ -70,7 +70,7 @@ struct GhibliActorRenderer: View {
                 let liftScale = max(0.58, 1.0 - hopLift * 0.35)
                 let rx: CGFloat = (kind == .moss ? 31 : 23) * liftScale
                 var sg = ctx
-                sg.translateBy(x: 50, y: 90.2 + hopLift * 100.0)
+                sg.translateBy(x: 50, y: min(95.5, 90.2 + hopLift * 36.0))
                 sg.scaleBy(x: 1, y: 0.21)
                 sg.fill(
                     Path(ellipseIn: CGRect(x: -rx * 1.15, y: -rx * 1.15, width: rx * 2.3, height: rx * 2.3)),

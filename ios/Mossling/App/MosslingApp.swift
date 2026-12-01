@@ -39,6 +39,7 @@ struct RootView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var locked = UserDefaults.standard.bool(forKey: "lock")
     @State private var lockRecoveryMessage: String? = nil
+    @State private var canDisableLockForNoPasscode = false
     @State private var unlocking = false
     @State private var unlockAttemptedForCurrentLock = false
     @State private var pendingURL: URL?
@@ -51,8 +52,12 @@ struct RootView: View {
 
     private var isLocked: Bool { app.lock && locked }
 
+    private var effective3AMDark: Bool {
+        app.is3AMSanctuaryActive && (app.theme != .light || app.manual3AMOverride == true)
+    }
+
     private var resolvedDark: Bool {
-        if app.is3AMSanctuaryActive { return true }
+        if effective3AMDark { return true }
         switch app.theme {
         case .light: return false
         case .dark: return true
@@ -115,7 +120,7 @@ struct RootView: View {
                     companion: app.companion,
                     lockRecoveryMessage: lockRecoveryMessage,
                     unlock: { unlock() },
-                    onDisablePasscodeLock: lockRecoveryMessage == nil ? nil : { disablePasscodeLock() }
+                    onDisablePasscodeLock: canDisableLockForNoPasscode ? { disablePasscodeLock() } : nil
                 )
                 .transition(.opacity)
                 .zIndex(100)
@@ -130,6 +135,7 @@ struct RootView: View {
                 locked = false
                 unlockAttemptedForCurrentLock = false
                 lockRecoveryMessage = nil
+                canDisableLockForNoPasscode = false
                 app.appLocked = isLocked
                 app.appSheetLocked = isLocked
             }
@@ -201,7 +207,7 @@ struct RootView: View {
                     companion: app.companion,
                     lockRecoveryMessage: lockRecoveryMessage,
                     unlock: unlock,
-                    onDisablePasscodeLock: lockRecoveryMessage == nil ? nil : { disablePasscodeLock() }
+                    onDisablePasscodeLock: canDisableLockForNoPasscode ? { disablePasscodeLock() } : nil
                 )
             }
             .task {
@@ -303,8 +309,8 @@ struct RootView: View {
             // links from the widget: mossling://care/nurse opens a feed's page, mossling://log/diaper a nappy's
             .onOpenURL { url in open(url) }
             .modifier(LampScope(on: resolvedDark))
-            // 3AM OLED sanctuary always keeps system bars/sheets/toasts dark to prevent blinding glare; otherwise obey user theme.
-            .preferredColorScheme(app.is3AMSanctuaryActive ? .dark : (app.theme == .light ? .light : ((app.theme == .system && app.nightLight && night) ? .dark : app.theme.scheme)))
+            // 3AM OLED sanctuary keeps system bars/sheets/toasts dark unless the user explicitly chose Daylight; otherwise obey theme.
+            .preferredColorScheme(effective3AMDark ? .dark : (app.theme == .light ? .light : ((app.theme == .system && app.nightLight && night) ? .dark : app.theme.scheme)))
     }
 
     /// Above the tab bar, a feed or sleep being timed, on non-Lamp tabs; LampHubView renders its own integrated one-handed bottom dock.
@@ -378,7 +384,7 @@ struct RootView: View {
                 .environment(\.zoomNS, zoomYou)
             } label: { tabLabel(L10n.t("工坊", "Studio"), sticker: "ic_square_grid_2x2_fill.webp", fallbackSymbol: "square.grid.2x2.fill", value: AppTab.studio.rawValue) }
         }
-        .environment(\.night, app.theme == .light ? false : (night || resolvedDark))
+        .environment(\.night, effective3AMDark ? true : (app.theme == .light ? false : (night || resolvedDark)))
         // a light tick as the chosen tab changes, like turning to a tabbed page
         .calmSensoryFeedback(.selection, trigger: router.selectedTab)
         // a change of drawing style or language redraws every view immediately
@@ -515,23 +521,27 @@ struct RootView: View {
             guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &evalError) else {
                 let code = (evalError as? LAError)?.code
                 if code == .passcodeNotSet {
+                    canDisableLockForNoPasscode = true
                     lockRecoveryMessage = L10n.t(
                         "系统当前未设置锁屏密码，无法进行面容或密码解锁。请前往系统设置开启密码，或先关闭应用锁以继续使用。",
                         "Device authentication is unavailable because the system passcode is turned off. Enable a device passcode in Settings or turn off App Lock to continue."
                     )
                 } else {
+                    canDisableLockForNoPasscode = false
                     lockRecoveryMessage = L10n.t(
-                        "系统暂时无法唤起面容或锁屏密码验证。你可以重试解锁，或先关闭应用锁以继续使用。",
-                        "System authentication is temporarily unavailable. You can retry unlocking or turn off App Lock to continue."
+                        "系统暂时无法唤起面容或锁屏密码验证，请轻点下方按钮重试解锁。",
+                        "System authentication is temporarily unavailable. Please tap below to retry unlocking."
                     )
                 }
                 return
             }
             lockRecoveryMessage = nil
+            canDisableLockForNoPasscode = false
             if (try? await ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: L10n.t("确认是你本人", "Confirm it's you"))) == true {
                 locked = false
                 unlockAttemptedForCurrentLock = false
                 lockRecoveryMessage = nil
+                canDisableLockForNoPasscode = false
                 app.appLocked = false
                 app.publish(journal)
                 await LiveTimers.sync()
@@ -540,10 +550,12 @@ struct RootView: View {
     }
 
     private func disablePasscodeLock() {
+        guard canDisableLockForNoPasscode else { return }
         app.lock = false
         locked = false
         unlockAttemptedForCurrentLock = false
         lockRecoveryMessage = nil
+        canDisableLockForNoPasscode = false
         app.appLocked = false
         app.appSheetLocked = false
         app.publish(journal)

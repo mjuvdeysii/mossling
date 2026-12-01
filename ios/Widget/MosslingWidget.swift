@@ -52,23 +52,23 @@ struct TodayProvider: TimelineProvider {
             if settle > now { dates.append(settle) }
         }
         // Dense 5-minute ticks for the first hour so "X min ago" and Otto's golden bead feel alive,
-        // then 15-minute ticks for hours 1–4, then 30-minute ticks up to the 8-hour horizon (capped at next midnight
-        // when midnight falls within 8h, so `.atEnd` refreshes cleanly every 4–8h instead of freezing until midnight).
-        let horizon = now.addingTimeInterval(8 * 3600)
+        // then 15-minute ticks for hours 1–4, 30-minute ticks for hours 4–8, and hourly ticks up to 24h
+        // plus unconditional next midnight so the date rollover always refreshes cleanly.
+        let horizon = now.addingTimeInterval(24 * 3600)
         dates.append(contentsOf: (1...12).map { now.addingTimeInterval(Double($0) * 300) })
         dates.append(contentsOf: (5...16).map { now.addingTimeInterval(Double($0) * 900) })
         dates.append(contentsOf: (9...16).map { now.addingTimeInterval(Double($0) * 1800) })
-        if let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now) {
-            let nextMidnight = Calendar.current.startOfDay(for: tomorrow)
-            if nextMidnight > now && nextMidnight <= horizon && !dates.contains(where: { abs($0.timeIntervalSince(nextMidnight)) < 1 }) {
-                dates.append(nextMidnight)
-            }
+        dates.append(contentsOf: (9...24).map { now.addingTimeInterval(Double($0) * 3600) })
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now) ?? horizon
+        let nextMidnight = Calendar.current.startOfDay(for: tomorrow)
+        if nextMidnight > now && !dates.contains(where: { abs($0.timeIntervalSince(nextMidnight)) < 1 }) {
+            dates.append(nextMidnight)
         }
-        dates = dates.filter { $0 <= horizon }.sorted()
-        let nextRefresh = min(now.addingTimeInterval(4 * 3600), dates.last ?? horizon)
+        dates = dates.filter { $0 <= horizon || abs($0.timeIntervalSince(nextMidnight)) < 1 }.sorted()
+        let nextRefresh = nextMidnight > now ? min(now.addingTimeInterval(4 * 3600), nextMidnight) : now.addingTimeInterval(4 * 3600)
         completion(Timeline(entries: dates.map { TodayEntry(date: $0, snap: snap, body: body, journalLoadFailed: false) }, policy: .after(nextRefresh)))
     }
-    private func entry(_ d: Date) -> TodayEntry {
+    static func snapshotEntry(for d: Date) -> TodayEntry {
         let snap = JournalFile.snapshot()
         let journalEnabled = WidgetPrivacy.canShowRecords(snap: snap) && (snap?.journal == true)
         if journalEnabled {
@@ -78,6 +78,24 @@ struct TodayProvider: TimelineProvider {
             return TodayEntry(date: d, snap: snap, body: .init(), journalLoadFailed: true)
         }
         return TodayEntry(date: d, snap: snap, body: .init(), journalLoadFailed: false)
+    }
+    private func entry(_ d: Date) -> TodayEntry {
+        Self.snapshotEntry(for: d)
+    }
+}
+
+struct StoryWindowProvider: TimelineProvider {
+    func placeholder(in c: Context) -> TodayEntry { TodayEntry(date: .now, snap: nil, body: .init(), journalLoadFailed: false) }
+    func getSnapshot(in c: Context, completion: @escaping (TodayEntry) -> Void) { completion(TodayProvider.snapshotEntry(for: .now)) }
+    func getTimeline(in c: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
+        let now = Date()
+        let current = TodayProvider.snapshotEntry(for: now)
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(24 * 3600)
+        let nextMidnight = Calendar.current.startOfDay(for: tomorrow)
+        let reloadAt = nextMidnight > now ? nextMidnight : now.addingTimeInterval(24 * 3600)
+        let dates = nextMidnight > now ? [now, nextMidnight] : [now]
+        let entries = dates.map { TodayEntry(date: $0, snap: current.snap, body: current.body, journalLoadFailed: current.journalLoadFailed) }
+        completion(Timeline(entries: entries, policy: .after(reloadAt)))
     }
 }
 
@@ -122,7 +140,7 @@ private struct TodayWidgetView: View {
 /// Story Window (成长故事窗): 37-bead growth chapter keepsake linking directly into Growth Book & Month view.
 struct StoryWindowWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "story-window", provider: TodayProvider()) { e in
+        StaticConfiguration(kind: "story-window", provider: StoryWindowProvider()) { e in
             StoryWindowWidgetView(e: e).fontDesign(.rounded).containerBackground(for: .widget) { WidgetPaperBackground() }
         }
         .configurationDisplayName("成长故事窗")

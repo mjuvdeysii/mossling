@@ -251,7 +251,7 @@ jobs:
           [ "$(/usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' "$APPDIR/Info.plist" 2>/dev/null || echo missing)" = "false" ] || { echo "::error::UIFileSharingEnabled must be false"; exit 1; }
           [ "$(/usr/libexec/PlistBuddy -c 'Print :LSSupportsOpeningDocumentsInPlace' "$APPDIR/Info.plist" 2>/dev/null || echo missing)" = "false" ] || { echo "::error::LSSupportsOpeningDocumentsInPlace must be false"; exit 1; }
           [ -f "$APPDIR/PrivacyInfo.xcprivacy" ] || { echo "::error::Missing PrivacyInfo.xcprivacy in app bundle"; exit 1; }
-          for doc in CHANGELOG.md CHANGELOG_EN.md TESTFLIGHT_NOTES.md TESTFLIGHT_NOTES_EN; do
+          for doc in CHANGELOG.md CHANGELOG_EN.md TESTFLIGHT_NOTES.md TESTFLIGHT_NOTES_EN.md; do
             if [ -e "$APPDIR/$doc" ]; then
               echo "::error::Internal doc $doc must not be bundled in .app"; exit 1
             fi

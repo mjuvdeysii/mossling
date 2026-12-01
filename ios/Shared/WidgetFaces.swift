@@ -149,13 +149,14 @@ struct TodayFace: View {
                 Image(systemName: "exclamationmark.triangle.fill").font(.title3)
             } else if journal, let t = body_.timers.first {
                 VStack(spacing: 1) {
-                    Image(systemName: LogType.symbol(t.type)).font(.caption2).privacySensitive()
+                    Image(systemName: LogType.symbol(t.type)).font(.caption2).widgetAccentable().privacySensitive()
                     if let p = t.pausedAt {
                         Text(L10n.duration(t.total(p)))
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
+                            .widgetAccentable()
                             .privacySensitive()
                     } else {
                         Text(t.countsFrom, style: .timer)
@@ -165,20 +166,21 @@ struct TodayFace: View {
                             .minimumScaleFactor(0.65)
                             .multilineTextAlignment(.center)
                             .contentTransition(.numericText(countsDown: false))
+                            .widgetAccentable()
                             .privacySensitive()
                     }
                 }
                 .padding(4)
             } else if journal, let f = lastFeed {
                 VStack(spacing: 1) {
-                    Image(systemName: LogType.symbol(LogType.nurse)).font(.caption2)
-                    Text(agoCard(f)).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                    Image(systemName: LogType.symbol(LogType.nurse)).font(.caption2).widgetAccentable()
+                    Text(agoCard(f)).font(.system(size: 11, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65).widgetAccentable()
                 }
                 .padding(4)
                 .privacySensitive()
             } else if let a = age {
                 VStack(spacing: 0) {
-                    Text("\(a.months)").font(.system(size: 20, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text("\(a.months)").font(.system(size: 20, weight: .bold, design: .rounded)).monospacedDigit().widgetAccentable()
                     Text(L10n.t("个月", "mo")).font(.system(size: 9, weight: .semibold, design: .rounded))
                 }
                 .privacySensitive()
@@ -273,8 +275,8 @@ struct TodayFace: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(L10n.timerStatus(t.type, side: t.side, paused: t.pausedAt != nil)).lineLimit(1).minimumScaleFactor(0.8)
                     .font(.caption2.weight(.semibold)).foregroundStyle(inkFor(LogType.color(t.type)))
-                if let p = t.pausedAt { Text(L10n.duration(t.total(p))).font(WidgetInk.numerals(17)) }
-                else { Text(t.countsFrom, style: .timer).font(WidgetInk.numerals(20)).contentTransition(.numericText(countsDown: false)) }
+                if let p = t.pausedAt { Text(L10n.duration(t.total(p))).font(WidgetInk.numerals(17)).widgetAccentable() }
+                else { Text(t.countsFrom, style: .timer).font(WidgetInk.numerals(20)).contentTransition(.numericText(countsDown: false)).widgetAccentable() }
             }
         }
         .privacySensitive()
@@ -320,7 +322,7 @@ struct TodayFace: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(t == LogType.nurse ? L10n.t("上次喂奶", "Last feed") : L10n.t("上次醒来", "Last wake")).font(.system(size: 10, weight: .semibold, design: .rounded)).foregroundStyle(secondaryInk)
                         Text(d.map(agoText) ?? "—").font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit()
-                            .foregroundStyle(inkFor(LogType.color(t))).lineLimit(1).minimumScaleFactor(0.8)
+                            .foregroundStyle(inkFor(LogType.color(t))).lineLimit(1).minimumScaleFactor(0.8).widgetAccentable()
                     }
                 }
             }
@@ -367,9 +369,9 @@ struct TodayFace: View {
         let c = LogType.color(type)
         return VStack(spacing: 2) {
             ArtImage(name: WidgetArt.sticker(type)).frame(width: 34, height: 34)
-                .padding(3).overlay(Circle().stroke(c.opacity(on ? 0.6 : 0), lineWidth: 3))
+                .padding(3).overlay(Circle().stroke(c.opacity(on ? 0.6 : 0), lineWidth: 3).widgetAccentable())
             Text(title).font(.caption2.weight(.semibold)).foregroundStyle(on ? inkFor(c) : .primary).lineLimit(1)
-            (sub ?? Text(" ")).font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(on ? inkFor(c) : secondaryInk).lineLimit(1).minimumScaleFactor(0.7)
+            (sub ?? Text(" ")).font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(on ? inkFor(c) : secondaryInk).lineLimit(1).minimumScaleFactor(0.7).widgetAccentable()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(isFullColor ? WidgetInk.card : Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -401,13 +403,18 @@ struct TodayFace: View {
         let startMs = day.date.timeIntervalSince1970 * 1000
         let todayLogs = body_.logs.filter { $0.start >= startMs || ($0.start < startMs && ($0.end ?? $0.start) > startMs) }
         let feeds = todayLogs.feedCount(from: startMs)
+        let nowMs = date.timeIntervalSince1970 * 1000
         let activeSleepSec = body_.timers
             .filter { $0.type == LogType.sleep }
             .reduce(0.0) { acc, t in
-                let endMs = t.pausedAt ?? (date.timeIntervalSince1970 * 1000)
-                let startClamped = max(t.start, startMs)
-                let raw = max(0, (endMs - startClamped) / 1000)
-                return acc + max(0, raw - t.pausedTotal / 1000)
+                let endMs = max(t.start, t.pausedAt ?? nowMs)
+                let activeEntry = LogEntry(
+                    type: LogType.sleep,
+                    start: t.start,
+                    end: endMs,
+                    detail: t.pausedTotal > 0 ? "paused:\(Int(t.pausedTotal))" : nil
+                )
+                return acc + activeEntry.seconds(on: day)
             }
         let sleepSec = todayLogs.filter { $0.type == LogType.sleep }.reduce(0.0) { $0 + $1.seconds(on: day) } + activeSleepSec
         let diapers = todayLogs.filter { $0.type == LogType.diaper && !$0.carriedOver(into: day) }
@@ -529,7 +536,7 @@ struct TodayFace: View {
                         .padding(.horizontal, 2)
 
                         Link(destination: WidgetLinks.journal) {
-                            MontessoriDayStrip(day: day, now: date, logs: todayLogs, isFullColor: isFullColor)
+                            MontessoriDayStrip(day: day, now: date, logs: todayLogs, timers: body_.timers, isFullColor: isFullColor)
                                 .frame(height: 12)
                                 .padding(.horizontal, 2)
                         }
@@ -571,6 +578,7 @@ struct MontessoriDayStrip: View {
     let day: Day
     let now: Date
     let logs: [LogEntry]
+    var timers: [RunningTimer] = []
     var isFullColor: Bool = true
 
     var body: some View {
@@ -579,7 +587,9 @@ struct MontessoriDayStrip: View {
             let cy = g.size.height / 2
             let dayStart = day.date.timeIntervalSince1970 * 1000
             let daySpan: Double = 86_400_000
-            let nowFrac = max(0, min(1, (now.timeIntervalSince1970 * 1000 - dayStart) / daySpan))
+            let nowMs = now.timeIntervalSince1970 * 1000
+            let nowFrac = max(0, min(1, (nowMs - dayStart) / daySpan))
+            let sortedLogs = logs.sorted { $0.start < $1.start }.suffix(24)
             ZStack(alignment: .leading) {
                 // quiet linen thread
                 Capsule()
@@ -593,7 +603,7 @@ struct MontessoriDayStrip: View {
                         .position(x: w * q, y: cy)
                 }
                 // proportional beads for today's entries
-                ForEach(logs.suffix(24), id: \.id) { e in
+                ForEach(sortedLogs, id: \.id) { e in
                     let s = max(0, min(1, (e.start - dayStart) / daySpan))
                     let eEnd = max(e.start, e.end ?? e.start)
                     let f = max(s, min(1, (eEnd - dayStart) / daySpan))
@@ -602,6 +612,18 @@ struct MontessoriDayStrip: View {
                     Capsule()
                         .fill(LogType.color(e.type).opacity(0.88))
                         .frame(width: bw, height: e.type == LogType.diaper ? 6 : 7)
+                        .position(x: bx, y: cy)
+                }
+                // active running timers
+                ForEach(timers, id: \.type) { t in
+                    let tEnd = max(t.start, t.pausedAt ?? nowMs)
+                    let s = max(0, min(1, (t.start - dayStart) / daySpan))
+                    let f = max(s, min(1, (tEnd - dayStart) / daySpan))
+                    let bw = max(6, CGFloat(f - s) * w)
+                    let bx = max(bw / 2, min(w - bw / 2, CGFloat(s) * w + bw / 2))
+                    Capsule()
+                        .fill(LogType.color(t.type))
+                        .frame(width: bw, height: 7)
                         .position(x: bx, y: cy)
                 }
                 // Otto's gold "now" bead with soft halo
@@ -613,6 +635,7 @@ struct MontessoriDayStrip: View {
                     .fill(WidgetInk.bead)
                     .frame(width: 7, height: 7)
                     .overlay(Circle().stroke(isFullColor ? WidgetInk.card : Color.clear, lineWidth: 1))
+                    .widgetAccentable()
                     .position(x: max(6, min(w - 6, w * nowFrac)), y: cy)
             }
         }
@@ -1292,6 +1315,7 @@ struct StoryWindowFace: View {
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundStyle(accentInk)
                         .monospacedDigit()
+                        .widgetAccentable()
                         .privacySensitive()
                     Spacer(minLength: 2)
                     if visible, let a = age {
@@ -1331,6 +1355,7 @@ struct StoryWindowFace: View {
                 Capsule()
                     .fill(accentInk.opacity(0.65))
                     .frame(width: max(6, x), height: 4)
+                    .widgetAccentable()
                     .position(x: max(6, x) / 2, y: cy)
                 Circle()
                     .fill(WidgetInk.bead)

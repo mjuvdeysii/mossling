@@ -114,7 +114,8 @@ struct SceneA09_MirrorFaces: View {
                         dark: dark,
                         flat: flat,
                         compact: true,
-                        lightDirection: CGPoint(x: -0.4, y: -0.6)
+                        lightDirection: CGPoint(x: -0.4, y: -0.6),
+                        showGroundShadow: false
                     )
                     .scaleEffect(x: -1, y: 1)
                     .opacity(dark ? 0.74 : 0.80)
@@ -134,7 +135,8 @@ struct SceneA09_MirrorFaces: View {
                         dark: dark,
                         flat: flat,
                         compact: true,
-                        lightDirection: CGPoint(x: 0.4, y: -0.6)
+                        lightDirection: CGPoint(x: 0.4, y: -0.6),
+                        showGroundShadow: false
                     )
                     .scaleEffect(x: -1, y: 1)
                     .opacity(dark ? 0.76 : 0.84)
@@ -149,15 +151,6 @@ struct SceneA09_MirrorFaces: View {
                         .position(x: mirrorFrame.midX, y: mirrorFrame.midY)
                 )
                 .allowsHitTesting(false)
-
-                LampLightRig(
-                    beadPos: beadWorld,
-                    targetPoint: CGPoint(x: w * 0.50, y: groundY - 2),
-                    phase: p,
-                    dark: dark,
-                    flat: flat,
-                    layer: .floorPool
-                )
 
                 StoryTheaterActorView(
                     kind: .otto,

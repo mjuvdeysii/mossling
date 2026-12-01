@@ -5232,7 +5232,7 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(stopped.logs.count, 1)
         if let entry = stopped.logs.first, let end = entry.end {
             XCTAssertLessThanOrEqual(end, nowMs, "Sub-minute stop must never fabricate a future end timestamp")
-            XCTAssertGreaterThanOrEqual(end - entry.start, 60_000)
+            XCTAssertEqual(end - entry.start, 20_000, accuracy: 1.0)
         } else {
             XCTFail("Expected completed sleep entry")
         }
@@ -5286,5 +5286,68 @@ final class LogicTests: XCTestCase {
         // 5. KeepsakesRoute supports in-stack PlayView navigation without wiping Tab 0
         let kPlay: KeepsakesRoute = .play("A01", 0)
         XCTAssertEqual(kPlay, KeepsakesRoute.play("A01", 0))
+    }
+
+    @MainActor
+    func testRound3RegressionSafetySuite() throws {
+        JournalFile.beginTest()
+        defer { JournalFile.endTest() }
+
+        let nowMs = 1_764_600_000_000.0
+        let suite = "round3-reg-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let app = AppModel(defaults: defaults)
+        app.birth = Day(y: 2024, m: 6, d: 1)
+        app.gestationalWeeks = 32
+        app.today = Day(y: 2026, m: 12, d: 1) // chronologically > 24 months
+
+        // 1. RecordFile logIds preserve UUID round-trip without polluting Android `logs[0]` keys
+        let logUUID = UUID()
+        var body = JournalFile.Body()
+        body.logs = [LogEntry(id: logUUID, type: LogType.nurse, start: nowMs - 1_200_000, end: nowMs, side: "l")]
+        let exported = RecordFile.json(app, body)
+        let rootObj = try XCTUnwrap(try JSONSerialization.jsonObject(with: exported) as? [String: Any])
+        let exportedLogs = try XCTUnwrap(rootObj["logs"] as? [[String: Any]])
+        let firstKeys = Set(try XCTUnwrap(exportedLogs.first?.keys.map { $0 }))
+        XCTAssertTrue(firstKeys.isSubset(of: ["type", "start", "end", "amount", "side", "detail"]))
+        let exportedIds = try XCTUnwrap(rootObj["logIds"] as? [String])
+        XCTAssertEqual(exportedIds.first, logUUID.uuidString)
+
+        let restoredApp = AppModel(defaults: UserDefaults(suiteName: "\(suite)-dst")!)
+        let restoredJournal = JournalStore(preview: JournalFile.Body())
+        try RecordFile.load(exported, into: restoredApp, journal: restoredJournal)
+        XCTAssertEqual(restoredJournal.logs.first?.id, logUUID)
+
+        // 2. CareEntryHelpers.shiftStart(toStartMs:) and clampPausedDetail
+        let shifted = CareEntryHelpers.shiftStart(
+            startMs: nowMs - 30 * 60_000,
+            endMs: nowMs - 10 * 60_000,
+            toStartMs: nowMs - 5 * 60_000,
+            nowMs: nowMs
+        )
+        XCTAssertEqual(shifted.end ?? 0, nowMs, accuracy: 1.0)
+        XCTAssertEqual((shifted.end ?? 0) - shifted.start, 20 * 60_000, accuracy: 1.0)
+        XCTAssertEqual(CareEntryHelpers.clampPausedDetail("paused:900000;note", maxSpanMs: 300_000), "paused:300000;note")
+        XCTAssertEqual(CareEntryHelpers.clampPausedDetail("paused:900000", maxSpanMs: 0), nil)
+
+        // 3. HandoverWebCodec strips preterm breakdown from URL beacon and detects medical tokens
+        XCTAssertEqual(HandoverWebCodec.sanitizedBeaconAge("矫正月龄 2 个月 3 天 · 实际 4 个月 1 天", english: false), "2 个月 3 天")
+        XCTAssertEqual(HandoverWebCodec.sanitizedBeaconAge("Pre-EDD (5d actual · 19d to EDD)", english: true), "Newborn")
+        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("Gave Pedialyte 5ml"))
+        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("Had a calm nap on the rug"))
+
+        // 4. Preterm developmental alignment stays invariant for <24m events even after 24m chronological age, and Station 0 anchors at birth
+        XCTAssertEqual(app.stationAnchorDate(forMonth: 0), app.birth)
+        let eventUnder24 = Day(y: 2024, m: 12, d: 1) // 6 actual months -> ~4 corrected months
+        XCTAssertEqual(app.developmentalBirth(on: eventUnder24), Age.correctedBirth(birth: app.birth!, gestationalWeeks: 32))
+        XCTAssertEqual(app.developmentalBookMonth(on: eventUnder24), 4)
+
+        // 5. ClinicSnapshotPDF paginates massive single-string questions cleanly
+        let hugeQuestion = Array(repeating: "Persistent night waking after solids introduction; ask pediatrician at checkup.", count: 80).joined(separator: " ")
+        let pdfData = ClinicSnapshotPDF.render(app: app, logs: [], measures: [], questions: [hugeQuestion])
+        let pdfProvider = try XCTUnwrap(CGDataProvider(data: pdfData as CFData))
+        let pdfDoc = try XCTUnwrap(CGPDFDocument(pdfProvider))
+        XCTAssertGreaterThanOrEqual(pdfDoc.numberOfPages, 2)
     }
 }

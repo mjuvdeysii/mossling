@@ -335,10 +335,11 @@ final class FirstVoiceController {
     }
 
     private func deactivateSessionIfIdle() {
-        guard !SoundscapeEngine.shared.hasActiveEngine,
+        guard !SoundscapeEngine.shared.ownsPlaybackSession,
               !ToyboxAudioEngine.shared.isPlaying,
               SpeechReader.activeReader?.isSpeaking != true else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        EarSafeVolumeMonitor.refreshActiveMonitors()
     }
 
     func clearError() {
@@ -350,10 +351,10 @@ final class FirstVoiceController {
             stopPlayback()
             return
         }
-        stopAll()
+        stopAll(deactivateSession: false)
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
-        ToyboxAudioEngine.shared.stop()
-        SpeechReader.activeReader?.stop()
+        ToyboxAudioEngine.shared.stop(deactivateSession: false)
+        SpeechReader.activeReader?.stop(deactivateSession: false)
         errorMessage = nil
         do {
             let session = AVAudioSession.sharedInstance()
@@ -386,7 +387,7 @@ final class FirstVoiceController {
         recordingGeneration &+= 1
         let expectedGen = recordingGeneration
 
-        stopPlayback()
+        stopPlayback(deactivateSession: false)
         errorMessage = nil
         permissionDenied = false
         lastAutoStoppedURL = nil
@@ -399,8 +400,8 @@ final class FirstVoiceController {
         guard recordingGeneration == expectedGen else { return nil }
 
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
-        ToyboxAudioEngine.shared.stop()
-        SpeechReader.activeReader?.stop()
+        ToyboxAudioEngine.shared.stop(deactivateSession: false)
+        SpeechReader.activeReader?.stop(deactivateSession: false)
         discardTemp(activeTempURL)
 
         let tempURL = FileManager.default.temporaryDirectory
@@ -456,7 +457,7 @@ final class FirstVoiceController {
         return url
     }
 
-    func stopPlayback() {
+    func stopPlayback(deactivateSession: Bool = true) {
         let hadPlayer = (player != nil || playingID != nil)
         player?.delegate = nil
         player?.stop()
@@ -465,13 +466,13 @@ final class FirstVoiceController {
         playProgress = 0
         if !isRecording {
             stopTimer()
-            if hadPlayer {
+            if deactivateSession && hadPlayer {
                 deactivateSessionIfIdle()
             }
         }
     }
 
-    func stopAll() {
+    func stopAll(deactivateSession: Bool = true) {
         recordingGeneration &+= 1
         let hadAudio = isRecording || recorder != nil || player != nil || playingID != nil
         recorder?.delegate = nil
@@ -486,7 +487,7 @@ final class FirstVoiceController {
         playingID = nil
         playProgress = 0
         stopTimer()
-        if hadAudio {
+        if deactivateSession && hadAudio {
             deactivateSessionIfIdle()
         }
     }

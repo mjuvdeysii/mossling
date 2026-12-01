@@ -64,6 +64,7 @@ struct TimeCapsuleListView: View {
                         )
                         ForEach(ready) { item in
                             EnvelopeCard(capsule: item, today: app.today, dark: dark) {
+                                guard app.mayKeep() else { return }
                                 TactileEngine.shared.pageTurn()
                                 selectedCapsule = item
                             }
@@ -89,7 +90,8 @@ struct TimeCapsuleListView: View {
                             detail: L10n.t("\(opened.count) 封", "\(opened.count)")
                         )
                         ForEach(opened) { item in
-                            OpenedLetterCard(capsule: item, dark: dark) {
+                            OpenedLetterCard(capsule: item, dark: dark, consented: app.consented) {
+                                guard app.mayKeep() else { return }
                                 TactileEngine.shared.pageTurn()
                                 selectedCapsule = item
                             }
@@ -512,6 +514,7 @@ private struct EnvelopeCard: View {
 private struct OpenedLetterCard: View {
     let capsule: TimeCapsule
     let dark: Bool
+    var consented: Bool = true
     let tap: () -> Void
 
     var body: some View {
@@ -541,7 +544,7 @@ private struct OpenedLetterCard: View {
                         .background(Capsule().fill(Palette.accent.opacity(0.14)))
                 }
 
-                Text(capsule.body)
+                Text(consented ? capsule.body : L10n.t("同意本地保存后可展开信笺正文", "Agree to local storage to read letter"))
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)
                     .lineLimit(2)
@@ -862,9 +865,26 @@ struct CapsuleReadSheet: View {
             ScrollView {
                 VStack(spacing: 18) {
                     if actionFailed { SaveFailed() }
-                    if isOpened {
+                    if isOpened && app.consented {
                         stationeryPage(capsule: liveCapsule, dark: dark)
                             .transition(reduce ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
+                    } else if isOpened {
+                        VStack(spacing: 12) {
+                            Image(systemName: "lock.shield")
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(Palette.accent)
+                            Text(L10n.t("同意本地保存后即可查看与分享这封时光信笺。", "Agree to local storage to read and share this Time Capsule letter."))
+                                .font(.subheadline)
+                                .foregroundStyle(Palette.secondaryText)
+                                .multilineTextAlignment(.center)
+                            Button(L10n.t("继续查看", "Continue")) {
+                                _ = app.mayKeep()
+                            }
+                            .buttonStyle(.vinyl(Palette.accentFill, prominent: true))
+                        }
+                        .padding(24)
+                        .frame(maxWidth: .infinity)
+                        .printCard(radius: Radius.card)
                     } else {
                         sealedCeremonyView(capsule: liveCapsule, dark: dark, locked: locked)
                     }
@@ -880,7 +900,7 @@ struct CapsuleReadSheet: View {
                     Button(L10n.t("关闭", "Close")) { dismiss() }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    if isOpened {
+                    if isOpened && app.consented {
                         ShareLink(
                             item: poster,
                             preview: SharePreview(liveCapsule.title)

@@ -261,7 +261,10 @@ struct TimerScreen: View {
 
                 if type == LogType.nurse {
                     TipView(SideTip())
-                    HStack(spacing: 12) {
+                    let padLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: 12))
+                        : AnyLayout(HStackLayout(spacing: 12))
+                    padLayout {
                         ForEach(["l", "r"], id: \.self) { k in
                             SidePad(side: k, seconds: 0, state: .ready(suggested: k == suggested), color: c) { begin(side: k) }
                         }
@@ -381,7 +384,10 @@ struct TimerScreen: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 2)
 
-                        HStack(spacing: 12) {
+                        let padLayout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(spacing: 12))
+                            : AnyLayout(HStackLayout(spacing: 12))
+                        padLayout {
                             ForEach(["l", "r"], id: \.self) { k in
                                 let sec = k == "l" ? rhythm.leftSeconds : rhythm.rightSeconds
                                 SidePad(side: k, seconds: sec,
@@ -535,11 +541,18 @@ struct TimerScreen: View {
     /// without animating the page swap, then the cover is dismissed (the 「已记下」 toast shows on the page beneath).
     private func finish(_ t: RunningTimer, at end: Date? = nil) {
         guard app.mayKeep(), closingTimer == nil else { return }
-        TactileEngine.shared.goldChime()
+        let hadTimer = j.timers.contains(where: { $0.type == type })
         closingTimer = t
         var tx = Transaction()
         tx.disablesAnimations = true
         withTransaction(tx) { j.stop(type, at: end) }
+        guard !j.timers.contains(where: { $0.type == type }) else {
+            closingTimer = nil
+            return
+        }
+        if hadTimer {
+            TactileEngine.shared.goldChime()
+        }
         if j.focus == type { j.focus = nil }
         dismiss()
     }

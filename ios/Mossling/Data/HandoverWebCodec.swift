@@ -50,7 +50,7 @@ enum HandoverWebCodec {
         return regex.firstMatch(in: text, options: [], range: range) != nil
     }
 
-    static func sanitizedBeaconText(_ raw: String, limit: Int, english: Bool, isNote: Bool) -> String {
+    static func containsSensitiveMedicalTerms(_ raw: String) -> Bool {
         let lower = raw.lowercased()
         let zhSensitiveTokens = [
             "°c", "°f", "℃", "℉",
@@ -62,11 +62,35 @@ enum HandoverWebCodec {
             "维ad", "维d", "维k", "vd", "维生素", "便秘", "皮疹", "湿疹", "红疹", "荨麻疹", "尿布疹", "红屁股", "鹅口疮", "肠绞痛", "过敏",
             "感冒", "流涕", "鼻塞", "肺炎", "血常规", "咳嗽", "腹泻", "拉肚子", "呕吐", "黄疸", "头孢", "退烧贴", "退热贴", "奥司他韦", "惊厥", "抽搐", "儿科", "医生", "就医", "医院", "急诊", "门诊"
         ]
-        let hasSensitive = zhSensitiveTokens.contains(where: { lower.contains($0) })
+        return zhSensitiveTokens.contains(where: { lower.contains($0) })
             || matches(englishSensitiveRegex, in: raw)
             || matches(tempValueRegex, in: raw)
             || matches(dosageRegex, in: raw)
-        if hasSensitive {
+    }
+
+    /// Strips preterm/corrected-vs-actual clinical breakdown before placing an age label in a link fragment.
+    static func sanitizedBeaconAge(_ raw: String, english: Bool) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        if trimmed.contains("待产矫正") || trimmed.contains("预产期") || trimmed.localizedCaseInsensitiveContains("pre-edd") {
+            return english ? "Newborn" : "新生儿"
+        }
+        var clean = trimmed
+        for marker in [" · 实际", " · Actual"] {
+            if let range = clean.range(of: marker) {
+                clean = String(clean[..<range.lowerBound])
+            }
+        }
+        for prefix in ["矫正月龄 ", "Corr. "] {
+            if clean.hasPrefix(prefix) {
+                clean.removeFirst(prefix.count)
+            }
+        }
+        return String(clean.trimmingCharacters(in: .whitespacesAndNewlines).prefix(48))
+    }
+
+    static func sanitizedBeaconText(_ raw: String, limit: Int, english: Bool, isNote: Bool) -> String {
+        if containsSensitiveMedicalTerms(raw) {
             if isNote {
                 return english ? "See family card for care notes" : "体征与用药详情请见当面交接卡"
             }
@@ -86,7 +110,7 @@ enum HandoverWebCodec {
             v: 1,
             l: english ? "en" : "zh",
             n: String(snapshot.babyName.prefix(24)),
-            a: String(snapshot.ageText.prefix(48)),
+            a: sanitizedBeaconAge(snapshot.ageText, english: english),
             d: String(snapshot.dateLabel.prefix(24)),
             t: String(snapshot.timeLabel.prefix(12)),
             ts: Int64(now.timeIntervalSince1970 * 1000),

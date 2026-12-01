@@ -80,8 +80,7 @@ struct MonthView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 if let b = app.birth {
-                                    let baseBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? b) : b
-                                    let d = baseBirth.plus(months: m)
+                                    let d = app.stationAnchorDate(forMonth: m) ?? b.plus(months: m)
                                     let dateStr = L10n.isEnglish ? "\(d.m)/\(d.d)" : d.md
                                     Label(dateStr + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Current chapter") : ""), systemImage: "calendar")
                                         .font(.caption).foregroundStyle(Palette.secondaryText)
@@ -109,8 +108,7 @@ struct MonthView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 if let b = app.birth {
-                                    let baseBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? b) : b
-                                    let d = baseBirth.plus(months: m)
+                                    let d = app.stationAnchorDate(forMonth: m) ?? b.plus(months: m)
                                     let dateStr = L10n.isEnglish ? "\(d.m)/\(d.d)" : d.md
                                     Label(dateStr + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Current chapter") : ""), systemImage: "calendar")
                                         .font(.caption).foregroundStyle(Palette.secondaryText)
@@ -239,12 +237,11 @@ private struct MonthKeepsakeEchoCard: View {
         let _ = photoVersion.tick
         let dark = lamp || scheme == .dark
         let items: [First] = {
-            guard let birth = app.birth else {
+            guard app.birth != nil else {
                 return month == 0 ? j.firsts : []
             }
-            let baseBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? birth) : birth
             return j.firsts.filter { f in
-                JourneyStripMetrics.clampedMonth(Age.on(birth: baseBirth, today: Day(f.date)).bookMonth) == month
+                app.developmentalBookMonth(on: Day(f.date)) == month
             }
         }()
 

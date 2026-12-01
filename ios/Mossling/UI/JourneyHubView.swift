@@ -641,11 +641,7 @@ struct JourneyHubView: View {
         let featuredFirst: First? = latestPhotoPair?.0 ?? j.firsts.first
         let featuredPhoto: UIImage? = latestPhotoPair?.1
         let memoryMonth: Int? = featuredFirst.map { f in
-            if let b = app.birth {
-                let refBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? b) : b
-                return JourneyStripMetrics.clampedMonth(Age.on(birth: refBirth, today: Day(f.date)).bookMonth)
-            }
-            return baby
+            app.developmentalBookMonth(on: Day(f.date)) ?? baby
         }
 
         return VStack(alignment: .leading, spacing: 16) {
@@ -1348,8 +1344,7 @@ struct JourneyHubView: View {
                         .multilineTextAlignment(.leading)
 
                     if let birth = app.birth {
-                        let baseBirth = app.isUsingCorrectedAge ? (app.developmentalBirth ?? birth) : birth
-                        let d = baseBirth.plus(months: m)
+                        let d = app.stationAnchorDate(forMonth: m) ?? birth.plus(months: m)
                         Text(L10n.t("\(d.mdOrYmd) · \(playsCount) 个活动", "\(d.mdOrYmd) · \(playsCount) plays"))
                             .font(.caption2)
                             .foregroundStyle(Palette.secondaryText.opacity(0.85))

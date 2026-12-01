@@ -521,6 +521,7 @@ struct SearchView: View {
                             .foregroundStyle(.primary)
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .background(Capsule().fill(dark ? Color.white.opacity(0.08) : Palette.card))
+                            .pillHitTarget()
                     }
                     .buttonStyle(.toy)
                 }
@@ -724,21 +725,27 @@ struct PlanView: View {
         let counts = ShelfComposerMetrics.areaCounts(for: plays)
 
         return VStack(alignment: .leading, spacing: 12) {
-            // Header: title + slot counter pill + Shuffle button
-            HStack(alignment: .center, spacing: 8) {
-                GoldBead(size: 9)
-                Text(L10n.t("本周玩具架", "This Week's Shelf"))
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                Text("\(codes.count) / \(Shelf.max)")
-                    .font(.caption.weight(.bold))
-                    .monospacedDigit()
-                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(Palette.bead.opacity(dark ? 0.22 : 0.18)))
+            // Header: title + slot counter pill + Shuffle button (stacks in AX)
+            let shelfHeadLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+            shelfHeadLayout {
+                HStack(alignment: .center, spacing: 8) {
+                    GoldBead(size: 9)
+                    Text(L10n.t("本周玩具架", "This Week's Shelf"))
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("\(codes.count) / \(Shelf.max)")
+                        .font(.caption.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(Palette.bead.opacity(dark ? 0.22 : 0.18)))
+                }
 
-                Spacer(minLength: 4)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
 
                 Button {
                     guard app.mayKeep() else { return }
@@ -760,6 +767,7 @@ struct PlanView: View {
                         .padding(.vertical, 6)
                         .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
                         .overlay(Capsule().strokeBorder(Palette.accent.opacity(0.28), lineWidth: 0.75))
+                        .pillHitTarget()
                 }
                 .buttonStyle(.toy)
                 .accessibilityLabel(L10n.t("重新推荐这周玩法", "Shuffle this week's shelf"))
@@ -823,7 +831,7 @@ struct PlanView: View {
                                     Text("×\(cnt)")
                                         .font(.caption2.weight(.bold))
                                         .monospacedDigit()
-                                        .foregroundStyle(ink.opacity(0.8))
+                                        .foregroundStyle(isSelected ? (dark ? .white : ink) : ink)
                                 }
                             }
                             .font(.caption.weight(isSelected || isCovered ? .bold : .medium))
@@ -843,7 +851,7 @@ struct PlanView: View {
                                     lineWidth: isSelected ? 1.3 : 0.75
                                 )
                             )
-                            .opacity(hasCandidates || isCovered ? 1.0 : 0.45)
+                            .opacity(hasCandidates || isCovered ? 1.0 : 0.78)
                         }
                         .buttonStyle(.plain)
                         .pillHitTarget()
@@ -1208,6 +1216,7 @@ struct PlanView: View {
                     lineWidth: selected ? 1.25 : 0.75
                 )
             )
+            .pillHitTarget()
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

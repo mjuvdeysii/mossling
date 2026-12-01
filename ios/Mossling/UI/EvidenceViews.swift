@@ -72,13 +72,13 @@ final class SpeechReader {
         }
         guard !FirstVoiceController.shared.isRecording,
               FirstVoiceController.shared.playingID == nil else { return }
-        Self.activeReader?.stop()
+        SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
+        ToyboxAudioEngine.shared.stop(deactivateSession: false)
+        Self.activeReader?.stop(deactivateSession: false)
         Self.activeReader = self
-        if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-            try? session.setActive(true)
-        }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try? session.setActive(true)
         let synth = synthesizer ?? {
             let instance = AVSpeechSynthesizer()
             let box = WeakBox()
@@ -89,6 +89,7 @@ final class SpeechReader {
                 owner.isSpeaking = false
                 if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
                     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                    EarSafeVolumeMonitor.refreshActiveMonitors()
                 }
             }
             instance.delegate = del
@@ -104,7 +105,7 @@ final class SpeechReader {
         synth.speak(utterance)
     }
 
-    func stop() {
+    func stop(deactivateSession: Bool = true) {
         activeUtteranceID = nil
         if synthesizer?.isSpeaking == true {
             synthesizer?.stopSpeaking(at: .immediate)
@@ -113,8 +114,9 @@ final class SpeechReader {
         if Self.activeReader === self {
             Self.activeReader = nil
         }
-        if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+        if deactivateSession && !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            EarSafeVolumeMonitor.refreshActiveMonitors()
         }
     }
 }
@@ -900,7 +902,7 @@ enum ClinicSnapshotPDF {
 
             func drawText(_ string: String, attrs: [NSAttributedString.Key: Any], spacingAfter: CGFloat = 6) {
                 let (ns, h) = measureHeight(string, attrs: attrs)
-                let bottomLimit = pageRect.height - 44
+                let bottomLimit = pageRect.height - 58
                 if h <= bottomLimit - 62 {
                     ensureSpace(h)
                     ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
@@ -931,7 +933,7 @@ enum ClinicSnapshotPDF {
                     }
                     let charRange = lm.characterRange(forGlyphRange: NSRange(location: glyphIdx, length: max(1, chunkEnd - glyphIdx)), actualGlyphRange: nil)
                     let slice = ns.attributedSubstring(from: charRange)
-                    let sliceH = ceil(slice.boundingRect(with: CGSize(width: contentWidth, height: pageAvail + 4), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2
+                    let sliceH = ceil(slice.boundingRect(with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2
                     slice.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: sliceH), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
                     y += sliceH
                     glyphIdx = chunkEnd
@@ -946,7 +948,7 @@ enum ClinicSnapshotPDF {
             for sec in sections {
                 let firstLineH = sec.lines.first.map { measureHeight("• " + $0, attrs: bodyAttr).1 } ?? 18
                 let secHeaderH = measureHeight(sec.section, attrs: secTitleAttr).1
-                ensureSpace(secHeaderH + firstLineH + 18)
+                ensureSpace(secHeaderH + min(firstLineH, 36) + 18)
 
                 cg.setStrokeColor(UIColor(red: 0.85, green: 0.82, blue: 0.77, alpha: 1).cgColor)
                 cg.setLineWidth(0.75)

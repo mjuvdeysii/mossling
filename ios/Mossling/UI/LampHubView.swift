@@ -122,7 +122,7 @@ struct LampHubView: View {
                 } else {
                     if app.journal && !j.timers.isEmpty {
                         ForEach(j.timers, id: \.type) { t in
-                            activeCareSightlineHero(t, day: activeDay, oled: false)
+                            activeCareSightlineHero(t, day: app.today, oled: false)
                         }
                     }
 
@@ -249,7 +249,7 @@ struct LampHubView: View {
             EntrySheet(entry: e, isNew: !j.logs.contains { $0.id == e.id }, feed: j.feedEntries(containing: e.id)).lampPresented(forceLamp: is3AMOled || lamp)
         }
         .safeAreaBar(edge: .bottom) {
-            if app.journal && isToday,
+            if app.journal,
                let active = (selectedTimerType.flatMap { k in j.timers.first { $0.type == k } } ?? j.timers.first) {
                 oneHandThumbFinishBar(active, oled: is3AMOled)
             }
@@ -308,6 +308,8 @@ struct LampHubView: View {
                             .frame(width: 62, height: 62)
                             .contentShape(Circle())
                             .onTapGesture { openBedsideLamp() }
+                            .accessibilityLabel(L10n.t("轻点打开 Otto 全屏床头夜灯", "Tap to open fullscreen Otto Bedside Lamp"))
+                            .accessibilityAddTraits(.isButton)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(summary.nightStatusLine ?? L10n.t("夜深了，Otto 替你留着微光", "Quiet 3AM light ready for one hand"))
@@ -376,11 +378,11 @@ struct LampHubView: View {
             LazyVGrid(columns: cols, spacing: 10) {
                 Button {
                     guard app.mayKeep() else { return }
-                    TactileEngine.shared.beadClick()
                     if activeSleep != nil {
                         TactileEngine.shared.goldChime()
                         j.stop(LogType.sleep)
                     } else {
+                        TactileEngine.shared.beadClick()
                         j.start(LogType.sleep, openFocus: false)
                     }
                 } label: {
@@ -581,7 +583,7 @@ struct LampHubView: View {
         return TimelineView(.periodic(from: .now, by: 1)) { tl in
             let nowMs = tl.date.timeIntervalSince1970 * 1000
             let elapsed = t.total(nowMs)
-            let rhythm = CareSessionRhythm.build(timer: t, logs: j.logs, day: day, nowMs: nowMs)
+            let rhythm = CareSessionRhythm.build(timer: t, logs: j.logs, day: Day.today, nowMs: nowMs)
             let sideLine: String = {
                 if t.type == LogType.nurse {
                     let l = rhythm.leftSeconds >= 1 ? clock(rhythm.leftSeconds) : "00:00"
@@ -678,7 +680,7 @@ struct LampHubView: View {
                             .padding(.horizontal, 12)
                             .frame(minHeight: 34)
                             .background(Capsule().fill(chosen ? warmth.primaryGlow : Color.white.opacity(0.10)))
-                            .contentShape(Capsule())
+                            .pillHitTarget(LayoutSpec.hitMin)
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -686,66 +688,87 @@ struct LampHubView: View {
                     Spacer(minLength: 0)
                 }
             }
-            HStack(spacing: 10) {
-                if isNurse {
-                    Button {
-                        guard app.mayKeep() else { return }
-                        TactileEngine.shared.beadClick()
-                        withAnimation(.snappy) { j.switchSide(LogType.nurse) }
-                    } label: {
-                        Label(switchTitle, systemImage: "arrow.left.arrow.right")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(Palette.lampInk)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 52)
-                            .background(Capsule().fill(Color(hex: 0x202A4F)))
-                            .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.32), lineWidth: 1))
-                    }
-                    .buttonStyle(.toy)
-                }
+            let switchPad = Button {
+                guard app.mayKeep() else { return }
+                TactileEngine.shared.beadClick()
+                withAnimation(.snappy) { j.switchSide(LogType.nurse) }
+            } label: {
+                Label(switchTitle, systemImage: "arrow.left.arrow.right")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Palette.lampInk)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: type.isAccessibilitySize ? .infinity : nil, minHeight: 52)
+                    .background(Capsule().fill(Color(hex: 0x202A4F)))
+                    .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.32), lineWidth: 1))
+            }
+            .buttonStyle(.toy)
 
-                Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.beadClick()
-                    withAnimation(.snappy) { j.togglePause(t.type) }
-                } label: {
-                    Image(systemName: paused ? "play.fill" : "pause.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Palette.lampInk)
-                        .frame(width: 52, height: 52)
-                        .background(Circle().fill(Color(hex: 0x202A4F)))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
-                }
-                .buttonStyle(.toy)
-                .accessibilityLabel(paused ? L10n.t("继续\(L10n.logName(t.type))计时", "Resume \(L10n.logName(t.type)) timer") : L10n.t("暂停\(L10n.logName(t.type))计时", "Pause \(L10n.logName(t.type)) timer"))
+            let pausePad = Button {
+                guard app.mayKeep() else { return }
+                TactileEngine.shared.beadClick()
+                withAnimation(.snappy) { j.togglePause(t.type) }
+            } label: {
+                Image(systemName: paused ? "play.fill" : "pause.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Palette.lampInk)
+                    .frame(width: 52, height: 52)
+                    .background(Circle().fill(Color(hex: 0x202A4F)))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+            }
+            .buttonStyle(.toy)
+            .accessibilityLabel(paused ? L10n.t("继续\(L10n.logName(t.type))计时", "Resume \(L10n.logName(t.type)) timer") : L10n.t("暂停\(L10n.logName(t.type))计时", "Pause \(L10n.logName(t.type)) timer"))
 
-                Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.goldChime()
-                    withAnimation(.snappy) { j.stop(t.type) }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.headline.weight(.bold))
-                        Text(isNurse ? L10n.t("喂完了 · 记下", "Done · Save") : L10n.t("醒了 · 记下", "Awake · Save"))
-                            .font(.headline.weight(.bold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.82)
-                    }
-                    .foregroundStyle(warmth.onPrimaryInk)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(
-                        Capsule().fill(
-                            LinearGradient(
-                                colors: [warmth.highlightCore, warmth.primaryGlow],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
+            let donePad = Button {
+                guard app.mayKeep() else { return }
+                TactileEngine.shared.goldChime()
+                withAnimation(.snappy) { j.stop(t.type) }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.headline.weight(.bold))
+                    Text(isNurse ? L10n.t("喂完了 · 记下", "Done · Save") : L10n.t("醒了 · 记下", "Awake · Save"))
+                        .font(.headline.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                }
+                .foregroundStyle(warmth.onPrimaryInk)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(
+                    Capsule().fill(
+                        LinearGradient(
+                            colors: [warmth.highlightCore, warmth.primaryGlow],
+                            startPoint: .top,
+                            endPoint: .bottom
                         )
                     )
-                    .shadow(color: warmth.primaryGlow.opacity(0.30), radius: 8, y: 3)
+                )
+                .shadow(color: warmth.primaryGlow.opacity(0.30), radius: 8, y: 3)
+            }
+            .buttonStyle(.toy)
+
+            if type.isAccessibilitySize {
+                VStack(spacing: 8) {
+                    if isNurse {
+                        HStack(spacing: 10) {
+                            switchPad
+                            pausePad
+                        }
+                    }
+                    HStack(spacing: 10) {
+                        if !isNurse {
+                            pausePad
+                        }
+                        donePad
+                    }
                 }
-                .buttonStyle(.toy)
+            } else {
+                HStack(spacing: 10) {
+                    if isNurse {
+                        switchPad
+                    }
+                    pausePad
+                    donePad
+                }
             }
         }
         .padding(.horizontal, 16)
@@ -898,6 +921,7 @@ struct LampHubView: View {
                         openBedsideLamp()
                     }
                     .accessibilityLabel(L10n.t("轻点打开 Otto 全屏床头夜灯", "Tap to open fullscreen Otto Bedside Lamp"))
+                    .accessibilityAddTraits(.isButton)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L10n.t("Otto 的夜灯与助眠声景", "Otto's Bedside Lamp"))
@@ -1613,6 +1637,7 @@ struct LampHubView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(Capsule().fill(Palette.accentFill))
+                    .pillHitTarget()
             }
             .buttonStyle(.toy)
         }

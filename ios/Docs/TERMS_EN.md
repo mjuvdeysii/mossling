@@ -3,6 +3,7 @@
 Applies to the iOS app Moss & Otto
 
 Developer: {{DEVELOPER}}
+Studio: Mosto Works
 Contact: {{CONTACT}}
 Official Website: {{WEBSITE}}
 
@@ -38,7 +39,7 @@ Last updated: December 1, 2026 (v2.0 alignment)
 1. Rights to the App's software code, interface design, illustrations, character designs (Moss and Otto), text arrangement, and the names "Moss & Otto" and "摸索台灯" belong to the developer of the App, except as otherwise provided by law or stated in the App.
 2. Open-source software, fonts, and datasets used in the App are used under their respective licenses, listed in "Licenses" inside the App.
 3. Rights to referenced institutional guidelines, standards, and data remain with their respective organizations. References in the App are for informational citation only and do not imply endorsement or approval by those organizations.
-4. The App is independently conceived and maintained by its creator; parenting reference content is compiled from publicly available authoritative institutional materials, with each source credited in "Sources."
+4. The App is independently conceived and maintained by its creator; part of the engineering, localization, and illustration preparation used AI-assisted tools during production, with zero runtime AI generation inside the App. Parenting reference content is compiled from publicly available authoritative institutional materials, with each source credited in "Studio › Science & Sources."
 
 ## 6. Data and Privacy
 
@@ -47,7 +48,7 @@ Information you enter is processed solely on your device. The developer does not
 ## 7. Limitation of Liability
 
 1. The App is provided "as is." While the developer makes reasonable efforts to keep the content accurate and the App working reliably, the developer does not warrant that the content is error-free, continuously updated, or suitable for every child.
-2. The developer is not liable for loss of local records caused by device failure, system limitations, clearing data, or uninstalling the App. You can export a "Full Backup" anytime in "Studio › Local Data" to keep your own copy.
+2. The developer is not liable for loss of local records caused by device failure, system limitations, clearing data, or uninstalling the App. You can export a "Full Backup" anytime in "Studio › Offline Backup & Export" to keep your own copy.
 3. To the maximum extent permitted by law, the developer is not liable for any indirect, incidental, or consequential damages arising from your use of, or inability to use, the App.
 
 ## 8. Changes to These Terms

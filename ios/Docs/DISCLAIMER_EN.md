@@ -3,9 +3,12 @@
 Applies to the iOS app Moss & Otto
 
 Developer: {{DEVELOPER}}
+Studio: Mosto Works
+Contact: support@mostoworks.com
 Official Website: {{WEBSITE}}
 
-Effective date: November 27, 2026 (v2.0 alignment)
+Effective date: November 27, 2026
+Last updated: December 1, 2026 (v2.0 alignment)
 
 ## 1. Not for Medical Use
 

@@ -710,12 +710,13 @@ struct Motes: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.scrolling) private var scrolling
+    @State private var isVisible = false
     var body: some View {
         // the lamp's first fireflies, drawn as they were then (a Canvas, off the main thread): each a warm core in a
         // wide soft halo, rising slowly through the whole page from below to the top and round again, swaying, glowing
         // and dimming as it goes — every one always somewhere on its way, so the page is never left without them
         if ArtStyle.current == .flat {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce || Perf.still || scenePhase != .active || scrolling.moving)) { tl in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce || Perf.still || scenePhase != .active || scrolling.moving || !isVisible)) { tl in
                 Canvas(rendersAsynchronously: true) { ctx, size in
                     let t = reduce ? 0 : tl.date.timeIntervalSinceReferenceDate
                     func firefly(_ x: Double, _ y: Double, _ a: Double, _ r: Double) {
@@ -746,6 +747,8 @@ struct Motes: View {
                 }
             }
             .allowsHitTesting(false)
+            .onAppear { isVisible = true }
+            .onDisappear { isVisible = false }
         }
     }
 }
@@ -1063,7 +1066,7 @@ struct VinylButton: ButtonStyle {
                         ZStack {
                             shape.fill(
                                 LinearGradient(
-                                    colors: [body.mix(with: .white, by: 0.10), body, body.mix(with: Palette.bead, by: 0.08)],
+                                    colors: [body.mix(with: .white, by: 0.03), body, body.mix(with: Palette.bead, by: 0.06)],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
@@ -1110,9 +1113,9 @@ struct VinylButton: ButtonStyle {
                         shape.fill(
                             LinearGradient(
                                 colors: [
-                                    .white.opacity(prominent ? (dark ? 0.10 : 0.18) : (dark ? 0.06 : 0.52)),
+                                    .white.opacity(prominent ? (dark ? 0.05 : 0.06) : (dark ? 0.06 : 0.52)),
                                     .clear,
-                                    .black.opacity(prominent ? 0.12 : 0.04)
+                                    .black.opacity(prominent ? 0.14 : 0.04)
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom

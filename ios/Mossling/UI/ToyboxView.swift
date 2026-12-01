@@ -1038,9 +1038,9 @@ private final class RainstickSimulation {
         if impacts > 0 && !isTestHost && !audioSilencedByRouteChange {
             let intensity = min(0.85, 0.35 + Double(impacts) * 0.12)
             if chimeMode {
-                ToyboxAudioEngine.shared.playRainstickChime(normalizedY: physics.lastHitPegY ?? 0.5, intensity: intensity)
+                ToyboxAudioEngine.shared.playRainstickChime(normalizedY: physics.lastHitPegY ?? 0.5, intensity: intensity, userInitiated: touchPoint != nil)
             } else {
-                ToyboxAudioEngine.shared.playBeadClick(intensity: intensity)
+                ToyboxAudioEngine.shared.playBeadClick(intensity: intensity, userInitiated: touchPoint != nil)
             }
             if impacts >= 2 && !TactileEngine.shared.quietNight {
                 haptic.impactOccurred(intensity: min(0.6, 0.25 + Double(impacts) * 0.08))
@@ -1085,6 +1085,7 @@ private struct RainstickStudio: View {
                         onInteract()
                         TactileEngine.shared.beadClick()
                         sim.audioSilencedByRouteChange = false
+                        ToyboxAudioEngine.shared.clearRouteSilence()
                         layout = item
                         sim.setLayout(item)
                     } label: {
@@ -1105,6 +1106,7 @@ private struct RainstickStudio: View {
                     onInteract()
                     TactileEngine.shared.beadClick()
                     sim.audioSilencedByRouteChange = false
+                    ToyboxAudioEngine.shared.clearRouteSilence()
                     chimeMode.toggle()
                     sim.chimeMode = chimeMode
                 } label: {
@@ -1189,6 +1191,7 @@ private struct RainstickStudio: View {
                         onInteract()
                         TactileEngine.shared.beadClick()
                         sim.audioSilencedByRouteChange = false
+                        ToyboxAudioEngine.shared.clearRouteSilence()
                         sim.flip()
                         sim.advanceStep(dt: 1.0 / 24.0)
                         flipCount &+= 1
@@ -1250,6 +1253,7 @@ private struct RainstickStudio: View {
                     onInteract()
                     TactileEngine.shared.beadClick()
                     sim.audioSilencedByRouteChange = false
+                    ToyboxAudioEngine.shared.clearRouteSilence()
                     sim.flip()
                     if reduce || Perf.still {
                         sim.advanceStep(dt: 1.0 / 24.0)
@@ -1907,6 +1911,7 @@ private final class RainstickBoardUIView: UIView {
         case .began, .changed:
             onInteract()
             sim.audioSilencedByRouteChange = false
+            ToyboxAudioEngine.shared.clearRouteSilence()
             let loc = gr.location(in: self)
             let w = max(1, bounds.width)
             let h = max(1, bounds.height)

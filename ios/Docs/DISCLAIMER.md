@@ -3,9 +3,12 @@
 适用于 iOS 应用 摸索台灯（Moss & Otto）
 
 开发者：{{DEVELOPER}}
+出品厂牌：磨石工坊 · Mosto Works
+联系方式：support@mostoworks.com
 官方网站：{{WEBSITE}}
 
-生效日期：2026 年 11 月 27 日（v2.0 同步）
+生效日期：2026 年 11 月 27 日
+更新日期：2026 年 12 月 1 日（v2.0 同步）
 
 ## 一、非医疗用途
 

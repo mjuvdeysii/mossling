@@ -443,7 +443,10 @@ private struct StudioUnfoldedSpreadHero: View {
             }
 
             // 2. Quiet Editorial Caption + Story Link on the Gallery Mat
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            let captionLayout = ax
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            captionLayout {
                 VStack(alignment: .leading, spacing: 2.5) {
                     Text(L10n.t("第 \(baby) 月 · \(stretchTitle)", "Month \(baby) · \(stretchTitle)"))
                         .font(.subheadline.weight(.bold))
@@ -460,7 +463,7 @@ private struct StudioUnfoldedSpreadHero: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer(minLength: 4)
+                if !ax { Spacer(minLength: 4) }
 
                 Button(action: openStory) {
                     HStack(spacing: 3) {
@@ -518,7 +521,7 @@ private struct StudioUnfoldedSpreadHero: View {
                         }
                     ),
                     dark: dark,
-                    compact: true,
+                    compact: ax,
                     title: { $0.title },
                     dotColor: { opt in
                         switch opt.id {
@@ -934,6 +937,7 @@ struct StudioLegalSheet: View {
                                         .padding(.horizontal, 9)
                                         .padding(.vertical, 4)
                                         .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
+                                        .pillHitTarget()
                                     }
                                 }
                             }
@@ -1158,6 +1162,7 @@ struct ProfileSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var nickname = ""
     @State private var sex: String? = nil
     @State private var gestationalWeeks: Int? = nil
@@ -1199,7 +1204,7 @@ struct ProfileSheet: View {
                             .frame(width: 78, height: 78)
                             .contentShape(Circle())
                             .onTapGesture { portraitGiggle += 1 }
-                            .sensoryFeedback(.impact(weight: .light), trigger: portraitGiggle)
+                            .calmSensoryFeedback(.impact(weight: .light), trigger: portraitGiggle)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
@@ -1296,11 +1301,17 @@ struct ProfileSheet: View {
 
                         Divider().opacity(0.45)
 
-                        HStack(spacing: 10) {
-                            IconTile(symbol: "leaf.fill", color: Crayon.leaf, size: 26, round: true)
-                            Text(L10n.t("出生孕周", "Gestational Age"))
-                                .font(.subheadline.weight(.semibold))
-                            Spacer(minLength: 4)
+                        let gestationalLayout = dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 10))
+                        gestationalLayout {
+                            HStack(spacing: 10) {
+                                IconTile(symbol: "leaf.fill", color: Crayon.leaf, size: 26, round: true)
+                                Text(L10n.t("出生孕周", "Gestational Age"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 4) }
                             Menu {
                                 Button {
                                     TactileEngine.shared.beadClick()
@@ -1690,18 +1701,24 @@ struct StoryView: View {
         case .grow:
             let land = StoryTheaterAct.land(for: month)
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Label(land.name, systemImage: land.symbol)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(land.crayon.opacity(dark ? 0.22 : 0.14)))
-                    Spacer()
+                let growthBarLayout = type.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                growthBarLayout {
+                    HStack(spacing: 8) {
+                        Label(land.name, systemImage: land.symbol)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(land.crayon.opacity(dark ? 0.22 : 0.14)))
+                        if !type.isAccessibilitySize { Spacer() }
+                    }
                     Text(month == 0 ? L10n.t("出生 · 第 1 站", "Birth · Station 1") : L10n.t("满 \(month) 个月 · 第 \(month + 1) / 37 站", "Month \(month) · Station \(month + 1)/37"))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Palette.accent)
                         .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 LampBeadSlider(
@@ -1831,6 +1848,7 @@ private struct StoryMicroTheaterStage: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.scrolling) private var scrolling
+    @State private var stageVisible = false
 
     var body: some View {
         GeometryReader { g in
@@ -1883,8 +1901,8 @@ private struct StoryMicroTheaterStage: View {
                         )
                     }
 
-                    if isLit && !reduce && !Perf.still {
-                        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: scenePhase != .active || scrolling.moving)) { tl in
+                    if isLit && !reduce && !Perf.still && stageVisible {
+                        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: scenePhase != .active || scrolling.moving || !stageVisible)) { tl in
                             Canvas { ctx, size in
                                 let t = tl.date.timeIntervalSinceReferenceDate
                                 for i in 0..<8 {
@@ -1934,6 +1952,8 @@ private struct StoryMicroTheaterStage: View {
             }
         }
         .clipped()
+        .onAppear { stageVisible = true }
+        .onDisappear { stageVisible = false }
     }
 
     private func eveningRoomBackdrop(w: CGFloat, h: CGFloat, deskY: CGFloat) -> some View {
@@ -2087,8 +2107,9 @@ struct TurnCard<Front: View, Back: View>: View {
         .rotation3DEffect(.degrees(turned && !reduce ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
         .contentShape(Rectangle())
         .onTapGesture { withAnimation(reduce ? nil : .spring(duration: 0.55, bounce: 0.2)) { turned.toggle() } }
-        .sensoryFeedback(.selection, trigger: turned)
+        .calmSensoryFeedback(.selection, trigger: turned)
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(label)
         .accessibilityHint(L10n.t("点一下翻面", "Tap to flip"))
     }

@@ -167,7 +167,14 @@ struct MidnightCareSummary: Equatable {
         }
 
         let statusLine: String?
-        if let activeSleep = timers.first(where: { $0.type == LogType.sleep }) {
+        let activeSleep = timers.first(where: { $0.type == LogType.sleep })
+        let activeNurse = timers.first(where: { $0.type == LogType.nurse })
+        if let activeSleep, let activeNurse {
+            let sleepDur = L10n.duration(activeSleep.total(nowMs))
+            let nurseDur = L10n.duration(activeNurse.total(nowMs))
+            let side = activeNurse.side == "r" ? L10n.t("右侧", "R") : L10n.t("左侧", "L")
+            statusLine = L10n.t("安睡 \(sleepDur) · 亲喂\(side) \(nurseDur)", "Asleep \(sleepDur) · Nursing \(side) \(nurseDur)")
+        } else if let activeSleep {
             let dur = L10n.duration(activeSleep.total(nowMs))
             if windowFeeds > 0 {
                 statusLine = isDaytime
@@ -176,7 +183,7 @@ struct MidnightCareSummary: Equatable {
             } else {
                 statusLine = L10n.t("安睡中 · 本觉已 \(dur)", "Asleep · \(dur)")
             }
-        } else if let activeNurse = timers.first(where: { $0.type == LogType.nurse }) {
+        } else if let activeNurse {
             let dur = L10n.duration(activeNurse.total(nowMs))
             let side = activeNurse.side == "r" ? L10n.t("右侧", "R") : L10n.t("左侧", "L")
             if windowSleepSec >= 60 {
@@ -1439,10 +1446,9 @@ struct BedsideLampView: View {
                                 Image(systemName: isSecondary ? "checkmark" : "plus")
                                     .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
                                     .foregroundStyle(isSecondary ? warmth.onPrimaryInk : warmth.primaryGlow.opacity(0.9))
-                                    .frame(width: 24, height: 24)
+                                    .frame(width: 26, height: 26)
                                     .background(Circle().fill(isSecondary ? warmth.secondaryBadgeFill : warmth.primaryGlow.opacity(0.18)))
-                                    .frame(minWidth: 44, minHeight: 44)
-                                    .contentShape(Rectangle())
+                                    .pillHitTarget(LayoutSpec.hitMin)
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(isSecondary ? .isSelected : [])
@@ -1469,7 +1475,10 @@ struct BedsideLampView: View {
             if soundscape.isPlaying {
                 VStack(spacing: 8) {
                     // Auto-fade timer pills
-                    HStack(spacing: 6) {
+                    let fadeLayout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: 6))
+                        : AnyLayout(HStackLayout(spacing: 6))
+                    fadeLayout {
                         ForEach(SoundscapeDuration.allCases) { d in
                             let sel = soundscape.duration == d
                             Button {
@@ -1517,7 +1526,7 @@ struct BedsideLampView: View {
                             }
                             .frame(maxHeight: .infinity)
                             .contentShape(Rectangle())
-                            .gesture(
+                            .simultaneousGesture(
                                 DragGesture(minimumDistance: 8)
                                     .onChanged { v in
                                         guard abs(v.translation.width) >= abs(v.translation.height) else { return }
@@ -1665,7 +1674,7 @@ struct BedsideLampView: View {
                                     .padding(.horizontal, 12)
                                     .frame(minHeight: 36)
                                     .background(Capsule().fill(selected ? warmth.primaryGlow : Color.white.opacity(0.10)))
-                                    .contentShape(Capsule())
+                                    .pillHitTarget(LayoutSpec.hitMin)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityAddTraits(selected ? .isSelected : [])

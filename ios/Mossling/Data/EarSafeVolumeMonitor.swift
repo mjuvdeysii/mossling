@@ -35,6 +35,13 @@ enum SoundGuardContext: Sendable {
 @MainActor
 final class EarSafeVolumeMonitor {
     static let toyboxSeenKey = "mossling.earSafe.toyboxGuideSeen"
+    private static let activeMonitors = NSHashTable<EarSafeVolumeMonitor>.weakObjects()
+
+    static func refreshActiveMonitors() {
+        for monitor in activeMonitors.allObjects {
+            monitor.refreshIfMonitoring()
+        }
+    }
 
     var volume: Float
     var dismissedThisSession: Bool = false
@@ -125,7 +132,11 @@ final class EarSafeVolumeMonitor {
     /// Starts passive KVO on `AVAudioSession.sharedInstance().outputVolume` without disrupting active audio categories.
     func start() {
         guard !previewMode, !Self.isTestHost else { return }
-        guard observation == nil else { return }
+        Self.activeMonitors.add(self)
+        if observation != nil {
+            refreshSessionAndLevel(reactivateIfIdle: true)
+            return
+        }
         let session = AVAudioSession.sharedInstance()
         let activePlaybackOrRecord = SoundscapeEngine.shared.ownsPlaybackSession
             || ToyboxAudioEngine.shared.isPlaying
@@ -182,6 +193,11 @@ final class EarSafeVolumeMonitor {
         }
     }
 
+    func refreshIfMonitoring() {
+        guard observation != nil else { return }
+        refreshSessionAndLevel(reactivateIfIdle: true)
+    }
+
     private func refreshSessionAndLevel(reactivateIfIdle: Bool) {
         let session = AVAudioSession.sharedInstance()
         if reactivateIfIdle && UIApplication.shared.applicationState == .active {
@@ -216,6 +232,7 @@ final class EarSafeVolumeMonitor {
     }
 
     func stop() {
+        Self.activeMonitors.remove(self)
         observation?.invalidate()
         observation = nil
         if let foregroundObserver {

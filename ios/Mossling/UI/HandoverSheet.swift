@@ -60,11 +60,14 @@ struct HandoverSnapshot: Sendable {
         let dateStr = L10n.isEnglish ? "\(Day.enMonths[day.m - 1]) \(day.d)" : day.md
         let clockStr = hm(now)
 
-        let activeLine: String? = journal.timers.first.map { t in
+        let activeParts = journal.timers.map { t in
             let status = L10n.timerStatus(t.type, side: t.side, paused: t.pausedAt != nil)
             let dur = L10n.duration(t.total(now.timeIntervalSince1970 * 1000))
-            return L10n.t("进行中：\(status)（已 \(dur)）", "Active now: \(status) (\(dur))")
+            return "\(status) (\(dur))"
         }
+        let activeLine: String? = activeParts.isEmpty
+            ? nil
+            : L10n.t("进行中：", "Active now: ") + activeParts.joined(separator: " · ")
 
         let lastFeedFact = LastFact.of(LogType.nurse, in: journal.logs)
         let lastFeedObj = journal.logs.feeds().last
@@ -294,8 +297,7 @@ struct HandoverSheet: View {
                             ) {
                                     Label(L10n.t("分享交接卡", "Share Card"), systemImage: "square.and.arrow.up")
                                     .font(.subheadline.weight(.bold))
-                                    .frame(maxWidth: .infinity)
-                                    .dsPill(.primary, height: LayoutSpec.ctaSecondaryHeight)
+                                    .dsPill(.primary, height: LayoutSpec.ctaSecondaryHeight, fullWidth: true)
                             }
                             .buttonStyle(.plain)
 
@@ -333,8 +335,7 @@ struct HandoverSheet: View {
                                 ) {
                                     Label(L10n.t("发给网页端家人（免下载灯牌）", "Send Web Beacon (Any Browser)"), systemImage: "safari.fill")
                                         .font(.subheadline.weight(.bold))
-                                        .frame(maxWidth: .infinity)
-                                        .dsPill(.secondary, height: LayoutSpec.ctaSecondaryHeight)
+                                        .dsPill(.secondary, height: LayoutSpec.ctaSecondaryHeight, fullWidth: true)
                                 }
                                 .buttonStyle(.plain)
 
@@ -354,7 +355,9 @@ struct HandoverSheet: View {
                                 .buttonStyle(.vinyl(copiedWebLink ? Crayon.leaf : Crayon.sky))
                                 .accessibilityLabel(L10n.t("复制免下载网页交接链接", "Copy browser handover link"))
                             }
-                            if !snap.careAlerts.isEmpty {
+                            let hasRedactedText = HandoverWebCodec.containsSensitiveMedicalTerms(snap.extraNote)
+                                || HandoverWebCodec.containsSensitiveMedicalTerms(snap.todayDetail)
+                            if !snap.careAlerts.isEmpty || hasRedactedText {
                                 HStack(alignment: .top, spacing: 6) {
                                     Image(systemName: "exclamationmark.shield.fill")
                                         .font(.caption2.weight(.bold))
@@ -416,7 +419,7 @@ private struct HandoverCardContent: View {
                     PassingLanternArt(dark: dark, progress: passProgress, passed: lanternPassed)
                         .frame(width: g.size.width, height: g.size.height)
                         .contentShape(Rectangle())
-                        .gesture(
+                        .simultaneousGesture(
                             DragGesture(minimumDistance: 8)
                                 .onChanged { value in
                                     guard abs(value.translation.width) >= abs(value.translation.height) * 0.85 else { return }

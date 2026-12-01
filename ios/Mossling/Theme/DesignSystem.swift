@@ -302,7 +302,7 @@ struct DSSegmentedControl<Item: Identifiable & Equatable>: View {
             : (flat
                 ? (dark ? Color(hex: 0x16203E) : Color(hex: 0xF5EFE2))
                 : (dark ? Color.black.opacity(0.28) : Color(hex: 0xEFE8DC)))
-        let activeFill: Color = darkSurface ? Palette.amber : Palette.accentFill
+        let activeFill: Color = darkSurface ? Palette.amber : Palette.accentFill.mix(with: Color(hex: 0x04342F), by: 0.14)
         let activeInk: Color = darkSurface ? Color(hex: 0x261700) : .white
         let inactiveInk: Color = darkSurface ? Palette.lampInk.opacity(0.82) : .primary
 
@@ -323,7 +323,7 @@ struct DSSegmentedControl<Item: Identifiable & Equatable>: View {
                 Button {
                     selectItem(item)
                 } label: {
-                    segmentLabel(item, on: on, activeInk: activeInk, inactiveInk: inactiveInk, fixedHoriz: true)
+                    segmentLabel(item, on: on, activeInk: activeInk, inactiveInk: inactiveInk, fixedHoriz: false, allowWrap: true)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
                         .background {
@@ -410,7 +410,7 @@ struct DSSegmentedControl<Item: Identifiable & Equatable>: View {
                 shape
                     .fill(
                         LinearGradient(
-                            colors: [activeFill.mix(with: .white, by: 0.10), activeFill],
+                            colors: [activeFill.mix(with: .white, by: 0.03), activeFill],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -427,7 +427,7 @@ struct DSSegmentedControl<Item: Identifiable & Equatable>: View {
                 shape
                     .fill(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.22), Color.clear, Color.black.opacity(0.12)],
+                            colors: [Color.white.opacity(0.06), Color.clear, Color.black.opacity(0.14)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -453,7 +453,7 @@ struct DSSegmentedControl<Item: Identifiable & Equatable>: View {
         onSelect?(item)
     }
 
-    private func segmentLabel(_ item: Item, on: Bool, activeInk: Color, inactiveInk: Color, fixedHoriz: Bool) -> some View {
+    private func segmentLabel(_ item: Item, on: Bool, activeInk: Color, inactiveInk: Color, fixedHoriz: Bool, allowWrap: Bool = false) -> some View {
         HStack(spacing: 4) {
             if let dot = dotColor?(item) {
                 Circle()
@@ -467,9 +467,9 @@ struct DSSegmentedControl<Item: Identifiable & Equatable>: View {
             }
             Text(title(item))
                 .font((compact ? Font.footnote : Font.subheadline).weight(on ? .semibold : .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(fixedHoriz ? 1.0 : 0.86)
-                .fixedSize(horizontal: fixedHoriz, vertical: false)
+                .lineLimit(allowWrap ? 2 : 1)
+                .minimumScaleFactor(fixedHoriz ? 1.0 : 0.84)
+                .fixedSize(horizontal: fixedHoriz, vertical: allowWrap)
         }
         .foregroundStyle(on ? activeInk : inactiveInk)
     }
@@ -693,7 +693,20 @@ struct LampBeadSlider: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .gesture(
+            .simultaneousGesture(
+                SpatialTapGesture()
+                    .onEnded { tap in
+                        let frac = min(1.0, max(0.0, Double((tap.location.x - knobSize * 0.5) / usable)))
+                        let raw = range.lowerBound + frac * span
+                        let next: Double = if let step, step > 0 {
+                            min(range.upperBound, max(range.lowerBound, ((raw - range.lowerBound) / step).rounded() * step + range.lowerBound))
+                        } else {
+                            raw
+                        }
+                        if next != value { value = next }
+                    }
+            )
+            .simultaneousGesture(
                 DragGesture(minimumDistance: 8)
                     .onChanged { drag in
                         guard abs(drag.translation.width) >= abs(drag.translation.height) else { return }
@@ -714,7 +727,7 @@ struct LampBeadSlider: View {
         .frame(height: LayoutSpec.hitMin)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabelText)
-        .accessibilityValue(step == 1 ? "\(Int(value.rounded()))" : "\(Int((progress * 100).rounded()))%")
+        .accessibilityValue(step == 1 ? "\(Int(value.rounded()))" : "\(Int(((range.upperBound <= 1.0 && range.lowerBound >= 0.0 ? value : progress) * 100).rounded()))%")
         .accessibilityAdjustableAction { direction in
             let delta = step ?? (span * 0.1)
             switch direction {

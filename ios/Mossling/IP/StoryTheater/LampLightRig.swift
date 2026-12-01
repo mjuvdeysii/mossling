@@ -51,9 +51,10 @@ struct LampLightRig: View {
 
             switch layer {
             case .floorPool:
+                let floorY = max(targetPoint.y, size.height * 0.74)
                 let poolRect = CGRect(
                     x: targetPoint.x - poolRx,
-                    y: targetPoint.y - poolRy * 0.65,
+                    y: floorY - poolRy * 0.65,
                     width: poolRx * 2,
                     height: poolRy * 1.3
                 )

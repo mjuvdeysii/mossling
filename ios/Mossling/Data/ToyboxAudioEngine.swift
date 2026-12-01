@@ -290,6 +290,11 @@ final class ToyboxAudioEngine {
         }
     }
 
+    func clearRouteSilence() {
+        routeSilenced = false
+        isInterrupted = false
+    }
+
     /// Plays one xylophone bar in the selected timbre with polyphonic overlap (up to 6 simultaneous voices).
     /// Synthesizes/fetches the PCM buffer BEFORE verifying `engine.isRunning` so route/config changes cannot race `player.play()`.
     func playNote(_ note: ToyboxNote, timbre: ToyboxTimbre = .marimba, userInitiated: Bool = true) {
@@ -303,13 +308,13 @@ final class ToyboxAudioEngine {
     }
 
     /// Plays a gentle wooden rainstick bead click, rate-limited so cascades sound silky and natural.
-    func playBeadClick(intensity: Double = 0.7) {
+    func playBeadClick(intensity: Double = 0.7, userInitiated: Bool = false) {
         guard !isTestHost else { return }
         let now = Date().timeIntervalSinceReferenceDate
         guard now - lastBeadSoundAt >= 0.062 else { return }
         lastBeadSoundAt = now
         guard let buf = randomBeadBuffer(),
-              let player = nextPlayer(userInitiated: false),
+              let player = nextPlayer(userInitiated: userInitiated),
               engine?.isRunning == true else { return }
         player.volume = Float(max(0.25, min(0.85, intensity)))
         player.stop()
@@ -318,13 +323,13 @@ final class ToyboxAudioEngine {
     }
 
     /// Plays a soft height-mapped pentatonic rainstick peg chime when Chime sound mode is enabled.
-    func playRainstickChime(normalizedY: Double, intensity: Double = 0.7) {
+    func playRainstickChime(normalizedY: Double, intensity: Double = 0.7, userInitiated: Bool = false) {
         guard !isTestHost else { return }
         let now = Date().timeIntervalSinceReferenceDate
         guard now - lastRainChimeAt >= 0.075 else { return }
         lastRainChimeAt = now
         guard let buf = chimeBuffer(normalizedY: normalizedY),
-              let player = nextPlayer(userInitiated: false),
+              let player = nextPlayer(userInitiated: userInitiated),
               engine?.isRunning == true else { return }
         player.volume = Float(max(0.22, min(0.68, intensity * 0.75)))
         player.stop()
@@ -396,7 +401,7 @@ final class ToyboxAudioEngine {
     }
 
     /// Stops and releases the toybox audio engine when leaving the studio.
-    func stop() {
+    func stop(deactivateSession: Bool = true) {
         let shouldDeactivate = (engine != nil) || sessionActivated
         isInterrupted = false
         idleStopTask?.cancel()
@@ -410,12 +415,14 @@ final class ToyboxAudioEngine {
         players = []
         sessionActivated = false
         startedOnExternalRoute = false
-        if shouldDeactivate
+        if deactivateSession
+            && shouldDeactivate
             && !SoundscapeEngine.shared.ownsPlaybackSession
             && !FirstVoiceController.shared.isRecording
             && FirstVoiceController.shared.playingID == nil
             && SpeechReader.activeReader?.isSpeaking != true {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            EarSafeVolumeMonitor.refreshActiveMonitors()
         }
     }
 
@@ -460,9 +467,9 @@ final class ToyboxAudioEngine {
             SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
         }
         if FirstVoiceController.shared.playingID != nil {
-            FirstVoiceController.shared.stopPlayback()
+            FirstVoiceController.shared.stopPlayback(deactivateSession: false)
         }
-        SpeechReader.activeReader?.stop()
+        SpeechReader.activeReader?.stop(deactivateSession: false)
         registerObserversIfNeeded()
         if let e = engine {
             if e.isRunning { return true }
@@ -502,8 +509,13 @@ final class ToyboxAudioEngine {
             players = pool
             return true
         } catch {
-            if sessionActivated && !SoundscapeEngine.shared.hasActiveEngine && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+            if sessionActivated
+                && !SoundscapeEngine.shared.ownsPlaybackSession
+                && !FirstVoiceController.shared.isRecording
+                && FirstVoiceController.shared.playingID == nil
+                && SpeechReader.activeReader?.isSpeaking != true {
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                EarSafeVolumeMonitor.refreshActiveMonitors()
             }
             sessionActivated = false
             return false
@@ -540,7 +552,8 @@ final class ToyboxAudioEngine {
                     } else if opts.contains(.shouldResume), let e = self.engine,
                        !FirstVoiceController.shared.isRecording,
                        FirstVoiceController.shared.playingID == nil,
-                       !SoundscapeEngine.shared.hasActiveEngine {
+                       !SoundscapeEngine.shared.ownsPlaybackSession,
+                       SpeechReader.activeReader?.isSpeaking != true {
                         let session = AVAudioSession.sharedInstance()
                         do {
                             try session.setCategory(.playback, mode: .default, options: [])
@@ -577,6 +590,7 @@ final class ToyboxAudioEngine {
             Task { @MainActor [weak self] in
                 guard let self, let eng = self.engine, senderID == ObjectIdentifier(eng) else { return }
                 let droppedExternal = self.startedOnExternalRoute && !Self.isExternalRoute(AVAudioSession.sharedInstance().currentRoute)
+                let wasActivated = self.sessionActivated
                 self.idleStopTask?.cancel()
                 self.idleStopTask = nil
                 self.arpeggioTask?.cancel()
@@ -586,9 +600,19 @@ final class ToyboxAudioEngine {
                 eng.stop()
                 self.engine = nil
                 self.players = []
+                self.sessionActivated = false
+                self.startedOnExternalRoute = false
                 if droppedExternal {
                     self.routeSilenced = true
                     self.routeStopGeneration &+= 1
+                }
+                if wasActivated
+                    && !SoundscapeEngine.shared.ownsPlaybackSession
+                    && !FirstVoiceController.shared.isRecording
+                    && FirstVoiceController.shared.playingID == nil
+                    && SpeechReader.activeReader?.isSpeaking != true {
+                    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                    EarSafeVolumeMonitor.refreshActiveMonitors()
                 }
             }
         }

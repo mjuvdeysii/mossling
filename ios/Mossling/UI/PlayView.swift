@@ -44,6 +44,7 @@ struct PlayView: View {
     @Environment(JournalStore.self) private var j
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     let play: Play
@@ -344,7 +345,7 @@ struct PlayView: View {
                     }
                 }
             )
-            .lampPresented()
+            .lampPresented(sheet: false)
             .localConsentSheet()
         }
     }
@@ -502,7 +503,6 @@ private struct PlayLivingHeroCard: View {
     var body: some View {
         let key = Palette.areaKey(of: play)
         let accent = Palette.area(key)
-        let propNote = play.prepare.trimmingCharacters(in: .whitespacesAndNewlines)
 
         VStack(alignment: .leading, spacing: 0) {
             ActivityMotionStage(
@@ -729,6 +729,7 @@ struct MatSideCoPlayView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
     private var foregroundActive: Bool { scenePhase == .active && !(app?.appLocked ?? false) }
@@ -750,66 +751,75 @@ struct MatSideCoPlayView: View {
         let total = max(1, play.steps.count)
         let finished = currentStep >= play.steps.count
 
-        VStack(spacing: 14) {
+        let ax = typeSize.isAccessibilitySize
+        return VStack(spacing: 14) {
             // Top bar
-            HStack(spacing: 10) {
-                Button {
-                    TactileEngine.shared.beadClick()
-                    dismiss()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(dark ? Palette.lampCard : Palette.card))
-                        .overlay(Circle().strokeBorder(Palette.outline.opacity(0.28), lineWidth: 0.75))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t("退出垫旁共玩", "Close Mat Mode"))
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(play.name)
-                        .font(.subheadline.weight(.bold))
-                        .lineLimit(1)
-                    Text(finished ? L10n.t("垫旁共玩 · 全部完成", "Mat Mode · All Done") : L10n.t("垫旁共玩 · 第 \(currentStep + 1) / \(total) 步", "Mat Mode · Step \(currentStep + 1) of \(total)"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Palette.secondaryText)
-                }
-
-                Spacer(minLength: 4)
-
-                if play.steps.count > 1 {
-                    Button {
-                        toggleMatAutoPlay()
-                    } label: {
-                        Image(systemName: isAutoPlaying ? "pause.fill" : "play.fill")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(dark ? Palette.lampCard : Palette.card))
-                            .overlay(Circle().strokeBorder(Palette.outline.opacity(0.28), lineWidth: 0.75))
-                    }
-                    .hitTarget(LayoutSpec.hitMin)
-                    .buttonStyle(.toy)
-                    .accessibilityLabel(isAutoPlaying ? L10n.t("暂停连播", "Pause story") : L10n.t("连播全步", "Play story"))
-                }
-
-                if hasGuidance {
+            let matTopLayout = ax
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 10))
+            matTopLayout {
+                HStack(spacing: 10) {
                     Button {
                         TactileEngine.shared.beadClick()
-                        showSafetySheet = true
+                        dismiss()
                     } label: {
-                        Label(L10n.t("安全看护", "Safety"), systemImage: "exclamationmark.shield.fill")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(dark ? Crayon.tangerine : Crayon.ink(Crayon.tangerine))
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(Crayon.tangerine.opacity(dark ? 0.24 : 0.16)))
-                            .frame(minHeight: LayoutSpec.hitMin)
-                            .contentShape(Rectangle())
+                        Image(systemName: "xmark")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 44, height: 44)
+                            .background(Circle().fill(dark ? Palette.lampCard : Palette.card))
+                            .overlay(Circle().strokeBorder(Palette.outline.opacity(0.28), lineWidth: 0.75))
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.toy)
+                    .accessibilityLabel(L10n.t("退出垫旁共玩", "Close Mat Mode"))
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(play.name)
+                            .font(.subheadline.weight(.bold))
+                            .lineLimit(ax ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(finished ? L10n.t("垫旁共玩 · 全部完成", "Mat Mode · All Done") : L10n.t("垫旁共玩 · 第 \(currentStep + 1) / \(total) 步", "Mat Mode · Step \(currentStep + 1) of \(total)"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.secondaryText)
+                    }
+                }
+
+                if !ax { Spacer(minLength: 4) }
+
+                HStack(spacing: 8) {
+                    if play.steps.count > 1 {
+                        Button {
+                            toggleMatAutoPlay()
+                        } label: {
+                            Image(systemName: isAutoPlaying ? "pause.fill" : "play.fill")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.primary)
+                                .frame(width: 34, height: 34)
+                                .background(Circle().fill(dark ? Palette.lampCard : Palette.card))
+                                .overlay(Circle().strokeBorder(Palette.outline.opacity(0.28), lineWidth: 0.75))
+                        }
+                        .hitTarget(LayoutSpec.hitMin)
+                        .buttonStyle(.toy)
+                        .accessibilityLabel(isAutoPlaying ? L10n.t("暂停连播", "Pause story") : L10n.t("连播全步", "Play story"))
+                    }
+
+                    if hasGuidance {
+                        Button {
+                            TactileEngine.shared.beadClick()
+                            showSafetySheet = true
+                        } label: {
+                            Label(L10n.t("安全看护", "Safety"), systemImage: "exclamationmark.shield.fill")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(dark ? Crayon.tangerine : Crayon.ink(Crayon.tangerine))
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(Crayon.tangerine.opacity(dark ? 0.24 : 0.16)))
+                                .frame(minHeight: LayoutSpec.hitMin)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.toy)
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -891,8 +901,11 @@ struct MatSideCoPlayView: View {
                     }
             )
 
-            // Oversized one-handed thumb dock at the bottom
-            HStack(spacing: 12) {
+            // Oversized one-handed thumb dock at the bottom (stacked vertically in AX)
+            let dockLayout = ax
+                ? AnyLayout(VStackLayout(spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 12))
+            dockLayout {
                 if finished {
                     Button {
                         TactileEngine.shared.beadClick()
@@ -908,6 +921,7 @@ struct MatSideCoPlayView: View {
                             onSelectStep(currentStep - 1)
                         } label: {
                             Label(L10n.t("上一步", "Back"), systemImage: "chevron.left")
+                                .frame(maxWidth: ax ? .infinity : nil)
                         }
                         .buttonStyle(.vinyl(Crayon.caramel, large: true))
                     }

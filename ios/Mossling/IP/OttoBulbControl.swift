@@ -35,90 +35,46 @@ struct OttoBulbControl: View {
         let cordLength = baseCord + pullY
 
         ZStack(alignment: .top) {
-            // Subtle brass mount plate + curved cord + Otto's golden bulb
-            Canvas { ctx, size in
-                let cx = size.width / 2
-                let topY: CGFloat = 4
-                let bulbCenter = CGPoint(x: cx, y: topY + cordLength)
+            // Subtle brass mount plate + straight woven pull-cord + GoldBead (never hand-draws an IP character)
+            Circle()
+                .fill(Palette.rodDeep)
+                .frame(width: 11, height: 8)
+                .offset(y: 0)
 
-                // Brass bracket stud at top
-                ctx.fill(
-                    Path(ellipseIn: CGRect(x: cx - 5.5, y: topY - 4, width: 11, height: 8)),
-                    with: .color(Palette.rodDeep)
-                )
+            Capsule(style: .continuous)
+                .fill(Palette.rod)
+                .frame(width: 2.8, height: cordLength)
+                .offset(y: 4)
 
-                // Suspended navy cord elongating smoothly on pull
-                var cord = Path()
-                cord.move(to: CGPoint(x: cx, y: topY))
-                cord.addQuadCurve(
-                    to: bulbCenter,
-                    control: CGPoint(x: cx - 4 * (1 - pullProgress * 0.8), y: (topY + bulbCenter.y) * 0.5)
-                )
-                ctx.stroke(
-                    cord,
-                    with: .color(Palette.rod),
-                    style: StrokeStyle(lineWidth: 2.6, lineCap: .round)
-                )
-
-                // Radial amber glow behind golden bulb
-                let glowAlpha = lit ? 0.52 + 0.30 * Double(pullProgress) : 0.14 + 0.55 * Double(pullProgress)
-                let glowR: CGFloat = lit || pullProgress > 0.05 ? 25 + 8 * pullProgress : 16
-                ctx.fill(
-                    Path(ellipseIn: CGRect(x: bulbCenter.x - glowR, y: bulbCenter.y - glowR, width: glowR * 2, height: glowR * 2)),
-                    with: .radialGradient(
-                        Gradient(colors: [Palette.amber.opacity(glowAlpha), Palette.amber.opacity(0)]),
-                        center: bulbCenter,
+            let glowAlpha = lit ? 0.52 + 0.30 * Double(pullProgress) : 0.14 + 0.55 * Double(pullProgress)
+            let glowD: CGFloat = (lit || pullProgress > 0.05 ? 25 + 8 * pullProgress : 16) * 2
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Palette.amber.opacity(glowAlpha), Palette.amber.opacity(0)],
+                        center: .center,
                         startRadius: 2,
-                        endRadius: glowR
+                        endRadius: glowD * 0.5
                     )
                 )
+                .frame(width: glowD, height: glowD)
+                .offset(y: 4 + cordLength - glowD * 0.5)
 
-                // 2-second watercolor-wash hold halo
-                if holdProgress > 0.02 {
-                    var arc = Path()
-                    arc.addArc(
-                        center: bulbCenter,
-                        radius: beadRadius + 5,
-                        startAngle: .degrees(-90),
-                        endAngle: .degrees(-90 + 360 * Double(holdProgress)),
-                        clockwise: false
-                    )
-                    ctx.stroke(
-                        arc,
-                        with: .color(Palette.beadLight),
-                        style: StrokeStyle(lineWidth: 2.6, lineCap: .round)
-                    )
-                }
-
-                // Golden bead body (vinyl matte gradient vs flat ink cut-paper)
-                let bulbRect = CGRect(
-                    x: bulbCenter.x - beadRadius,
-                    y: bulbCenter.y - beadRadius,
-                    width: beadRadius * 2,
-                    height: beadRadius * 2
-                )
-                let bulbPath = Path(ellipseIn: bulbRect)
-                if flat {
-                    ctx.fill(bulbPath, with: .color(lit ? Palette.amber : Palette.bead))
-                    ctx.stroke(bulbPath, with: .color(Palette.ink.opacity(0.35)), lineWidth: 1.5)
-                } else {
-                    ctx.fill(
-                        bulbPath,
-                        with: .radialGradient(
-                            Gradient(colors: [Palette.beadLight, lit ? Palette.amber : Palette.bead, Color(hex: 0xB37D10)]),
-                            center: CGPoint(x: bulbCenter.x - 3.5, y: bulbCenter.y - 3.5),
-                            startRadius: 1,
-                            endRadius: beadRadius * 1.4
-                        )
-                    )
-                }
-
-                // Matte highlight dot
-                ctx.fill(
-                    Path(ellipseIn: CGRect(x: bulbCenter.x - 5.5, y: bulbCenter.y - 6.0, width: 4.6, height: 3.8)),
-                    with: .color(Palette.beadLight.opacity(flat ? 0.6 : 0.85))
-                )
+            if holdProgress > 0.02 {
+                Circle()
+                    .trim(from: 0, to: holdProgress)
+                    .stroke(Palette.beadLight, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: (beadRadius + 5) * 2, height: (beadRadius + 5) * 2)
+                    .offset(y: 4 + cordLength - (beadRadius + 5))
             }
+
+            GoldBead(size: beadRadius * 2)
+                .overlay(
+                    Circle()
+                        .strokeBorder(Palette.ink.opacity(flat ? 0.35 : 0), lineWidth: 1.4)
+                )
+                .offset(y: 4 + cordLength - beadRadius)
         }
         .frame(width: 54, height: 78)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { globalFrame = $0 }
@@ -195,7 +151,7 @@ struct OttoBulbControl: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.t("Otto 金色灯珠", "Otto's Golden Lamp Bulb"))
+        .accessibilityLabel(L10n.t("暖灯拉绳金珠", "Lamp Pull Bead"))
         .accessibilityHint(accessibilityHintText ?? L10n.t("轻按或向下轻拉打开床头夜灯；长按两秒切换立体与平面画风", "Tap or pull down to open Bedside Lamp; hold two seconds to switch between 3D and 2D art"))
         .accessibilityAction(named: accessibilityActionTitle ?? L10n.t("打开床头夜灯", "Open Bedside Lamp")) {
             onOpenLamp()
@@ -232,7 +188,7 @@ struct OttoBulbControl: View {
         holdTask?.cancel()
         holdTask = nil
         if holdProgress > 0 {
-            withAnimation(.easeOut(duration: 0.15)) { holdProgress = 0 }
+            withAnimation(reduce ? nil : .easeOut(duration: 0.15)) { holdProgress = 0 }
         }
     }
 }

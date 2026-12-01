@@ -259,11 +259,11 @@ struct CheckRow: View {
                         if let tag, !tag.isEmpty {
                             Text(tag)
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(dark ? accent : Crayon.ink(accent))
+                                .foregroundStyle(Crayon.ink(accent))
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
                                 .background(Capsule().fill(accent.opacity(dark ? 0.22 : 0.14)))
-                                .fixedSize()
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     Spacer(minLength: 0)
@@ -656,18 +656,24 @@ struct Ticking: View {
             for i in chars.indices.reversed() { out[i] = k; if chars[i].isNumber { k += 1 } }
             return out
         }()
-        HStack(spacing: 0) {
-            ForEach(chars.indices, id: \.self) { i in
-                let c = String(chars[i])
-                ZStack {
-                    Text(c)
-                        .id("\(i)·\(c)")
-                        .transition(reduce ? .identity : .afterimage(place: place[i], tint: tint))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                ForEach(chars.indices, id: \.self) { i in
+                    let c = String(chars[i])
+                    ZStack {
+                        Text(c)
+                            .id("\(i)·\(c)")
+                            .transition(reduce ? .identity : .afterimage(place: place[i], tint: tint))
+                    }
+                    .fixedSize()
                 }
-                .fixedSize()   // a character never shrinks or clips (one Text per character: squeezed, each would truncate)
             }
+            .fixedSize()
+
+            Text(text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
         }
-        .fixedSize()
         .monospacedDigit()
         .animation(reduce ? nil : .easeOut(duration: 0.9), value: text)
         .accessibilityElement(children: .ignore)

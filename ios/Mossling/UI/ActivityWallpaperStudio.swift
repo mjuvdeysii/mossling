@@ -238,12 +238,14 @@ struct ActivityWallpaperPoster: View {
             if showMuseumPlaque {
                 VStack(spacing: 3) {
                     Text(plate.title)
-                        .font(.system(.footnote, design: .rounded).weight(.bold))
+                        .font(.system(size: max(11, min(15, targetSize.width * 0.036)), weight: .bold, design: .rounded))
                         .foregroundStyle(isNightPlate ? Color(hex: 0xF2E2C4) : Color(hex: 0x1A2421))
                         .multilineTextAlignment(.center)
+                        .lineLimit(2)
                     Text(L10n.t("摸索台灯 · 磨石工坊出品", "Moss & Otto · Mosto Works"))
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .font(.system(size: max(9.5, min(12, targetSize.width * 0.028)), weight: .medium, design: .rounded))
                         .foregroundStyle(isNightPlate ? Color(hex: 0xB8BED4) : Color(hex: 0x4D5B56))
+                        .lineLimit(1)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -254,6 +256,7 @@ struct ActivityWallpaperPoster: View {
                 }
             }
         }
+        .dynamicTypeSize(.medium)
         .frame(width: targetSize.width, height: targetSize.height)
         .clipShape(RoundedRectangle(cornerRadius: isExport ? 0 : (format == .lockScreen ? 28 : 14), style: .continuous))
         .overlay(
@@ -438,12 +441,14 @@ struct ActivityWallpaperSheet: View {
                             let night = eveningWarmth
                             VStack(spacing: 2) {
                                 Text("9:41")
-                                    .font(Typeface.numerals(44, relativeTo: .largeTitle, weight: .semibold))
+                                    .font(.system(size: 44, weight: .semibold, design: .rounded))
+                                    .monospacedDigit()
                                     .foregroundStyle((night ? Color.white : Color(hex: 0x22201D)).opacity(0.90))
                                 Text(useMonthSpread ? monthLand.name : selected.biome)
-                                    .font(.caption.weight(.medium))
+                                    .font(.system(size: 12, weight: .medium, design: .rounded))
                                     .foregroundStyle((night ? Color.white : Color(hex: 0x4E4940)).opacity(0.84))
                             }
+                            .dynamicTypeSize(.medium)
                             .padding(.top, 30)
                             .allowsHitTesting(false)
                         }
@@ -687,13 +692,15 @@ private struct MonthSpreadWallpaperPoster: View {
                     if showBookplate {
                         VStack(spacing: 3) {
                             Text(L10n.t("\(babyName) · 第 \(month) 月", "\(babyName) · Month \(month)"))
-                                .font(.caption.weight(.bold))
+                                .font(.system(size: max(11, min(16, w * 0.04)), weight: .bold, design: .rounded))
                                 .foregroundStyle(night ? Color.white.opacity(0.88) : Color(hex: 0x2C2823))
+                                .lineLimit(1)
                             Text(monthTitle)
-                                .font(.caption2)
+                                .font(.system(size: max(10, min(13, w * 0.032)), weight: .medium, design: .rounded))
                                 .foregroundStyle(night ? Color.white.opacity(0.66) : Color(hex: 0x696156))
                                 .lineLimit(1)
                         }
+                        .dynamicTypeSize(.medium)
                     }
                     Spacer(minLength: h * 0.08)
                 }

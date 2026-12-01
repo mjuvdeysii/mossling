@@ -243,6 +243,32 @@ final class AppModel {
     var age: Age? { isUsingCorrectedAge ? correctedAge : actualAge }
     var babyMonth: Int? { age?.bookMonth }
 
+    /// Per-event developmental birth anchor: uses corrected 40-week birth when `eventDay` falls before 24 chronological months for preterm infants, even after today exceeds 24m.
+    func developmentalBirth(on eventDay: Day) -> Day? {
+        guard let birth else { return nil }
+        guard let gw = gestationalWeeks, Age.isPreterm(gw), Age.on(birth: birth, today: eventDay).months < 24 else {
+            return birth
+        }
+        return Age.correctedBirth(birth: birth, gestationalWeeks: gw)
+    }
+
+    /// Clamped 0...36 developmental chapter month for an event date, preserving preterm alignment under 24 chronological months.
+    func developmentalBookMonth(on eventDay: Day) -> Int? {
+        guard let birth else { return nil }
+        let refBirth = developmentalBirth(on: eventDay) ?? birth
+        return max(0, min(36, Age.on(birth: refBirth, today: eventDay).bookMonth))
+    }
+
+    /// Calendar anchor date for developmental station `m` (Station 0 always anchors at actual birth; preterm months 1..<24 anchor from corrected birth).
+    func stationAnchorDate(forMonth m: Int) -> Day? {
+        guard let birth else { return nil }
+        guard m > 0 else { return birth }
+        if m < 24, let gw = gestationalWeeks, Age.isPreterm(gw) {
+            return Age.correctedBirth(birth: birth, gestationalWeeks: gw).plus(months: m)
+        }
+        return birth.plus(months: m)
+    }
+
     /// Warm age label honoring preterm Pre-EDD stage and dual corrected/actual display when active.
     func displayAgeText(includeActualWhenCorrected: Bool = false) -> String {
         guard let age else { return "" }

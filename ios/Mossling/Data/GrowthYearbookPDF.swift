@@ -315,7 +315,7 @@ enum GrowthYearbookPDF {
                     }
                     let charRange = lm.characterRange(forGlyphRange: NSRange(location: glyphIdx, length: max(1, chunkEndGlyph - glyphIdx)), actualGlyphRange: nil)
                     let slice = ns.attributedSubstring(from: charRange)
-                    let sliceH = ceil(slice.boundingRect(with: CGSize(width: contentWidth, height: pageAvail + 4), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2
+                    let sliceH = ceil(slice.boundingRect(with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2
                     slice.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: sliceH), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
                     y += sliceH
                     drawnTotal += sliceH
