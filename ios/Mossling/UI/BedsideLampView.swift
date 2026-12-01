@@ -344,6 +344,7 @@ struct BedsideLampView: View {
     @State private var awakeOwnerID = "bedside-lamp-\(UUID().uuidString)"
     @State private var quickCareMode: MidnightQuickCareMode?
     @State private var bottleMilkKind: String = "formula"
+    @State private var draggingVolume = false
     private let previewClock: Date?
     private let persistsToAppModel: Bool
 
@@ -613,6 +614,21 @@ struct BedsideLampView: View {
                 }
             }
         }
+        .onChange(of: reduce) { _, isReduced in
+            if isReduced {
+                motion.stop()
+                withTransaction(Transaction(animation: nil)) {
+                    pulse = false
+                }
+            } else if isForegroundActive && !emberResting {
+                motion.start()
+                if !pulse {
+                    withAnimation(.easeInOut(duration: 3.8).repeatForever(autoreverses: true)) {
+                        pulse = true
+                    }
+                }
+            }
+        }
         .onDisappear {
             if countedPresentation {
                 countedPresentation = false
@@ -625,6 +641,9 @@ struct BedsideLampView: View {
             soundscape.clearAutoFadeNotice()
             volumeMonitor.stop()
             motion.stop()
+            withTransaction(Transaction(animation: nil)) {
+                pulse = false
+            }
         }
         .task(id: breathingHapticsActive) {
             guard breathingHapticsActive else { return }
@@ -790,6 +809,7 @@ struct BedsideLampView: View {
                 if palmPatActive {
                     TactileEngine.shared.palmPatPulse(intensity: 0.54)
                 }
+                commitLampPreferences()
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: palmPatActive ? "hand.tap.fill" : "hand.tap")
@@ -844,7 +864,7 @@ struct BedsideLampView: View {
         }
 
         return Group {
-            if typeSize.isAccessibilitySize {
+            if typeSize >= .xLarge {
                 VStack(spacing: 8) {
                     HStack(alignment: .center) {
                         closeButton
@@ -1047,6 +1067,8 @@ struct BedsideLampView: View {
                     }
                     warmthSwatchesBar
                 }
+                .padding(.leading, 20)
+                .padding(.trailing, 54)
             } else {
                 HStack(spacing: 8) {
                     HStack(spacing: 8) {
@@ -1054,6 +1076,8 @@ struct BedsideLampView: View {
                     }
                     warmthSwatchesBar
                 }
+                .padding(.leading, 20)
+                .padding(.trailing, 54)
             }
         }
     }
@@ -1539,11 +1563,24 @@ struct BedsideLampView: View {
                             .frame(maxHeight: .infinity)
                             .contentShape(Rectangle())
                             .simultaneousGesture(
+                                SpatialTapGesture()
+                                    .onEnded { tap in
+                                        let ratio = max(0, min(1, tap.location.x / w))
+                                        soundscape.volume = 0.1 + ratio * 0.9
+                                    }
+                            )
+                            .simultaneousGesture(
                                 DragGesture(minimumDistance: 8)
                                     .onChanged { v in
-                                        guard abs(v.translation.width) >= abs(v.translation.height) else { return }
+                                        if !draggingVolume {
+                                            guard abs(v.translation.width) >= abs(v.translation.height) else { return }
+                                            draggingVolume = true
+                                        }
                                         let ratio = max(0, min(1, v.location.x / w))
                                         soundscape.volume = 0.1 + ratio * 0.9
+                                    }
+                                    .onEnded { _ in
+                                        draggingVolume = false
                                     }
                             )
                         }
@@ -1719,12 +1756,16 @@ struct BedsideLampView: View {
                     Text(statusLine)
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(warmth.primaryGlow.opacity(0.94))
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.75)
                 }
             }
             if !summary.facts.isEmpty {
-                HStack(spacing: 10) {
+                let factsLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 10))
+                factsLayout {
                     ForEach(summary.facts) { item in
                         HStack(spacing: 4) {
                             Image(systemName: item.symbol)
@@ -1733,10 +1774,11 @@ struct BedsideLampView: View {
                             Text("\(item.label) \(item.agoText)")
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(Palette.lampInk.opacity(0.76))
-                                .lineLimit(1)
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .minimumScaleFactor(0.75)
                         }
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .leading : .center)
                     }
                 }
             }
@@ -1838,7 +1880,9 @@ struct BedsideLampView: View {
             guard app.mayKeep() else { return }
             rekindleFromEmber()
             withAnimation(reduce ? nil : .snappy) { j.stop(t.type) }
-            TactileEngine.shared.goldChime()
+            if !j.timers.contains(where: { $0.type == t.type }) {
+                TactileEngine.shared.goldChime()
+            }
         } label: {
             Label(
                 t.type == LogType.sleep ? L10n.t("醒了 · 记下睡眠", "Awake — Save Sleep") : L10n.t("喂完了 · 记下", "Done — Save"),
@@ -1936,8 +1980,11 @@ struct BedsideLampView: View {
     }
 
     private func idleCarePanel(summary: MidnightCareSummary) -> some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
+        let primaryLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return VStack(spacing: 8) {
+            primaryLayout {
                 bedsideAction(
                     title: L10n.t("开始睡觉", "Start Sleep"),
                     detail: L10n.t("夜灯计时", "Night timer"),
@@ -1992,7 +2039,10 @@ struct BedsideLampView: View {
                     )
                     .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .bottom)))
             } else {
-                HStack(spacing: 8) {
+                let quickPillLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                quickPillLayout {
                     quickCarePill(
                         title: L10n.t("记尿布", "Log Diaper"),
                         symbol: LogType.symbol(LogType.diaper)
@@ -2123,7 +2173,10 @@ struct BedsideLampView: View {
             .accessibilityLabel(L10n.t("收起瓶喂选项", "Close bottle options"))
         }
 
-        HStack(spacing: 6) {
+        let trayCols = typeSize.isAccessibilitySize
+            ? [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
+            : Array(repeating: GridItem(.flexible(), spacing: 6), count: max(1, suggestions.count))
+        LazyVGrid(columns: trayCols, spacing: 6) {
             ForEach(suggestions, id: \.self) { ml in
                 Button {
                     guard app.mayKeep() else { return }

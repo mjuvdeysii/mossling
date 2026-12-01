@@ -60,6 +60,7 @@ private struct StudioBadge: View {
 /// 3) Official Mosto Works Brand Colophon (`StudioColophonCard` -> Categorized `StudioLegalSheet`).
 struct YouView: View {
     @Environment(AppModel.self) private var app
+    @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.dynamicTypeSize) private var type
@@ -138,6 +139,11 @@ struct YouView: View {
         .sheet(isPresented: $editing) { ProfileSheet(focusBirth: editingFocusBirth).lampPresented() }
         .sheet(isPresented: $showingLegalSheet) { StudioLegalSheet(dark: dark).lampPresented() }
         .sheet(isPresented: $showingWallpapers) { ActivityWallpaperSheet(initialMonth: babyMonth).lampPresented() }
+        .onChange(of: router?.dismissTabModalsToken ?? 0) { _, _ in
+            editing = false
+            showingLegalSheet = false
+            showingWallpapers = false
+        }
     }
 }
 
@@ -369,7 +375,8 @@ private struct StudioUnfoldedSpreadHero: View {
                 Text(L10n.t("壁纸画室", "Wallpapers"))
                     .font(.caption.weight(.bold))
                     .foregroundStyle(dark ? Color.white : Color(hex: 0x22201D))
-                    .lineLimit(1)
+                    .lineLimit(ax ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 6.5)
@@ -612,6 +619,7 @@ private struct StudioSetupAndDataRows: View {
     @Bindable var app: AppModel
     let face: Bool
     let dark: Bool
+    @Environment(\.dynamicTypeSize) private var type
 
     private func shortLanguageTitle(_ lang: AppLanguage) -> String {
         switch lang {
@@ -766,7 +774,7 @@ private struct StudioSetupAndDataRows: View {
             StudioBadge(symbol: symbol, color: color, active: true, dark: dark, size: 28)
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                FlowRow(spacing: 6, lineSpacing: 4) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
@@ -780,7 +788,7 @@ private struct StudioSetupAndDataRows: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Capsule().fill(Palette.fill.opacity(dark ? 0.5 : 0.85)))
-                            .fixedSize(horizontal: true, vertical: false)
+                            .fixedSize(horizontal: !type.isAccessibilitySize, vertical: true)
                     }
                 }
                 Text(subtitle)
@@ -1656,7 +1664,10 @@ struct StoryView: View {
     private func actPropControls(month: Int, dark: Bool) -> some View {
         switch act {
         case .lamp:
-            HStack(spacing: 10) {
+            let lampLayout = type.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 10))
+            lampLayout {
                 Button {
                     TactileEngine.shared.beadClick()
                     withAnimation(reduce ? nil : .spring(response: 0.42, dampingFraction: 0.78)) {
@@ -1667,30 +1678,34 @@ struct StoryView: View {
                         lampLit ? L10n.t("轻拉灯绳 · 关灯", "Pull Cord · Dim") : L10n.t("轻拉灯绳 · 点亮", "Pull Cord · Light"),
                         systemImage: lampLit ? "lightbulb.fill" : "lightbulb.slash"
                     )
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.82)
                 }
                 .buttonStyle(.vinyl(lampLit ? Palette.lampTint : (dark ? Crayon.sky : Palette.rod)))
 
-                Spacer(minLength: 4)
+                if !type.isAccessibilitySize { Spacer(minLength: 4) }
 
                 Text(lampLit ? L10n.t("暖光已点亮", "Warm lamp on") : L10n.t("轻歇息中", "Resting dim"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(lampLit ? (dark ? Palette.amber : Crayon.ink(Palette.amberDeep)) : Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
         case .explore:
-            HStack(spacing: 10) {
+            let exploreLayout = type.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 10))
+            exploreLayout {
                 Button {
                     triggerStackerWobble()
                 } label: {
                     Label(L10n.t("轻碰木套环", "Tap Ring Stacker"), systemImage: "hand.tap.fill")
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
                         .minimumScaleFactor(0.82)
                 }
                 .buttonStyle(.vinyl(Crayon.teal, prominent: true))
 
-                Spacer(minLength: 4)
+                if !type.isAccessibilitySize { Spacer(minLength: 4) }
 
                 if exploreTaps > 0 {
                     Text(L10n.t("摸索了 \(exploreTaps) 次", "Explored \(exploreTaps)×"))
@@ -1804,13 +1819,15 @@ struct StoryView: View {
                 Text(it.title)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(it.detail)
                     .font(.caption2)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.78)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
@@ -2132,7 +2149,7 @@ struct LicensesView: View {
                         row(L10n.appName,
                             L10n.t("由磨石工坊 · Mosto Works 独立构思与持续打磨，专注安静、离线、以孩子节奏为本的家庭陪伴体验。",
                                    "Independently designed and crafted by Mosto Works as a quiet, offline companion paced to your child."),
-                            "© 2026 磨石工坊 · Mosto Works")
+                            L10n.t("© 2026 磨石工坊 · Mosto Works", "© 2026 Mosto Works"))
                     }
                 }
                 sectionCard(title: L10n.t("数据", "Data")) {

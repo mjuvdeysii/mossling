@@ -742,16 +742,25 @@ struct TimerScreen: View {
 private struct Notice: View {
     let type: String, text: String, detail: String, action: String
     let tap: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         let c = LogType.color(type)
-        HStack(spacing: 10) {
-            IconTile(symbol: LogType.symbol(type), color: c, size: 30, round: true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(text).font(.subheadline.weight(.semibold))
-                Text(detail).font(.footnote).foregroundStyle(Palette.secondaryText).monospacedDigit()
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            HStack(spacing: 10) {
+                IconTile(symbol: LogType.symbol(type), color: c, size: 30, round: true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(text).font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(.footnote).foregroundStyle(Palette.secondaryText).monospacedDigit()
+                }
             }
-            Spacer(minLength: 6)
-            Button(action, action: tap).buttonStyle(.vinyl(c))
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 6) }
+            Button(action, action: tap)
+                .buttonStyle(.vinyl(c))
+                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
         }
         .padding(12)
         .background(c.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
@@ -764,11 +773,16 @@ private struct Check: View {
     let color: Color
     let onKeep: () -> Void
     let onEnd: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
+        let buttonLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
         VStack(alignment: .leading, spacing: 12) {
             Label(text, systemImage: "questionmark.circle.fill").font(.subheadline.weight(.semibold))
                 .labelStyle(.titleAndIcon).foregroundStyle(.primary)
-            HStack(spacing: 10) {
+                .fixedSize(horizontal: false, vertical: true)
+            buttonLayout {
                 Button(action: onKeep) { Text(keep).frame(maxWidth: .infinity) }.buttonStyle(.vinyl(color))
                 Button(action: onEnd) { Text(end).frame(maxWidth: .infinity) }.buttonStyle(.vinyl(Crayon.buttonFill(color), prominent: true))
             }
@@ -937,7 +951,9 @@ private struct SleepPad: View {
                     Button(action: tap) {
                         HStack(spacing: 4) {
                             Image(systemName: paused ? "play.fill" : "pause.fill")
-                            Text(paused ? L10n.t("继续", "Resume") : L10n.t("暂停", "Pause")).lineLimit(1)
+                            Text(paused ? L10n.t("继续", "Resume") : L10n.t("暂停", "Pause"))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.76)
                         }
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16)

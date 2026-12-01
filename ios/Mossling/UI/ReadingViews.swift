@@ -915,7 +915,7 @@ struct PlanView: View {
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.subheadline)
-                            .foregroundStyle(Palette.secondaryText.opacity(0.70))
+                            .foregroundStyle(Palette.secondaryText)
                             .frame(width: 28, height: 28)
                             .contentShape(Rectangle())
                     }
@@ -924,20 +924,27 @@ struct PlanView: View {
                     .accessibilityLabel(L10n.t("从这周拿掉", "Remove from this week"))
                 }
 
-                HStack(spacing: 4) {
-                    Circle().fill(col).frame(width: 6, height: 6)
-                    Text(Palette.areaShortName(key))
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(dark ? col : Crayon.ink(col))
-                        .lineLimit(1)
-                }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 4) {
+                        Circle().fill(col).frame(width: 6, height: 6)
+                        Text(Palette.areaShortName(key))
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(dark ? col : Crayon.ink(col))
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
-                Text(play.name)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(play.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityValue(isExpanded ? L10n.t("已展开", "Expanded") : L10n.t("已折叠", "Collapsed"))
 
                 Spacer(minLength: 0)
             }
@@ -962,8 +969,7 @@ struct PlanView: View {
                     expandedCode = isExpanded ? nil : play.code
                 }
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
+            .accessibilityElement(children: .contain)
         } else {
             VStack(spacing: 5) {
                 Image(systemName: "plus")
@@ -1068,11 +1074,13 @@ struct PlanView: View {
                                 .foregroundStyle(.primary)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
-                            HStack(spacing: 5) {
-                                Circle().fill(col).frame(width: 6, height: 6)
-                                Text(Palette.areaShortName(key))
-                                    .foregroundStyle(ink)
-                                    .fontWeight(.semibold)
+                            FlowRow(spacing: 5, lineSpacing: 3) {
+                                HStack(spacing: 5) {
+                                    Circle().fill(col).frame(width: 6, height: 6)
+                                    Text(Palette.areaShortName(key))
+                                        .foregroundStyle(ink)
+                                        .fontWeight(.semibold)
+                                }
                                 Text("·")
                                     .foregroundStyle(Palette.secondaryText)
                                 Text(ageBadge)
@@ -1084,8 +1092,7 @@ struct PlanView: View {
                                     .foregroundStyle(count == 0 ? (dark ? Palette.amber : Crayon.ink(Palette.bead)) : Palette.secondaryText)
                             }
                             .font(.caption)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 4)
                         Image(systemName: "chevron.down")

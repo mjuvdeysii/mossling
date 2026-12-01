@@ -37,7 +37,6 @@ struct TodayView: View {
     @State private var askBirth = false
     @State private var arranging = false
     @State private var showEarlySolids = false
-    @State private var pendingAskTask: Task<Void, Never>? = nil
     @State private var foods = FoodAtlasStore.shared
     private let shelfTip = ShelfTip()
 
@@ -98,9 +97,9 @@ struct TodayView: View {
         }
         .sheet(isPresented: $askBirth) { BirthSheet().lampPresented() }
         .sheet(isPresented: $arranging) { ShelfEditor().lampPresented() }
-        .onDisappear {
-            pendingAskTask?.cancel()
-            pendingAskTask = nil
+        .onChange(of: router?.dismissTabModalsToken ?? 0) { _, _ in
+            askBirth = false
+            arranging = false
         }
     }
 
@@ -151,15 +150,8 @@ struct TodayView: View {
 
             WrapLayout(spacing: 8) {
                 Button {
-                    guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
-                    pendingAskTask?.cancel()
-                    router?.openLamp(nil)
-                    pendingAskTask = Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(110))
-                        guard !Task.isCancelled, !app.appLocked, router?.selectedTab == AppTab.lamp.rawValue else { return }
-                        j.ask = LogType.temp
-                    }
+                    router?.openLampForAsk(LogType.temp, journal: j, app: app)
                 } label: {
                     Label(L10n.t("记体温", "Log Temp"), systemImage: LogType.symbol(LogType.temp))
                         .dsPill(.tinted(watch.hasFever ? Crayon.cherry : Crayon.tangerine), height: 34)
@@ -167,15 +159,8 @@ struct TodayView: View {
                 .buttonStyle(.toy)
 
                 Button {
-                    guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
-                    pendingAskTask?.cancel()
-                    router?.openLamp(nil)
-                    pendingAskTask = Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(110))
-                        guard !Task.isCancelled, !app.appLocked, router?.selectedTab == AppTab.lamp.rawValue else { return }
-                        j.ask = LogType.medicine
-                    }
+                    router?.openLampForAsk(LogType.medicine, journal: j, app: app)
                 } label: {
                     Label(L10n.t("记用药", "Log Med"), systemImage: LogType.symbol(LogType.medicine))
                         .dsPill(.tinted(Crayon.teal), height: 34)
@@ -470,7 +455,8 @@ struct ExploreGreetingStrip: View {
                             Text(L10n.t("0–3 岁旅程", "0–3y Journey"))
                                 .font(.footnote)
                                 .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(1)
+                                .lineLimit(type.isAccessibilitySize ? nil : 1)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
 
                         if !todayFoods.isEmpty || hasPlayToday {
@@ -580,7 +566,7 @@ struct DueCard: View {
                             }
                         }
 
-                        HStack(spacing: 6) {
+                        FlowRow(spacing: 6, lineSpacing: 4) {
                             HStack(spacing: 4) {
                                 ForEach(0..<dotsCount, id: \.self) { idx in
                                     Circle()

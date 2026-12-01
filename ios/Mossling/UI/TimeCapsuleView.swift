@@ -426,6 +426,7 @@ private struct EnvelopeCard: View {
     let today: Day
     let dark: Bool
     let tap: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let locked = capsule.isLocked(on: today)
@@ -466,7 +467,8 @@ private struct EnvelopeCard: View {
                             )
                             .font(.caption)
                             .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                             .minimumScaleFactor(0.85)
                         }
                         Spacer(minLength: 4)
@@ -516,6 +518,7 @@ private struct OpenedLetterCard: View {
     let dark: Bool
     var consented: Bool = true
     let tap: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         Button(action: tap) {
@@ -526,7 +529,8 @@ private struct OpenedLetterCard: View {
                         Text(capsule.title)
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(
                             capsule.writtenAgeLabel.isEmpty
                                 ? capsule.writtenDay.ymd
@@ -565,6 +569,7 @@ struct CapsuleComposeSheet: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.requestReview) private var requestReview
 
     let store: CapsuleStore
@@ -645,7 +650,10 @@ struct CapsuleComposeSheet: View {
                         Text(L10n.t("选一枚火漆印章", "Choose a Wax Seal"))
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(Palette.secondaryText)
-                        HStack(spacing: 12) {
+                        let sealCols = type.isAccessibilitySize
+                            ? [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+                            : Array(repeating: GridItem(.flexible(), spacing: 10), count: CapsuleSeal.allCases.count)
+                        LazyVGrid(columns: sealCols, spacing: 10) {
                             ForEach(CapsuleSeal.allCases) { item in
                                 let picked = seal == item
                                 Button {
@@ -663,8 +671,9 @@ struct CapsuleComposeSheet: View {
                                         Text(item.title)
                                             .font(.caption2.weight(picked ? .bold : .medium))
                                             .foregroundStyle(picked ? .primary : Palette.secondaryText)
-                                            .lineLimit(1)
+                                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
                                             .minimumScaleFactor(0.8)
+                                            .multilineTextAlignment(.center)
                                     }
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 6)

@@ -268,12 +268,18 @@ struct RhythmView: View {
 
     private func stageEvolutionRail(initialStage: DailyRhythmStage, babyStage: DailyRhythmStage?, dark: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 8) {
-                GoldBead(size: 9)
-                Text(L10n.t("0–3 岁作息演进", "0–3 Year Rhythm Arc"))
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(Palette.secondaryText)
-                Spacer(minLength: 4)
+            let railHeaderLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+            railHeaderLayout {
+                HStack(alignment: .center, spacing: 8) {
+                    GoldBead(size: 9)
+                    Text(L10n.t("0–3 岁作息演进", "0–3 Year Rhythm Arc"))
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
                 if selectedStage != initialStage {
                     Button {
                         TactileEngine.shared.beadClick()
@@ -317,7 +323,7 @@ struct RhythmView: View {
                             }
                             Text(st.shortLabel)
                                 .font(.caption.weight(on ? .bold : .semibold))
-                                .lineLimit(1)
+                                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                         }
                         .foregroundStyle(on ? .white : .primary)
                         .padding(.horizontal, 12)
@@ -346,7 +352,10 @@ struct RhythmView: View {
         let avgSleep = showLiveRing ? comparison.avgSleepHours : nil
 
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 8) {
+            let loomHeadLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+            loomHeadLayout {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(selectedStage.stageTitle)
                         .font(.headline)
@@ -355,8 +364,9 @@ struct RhythmView: View {
                     Text(L10n.t("拨动 24 小时木珠环，查看昼夜与清醒分布", "Drag around the 24-bead ring to explore day & night"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 4)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
                 if showLiveRing {
                     Text(L10n.t("含近 7 天实况", "With 7d logs"))
                         .font(.caption2.weight(.bold))
@@ -482,14 +492,14 @@ struct RhythmView: View {
                 Text(info.title)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(0.70)
                 Text(info.detail)
                     .font(.caption2)
                     .foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
+                    .minimumScaleFactor(0.70)
             } else {
                 Duo(
                     primary: app.companion,
@@ -501,16 +511,16 @@ struct RhythmView: View {
                 Text(selectedStage.sleepRangeText)
                     .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
                     .foregroundStyle(Crayon.ink(LogType.color(LogType.sleep)))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(0.70)
                 Text(
                     avgSleep.map { L10n.t("实记 \(String(format: "%.1f", $0)) 小时 / 天", "Avg \(String(format: "%.1f", $0)) hr / day") }
                         ?? L10n.t("睡眠 · 含小睡", "Sleep w/ naps")
                 )
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Palette.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(0.70)
             }
         }
         .padding(10)

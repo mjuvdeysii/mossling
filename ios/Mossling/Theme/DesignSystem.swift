@@ -214,7 +214,7 @@ struct DSButtonStyle: ButtonStyle {
             .background {
                 DSCraftCapsuleSurface(role: role, dark: dark, pressed: pressed)
             }
-            .frame(minHeight: LayoutSpec.hitMin)
+            .frame(minWidth: LayoutSpec.hitMin, minHeight: LayoutSpec.hitMin)
             .contentShape(Rectangle())
             .opacity(enabled ? (pressed && reduce ? 0.82 : 1.0) : 0.45)
             .offset(y: !reduce && !flat && pressed ? 1.6 : 0)

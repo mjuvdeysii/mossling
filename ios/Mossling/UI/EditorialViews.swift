@@ -65,9 +65,20 @@ enum SourceCitationClassifier {
         return String(org.prefix(8))
     }
 
+    static func resolvedURLString(from urlString: String?, isEnglish: Bool = L10n.isEnglish) -> String? {
+        guard var raw = urlString?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else { return nil }
+        // Normalize upstream WHO-ECD ISBN typo (`97892400020986` -> `9789240002098`) without editing locked JSON assets.
+        raw = raw.replacingOccurrences(of: "97892400020986", with: "9789240002098")
+        // Route English readers to the English WHO physical-activity news item rather than `/zh/`.
+        if isEnglish {
+            raw = raw.replacingOccurrences(of: "https://www.who.int/zh/", with: "https://www.who.int/")
+        }
+        return raw
+    }
+
     static func displayHost(from urlString: String?) -> String? {
-        guard let raw = urlString?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !raw.isEmpty,
+        guard let raw = resolvedURLString(from: urlString),
               let host = URL(string: raw)?.host else { return nil }
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
@@ -82,7 +93,7 @@ enum SourceCitationClassifier {
 
     static func formattedCitation(index: Int, source: Source) -> String {
         let meta = [source.date, source.checked].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "; ")
-        let urlPart = source.url.map { " [\($0)]" } ?? ""
+        let urlPart = resolvedURLString(from: source.url).map { " [\($0)]" } ?? ""
         return "[\(index)] \(source.org). \(source.title). \(meta)\(urlPart)"
     }
 }
@@ -325,7 +336,9 @@ struct SourcesView: View {
             }
 
             let sourceLink = Group {
-                if let urlStr = source.url, let url = URL(string: urlStr), let host {
+                if let urlStr = SourceCitationClassifier.resolvedURLString(from: source.url),
+                   let url = URL(string: urlStr),
+                   let host {
                     Link(destination: url) {
                         HStack(spacing: 5) {
                             Image(systemName: "safari")

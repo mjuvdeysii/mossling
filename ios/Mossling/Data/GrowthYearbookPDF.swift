@@ -324,7 +324,12 @@ enum GrowthYearbookPDF {
                         beginFreshPage()
                     }
                 }
-                y += spacingAfter
+                let hasTrailingSpace = y + spacingAfter <= bottomLimit
+                if hasTrailingSpace {
+                    y += spacingAfter
+                } else {
+                    y = bottomLimit
+                }
                 return drawnTotal
             }
 
@@ -377,7 +382,7 @@ enum GrowthYearbookPDF {
                         .boundingRect(with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
                     return min(ceil(b.height) + 2, 36)
                 } ?? 0
-                ensureSpace(34 + firstBulletH + 16)
+                ensureSpace(min(bottomLimit - 46, max(110, 34 + firstBulletH + 16)))
                 let cg = ctx.cgContext
                 cg.setStrokeColor(UIColor(red: 0.85, green: 0.82, blue: 0.77, alpha: 1).cgColor)
                 cg.setLineWidth(0.75)

@@ -261,6 +261,7 @@ struct DataView: View {
         .pageBackground(tone: Crayon.lilac)
         .navigationTitle(L10n.t("离线备份", "Local Data"))
         .navigationBarTitleDisplayMode(.inline)
+        .localConsentSheet()
         .confirmationDialog(L10n.t("清除这台手机上的全部数据？", "Clear all data on this iPhone?"), isPresented: $clearing, titleVisibility: .visible) {
             Button(L10n.t("全部清除", "Clear all"), role: .destructive) {
                 app.clearAll()
@@ -294,7 +295,6 @@ struct DataView: View {
     }
 
     private func export(_ k: Export) {
-        guard app.mayKeep() else { return }
         let blockedByFoods = (k == .backup || k == .yearbook || k == .summary) && FoodAtlasStore.shared.loadFailed
         let blockedByCapsules = (k == .backup || k == .yearbook) && CapsuleStore.shared.loadFailed
         if blockedByFoods || blockedByCapsules {
@@ -364,9 +364,18 @@ struct DataView: View {
             WidgetCenter.shared.reloadAllTimelines()
             message = L10n.t("已导入", "Imported")
         }
-        catch RecordFile.Failure.notOurs { message = L10n.t("这不是摸索台灯导出的备份文件", "This isn't a Moss & Otto backup file.") }
-        catch RecordFile.Failure.saveFailed { message = L10n.t("没有导入成功，请检查 iPhone 的存储空间后再试。", "Couldn't import the backup. Check your iPhone storage and try again.") }
-        catch { message = L10n.t("没有导入成功，文件可能已损坏", "Couldn't import the backup. The file may be damaged.") }
+        catch RecordFile.Failure.notOurs {
+            j.toast = nil
+            message = L10n.t("这不是摸索台灯导出的备份文件", "This isn't a Moss & Otto backup file.")
+        }
+        catch RecordFile.Failure.saveFailed {
+            j.toast = nil
+            message = L10n.t("没有导入成功，请检查 iPhone 的存储空间后再试。", "Couldn't import the backup. Check your iPhone storage and try again.")
+        }
+        catch {
+            j.toast = nil
+            message = L10n.t("没有导入成功，文件可能已损坏", "Couldn't import the backup. The file may be damaged.")
+        }
     }
 
     /// Protected staging folder under Application Support (hidden from the Files app; shared on demand).

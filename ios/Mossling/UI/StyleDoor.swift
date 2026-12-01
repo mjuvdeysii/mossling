@@ -91,6 +91,9 @@ struct StyleDoor<Content: View>: View {
             .accessibilityValue(flat ? L10n.t("2D 水彩画风", "2D watercolor style") : L10n.t("3D 软陶画风", "3D soft-clay style"))
             .accessibilityHint(L10n.t("使用无障碍操作切换 3D 与 2D 画风", "Use accessibility actions to switch 3D and 2D art style"))
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                StyleShift.shared.toggleArtStyle(from: frame, app: app, reduce: reduce)
+            }
             .accessibilityAction(named: L10n.t("切换 3D / 2D 画风", "Switch 3D / 2D art style")) {
                 StyleShift.shared.toggleArtStyle(from: frame, app: app, reduce: reduce)
             }

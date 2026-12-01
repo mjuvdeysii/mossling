@@ -164,13 +164,22 @@ struct GrowthView: View {
                         renderer.scale = 3.0
                         return renderer.uiImage
                     }
-                    ShareLink(
-                        item: posterItem,
-                        preview: SharePreview(L10n.t("\(who) · 生长曲线印画", "\(who) · Growth Curve Print"))
-                    ) {
-                        Image(systemName: "square.and.arrow.up")
+                    if app.consented {
+                        ShareLink(
+                            item: posterItem,
+                            preview: SharePreview(L10n.t("\(who) · 生长曲线印画", "\(who) · Growth Curve Print"))
+                        ) {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                        .accessibilityLabel(L10n.t("分享生长曲线纪念印画", "Share growth curve print"))
+                    } else {
+                        Button {
+                            _ = app.mayKeep()
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                        .accessibilityLabel(L10n.t("分享生长曲线纪念印画", "Share growth curve print"))
                     }
-                    .accessibilityLabel(L10n.t("分享生长曲线纪念印画", "Share growth curve print"))
                 }
                 Button(L10n.t("记一次测量", "Log measurement"), systemImage: "plus") {
                     if app.mayKeep() { editing = Measure(at: ms(Date())) }

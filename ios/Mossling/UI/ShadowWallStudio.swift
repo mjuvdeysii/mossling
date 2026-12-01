@@ -243,13 +243,13 @@ struct ShadowWallStudio: View {
                         GoldBead(size: 8)
                         Text(L10n.t("拖动纸偶靠近光珠 · 轻点挥动", "Drag puppet toward light · Tap to animate"))
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Palette.lampInk.opacity(0.84))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.78)
+                            .foregroundStyle(Palette.lampInk.opacity(0.88))
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(Capsule().fill(Color.black.opacity(0.28)))
+                    .background(Capsule().fill(Color.black.opacity(0.32)))
                     .padding(10)
                     .allowsHitTesting(false)
                 }
@@ -371,8 +371,9 @@ struct ShadowWallStudio: View {
                         .font(.caption2.weight(.bold))
                     Text(item.title)
                         .font(.caption2.weight(.bold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.84)
+                        .lineLimit(type.isAccessibilitySize ? nil : (type >= .xLarge ? 2 : 1))
+                        .minimumScaleFactor(type >= .xLarge ? 1.0 : 0.84)
+                        .multilineTextAlignment(.center)
                 }
                 .foregroundStyle(selected ? .white : .primary)
                 .padding(.horizontal, 10)
@@ -385,7 +386,11 @@ struct ShadowWallStudio: View {
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
 
-        let cols = [GridItem(.adaptive(minimum: type.isAccessibilitySize ? 132 : 94), spacing: 8)]
+        let cols: [GridItem] = type.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : (type >= .xLarge
+                ? [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+                : [GridItem(.adaptive(minimum: 94), spacing: 8)])
         return LazyVGrid(columns: cols, spacing: 8) { pills }
     }
 

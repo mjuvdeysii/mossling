@@ -129,7 +129,10 @@ struct AskSheet: View {
         let dark = lamp || scheme == .dark
         switch type {
         case LogType.bottle:
-            HStack(spacing: 12) {
+            let choiceLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 12))
+            choiceLayout {
                 ChoiceTile(sticker: "ic_heart_fill.webp", symbol: "heart.fill", title: L10n.t("母乳", "Breast milk"), on: milk == "breastmilk", tint: Crayon.pink, height: 78) { withAnimation(.snappy) { milk = "breastmilk" } }
                 ChoiceTile(sticker: "ic_waterbottle_fill.webp", symbol: "waterbottle.fill", title: L10n.t("配方奶", "Formula"), on: milk == "formula", tint: Crayon.peach, height: 78) { withAnimation(.snappy) { milk = "formula" } }
             }
@@ -154,9 +157,12 @@ struct AskSheet: View {
             .printCard(radius: Radius.card, fill: dark ? Palette.lampCard : Palette.card)
         case LogType.diaper:
             Text(L10n.t("点一下即记下", "Tap one to log")).font(.subheadline).foregroundStyle(Palette.secondaryText)
-            HStack(spacing: 10) {
+            let diaperLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 10))
+            diaperLayout {
                 ForEach([("wet", L10n.t("湿", "Wet"), "drop.halffull", "ic_drop_halffull.webp"), ("dirty", L10n.t("便", "Dirty"), "circle.fill", "ic_diaper_dirty.webp"), ("both", L10n.t("都有", "Both"), "circle.lefthalf.filled", "ic_diaper_both.webp")], id: \.0) { k, t, sym, art in
-                    ChoiceTile(sticker: art, symbol: sym, title: t, on: chosen == k, tint: c, height: 116) {
+                    ChoiceTile(sticker: art, symbol: sym, title: t, on: chosen == k, tint: c, height: dynamicTypeSize.isAccessibilitySize ? 72 : 116) {
                         guard app.mayKeep(), chosen == nil else { return }
                         withAnimation(.snappy) { chosen = k }
                         if j.record(LogEntry(type: LogType.diaper, start: ms(at), detail: k)) {
@@ -575,7 +581,10 @@ struct EntrySheet: View {
         switch entry.type {
         case LogType.bottle:
             VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
+                let milkChoiceLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 10))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                milkChoiceLayout {
                     ChoiceTile(sticker: "ic_heart_fill.webp", symbol: "heart.fill", title: L10n.t("母乳", "Breast milk"), on: entry.detail == "breastmilk", tint: Crayon.pink, height: 74) {
                         TactileEngine.shared.beadClick()
                         withAnimation(.snappy) { entry.detail = entry.detail == "breastmilk" ? nil : "breastmilk" }
@@ -603,7 +612,10 @@ struct EntrySheet: View {
             .padding(16)
             .printCard(radius: Radius.card, fill: cardFill)
         case LogType.nurse:
-            HStack(spacing: 10) {
+            let nurseSideLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 10))
+            nurseSideLayout {
                 ForEach([("l", L10n.t("左侧", "Left")), ("r", L10n.t("右侧", "Right"))], id: \.0) { k, t in
                     ChoiceTile(sticker: nil, symbol: k == "l" ? "arrow.left.circle.fill" : "arrow.right.circle.fill", title: t, on: (entry.side ?? "l") == k, tint: color, height: 78) {
                         TactileEngine.shared.beadClick()
@@ -613,9 +625,12 @@ struct EntrySheet: View {
                 }
             }
         case LogType.diaper:
-            HStack(spacing: 10) {
+            let diaperEditLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 10))
+            diaperEditLayout {
                 ForEach([("wet", L10n.t("湿", "Wet"), "drop.halffull", "ic_drop_halffull.webp"), ("dirty", L10n.t("便", "Dirty"), "circle.fill", "ic_diaper_dirty.webp"), ("both", L10n.t("都有", "Both"), "circle.lefthalf.filled", "ic_diaper_both.webp")], id: \.0) { k, t, sym, art in
-                    ChoiceTile(sticker: art, symbol: sym, title: t, on: (entry.detail ?? "wet") == k, tint: color, height: 98) {
+                    ChoiceTile(sticker: art, symbol: sym, title: t, on: (entry.detail ?? "wet") == k, tint: color, height: dynamicTypeSize.isAccessibilitySize ? 72 : 98) {
                         TactileEngine.shared.beadClick()
                         withAnimation(.snappy) { entry.detail = k }
                     }
@@ -1073,8 +1088,11 @@ private struct MeasureScaleCard: View {
                 }
             }
 
-            // Direct Numeral Input + Nudge Controls
-            HStack(alignment: .center, spacing: 10) {
+            // Direct Numeral Input + Nudge Controls (stacks in AX)
+            let inputLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+            inputLayout {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     TextField("—", text: $text)
                         .keyboardType(.decimalPad)
@@ -1082,7 +1100,7 @@ private struct MeasureScaleCard: View {
                         .font(Typeface.numerals(30, relativeTo: .title, weight: .bold))
                         .foregroundStyle(isError ? Palette.danger : (parsedValue != nil ? (dark ? Palette.lampInk : Crayon.ink(tint)) : Palette.secondaryText))
                         .multilineTextAlignment(.leading)
-                        .frame(minWidth: 74, maxWidth: 112)
+                        .frame(minWidth: 74, maxWidth: typeSize.isAccessibilitySize ? .infinity : 112)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(
@@ -1099,7 +1117,7 @@ private struct MeasureScaleCard: View {
                         .fixedSize()
                 }
 
-                Spacer(minLength: 4)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
 
                 HStack(spacing: 8) {
                     nudgeButton("minus", -nudgeStep)

@@ -245,7 +245,8 @@ final class EarSafeVolumeMonitor {
         }
         if activatedAmbientSession {
             activatedAmbientSession = false
-            let busy = SoundscapeEngine.shared.ownsPlaybackSession
+            let busy = !Self.activeMonitors.allObjects.isEmpty
+                || SoundscapeEngine.shared.ownsPlaybackSession
                 || ToyboxAudioEngine.shared.ownsPlaybackSession
                 || FirstVoiceController.shared.isRecording
                 || FirstVoiceController.shared.playingID != nil

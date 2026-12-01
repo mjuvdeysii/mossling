@@ -355,6 +355,7 @@ final class FirstVoiceController {
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
         ToyboxAudioEngine.shared.stop(deactivateSession: false)
         SpeechReader.activeReader?.stop(deactivateSession: false)
+        TactileEngine.shared.stopAudioForSessionHandoff()
         errorMessage = nil
         do {
             let session = AVAudioSession.sharedInstance()
@@ -406,6 +407,7 @@ final class FirstVoiceController {
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
         ToyboxAudioEngine.shared.stop(deactivateSession: false)
         SpeechReader.activeReader?.stop(deactivateSession: false)
+        TactileEngine.shared.stopAudioForSessionHandoff()
         discardTemp(activeTempURL)
 
         let tempURL = FileManager.default.temporaryDirectory
@@ -427,6 +429,7 @@ final class FirstVoiceController {
             rec.isMeteringEnabled = true
             rec.prepareToRecord()
             guard rec.record(forDuration: FirstVoiceWaveform.maxDuration) else {
+                discardTemp(tempURL)
                 deactivateSessionIfIdle()
                 errorMessage = L10n.t("未能启动麦克风录音。", "Could not start microphone recording.")
                 return nil
@@ -442,6 +445,7 @@ final class FirstVoiceController {
             startRecordTimer()
             return tempURL
         } catch {
+            discardTemp(tempURL)
             deactivateSessionIfIdle()
             errorMessage = L10n.t("未能启动麦克风录音。", "Could not start microphone recording.")
             return nil

@@ -78,6 +78,7 @@ final class SpeechReader {
         ToyboxAudioEngine.shared.stop(deactivateSession: false)
         Self.activeReader?.stop(deactivateSession: false)
         Self.activeReader = self
+        TactileEngine.shared.stopAudioForSessionHandoff()
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         try? session.setActive(true)
@@ -89,6 +90,9 @@ final class SpeechReader {
                 guard let owner = box.owner, owner.activeUtteranceID == finishedID else { return }
                 owner.activeUtteranceID = nil
                 owner.isSpeaking = false
+                if SpeechReader.activeReader === owner {
+                    SpeechReader.activeReader = nil
+                }
                 if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.ownsPlaybackSession && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
                     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                     EarSafeVolumeMonitor.refreshActiveMonitors()
@@ -905,8 +909,8 @@ enum ClinicSnapshotPDF {
             func drawText(_ string: String, attrs: [NSAttributedString.Key: Any], spacingAfter: CGFloat = 6) {
                 let (ns, h) = measureHeight(string, attrs: attrs)
                 let bottomLimit = pageRect.height - 58
-                if h <= bottomLimit - 62 {
-                    ensureSpace(h)
+                if h + spacingAfter <= bottomLimit - 62 {
+                    ensureSpace(h + spacingAfter)
                     ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
                     y += h + spacingAfter
                     return
@@ -941,7 +945,11 @@ enum ClinicSnapshotPDF {
                     glyphIdx = chunkEnd
                     if glyphIdx < totalGlyphs { ensureSpace(bottomLimit) }
                 }
-                y += spacingAfter
+                if y + spacingAfter <= bottomLimit {
+                    y += spacingAfter
+                } else {
+                    y = bottomLimit
+                }
             }
 
             drawText(L10n.t("摸索台灯 · 儿保诊室一页摘要", "Moss & Otto · Pediatric Clinic Snapshot"), attrs: titleAttr, spacingAfter: 4)
@@ -950,7 +958,7 @@ enum ClinicSnapshotPDF {
             for sec in sections {
                 let firstLineH = sec.lines.first.map { measureHeight("• " + $0, attrs: bodyAttr).1 } ?? 18
                 let secHeaderH = measureHeight(sec.section, attrs: secTitleAttr).1
-                ensureSpace(secHeaderH + min(firstLineH, 36) + 18)
+                ensureSpace(min(pageRect.height - 58 - 62, max(110, secHeaderH + min(firstLineH, 36) + 18)))
 
                 cg.setStrokeColor(UIColor(red: 0.85, green: 0.82, blue: 0.77, alpha: 1).cgColor)
                 cg.setLineWidth(0.75)
@@ -1097,16 +1105,26 @@ struct ClinicSnapshotSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    ShareLink(
-                        item: transfer,
-                        preview: SharePreview(L10n.t("摸索台灯 · 儿保诊室一页摘要", "Moss & Otto · Clinic Snapshot"))
-                    ) {
-                        Label(L10n.t("导出 PDF", "Export PDF"), systemImage: "square.and.arrow.up")
+                    if app.consented {
+                        ShareLink(
+                            item: transfer,
+                            preview: SharePreview(L10n.t("摸索台灯 · 儿保诊室一页摘要", "Moss & Otto · Clinic Snapshot"))
+                        ) {
+                            Label(L10n.t("导出 PDF", "Export PDF"), systemImage: "square.and.arrow.up")
+                        }
+                        .disabled(exportBlocked)
+                    } else {
+                        Button {
+                            _ = app.mayKeep()
+                        } label: {
+                            Label(L10n.t("导出 PDF", "Export PDF"), systemImage: "square.and.arrow.up")
+                        }
+                        .disabled(exportBlocked)
                     }
-                    .disabled(exportBlocked)
                     Button(L10n.t("完成", "Done")) { dismiss() }
                 }
             }
         }
+        .localConsentSheet()
     }
 }

@@ -213,13 +213,22 @@ struct StorybookView: View {
 
             Menu {
                 let exportBlocked = j.loadFailed || (foodStore ?? .shared).loadFailed || CapsuleStore.shared.loadFailed
-                ShareLink(
-                    item: exportPoster,
-                    preview: SharePreview(L10n.t("摸索台灯 · 成长绘本页", "Moss & Otto · Storybook Page"))
-                ) {
-                    Label(L10n.t("导出当前这一页（图片）", "Export This Spread (Image)"), systemImage: "photo")
+                if app.consented {
+                    ShareLink(
+                        item: exportPoster,
+                        preview: SharePreview(L10n.t("摸索台灯 · 成长绘本页", "Moss & Otto · Storybook Page"))
+                    ) {
+                        Label(L10n.t("导出当前这一页（图片）", "Export This Spread (Image)"), systemImage: "photo")
+                    }
+                    .disabled(exportBlocked)
+                } else {
+                    Button {
+                        _ = app.mayKeep()
+                    } label: {
+                        Label(L10n.t("导出当前这一页（图片）", "Export This Spread (Image)"), systemImage: "photo")
+                    }
+                    .disabled(exportBlocked)
                 }
-                .disabled(exportBlocked)
                 if app.consented {
                     ShareLink(
                         item: yearbookTransfer,

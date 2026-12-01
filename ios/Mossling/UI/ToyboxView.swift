@@ -387,6 +387,7 @@ private struct XylophoneStudio: View {
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var type
     private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var activeBar: Int? = nil
     @State private var lastNote: ToyboxNote? = nil
@@ -455,23 +456,27 @@ private struct XylophoneStudio: View {
                             }
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                             .minimumScaleFactor(0.78)
                             Text(L10n.t("轻点发光的「\(targetNote.numberLabel) \(targetNote.solfege)」", "Tap glowing \(targetNote.numberLabel) · \(targetNote.solfege)"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Palette.accent)
-                                .lineLimit(1)
+                                .lineLimit(type.isAccessibilitySize ? nil : 1)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .minimumScaleFactor(0.8)
                         } else {
                             Text(lastNote.map { "\($0.numberLabel) · \($0.solfege) (\($0.pitchName))" } ?? L10n.t("轻敲或上下滑过木条", "Tap or glide bars"))
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(.primary)
-                                .lineLimit(1)
+                                .lineLimit(type.isAccessibilitySize ? nil : 1)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .minimumScaleFactor(0.76)
                             Text(L10n.t("\(timbre.title)离线合成 · \(melody.title)", "\(timbre.title) · \(melody.title)"))
                                 .font(.caption)
                                 .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(1)
+                                .lineLimit(type.isAccessibilitySize ? nil : 1)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .minimumScaleFactor(0.8)
                         }
                     }
@@ -668,7 +673,10 @@ private struct XylophoneStudio: View {
             .frame(minHeight: 312)
 
             // Footer Dual Controls: Warm Interactive Teal Listen + Glowing Caramel Play Along
-            HStack(spacing: 10) {
+            let xyloFooterLayout = type.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 10))
+            xyloFooterLayout {
                 Button {
                     if isPlayingLullaby {
                         stopLullaby()
@@ -680,7 +688,7 @@ private struct XylophoneStudio: View {
                         isPlayingLullaby ? L10n.t("停下来", "Stop") : L10n.t("试听旋律", "Listen"),
                         systemImage: isPlayingLullaby ? "stop.fill" : "play.fill"
                     )
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.82)
                 }
                 .buttonStyle(.ds(isPlayingLullaby ? .warm(Crayon.pink) : .primary, fullWidth: true, height: 50))
@@ -697,7 +705,7 @@ private struct XylophoneStudio: View {
                         playAlong ? L10n.t("退出跟弹", "Exit Guide") : L10n.t("跟光弹", "Play Along"),
                         systemImage: playAlong ? "xmark.circle.fill" : "sparkles"
                     )
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.82)
                 }
                 .buttonStyle(.ds(.warm(playAlong ? Palette.bead : Crayon.caramel), fullWidth: true, height: 50))
@@ -1055,6 +1063,7 @@ private struct RainstickStudio: View {
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var type
     private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var sim: RainstickSimulation
     @State private var layout: RainstickLayout
@@ -1233,22 +1242,27 @@ private struct RainstickStudio: View {
             }
             .frame(minHeight: 330)
 
-            HStack(spacing: 12) {
+            let rainFooterLayout = type.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 12))
+            rainFooterLayout {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("轻倾手机，或手指拨动金珠", "Tilt gently or stir the beads"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.85)
                     Text(chimeMode
                         ? L10n.t("26 颗彩珠 · 撞柱五声音阶风铃", "26 beads · pentatonic peg chimes")
                         : L10n.t("26 颗金珠与彩木珠 · 轻响雨声", "26 golden & pastel wooden beads · soft rain clicks"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.82)
                 }
-                Spacer(minLength: 8)
+                if !type.isAccessibilitySize { Spacer(minLength: 8) }
                 Button {
                     onInteract()
                     TactileEngine.shared.beadClick()
@@ -1378,6 +1392,7 @@ private struct FireflyJarStudio: View {
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var type
     private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var sim: FireflySimulation
     @State private var formation: FireflyFormation
@@ -1586,20 +1601,25 @@ private struct FireflyJarStudio: View {
             .frame(minHeight: 326)
 
             // Tactile studio footer card
-            HStack(spacing: 10) {
+            let fireflyFooterLayout = type.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 10))
+            fireflyFooterLayout {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("轻触牵引萤火，或切换星光阵型", "Touch to beckon or pick a glow shape"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.78)
                     Text(L10n.t("18 只流光萤火 · 五声音阶琶音", "18 fireflies · pentatonic arpeggios"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.78)
                 }
-                Spacer(minLength: 4)
+                if !type.isAccessibilitySize { Spacer(minLength: 4) }
                 Button {
                     onInteract()
                     TactileEngine.shared.beadClick()
@@ -2353,6 +2373,7 @@ private struct ContrastCardStudio: View {
     let dark: Bool
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.dynamicTypeSize) private var type
     @State private var index: Int
     @State private var inverted = false
     @State private var motionMode = true
@@ -2419,8 +2440,11 @@ private struct ContrastCardStudio: View {
                         .background(Capsule().fill(dark ? Color.white.opacity(0.10) : Palette.fill))
                 }
 
-                // 3 compact studio controls
-                HStack(spacing: 6) {
+                // 3 compact studio controls (stacked in AX)
+                let contrastCtrlLayout = type.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 6))
+                contrastCtrlLayout {
                     Button {
                         onInteract()
                         TactileEngine.shared.beadClick()
@@ -2431,7 +2455,7 @@ private struct ContrastCardStudio: View {
                             systemImage: motionMode ? "play.circle.fill" : "pause.circle"
                         )
                         .font(.caption.weight(.bold))
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
                         .minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)
@@ -2450,7 +2474,7 @@ private struct ContrastCardStudio: View {
                     } label: {
                         Label(L10n.t("黑白反色", "Invert"), systemImage: "circle.lefthalf.filled")
                             .font(.caption.weight(.bold))
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? nil : 1)
                             .minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 7)
@@ -2467,7 +2491,7 @@ private struct ContrastCardStudio: View {
                     } label: {
                         Label(L10n.t("全屏展示", "Focus"), systemImage: "arrow.up.left.and.arrow.down.right")
                             .font(.caption.weight(.bold))
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? nil : 1)
                             .minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 7)

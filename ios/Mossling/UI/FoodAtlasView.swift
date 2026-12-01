@@ -206,14 +206,24 @@ struct FoodAtlasView: View {
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(
-                    item: passportPoster,
-                    preview: SharePreview(L10n.t("\(who)的百味护照", "\(who)'s First Foods Passport"))
-                ) {
-                    Image(systemName: "square.and.arrow.up")
+                if app.consented {
+                    ShareLink(
+                        item: passportPoster,
+                        preview: SharePreview(L10n.t("\(who)的百味护照", "\(who)'s First Foods Passport"))
+                    ) {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .disabled(store.loadFailed)
+                    .accessibilityLabel(L10n.t("分享百味护照", "Share First Foods Passport"))
+                } else {
+                    Button {
+                        _ = app.mayKeep()
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .disabled(store.loadFailed)
+                    .accessibilityLabel(L10n.t("分享百味护照", "Share First Foods Passport"))
                 }
-                .disabled(store.loadFailed)
-                .accessibilityLabel(L10n.t("分享百味护照", "Share First Foods Passport"))
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -353,11 +363,13 @@ struct FoodAtlasView: View {
                 Text(subtitle)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(isRetry ? Crayon.ink(Crayon.sunflower) : (candidate.isCommonAllergen ? (dark ? Palette.amber : Crayon.ink(Palette.amber)) : Palette.secondaryText))
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(candidate.name)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .contentShape(Rectangle())
             .onTapGesture {
@@ -612,11 +624,13 @@ struct FoodAtlasView: View {
                     Text(item.name)
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(statusLine)
                         .font(.caption2)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 if rec != nil {
@@ -806,6 +820,7 @@ private struct FoodSpecimenChip: View {
     var justStamped: Bool = false
     let tap: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let tasted = record != nil
@@ -877,20 +892,20 @@ private struct FoodSpecimenChip: View {
                         Text(times >= 2 ? L10n.t("留意·×\(times)", "Watch·×\(times)") : L10n.t("留意", "Watch"))
                             .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                             .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amber))
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
                             .minimumScaleFactor(0.78)
                     } else {
                         Text(times >= 2 ? "×\(times)" : rec.firstTastedDay.md)
                             .font(Typeface.label(11, relativeTo: .caption2, weight: .medium))
                             .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(1)
+                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
                             .minimumScaleFactor(0.78)
                     }
                 } else if item.isCommonAllergen {
                     Text(L10n.t("致敏", "Allergen"))
                         .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                         .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amber))
-                        .lineLimit(1)
+                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.8)
                 }
             }

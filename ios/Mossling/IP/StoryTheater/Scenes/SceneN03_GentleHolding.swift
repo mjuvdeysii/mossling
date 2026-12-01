@@ -84,7 +84,8 @@ struct SceneN03_GentleHolding: View {
                     flat: flat,
                     compact: ctx.compact,
                     lightDirection: CGPoint(x: 0.72, y: -0.68),
-                    secondaryLagDegrees: -ottoLean * 0.25
+                    secondaryLagDegrees: -ottoLean * 0.25,
+                    showGroundShadow: false
                 )
                 .position(ottoCenter)
 
@@ -101,7 +102,8 @@ struct SceneN03_GentleHolding: View {
                     flat: flat,
                     compact: ctx.compact,
                     lightDirection: CGPoint(x: 0.72, y: -0.68),
-                    secondaryLagDegrees: -mossLean * 0.30
+                    secondaryLagDegrees: -mossLean * 0.30,
+                    showGroundShadow: false
                 )
                 .position(mossCenter)
 

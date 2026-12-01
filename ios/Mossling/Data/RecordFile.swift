@@ -1,8 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The family's record file: everything recorded, in the same format as the Android app ("app": "mossling"), so it
-/// moves between the two. Also a table of entries and measurements for a spreadsheet or the doctor.
+/// The family's record file: `json()` writes the canonical iOS nested schema (`"app": "mossling"`, `"mossling": {...}`),
+/// while `load()` imports both iOS nested and Android flat exports (`root["mossling"] == nil`). Also exports readable
+/// summaries (`summary()`) and spreadsheet CSV (`csv()`).
 enum RecordFile {
     private static func safeInt64(_ v: Double) -> Int64 {
         guard v.isFinite else { return 0 }
@@ -73,6 +74,7 @@ enum RecordFile {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let rawApp = root["app"] as? String,
               rawApp.caseInsensitiveCompare("mossling") == .orderedSame else { throw Failure.notOurs }
+        let isAndroidFlat = (root["mossling"] as? [String: Any]) == nil
         let m: [String: Any]
         if let nested = root["mossling"] as? [String: Any] {
             m = nested
@@ -133,29 +135,58 @@ enum RecordFile {
             }
             return out
         }
+        let validTickKinds: Set<String> = [TickKind.did, TickKind.observed, TickKind.vaccine, TickKind.checkup]
+        let validLogTypes: Set<String> = Set(LogType.buttons).union([LogType.play]).subtracting([LogType.growth])
+        func mappedTickKind(_ raw: String) -> String {
+            guard isAndroidFlat else { return raw }
+            switch raw {
+            case "o": return TickKind.observed
+            case "c": return TickKind.checkup
+            default: return raw
+            }
+        }
+        func mappedTickKey(_ rawKey: String, mappedKind: String) -> String {
+            guard isAndroidFlat else { return rawKey }
+            let parts = rawKey.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
+            guard parts.count == 3 else { return rawKey }
+            return "\(parts[0]):\(mappedKind):\(parts[2])"
+        }
+        func validSide(_ raw: Any?) -> String? {
+            guard let side = raw as? String, side == "l" || side == "r" else { return nil }
+            return side
+        }
         let ticks = (try dictArray(m["ticks"]) ?? []).compactMap { t -> Tick? in
-            guard let key = t["key"] as? String, let mo = safeInt(t["month"]), (0...60).contains(mo),
-                  let kind = t["kind"] as? String else { return nil }
+            guard let rawKey = t["key"] as? String, let mo = safeInt(t["month"]), (0...60).contains(mo),
+                  let rawKind = t["kind"] as? String else { return nil }
+            let kind = mappedTickKind(rawKind)
+            guard validTickKinds.contains(kind) else { return nil }
+            let key = mappedTickKey(rawKey, mappedKind: kind)
             return Tick(key: key, month: mo, kind: kind, label: normCR(t["label"] as? String ?? ""), at: validMs(t["at"]) ?? 0)
         }
         var body = JournalFile.Body()
         let savedLogIds = (m["logIds"] as? [Any])?.map { ($0 as? String) ?? "" } ?? []
         var seenLogIDs: Set<UUID> = []
         body.logs = (try dictArray(m["logs"]) ?? []).enumerated().compactMap { idx, o in
-            guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
+            guard let type = o["type"] as? String, validLogTypes.contains(type), let start = validMs(o["start"]) else { return nil }
             let rawEnd = validMs(o["end"])
             let clampedEnd = rawEnd.flatMap { $0 >= start ? $0 : nil }
             let lid = (idx < savedLogIds.count ? UUID(uuidString: savedLogIds[idx]) : nil)
                 ?? (o["id"] as? String).flatMap(UUID.init(uuidString:))
                 ?? UUID()
             guard seenLogIDs.insert(lid).inserted else { return nil }
-            return LogEntry(id: lid, type: type, start: start, end: clampedEnd, amount: safeInt(o["amount"]), side: o["side"] as? String, detail: (o["detail"] as? String).map(normCR))
+            let rawAmt = safeInt(o["amount"])
+            let boundedAmt: Int? = switch type {
+            case LogType.bottle: rawAmt.flatMap { (1...1_000).contains($0) ? $0 : nil }
+            case LogType.temp: rawAmt.flatMap { (300...450).contains($0) ? $0 : nil }
+            default: rawAmt.flatMap { (0...100_000).contains($0) ? $0 : nil }
+            }
+            return LogEntry(id: lid, type: type, start: start, end: clampedEnd, amount: boundedAmt, side: validSide(o["side"]), detail: (o["detail"] as? String).map(normCR))
         }
         body.measures = (try dictArray(m["measures"]) ?? []).compactMap { o in
             guard let at = validMs(o["at"]) else { return nil }
-            let w = posInt(o["weightG"]).flatMap { (200...45_000).contains($0) ? $0 : nil }
-            let l = posInt(o["lengthMm"]).flatMap { (200...1_500).contains($0) ? $0 : nil }
-            let h = posInt(o["headMm"]).flatMap { (150...700).contains($0) ? $0 : nil }
+            let w = posInt(o["weightG"]).flatMap { (400...30_000).contains($0) ? $0 : nil }
+            let l = posInt(o["lengthMm"]).flatMap { (250...1_300).contains($0) ? $0 : nil }
+            let h = posInt(o["headMm"]).flatMap { (200...650).contains($0) ? $0 : nil }
             guard w != nil || l != nil || h != nil else { return nil }
             return Measure(at: at, weightG: w, lengthMm: l, headMm: h)
         }
@@ -169,11 +200,11 @@ enum RecordFile {
         var seenFirstIDs: Set<UUID> = []
         body.firsts = rawFirsts.filter { seenFirstIDs.insert($0.id).inserted }
         let rawTimers: [RunningTimer] = (try dictArray(m["timers"]) ?? []).compactMap { o in
-            guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
+            guard let type = o["type"] as? String, LogType.timed.contains(type), let start = validMs(o["start"]) else { return nil }
             let pausedAt = validMs(o["pausedAt"]).flatMap { $0 >= start ? $0 : nil }
             let sessionIDs = (o["sessionEntryIDs"] as? [String])?.compactMap(UUID.init(uuidString:)) ?? []
             let detached = o["detached"] as? Bool ?? false
-            return RunningTimer(type: type, start: start, side: o["side"] as? String, pausedAt: pausedAt, pausedTotal: max(0, min(7 * 86_400_000, num(o["pausedTotal"]) ?? 0)),
+            return RunningTimer(type: type, start: start, side: validSide(o["side"]), pausedAt: pausedAt, pausedTotal: max(0, min(7 * 86_400_000, num(o["pausedTotal"]) ?? 0)),
                                 carried: max(0, min(7 * 86_400_000, num(o["carried"]) ?? 0)), carriedPause: max(0, min(7 * 86_400_000, num(o["carriedPause"]) ?? 0)),
                                 sessionEntryIDs: sessionIDs, detached: detached)
         }
@@ -316,7 +347,12 @@ enum RecordFile {
         var o = L10n.t("# 摸索台灯 · 成长与照护记录\n\n", "# Moss & Otto · Growth & care record\n\n")
         o += L10n.t("导出时间：\(date(JournalFile.now())) \(time(JournalFile.now()))\n\n", "Exported: \(date(JournalFile.now())) \(time(JournalFile.now()))\n\n")
         o += L10n.t("## 孩子\n\n", "## Child\n\n")
-        o += L10n.t("- 小名：\(app.nickname.isEmpty ? "未填写" : app.nickname)\n", "- Name: \(app.nickname.isEmpty ? "Not set" : app.nickname)\n")
+        let cleanName = app.nickname
+            .replacingOccurrences(of: "\r\n", with: " ")
+            .replacingOccurrences(of: "\r", with: " ")
+            .replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "|", with: L10n.t("／", "/"))
+        o += L10n.t("- 小名：\(cleanName.isEmpty ? "未填写" : cleanName)\n", "- Name: \(cleanName.isEmpty ? "Not set" : cleanName)\n")
         let sexText = app.sex == "girl" ? L10n.t("女", "Girl") : app.sex == "boy" ? L10n.t("男", "Boy") : L10n.t("未填写", "Not set")
         o += L10n.t("- 性别：\(sexText)\n", "- Sex: \(sexText)\n")
         if let b = app.birth, let actual = app.actualAge {
@@ -364,13 +400,13 @@ enum RecordFile {
             for r in sortedFoods {
                 let d = r.firstTastedDay
                 let item = FoodItem.item(id: r.foodId)
-                let name = item?.name ?? r.foodId
-                let cat = item?.category.title ?? ""
+                let name = mdCell(item?.name ?? r.foodId)
+                let cat = mdCell(item?.category.title ?? "")
                 var flags: [String] = []
                 if item?.isCommonAllergen == true { flags.append(L10n.t("常见致敏", "Allergen")) }
                 if r.watchSkin { flags.append(L10n.t("留意反应", "Watch")) }
-                let note = r.note.replacingOccurrences(of: "|", with: pipe).replacingOccurrences(of: "\n", with: " ")
-                o += "| " + String(format: "%04d-%02d-%02d", d.y, d.m, d.d) + " | " + name + " | " + cat + " | " + r.reaction.title + " | \(max(1, r.times)) | " + flags.joined(separator: listSep) + " | " + note + " |\n"
+                let note = mdCell(r.note)
+                o += "| " + String(format: "%04d-%02d-%02d", d.y, d.m, d.d) + " | " + name + " | " + cat + " | " + mdCell(r.reaction.title) + " | \(max(1, r.times)) | " + mdCell(flags.joined(separator: listSep)) + " | " + note + " |\n"
             }
         }
 
@@ -449,17 +485,17 @@ enum RecordFile {
         let playLogs = j.logs.filter { $0.type == LogType.play }.sorted { $0.start < $1.start }
         let codeOf = { (l: LogEntry) in (l.detail ?? "").split(separator: " ").first.map(String.init) ?? "" }
         var playedIn: [Int: [String]] = [:]
-        if let b = app.birth {
+        if app.birth != nil {
             for l in playLogs {
-                guard let m = (0...60).first(where: { l.startDate >= b.plus(months: $0).date && l.startDate < b.plus(months: $0 + 1).date }) else { continue }
-                let name = app.content.play(codeOf(l))?.name ?? String((l.detail ?? "").drop { $0 != " " }.dropFirst())
-                if !(playedIn[m] ?? []).contains(name) { playedIn[m, default: []].append(name) }
+                guard let m = app.developmentalBookMonth(on: Day(l.startDate)) else { continue }
+                let name = mdCell(app.content.play(codeOf(l))?.name ?? String((l.detail ?? "").drop { $0 != " " }.dropFirst()))
+                if !name.isEmpty && !(playedIn[m] ?? []).contains(name) { playedIn[m, default: []].append(name) }
             }
         }
         let logged = Set(playLogs.map(codeOf))
         for t in ticks where t.kind == TickKind.did {
             let code = String(t.key.split(separator: ":").last ?? "")
-            let name = t.label.isEmpty ? code : t.label
+            let name = mdCell(t.label.isEmpty ? code : t.label)
             if !logged.contains(code) && !(playedIn[t.month] ?? []).contains(name) { playedIn[t.month, default: []].append(name) }
         }
         let months = Set(ticks.filter { $0.kind != TickKind.did }.map(\.month)).union(playedIn.keys).sorted()
@@ -469,7 +505,7 @@ enum RecordFile {
                 o += "\n### \(m == 0 ? L10n.t("出生", "Birth") : L10n.t("满 \(m) 个月", m == 1 ? "1 month" : "\(m) months"))\n\n"
                 for (k, name) in kinds {
                     let items = ticks.filter { $0.month == m && $0.kind == k }
-                    let labels: [String] = items.map { (t: Tick) -> String in t.label.isEmpty ? t.key : t.label }
+                    let labels: [String] = items.map { (t: Tick) -> String in mdCell(t.label.isEmpty ? t.key : t.label) }
                     if !items.isEmpty { o += L10n.t("- \(name)：\(labels.joined(separator: listSep))\n", "- \(name): \(labels.joined(separator: listSep))\n") }
                 }
                 if let p = playedIn[m], !p.isEmpty { o += L10n.t("- 一起玩过的活动：\(p.joined(separator: listSep))\n", "- Activities played: \(p.joined(separator: listSep))\n") }
@@ -504,7 +540,7 @@ enum RecordFile {
         func t(_ ms: Double) -> String { hm(Date(timeIntervalSince1970: ms / 1000)) }
         func q(_ v: String) -> String {
             let clean = v.replacingOccurrences(of: "\r\n", with: " ").replacingOccurrences(of: "\r", with: " ")
-            let trimmedFirst = clean.drop(while: { $0.isWhitespace || $0.isNewline }).first
+            let trimmedFirst = clean.drop(while: { $0 == " " || $0 == "\n" }).first
             let safe: String
             if let first = trimmedFirst, first == "=" || first == "+" || first == "-" || first == "@" || first == "\t" {
                 safe = "'" + clean

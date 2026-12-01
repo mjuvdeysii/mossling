@@ -104,13 +104,13 @@ struct SceneA09_MirrorFaces: View {
                 let mirrorFloorY = mirrorFrame.maxY - mirrorFrame.height * 0.05
                 let mirrorOttoCenter = CGPoint(
                     x: mirrorFrame.minX + mirrorFrame.width * 0.30,
-                    y: BespokeStageHelpers.actorCenterY(kind: .otto, size: os * 0.56, groundY: mirrorFloorY, flat: flat)
+                    y: BespokeStageHelpers.actorCenterY(kind: .otto, size: os * 0.62, groundY: mirrorFloorY, flat: flat)
                 )
                 let mirrorMossY = BespokeStageHelpers.actorCenterY(kind: .moss, size: ms * 0.62, groundY: mirrorFloorY, flat: flat) - (mossHopLift / max(1, ms)) * mirrorFrame.height * 0.22
                 ZStack {
                     StoryTheaterActorView(
                         kind: .otto,
-                        size: os * 0.56,
+                        size: os * 0.62,
                         mood: ottoMood,
                         look: CGPoint(x: -ottoLook.x, y: 0.10),
                         lid: dark ? 0.36 : 0.22,

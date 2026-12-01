@@ -53,7 +53,7 @@ struct RootView: View {
     private var isLocked: Bool { app.lock && locked }
 
     private var effective3AMDark: Bool {
-        app.is3AMSanctuaryActive
+        app.is3AMSanctuaryActive && app.theme != .light
     }
 
     private var resolvedDark: Bool {
@@ -259,6 +259,22 @@ struct RootView: View {
                 if !onboarded {
                     router.resetToRoot()
                     savedTab = AppTab.explore.rawValue
+                } else if !isLocked, let u = pendingURL {
+                    pendingURL = nil
+                    open(u)
+                }
+            }
+            .onChange(of: app.consent) { _, next in
+                if next == Consent.version, app.onboarded, !isLocked, let u = pendingURL {
+                    pendingURL = nil
+                    open(u)
+                } else if next == "declined", let u = pendingURL, Self.deepLinkRequiresConsent(u) {
+                    pendingURL = nil
+                }
+            }
+            .onChange(of: app.askConsent) { _, shown in
+                if !shown && !app.consented, let u = pendingURL, Self.deepLinkRequiresConsent(u) {
+                    pendingURL = nil
                 }
             }
             .onChange(of: resolvedDark) { _, dark in
@@ -410,11 +426,19 @@ struct RootView: View {
         }
     }
 
+    private static func deepLinkRequiresConsent(_ url: URL) -> Bool {
+        guard let host = url.host() else { return false }
+        return ["journal", "care", "log"].contains(host)
+    }
+
     private func open(_ url: URL) {
         guard url.scheme == "mossling" else { return }
         handledInitialURL = true
         if isLocked { pendingURL = url; return }
-        guard app.onboarded else { return }
+        guard app.onboarded else {
+            pendingURL = url
+            return
+        }
         deepLinkTask?.cancel()
         deepLinkTask = nil
         router.cancelPendingRoute()
@@ -423,7 +447,13 @@ struct RootView: View {
         app.syncWidgetPick()
         let host = url.host()
         let arg = url.pathComponents.dropFirst().first
+        if Self.deepLinkRequiresConsent(url) && !app.consented {
+            pendingURL = url
+            _ = app.mayKeep()
+            return
+        }
         let hadOpenCover = (journal.focus != nil) || router.showingBedsideLamp || router.showingStorybook
+        router.dismissTabModalsToken &+= 1
         if host != "lamp" { router.showingBedsideLamp = false }
         if host != "book" { router.showingStorybook = false }
         if host != "care" { journal.focus = nil }
@@ -484,31 +514,24 @@ struct RootView: View {
         case "care":
             guard let type = arg, LogType.timed.contains(type), app.mayKeep() else { return }
             guard app.journal else { router.openLamp(); return }
-            let needsSwitch = router.selectedTab != AppTab.lamp.rawValue
-            let needsDismissDelay = hadOpenCover && journal.focus != type
             router.selectedTab = AppTab.lamp.rawValue
             journal.ask = nil
             if journal.focus != type { journal.focus = nil }
             deepLinkTask = Task { @MainActor in
-                if needsDismissDelay { try? await Task.sleep(for: .milliseconds(320)) }
-                else if needsSwitch { try? await Task.sleep(for: .milliseconds(120)) }
-                else { await Task.yield() }
+                try? await Task.sleep(for: .milliseconds(220))
                 guard !Task.isCancelled, !isLocked, router.selectedTab == AppTab.lamp.rawValue else { return }
                 journal.focus = type
             }
         case "log":
             guard let type = arg, LogType.buttons.contains(type), type != LogType.growth, app.mayKeep() else { return }
             guard app.journal else { router.openLamp(); return }
-            let needsSwitch = router.selectedTab != AppTab.lamp.rawValue
             router.lampPath = NavigationPath()
             router.selectedTab = AppTab.lamp.rawValue
             journal.focus = nil
             journal.ask = nil
             journal.jumpToToday &+= 1
             deepLinkTask = Task { @MainActor in
-                if hadOpenCover { try? await Task.sleep(for: .milliseconds(320)) }
-                else if needsSwitch { try? await Task.sleep(for: .milliseconds(140)) }
-                else { await Task.yield() }
+                try? await Task.sleep(for: .milliseconds(220))
                 guard !Task.isCancelled, !isLocked, router.selectedTab == AppTab.lamp.rawValue else { return }
                 journal.ask = type
             }
@@ -1049,6 +1072,16 @@ final class TabBarIconCache {
             }
         }
 
+        // 3. Saucer-free white-rimmed die-cut open storybook + golden bead for `留念` (`ic_book_pages_fill.webp`)
+        if sticker == "ic_book_pages_fill.webp" {
+            if let bookCG = Self.loadKeepsakesBookCG(style: style),
+               let rendered = Self.renderDieCutStickerTabCG(from: bookCG, quiet: !selected) {
+                let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
+                cache[key] = img
+                return img
+            }
+        }
+
         // 3. Fallback for any custom bundled sticker
         let fileName = style == .flat ? ("2d_" + sticker) : sticker
         guard let url = Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: "art"),
@@ -1090,6 +1123,111 @@ final class TabBarIconCache {
         guard let url = Bundle.main.url(forResource: "ip_otto_idle.webp", withExtension: nil, subdirectory: "art"),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         return CGImageSourceCreateImageAtIndex(src, 0, nil)
+    }
+
+    private static func loadKeepsakesBookCG(style: ArtStyle) -> CGImage? {
+        let flat = (style == .flat)
+        let view = ZStack {
+            // Soft outer warm terracotta book cover board
+            RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: flat
+                            ? [Color(hex: 0xD98B68), Color(hex: 0xBA6848)]
+                            : [Color(hex: 0xE69A76), Color(hex: 0xC66F4D)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                        .strokeBorder(flat ? Color(hex: 0x6A4331).opacity(0.65) : Color.white.opacity(0.28), lineWidth: flat ? 1.1 : 0.8)
+                )
+                .frame(width: 23, height: 17)
+                .offset(y: 1.5)
+
+            // Twin cream open storybook spreads
+            HStack(spacing: 1.4) {
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 2.5,
+                    bottomLeadingRadius: 2.5,
+                    bottomTrailingRadius: 4,
+                    topTrailingRadius: 4,
+                    style: .continuous
+                )
+                .fill(
+                    LinearGradient(
+                        colors: [Color(hex: 0xFFFDF8), Color(hex: 0xF3E6CE)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .overlay(alignment: .leading) {
+                    VStack(spacing: 2.2) {
+                        Capsule().fill(Color(hex: 0xC7B49B).opacity(0.75)).frame(width: 6, height: 1.2)
+                        Capsule().fill(Color(hex: 0xC7B49B).opacity(0.55)).frame(width: 5, height: 1.2)
+                    }
+                    .padding(.leading, 2.2)
+                }
+
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 4,
+                    bottomLeadingRadius: 4,
+                    bottomTrailingRadius: 2.5,
+                    topTrailingRadius: 2.5,
+                    style: .continuous
+                )
+                .fill(
+                    LinearGradient(
+                        colors: [Color(hex: 0xF5E9D3), Color(hex: 0xFFFDF8)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .overlay(alignment: .trailing) {
+                    VStack(spacing: 2.2) {
+                        Capsule().fill(Color(hex: 0x7BA58B).opacity(0.85)).frame(width: 5.5, height: 1.2)
+                        Capsule().fill(Color(hex: 0xC7B49B).opacity(0.55)).frame(width: 6, height: 1.2)
+                    }
+                    .padding(.trailing, 2.2)
+                }
+            }
+            .frame(width: 19.5, height: 14.5)
+            .overlay {
+                Rectangle()
+                    .fill(Color(hex: 0xA88D6E).opacity(0.38))
+                    .frame(width: 0.9, height: 14)
+            }
+            .overlay {
+                if flat {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .strokeBorder(Color(hex: 0x6A4331).opacity(0.42), lineWidth: 0.8)
+                }
+            }
+
+            // Signature golden milestone bead crest at upper book spine
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: flat
+                            ? [Color(hex: 0xFCE08B), Color(hex: 0xDDA018)]
+                            : [Color(hex: 0xFFF7CE), Color(hex: 0xF3BE38), Color(hex: 0xB87708)],
+                        center: UnitPoint(x: 0.35, y: 0.30),
+                        startRadius: 0.3,
+                        endRadius: 4.5
+                    )
+                )
+                .overlay(
+                    Circle().strokeBorder(flat ? Color(hex: 0x6A4331).opacity(0.55) : Color.white.opacity(0.65), lineWidth: 0.7)
+                )
+                .frame(width: 6.8, height: 6.8)
+                .offset(y: -5.5)
+        }
+        .frame(width: 26, height: 26)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 3.0
+        renderer.isOpaque = false
+        return renderer.cgImage
     }
 
     private static func renderDieCutStickerTabCG(from cg: CGImage, quiet: Bool) -> CGImage? {

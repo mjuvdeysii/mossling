@@ -373,7 +373,7 @@ final class ToyboxAudioEngine {
 
     /// Plays a gentle 4-note cascading pentatonic arpeggio for Firefly swirls & formation shifts.
     func playFireflyArpeggio(ascending: Bool = true) {
-        guard !isTestHost else { return }
+        guard !isTestHost, !FirstVoiceController.shared.isRecording else { return }
         routeSilenced = false
         isInterrupted = false
         arpeggioTask?.cancel()
@@ -388,7 +388,7 @@ final class ToyboxAudioEngine {
                 }
             }
             for y in steps {
-                guard !Task.isCancelled, let self, !self.routeSilenced, !self.isInterrupted else { break }
+                guard !Task.isCancelled, let self, !self.routeSilenced, !self.isInterrupted, !FirstVoiceController.shared.isRecording else { break }
                 if let buf = self.chimeBuffer(normalizedY: y),
                    let player = self.nextPlayer(userInitiated: false),
                    self.engine?.isRunning == true {
@@ -472,6 +472,7 @@ final class ToyboxAudioEngine {
             FirstVoiceController.shared.stopPlayback(deactivateSession: false)
         }
         SpeechReader.activeReader?.stop(deactivateSession: false)
+        TactileEngine.shared.stopAudioForSessionHandoff()
         registerObserversIfNeeded()
         if let e = engine {
             if e.isRunning { return true }
@@ -604,6 +605,7 @@ final class ToyboxAudioEngine {
                 self.engine = nil
                 self.players = []
                 self.sessionActivated = false
+                self.isInterrupted = false
                 self.startedOnExternalRoute = false
                 if droppedExternal {
                     self.routeSilenced = true

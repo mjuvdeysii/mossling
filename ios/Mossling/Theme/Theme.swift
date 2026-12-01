@@ -402,9 +402,9 @@ extension View {
         frame(minWidth: minSize, minHeight: minSize).contentShape(Rectangle())
     }
 
-    /// Expands compact capsule/chip tap regions to Apple HIG 44pt minimum layout height so hit-testing never clips.
+    /// Expands compact capsule/chip tap regions to Apple HIG 44pt minimum layout bounds so hit-testing never clips.
     func pillHitTarget(_ minHeight: CGFloat = LayoutSpec.hitMin) -> some View {
-        frame(minHeight: minHeight).contentShape(Rectangle())
+        frame(minWidth: minHeight, minHeight: minHeight).contentShape(Rectangle())
     }
 }
 
@@ -1086,7 +1086,8 @@ struct VinylButton: ButtonStyle {
                         }
                     }
                 }
-                .contentShape(shape.inset(by: large ? 0 : -4))
+                .frame(minWidth: LayoutSpec.hitMin, minHeight: large ? LayoutSpec.ctaPrimaryHeight : LayoutSpec.hitMin)
+                .contentShape(Rectangle())
                 .opacity(enabled ? (pressed && reduce ? 0.78 : 1) : 0.45)
                 .scaleEffect(!reduce && pressed ? 0.972 : 1)
                 .animation(reduce ? nil : .spring(response: 0.22, dampingFraction: 0.65), value: pressed)
@@ -1131,7 +1132,8 @@ struct VinylButton: ButtonStyle {
                         )
                     }
                 }
-                .contentShape(shape.inset(by: large ? 0 : -4))
+                .frame(minWidth: LayoutSpec.hitMin, minHeight: large ? LayoutSpec.ctaPrimaryHeight : LayoutSpec.hitMin)
+                .contentShape(Rectangle())
                 .opacity(enabled ? (pressed && reduce ? 0.78 : 1) : 0.45)
                 .offset(y: !reduce && pressed ? 1.6 : 0)
                 .scaleEffect(x: !reduce && pressed ? 1.025 : 1, y: !reduce && pressed ? 0.94 : 1, anchor: .bottom)

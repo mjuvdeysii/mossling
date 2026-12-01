@@ -166,11 +166,16 @@ final class AppRouter {
     var showingStorybook = false
     var expandLampLedgerToken: Int = 0
     var pendingExpandLampLedger = false
+    var dismissTabModalsToken: Int = 0
+    private(set) var pendingJumpToToday = false
     private var pendingRouteTask: Task<Void, Never>?
+    private var askTask: Task<Void, Never>?
 
     func cancelPendingRoute() {
         pendingRouteTask?.cancel()
         pendingRouteTask = nil
+        askTask?.cancel()
+        askTask = nil
     }
 
     func consumePendingExpandLampLedger() -> Bool {
@@ -178,10 +183,51 @@ final class AppRouter {
         return pendingExpandLampLedger
     }
 
+    func consumePendingJumpToToday() -> Bool {
+        guard pendingJumpToToday else { return false }
+        pendingJumpToToday = false
+        return true
+    }
+
+    /// Opens the Lamp tab cleanly to today and schedules the sheet for `type` on the shared router so source-view disappearance cannot cancel it.
+    func openLampForAsk(_ type: String, journal: JournalStore, app: AppModel) {
+        guard app.mayKeep() else { return }
+        guard app.journal else {
+            openLamp(nil)
+            return
+        }
+        askTask?.cancel()
+        pendingRouteTask?.cancel()
+        pendingRouteTask = nil
+        showingBedsideLamp = false
+        showingStorybook = false
+        dismissTabModalsToken &+= 1
+        let needsSwitch = selectedTab != AppTab.lamp.rawValue
+        let atRoot = lampPath.isEmpty
+        selectedTab = AppTab.lamp.rawValue
+        lampPath = NavigationPath()
+        journal.focus = nil
+        journal.ask = nil
+        pendingJumpToToday = true
+        journal.jumpToToday &+= 1
+        askTask = Task { @MainActor [weak self] in
+            if needsSwitch || !atRoot {
+                try? await Task.sleep(for: .milliseconds(180))
+            } else {
+                await Task.yield()
+            }
+            guard !Task.isCancelled, !app.appLocked, self?.selectedTab == AppTab.lamp.rawValue else { return }
+            journal.ask = type
+        }
+    }
+
     func resetToRoot() {
         pendingRouteTask?.cancel()
         pendingRouteTask = nil
+        askTask?.cancel()
+        askTask = nil
         pendingExpandLampLedger = false
+        pendingJumpToToday = false
         showingBedsideLamp = false
         showingStorybook = false
         explorePath = NavigationPath()

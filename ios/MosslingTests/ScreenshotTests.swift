@@ -2415,5 +2415,20 @@ final class ScreenshotTests: XCTestCase {
         m.content = (try? Content.load(english: true)) ?? m.content
         shot("78_wallpaper_sheet_en", height: 852, width: 393,
              ActivityWallpaperSheet(initialMonth: 4).environment(m).environment(store).fontDesign(.rounded))
+
+        // 4. Round 4 visual regressions: 375pt 4-Tab shell (saucer-free Keepsakes book), 375pt past-day LampHub header, and HandoverSheet genuine Moss & Otto PassingLanternArt
+        let yesterday = m.today.plus(days: -1)
+        shot("78_375_lamp_past_day_en", height: 667, width: 375,
+             hostTab(LampHubView(path: .constant(NavigationPath()), initialDay: yesterday, initialQuickNight3AM: false)))
+
+        L10n.overrideEnglish = false
+        m.nickname = "小满"
+        m.content = (try? Content.load(english: false)) ?? m.content
+        shot("78_375_tab_shell_zh", height: 667, width: 375, tabShell(selected: 2))
+        shot("78_handover_lantern_zh", height: 852, width: 393,
+             HandoverSheet(day: m.today, previewNow: threeAM, initialNote: "刚拍完嗝，准备小睡", initialPassProgress: 0.72)
+                .environment(m)
+                .environment(store)
+                .fontDesign(.rounded))
     }
 }

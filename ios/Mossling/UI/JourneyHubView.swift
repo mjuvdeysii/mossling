@@ -945,19 +945,29 @@ struct JourneyHubView: View {
 
                 HStack(spacing: 8) {
                     if let img = renderedDigestImage {
-                        ShareLink(
-                            item: Image(uiImage: img),
-                            preview: SharePreview(
-                                L10n.t("\(babyName)的\(digestPeriod.title)成长小报", "\(babyName)'s \(digestPeriod.title) Keepsake"),
-                                image: Image(uiImage: img)
-                            )
-                        ) {
-                            Label(L10n.t("保存图片或发给家人", "Save or Share Poster"), systemImage: "square.and.arrow.up")
-                                .dsPill(.primary, height: 42, fullWidth: true)
+                        if app.consented {
+                            ShareLink(
+                                item: Image(uiImage: img),
+                                preview: SharePreview(
+                                    L10n.t("\(babyName)的\(digestPeriod.title)成长小报", "\(babyName)'s \(digestPeriod.title) Keepsake"),
+                                    image: Image(uiImage: img)
+                                )
+                            ) {
+                                Label(L10n.t("保存图片或发给家人", "Save or Share Poster"), systemImage: "square.and.arrow.up")
+                                    .dsPill(.primary, height: 42, fullWidth: true)
+                            }
+                            .buttonStyle(.toy)
+                        } else {
+                            Button {
+                                _ = app.mayKeep()
+                            } label: {
+                                Label(L10n.t("保存图片或发给家人", "Save or Share Poster"), systemImage: "square.and.arrow.up")
+                            }
+                            .buttonStyle(.ds(.primary, fullWidth: true, height: 42))
                         }
-                        .buttonStyle(.toy)
                     } else {
                         Button {
+                            guard app.mayKeep() else { return }
                             TactileEngine.shared.goldChime()
                             let renderer = ImageRenderer(
                                 content: growthDigestPosterBody(digest: digest, babyName: babyName, dark: false)

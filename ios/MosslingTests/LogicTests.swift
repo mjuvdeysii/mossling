@@ -5438,4 +5438,68 @@ final class LogicTests: XCTestCase {
         XCTAssertGreaterThan(handoverWeb.ac?.count ?? 0, 60)
         XCTAssertLessThanOrEqual(handoverWeb.ac?.count ?? 0, 96)
     }
+
+    @MainActor
+    func testRound4AuditRemediationSuite() throws {
+        // 1. Android flat backup import translates TickKind "o" -> "c" (observed) and "c" -> "k" (checkup) and filters unknown types
+        JournalFile.beginTest()
+        defer { JournalFile.endTest() }
+        let app = AppModel(defaults: UserDefaults(suiteName: "r4-android-\(UUID().uuidString)")!)
+        let journal = JournalStore()
+        let sampleMs = Day(y: 2026, m: 11, d: 15).date.timeIntervalSince1970 * 1000
+        let androidFlatPayload: [String: Any] = [
+            "app": "Mossling",
+            "version": 1,
+            "ticks": [
+                ["key": "3:o:smile", "month": 3, "kind": "o", "label": "Smiles back", "at": sampleMs],
+                ["key": "3:c:visit", "month": 3, "kind": "c", "label": "3m checkup", "at": sampleMs],
+                ["key": "3:bogus:drop", "month": 3, "kind": "bogus", "label": "Invalid", "at": sampleMs]
+            ],
+            "logs": [
+                ["type": LogType.bottle, "start": sampleMs, "amount": 120, "side": "invalid"],
+                ["type": "unknown_type", "start": sampleMs]
+            ],
+            "timers": [
+                ["type": LogType.nurse, "start": sampleMs, "side": "l"],
+                ["type": LogType.diaper, "start": sampleMs]
+            ]
+        ]
+        let flatData = try JSONSerialization.data(withJSONObject: androidFlatPayload)
+        try RecordFile.load(flatData, into: app, journal: journal)
+        XCTAssertEqual(app.ticks["3:c:smile"]?.kind, TickKind.observed)
+        XCTAssertEqual(app.ticks["3:k:visit"]?.kind, TickKind.checkup)
+        XCTAssertNil(app.ticks["3:bogus:drop"])
+        XCTAssertEqual(journal.logs.count, 1)
+        XCTAssertNil(journal.logs.first?.side)
+        XCTAssertEqual(journal.timers.count, 1)
+        XCTAssertEqual(journal.timers.first?.type, LogType.nurse)
+
+        // 2. RecordFile.csv escapes leading tab formula payloads (`\t=1+1`) with a leading single quote
+        var csvBody = JournalFile.Body()
+        csvBody.logs = [LogEntry(type: LogType.note, start: sampleMs, detail: "\t=1+1")]
+        let csvText = String(decoding: RecordFile.csv(csvBody), as: UTF8.self)
+        XCTAssertTrue(csvText.contains("'\t=1+1"))
+
+        // 3. SourceCitationClassifier.resolvedURLString fixes WHO-ECD ISBN typo & EN /zh/ path
+        XCTAssertEqual(
+            SourceCitationClassifier.resolvedURLString(from: "https://www.who.int/publications/i/item/97892400020986", isEnglish: true),
+            "https://www.who.int/publications/i/item/9789240002098"
+        )
+        XCTAssertEqual(
+            SourceCitationClassifier.resolvedURLString(from: "https://www.who.int/zh/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more", isEnglish: true),
+            "https://www.who.int/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more"
+        )
+        XCTAssertEqual(
+            SourceCitationClassifier.resolvedURLString(from: "https://www.who.int/zh/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more", isEnglish: false),
+            "https://www.who.int/zh/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more"
+        )
+
+        // 4. HandoverWebCodec avoids benign false positives ("vital", "drops blocks", "两颗蓝莓") while redacting clinical terms
+        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("Play is vital for growth"))
+        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("Baby drops wooden blocks"))
+        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("下午吃了两颗蓝莓"))
+        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("Ibuprofen 2.5ml"))
+        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("布洛芬混悬液 2ml"))
+        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("耳温 38.5℃"))
+    }
 }

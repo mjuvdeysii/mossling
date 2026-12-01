@@ -21,7 +21,6 @@ struct LampScene: View {
     @State private var awake = false
     @State private var mossLook = CGPoint(x: 0.2, y: 0.5)
     @State private var mossLean = 0.0
-    @State private var reach = false
     @State private var delighted = false
     @State private var ottoLid: Double? = 0.85
     @State private var ottoLean = 0.0
@@ -164,7 +163,7 @@ struct LampScene: View {
         }
         played = true
         light = 0; awake = false
-        mossLook = CGPoint(x: 0.2, y: 0.5); mossLean = 0; reach = false; delighted = false
+        mossLook = CGPoint(x: 0.2, y: 0.5); mossLean = 0; delighted = false
         ottoLid = 0.85; ottoLean = 0; ottoLook = CGPoint(x: -0.6, y: 0.5); wobble = 0
 
         func wait(_ ms: Int) async -> Bool {
@@ -181,7 +180,7 @@ struct LampScene: View {
         guard await wait(MascotStyle.moss.glanceMs + 40) else { finalFrame(); return }
         mossLook = CGPoint(x: 0.95, y: 0.55); ottoLook = CGPoint(x: -0.9, y: 0.7)   // two quick looks at the rings
         guard await wait(500) else { finalFrame(); return }
-        mossLean = MascotStyle.moss.tiltDegrees; reach = true            // leans in and touches
+        mossLean = MascotStyle.moss.tiltDegrees                           // leans in and touches
         guard await wait(260) else { finalFrame(); return }
         for a in [9.0, -6, 3.5, -1.5, 0] {
             wobble = a
@@ -189,7 +188,7 @@ struct LampScene: View {
         }     // the top ring wobbles
         ottoLean = -MascotStyle.otto.tiltDegrees                          // Otto leans gently with the lamp
         guard await wait(520) else { finalFrame(); return }
-        reach = false; mossLean = 0
+        mossLean = 0
         delighted = true; mossLook = CGPoint(x: 0.95, y: -0.2)            // turns to Otto, delighted
         guard await wait(450) else { finalFrame(); return }
         ottoLook = CGPoint(x: -0.95, y: 0.1); ottoLid = 1                 // one slow blink back
@@ -201,7 +200,7 @@ struct LampScene: View {
     }
 
     private func finalFrame() {
-        light = 1; awake = true; ottoLid = nil; reach = false; mossLean = 0; ottoLean = 0; wobble = 0; delighted = false
+        light = 1; awake = true; ottoLid = nil; mossLean = 0; ottoLean = 0; wobble = 0; delighted = false
         settleLooks()
     }
 

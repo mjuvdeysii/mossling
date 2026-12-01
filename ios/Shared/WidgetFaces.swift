@@ -679,7 +679,8 @@ struct QuickCareFace: View {
     var body: some View {
         let day = Day(date)
         let startMs = day.date.timeIntervalSince1970 * 1000
-        let todayDiapers = body_.logs.filter { $0.type == LogType.diaper && $0.start >= startMs }
+        let nextStartMs = day.plus(days: 1).date.timeIntervalSince1970 * 1000
+        let todayDiapers = body_.logs.filter { $0.type == LogType.diaper && $0.start >= startMs && $0.start < nextStartMs }
         let wetCount = todayDiapers.filter { $0.detail == "wet" || $0.detail == "both" }.count
         let dirtyCount = todayDiapers.filter { $0.detail == "dirty" || $0.detail == "both" }.count
         let recent = Self.recentDiaper(in: body_.logs, now: date)

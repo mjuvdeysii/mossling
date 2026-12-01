@@ -536,6 +536,7 @@ final class SoundscapeEngine {
             FirstVoiceController.shared.stopPlayback(deactivateSession: false)
         }
         SpeechReader.activeReader?.stop(deactivateSession: false)
+        TactileEngine.shared.stopAudioForSessionHandoff()
         if secondary == kind {
             secondary = nil
             dsp.layerTargetMix = 0
@@ -695,6 +696,8 @@ final class SoundscapeEngine {
             let eng = AVAudioEngine()
             let sr = session.sampleRate > 0 ? session.sampleRate : 44_100
             guard let format = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2) else {
+                active = nil
+                secondary = nil
                 teardownAudioGraph(deactivateSession: true)
                 return false
             }
@@ -722,6 +725,8 @@ final class SoundscapeEngine {
             syncDSPSecondaryLayer()
             return true
         } catch {
+            active = nil
+            secondary = nil
             teardownAudioGraph(deactivateSession: true)
             return false
         }

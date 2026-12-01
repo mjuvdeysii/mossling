@@ -319,20 +319,38 @@ struct RhythmDialCard: View {
                 }
                 Spacer(minLength: 4)
                 spanPicker(dark: dark)
-                ShareLink(
-                    item: exportItem,
-                    preview: SharePreview(L10n.t("摸索台灯 · 昼夜节律印画", "Moss & Otto · Rhythm Print"))
-                ) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.accent)
-                        .frame(width: 32, height: 32)
-                        .background(Circle().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
-                        .overlay(Circle().strokeBorder(Palette.accent.opacity(dark ? 0.34 : 0.20), lineWidth: 0.5))
-                        .contentShape(Circle().inset(by: -6))
+                if app.consented {
+                    ShareLink(
+                        item: exportItem,
+                        preview: SharePreview(L10n.t("摸索台灯 · 昼夜节律印画", "Moss & Otto · Rhythm Print"))
+                    ) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(width: 32, height: 32)
+                            .background(Circle().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
+                            .overlay(Circle().strokeBorder(Palette.accent.opacity(dark ? 0.34 : 0.20), lineWidth: 0.5))
+                            .frame(minWidth: LayoutSpec.hitMin, minHeight: LayoutSpec.hitMin)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.toy)
+                    .accessibilityLabel(L10n.t("分享昼夜节律印画", "Share Rhythm Print"))
+                } else {
+                    Button {
+                        _ = app.mayKeep()
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.accent)
+                            .frame(width: 32, height: 32)
+                            .background(Circle().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
+                            .overlay(Circle().strokeBorder(Palette.accent.opacity(dark ? 0.34 : 0.20), lineWidth: 0.5))
+                            .frame(minWidth: LayoutSpec.hitMin, minHeight: LayoutSpec.hitMin)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.toy)
+                    .accessibilityLabel(L10n.t("分享昼夜节律印画", "Share Rhythm Print"))
                 }
-                .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t("分享昼夜节律印画", "Share Rhythm Print"))
             }
 
             // Interactive 24-Hour Astrolabe Canvas

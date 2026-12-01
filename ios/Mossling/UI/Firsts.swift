@@ -786,13 +786,22 @@ struct FirstsView: View {
         .toolbar {
             if !j.firsts.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(
-                        item: posterItem,
-                        preview: SharePreview(L10n.t("\(who) · 第一次纪念手账", "\(who) · Firsts Keepsake"))
-                    ) {
-                        Image(systemName: "square.and.arrow.up")
+                    if app.consented {
+                        ShareLink(
+                            item: posterItem,
+                            preview: SharePreview(L10n.t("\(who) · 第一次纪念手账", "\(who) · Firsts Keepsake"))
+                        ) {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                        .accessibilityLabel(L10n.t("分享第一次纪念长卷", "Share Firsts keepsake print"))
+                    } else {
+                        Button {
+                            _ = app.mayKeep()
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                        .accessibilityLabel(L10n.t("分享第一次纪念长卷", "Share Firsts keepsake print"))
                     }
-                    .accessibilityLabel(L10n.t("分享第一次纪念长卷", "Share Firsts keepsake print"))
                 }
             }
         }
@@ -856,8 +865,8 @@ struct FirstsView: View {
                     .fixedSize(horizontal: true, vertical: false)
                 Text(L10n.t("个第一次", j.firsts.count == 1 ? "first" : "firsts"))
                     .font(.headline)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
             }
             if photoCount > 0 || voiceCount > 0 {
                 WrapLayout(spacing: 6) {
@@ -867,8 +876,8 @@ struct FirstsView: View {
                             systemImage: "photo.fill"
                         )
                         .font(.caption2.weight(.bold))
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
                         .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -880,8 +889,8 @@ struct FirstsView: View {
                             systemImage: "waveform"
                         )
                         .font(.caption2.weight(.bold))
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
                         .foregroundStyle(dark ? Crayon.tangerine : Crayon.ink(Crayon.tangerine))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -902,7 +911,8 @@ struct FirstsView: View {
                         Text(prefix + title)
                             .font(.footnote)
                             .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(1)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                             .truncationMode(.tail)
                         Text(dayText)
                             .font(.caption)

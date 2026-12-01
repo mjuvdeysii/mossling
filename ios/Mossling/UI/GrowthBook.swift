@@ -17,13 +17,15 @@ struct BookPage {
     var empty: Bool { plays.isEmpty && observed == 0 && measure == nil && days == 0 && notes.isEmpty && firsts.isEmpty }
 
     static func all(_ app: AppModel, _ j: JournalStore) -> [BookPage] {
+        // Chronological chapters 0...actualAge.bookMonth preserve NICU / pre-EDD care, measures, and Firsts from actual birth onward.
         guard let birth = app.birth, let maxMonth = app.actualAge?.bookMonth ?? app.babyMonth else { return [] }
         let now = Date()
         let endOfToday = app.today.plus(days: 1).date
         let cutoff = max(now, endOfToday)
         let allSleeps = j.logs.filter { $0.type == LogType.sleep }
         return (0...maxMonth).reversed().map { m in
-            let from = birth.plus(months: m).date, to = min(birth.plus(months: m + 1).date, cutoff)
+            let from = birth.plus(months: m).date
+            let to = max(from, min(birth.plus(months: m + 1).date, cutoff))
             let a = from.timeIntervalSince1970 * 1000, b = to.timeIntervalSince1970 * 1000
             let logs = j.logs.filter { $0.start >= a && $0.start < b }
             var times: [String: Int] = [:], order: [String] = []
