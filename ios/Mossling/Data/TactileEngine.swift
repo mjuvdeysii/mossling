@@ -63,7 +63,7 @@ final class TactileEngine {
               !quietNight,
               !SoundscapeEngine.shared.ownsPlaybackSession,
               !(SpeechReader.activeReader?.isSpeaking ?? false),
-              !ToyboxAudioEngine.shared.isPlaying,
+              !ToyboxAudioEngine.shared.ownsPlaybackSession,
               !FirstVoiceController.shared.isRecording,
               FirstVoiceController.shared.playingID == nil else { return }
         fireSound(cue)
@@ -264,7 +264,7 @@ final class TactileEngine {
               FirstVoiceController.shared.playingID == nil,
               !SoundscapeEngine.shared.ownsPlaybackSession,
               !(SpeechReader.activeReader?.isSpeaking ?? false),
-              !ToyboxAudioEngine.shared.isPlaying else { return nil }
+              !ToyboxAudioEngine.shared.ownsPlaybackSession else { return nil }
         if let p = player, let e = audioEngine {
             if !e.isRunning {
                 do { try e.start() } catch { teardownAudio(); return nil }

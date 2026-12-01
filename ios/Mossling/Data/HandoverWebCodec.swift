@@ -114,7 +114,7 @@ enum HandoverWebCodec {
             d: String(snapshot.dateLabel.prefix(24)),
             t: String(snapshot.timeLabel.prefix(12)),
             ts: Int64(now.timeIntervalSince1970 * 1000),
-            ac: snapshot.activeTimerLine.map { String($0.prefix(60)) },
+            ac: snapshot.activeTimerLine.map { String($0.prefix(96)) },
             f1: String(snapshot.lastFeedHeadline.prefix(32)),
             f2: String(snapshot.lastFeedDetail.prefix(48)),
             fts: snapshot.feedTimestampSec,

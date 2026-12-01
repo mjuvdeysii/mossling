@@ -280,7 +280,7 @@ enum GrowthYearbookPDF {
                 )
                 let fullH = ceil(box.height) + 2
                 let maxPageBodyH = bottomLimit - 46
-                if fullH <= maxPageBodyH {
+                if fullH + spacingAfter <= maxPageBodyH {
                     ensureSpace(fullH + spacingAfter)
                     ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: fullH), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
                     y += fullH + spacingAfter
@@ -372,7 +372,12 @@ enum GrowthYearbookPDF {
             }
 
             for sec in sections.dropFirst() {
-                ensureSpace(64)
+                let firstBulletH: CGFloat = sec.lines.first.map { firstLine in
+                    let b = NSAttributedString(string: "• " + firstLine, attributes: bodyAttr)
+                        .boundingRect(with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+                    return min(ceil(b.height) + 2, 36)
+                } ?? 0
+                ensureSpace(34 + firstBulletH + 16)
                 let cg = ctx.cgContext
                 cg.setStrokeColor(UIColor(red: 0.85, green: 0.82, blue: 0.77, alpha: 1).cgColor)
                 cg.setLineWidth(0.75)

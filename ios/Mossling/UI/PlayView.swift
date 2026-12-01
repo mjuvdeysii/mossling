@@ -201,7 +201,7 @@ struct PlayView: View {
                 }
                 .padding(.horizontal, LayoutSpec.pageH)
                 .padding(.top, 6)
-                .padding(.bottom, 18)
+                .padding(.bottom, 28)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -264,8 +264,17 @@ struct PlayView: View {
                 }
                 .buttonStyle(.vinyl(Crayon.teal))
                 .padding(.horizontal, 20)
-                .padding(.top, 6)
-                .padding(.bottom, 6)
+                .padding(.top, 10)
+                .padding(.bottom, 8)
+                .background {
+                    (dark ? Palette.lampPage : Palette.background).opacity(0.97)
+                        .ignoresSafeArea(edges: .bottom)
+                }
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(DS.Surface.hairline(dark: dark))
+                        .frame(height: 0.75)
+                }
             }
         }
         .fullScreenCover(isPresented: $dimVeil) {
@@ -310,6 +319,7 @@ struct PlayView: View {
                     .font(.headline)
                     .lineLimit(1)
                     .opacity(scrolled ? 1 : 0)
+                    .accessibilityHidden(!scrolled)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -825,21 +835,23 @@ struct MatSideCoPlayView: View {
             .padding(.horizontal, 16)
             .padding(.top, 8)
 
-            StorybookSpineScrubber(
-                total: play.steps.count,
-                current: currentStep,
-                scrubPhase: $scrubPhase,
-                dark: dark
-            ) { idx in
-                stopMatAutoPlay()
-                onSelectStep(idx)
-            }
-            .padding(.horizontal, 16)
-            .onChange(of: scrubPhase) { _, p in
-                if p != nil { stopMatAutoPlay() }
-            }
-            .onDisappear {
-                stopMatAutoPlay()
+            if play.steps.count > 1 {
+                StorybookSpineScrubber(
+                    total: play.steps.count,
+                    current: currentStep,
+                    scrubPhase: $scrubPhase,
+                    dark: dark
+                ) { idx in
+                    stopMatAutoPlay()
+                    onSelectStep(idx)
+                }
+                .padding(.horizontal, 16)
+                .onChange(of: scrubPhase) { _, p in
+                    if p != nil { stopMatAutoPlay() }
+                }
+                .onDisappear {
+                    stopMatAutoPlay()
+                }
             }
 
             ScrollView {
@@ -1230,11 +1242,16 @@ private struct StorybookSpineScrubber: View {
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment:
-                    let next = min(count - 1, activeStep + 1)
-                    if next != current { pick(next) }
+                    guard current < count else { break }
+                    let next = activeStep + 1
+                    if next < count { pick(next) }
                 case .decrement:
-                    let prev = max(0, activeStep - 1)
-                    if prev != current { pick(prev) }
+                    if current >= count {
+                        pick(max(0, count - 1))
+                    } else {
+                        let prev = activeStep - 1
+                        if prev >= 0 { pick(prev) }
+                    }
                 @unknown default: break
                 }
             }
@@ -1451,6 +1468,7 @@ private struct FinishedCard: View {
     var onReplay: (() -> Void)? = nil
 
     @Environment(\.girlArt) private var girl
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let lastArt = ArtIndex.shared.steps(play.code).last
@@ -1543,7 +1561,11 @@ private struct FinishedCard: View {
             }
             .frame(height: 88)
 
-            HStack(alignment: .center, spacing: 10) {
+            let bottomLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+
+            bottomLayout {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(L10n.t("这一页玩完啦", "Page Complete"))
                         .font(.headline.weight(.bold))
@@ -1553,7 +1575,7 @@ private struct FinishedCard: View {
                         .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 4)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
                 if let onReplay {
                     Button(action: onReplay) {
                         Label(L10n.t("再玩一遍", "Play Again"), systemImage: "arrow.counterclockwise")

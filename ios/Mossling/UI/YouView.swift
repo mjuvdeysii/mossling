@@ -812,56 +812,58 @@ private struct StudioColophonCard: View {
 
     var body: some View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
-        let layout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+        let brandBlock = HStack(alignment: .center, spacing: 10) {
+            Image("MostoWorksMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 34, height: 34)
+                .clipShape(RoundedRectangle(cornerRadius: 8.5, style: .continuous))
+                .accessibilityHidden(true)
 
-        layout {
-            HStack(alignment: .center, spacing: 10) {
-                Image("MostoWorksMark")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 34, height: 34)
-                    .clipShape(RoundedRectangle(cornerRadius: 8.5, style: .continuous))
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
-                            .minimumScaleFactor(0.82)
-
-                        Text("v\(v)")
-                            .font(.caption2.weight(.bold))
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.accent)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-
-                    Text(L10n.t("独立离线软件工坊 · 纯本机零追踪", "Independent offline-first studio"))
-                        .font(.caption2)
-                        .foregroundStyle(Palette.secondaryText)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    Text("v\(v)")
+                        .font(.caption2.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.accent)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
+                        .fixedSize(horizontal: true, vertical: false)
                 }
-            }
 
-            if !type.isAccessibilitySize {
+                Text(L10n.t("独立离线软件工坊 · 纯本机零追踪", "Independent offline-first studio"))
+                    .font(.caption2)
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+
+        let legalButton = Button {
+            TactileEngine.shared.beadClick()
+            openLegal()
+        } label: {
+            Label(L10n.t("条款与关于", "Legal & About"), systemImage: "doc.text.magnifyingglass")
+                .dsPill(.secondary, height: 34, horizontalPadding: 13)
+        }
+        .buttonStyle(.toy)
+
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 10) {
+                brandBlock
                 Spacer(minLength: 4)
+                legalButton
             }
-
-            Button {
-                TactileEngine.shared.beadClick()
-                openLegal()
-            } label: {
-                Label(L10n.t("条款与关于", "Legal & About"), systemImage: "doc.text.magnifyingglass")
-                    .dsPill(.secondary, height: 34, horizontalPadding: 13)
+            VStack(alignment: .leading, spacing: 10) {
+                brandBlock
+                legalButton
             }
-            .buttonStyle(.toy)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -2246,7 +2248,17 @@ enum Owner {
     static var websiteDisplay: String { website.isEmpty ? L10n.t("本应用 App Store 页面", "the App Store page") : website }
     static var contact: String { email.isEmpty ? L10n.t("本应用 App Store 页面上的「App 支持」链接", "the App Support link on the App Store page") : L10n.t("电子邮件 ", "email ") + email }
     static var contactURL: URL? { email.isEmpty ? nil : URL(string: "mailto:" + email) }
-    static var developerName: String { developer.isEmpty ? L10n.t("本应用 App Store 页面上显示的开发者", "the developer listed on the App Store page") : developer }
+    static func englishDeveloperName(from raw: String) -> String {
+        raw
+            .replacingOccurrences(of: "温树垚（磨石工坊 · Mosto Works）", with: "WEN ShuYao (Mosto Works)")
+            .replacingOccurrences(of: "温树垚", with: "WEN ShuYao")
+    }
+    static var developerName: String {
+        guard !developer.isEmpty else {
+            return L10n.t("本应用 App Store 页面上显示的开发者", "the developer listed on the App Store page")
+        }
+        return L10n.isEnglish ? englishDeveloperName(from: developer) : developer
+    }
     static func fill(_ text: String) -> String {
         text
             .replacingOccurrences(of: "{{DEVELOPER}}", with: developerName)

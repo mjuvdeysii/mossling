@@ -23,7 +23,7 @@ enum ActivityWallpaperFormat: String, CaseIterable, Identifiable, Sendable {
 
     var previewSize: CGSize {
         switch self {
-        case .lockScreen: CGSize(width: 248, height: 537)
+        case .lockScreen: CGSize(width: 176, height: 381)
         case .galleryPrint: CGSize(width: 312, height: 234)
         }
     }
@@ -174,8 +174,8 @@ struct ActivityWallpaperPoster: View {
         let w = targetSize.width
         let h = targetSize.height
         let minSide = min(w, h)
-        let medallionSize = format == .lockScreen ? minSide * 0.78 : minSide * 0.72
-        let centerYOffset: CGFloat = format == .lockScreen ? h * 0.08 : -h * 0.02
+        let medallionSize = format == .lockScreen ? minSide * 0.78 : (showMuseumPlaque ? minSide * 0.58 : minSide * 0.68)
+        let centerYOffset: CGFloat = format == .lockScreen ? h * 0.08 : (showMuseumPlaque ? -h * 0.09 : -h * 0.01)
 
         ZStack(alignment: .bottom) {
             // 1. Clean Celadon-Porcelain or Deep Indigo architectural gradient backdrop
@@ -247,6 +247,7 @@ struct ActivityWallpaperPoster: View {
                         .foregroundStyle(isNightPlate ? Color(hex: 0xB8BED4) : Color(hex: 0x4D5B56))
                         .lineLimit(1)
                 }
+                .dynamicTypeSize(.medium)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
@@ -441,18 +442,21 @@ struct ActivityWallpaperSheet: View {
                             let night = eveningWarmth
                             VStack(spacing: 2) {
                                 Text("9:41")
-                                    .font(.system(size: 44, weight: .semibold, design: .rounded))
+                                    .font(.system(size: 32, weight: .semibold, design: .rounded))
                                     .monospacedDigit()
                                     .foregroundStyle((night ? Color.white : Color(hex: 0x22201D)).opacity(0.90))
                                 Text(useMonthSpread ? monthLand.name : selected.biome)
-                                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                                    .font(.system(size: 11, weight: .medium, design: .rounded))
                                     .foregroundStyle((night ? Color.white : Color(hex: 0x4E4940)).opacity(0.84))
                             }
                             .dynamicTypeSize(.medium)
-                            .padding(.top, 30)
+                            .padding(.top, 20)
                             .allowsHitTesting(false)
                         }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L10n.t("壁纸预览：\(headerTitle)", "Wallpaper preview: \(headerTitle)"))
+                    .accessibilityAddTraits(.isImage)
                     .animation(.spring(response: 0.36, dampingFraction: 0.86), value: format)
                     .animation(.easeInOut(duration: 0.25), value: useMonthSpread)
                     .animation(.easeInOut(duration: 0.25), value: selected.id)
@@ -537,6 +541,7 @@ struct ActivityWallpaperSheet: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(L10n.t("带走第 \(resolvedMonth) 月原画", "Month \(resolvedMonth) Spread"))
+                        .accessibilityAddTraits(useMonthSpread ? .isSelected : [])
 
                         ForEach(ActivityWallpaperPlate.all) { item in
                             let isCurrent = !useMonthSpread && selected.id == item.id
@@ -576,6 +581,7 @@ struct ActivityWallpaperSheet: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(item.code) \(item.title)")
+                            .accessibilityAddTraits(isCurrent ? .isSelected : [])
                         }
                     }
 
@@ -727,6 +733,7 @@ private struct MonthSpreadWallpaperPoster: View {
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
                             .background(Capsule().fill((night ? Color(hex: 0x161F3B) : Color(hex: 0xFFFDF9)).opacity(0.90)))
+                            .dynamicTypeSize(.medium)
                             .padding(16)
                     }
                 }

@@ -283,7 +283,7 @@ private struct MonthKeepsakeEchoCard: View {
                                 }
 
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(rawNote.isEmpty ? Firsts.displayTitle(f) : "「\(rawNote)」")
+                                    Text(rawNote.isEmpty ? Firsts.displayTitle(f) : L10n.t("「\(rawNote)」", "“\(rawNote)”"))
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.primary)
                                         .lineLimit(2)

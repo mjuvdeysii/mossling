@@ -962,6 +962,8 @@ struct PlanView: View {
                     expandedCode = isExpanded ? nil : play.code
                 }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
         } else {
             VStack(spacing: 5) {
                 Image(systemName: "plus")

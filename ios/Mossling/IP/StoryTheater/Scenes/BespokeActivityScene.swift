@@ -819,7 +819,7 @@ struct AtelierWallpaperFraming: View {
                 }
 
                 // 2. Whisper-soft upper corner botanical foliage or cozy alcove valance
-                if biome == .gardenMeadowSky || biome == .sunlitNurseryWindow {
+                if biome == .gardenMeadowSky {
                     let leafColor = (dark ? Color(hex: 0x4E746C) : Color(hex: 0x6F8F69)).opacity(dark ? 0.16 : 0.14)
                     for i in 0..<4 {
                         let t = CGFloat(i) / 3.0

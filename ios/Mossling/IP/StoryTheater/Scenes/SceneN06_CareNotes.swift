@@ -22,7 +22,7 @@ struct SceneN06_CareNotes: View {
             let s = min(w, h)
 
             let ms = s * 0.31
-            let os = s * 0.36
+            let os = ms * Kind.otto.scale
             let deskY = h * 0.67
             let ottoGround = deskY + os * 0.24
             let mossGround = deskY + ms * 0.24

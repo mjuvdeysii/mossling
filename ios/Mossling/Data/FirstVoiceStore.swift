@@ -336,7 +336,7 @@ final class FirstVoiceController {
 
     private func deactivateSessionIfIdle() {
         guard !SoundscapeEngine.shared.ownsPlaybackSession,
-              !ToyboxAudioEngine.shared.isPlaying,
+              !ToyboxAudioEngine.shared.ownsPlaybackSession,
               SpeechReader.activeReader?.isSpeaking != true else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         EarSafeVolumeMonitor.refreshActiveMonitors()
@@ -395,9 +395,13 @@ final class FirstVoiceController {
         let granted = await requestMicPermission()
         guard granted else {
             permissionDenied = true
+            deactivateSessionIfIdle()
             return nil
         }
-        guard recordingGeneration == expectedGen else { return nil }
+        guard recordingGeneration == expectedGen else {
+            deactivateSessionIfIdle()
+            return nil
+        }
 
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
         ToyboxAudioEngine.shared.stop(deactivateSession: false)

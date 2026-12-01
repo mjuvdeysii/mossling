@@ -1594,7 +1594,8 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(MeasureParser.parseWeightGrams("7.85"), .init(grams: 7850, convertedFromGrams: false, invalid: false))
         XCTAssertEqual(MeasureParser.parseWeightGrams("7,85"), .init(grams: 7850, convertedFromGrams: false, invalid: false))
         XCTAssertEqual(MeasureParser.parseWeightGrams("7850"), .init(grams: 7850, convertedFromGrams: true, invalid: false))
-        XCTAssertEqual(MeasureParser.parseWeightGrams("0.5"), .init(grams: nil, convertedFromGrams: false, invalid: true))
+        XCTAssertEqual(MeasureParser.parseWeightGrams("0.5"), .init(grams: 500, convertedFromGrams: false, invalid: false))
+        XCTAssertEqual(MeasureParser.parseWeightGrams("0.3"), .init(grams: nil, convertedFromGrams: false, invalid: true))
         XCTAssertEqual(MeasureParser.parseWeightGrams(" "), .init(grams: nil, convertedFromGrams: false, invalid: false))
 
         // Length & head circumference bounds
@@ -3100,7 +3101,13 @@ final class LogicTests: XCTestCase {
                 L10n.t("本应用 App Store 页面上显示的开发者", "the developer listed on the App Store page")
             )
         } else {
-            XCTAssertEqual(Owner.developerName, Owner.developer)
+            let expected = L10n.isEnglish ? Owner.englishDeveloperName(from: Owner.developer) : Owner.developer
+            XCTAssertEqual(Owner.developerName, expected)
+            let prevLang = L10n.overrideEnglish
+            defer { L10n.overrideEnglish = prevLang }
+            L10n.overrideEnglish = true
+            XCTAssertEqual(Owner.englishDeveloperName(from: "温树垚（磨石工坊 · Mosto Works）"), "WEN ShuYao (Mosto Works)")
+            XCTAssertFalse(Owner.developerName.contains("温"))
         }
         XCTAssertEqual(Owner.email, "support@mostoworks.com")
         XCTAssertEqual(Owner.website, "https://mostoworks.com/")
@@ -5354,5 +5361,81 @@ final class LogicTests: XCTestCase {
         let pdfProvider = try XCTUnwrap(CGDataProvider(data: pdfData as CFData))
         let pdfDoc = try XCTUnwrap(CGPDFDocument(pdfProvider))
         XCTAssertGreaterThanOrEqual(pdfDoc.numberOfPages, 2)
+
+        // 6. 3AM Sanctuary respects Daylight (.light) theme unless manual override is toggled, and clearing theme resets override
+        app.journal = true
+        app.isLateNightWindow = true
+        app.theme = .light
+        XCTAssertFalse(app.is3AMSanctuaryActive)
+        app.manual3AMOverride = true
+        XCTAssertTrue(app.is3AMSanctuaryActive)
+        app.theme = .system
+        app.theme = .light
+        XCTAssertNil(app.manual3AMOverride)
+        XCTAssertFalse(app.is3AMSanctuaryActive)
+
+        // 7. Monotonic preterm stationAnchorDate across 0...36 (Month 24 never earlier than Month 23)
+        let pretermAppSuite = "preterm-mono-\(UUID().uuidString)"
+        let pretermDefaults = UserDefaults(suiteName: pretermAppSuite)!
+        defer { pretermDefaults.removePersistentDomain(forName: pretermAppSuite) }
+        let pretermApp = AppModel(defaults: pretermDefaults)
+        pretermApp.birth = Day(y: 2024, m: 1, d: 1)
+        pretermApp.gestationalWeeks = 24
+        var prevAnchor = pretermApp.stationAnchorDate(forMonth: 0)!
+        for m in 1...36 {
+            let cur = try XCTUnwrap(pretermApp.stationAnchorDate(forMonth: m))
+            XCTAssertGreaterThan(cur.epochDay, prevAnchor.epochDay, "Station \(m) must be strictly after station \(m - 1)")
+            prevAnchor = cur
+        }
+
+        // 8. Android flat `"app": "Mossling"` export imports cleanly with CR stripping, case-insensitive enums, and sex/look validation
+        let androidPayload: [String: Any] = [
+            "app": "Mossling",
+            "version": 2,
+            "birth": "2026-04-02",
+            "companion": "Otto",
+            "theme": "Dark",
+            "nickname": "Mochi\r\nBean",
+            "sex": "unknown",
+            "look": "girl",
+            "firsts": [["id": 42, "at": nowMs, "key": "smile", "title": "First\r\nSmile", "note": "Bright\r\nmorning"]],
+            "logs": [["type": LogType.nurse, "start": nowMs - 600_000, "end": nowMs, "detail": "left\r\nside"]]
+        ]
+        let androidData = try JSONSerialization.data(withJSONObject: androidPayload)
+        let androidSuite = "android-import-\(UUID().uuidString)"
+        let androidDefaults = UserDefaults(suiteName: androidSuite)!
+        defer { androidDefaults.removePersistentDomain(forName: androidSuite) }
+        let androidApp = AppModel(defaults: androidDefaults)
+        let androidJournal = JournalStore(preview: JournalFile.Body())
+        try RecordFile.load(androidData, into: androidApp, journal: androidJournal)
+        XCTAssertEqual(androidApp.companion, .otto)
+        XCTAssertEqual(androidApp.theme, .dark)
+        XCTAssertNil(androidApp.sex)
+        XCTAssertEqual(androidApp.look, "girl")
+        XCTAssertEqual(androidApp.nickname, "Mochi\nBean")
+        XCTAssertEqual(androidJournal.firsts.first?.title, "First\nSmile")
+        XCTAssertEqual(androidJournal.logs.first?.detail, "left\nside")
+
+        // 9. HandoverWebCodec preserves up to 96 chars for dual active timers in `ac`
+        let longTimerLine = "Nursing Right 14m · Sleep 48m · Quiet dark nursery room ongoing continuous log summary check"
+        let snap = HandoverSnapshot(
+            babyName: "Mochi",
+            ageText: "4 mo",
+            dateLabel: "12/1",
+            timeLabel: "03:15",
+            activeTimerLine: longTimerLine,
+            lastFeedHeadline: "2h ago",
+            lastFeedDetail: "Left",
+            lastSleepHeadline: "1h ago",
+            lastSleepDetail: "45m",
+            lastDiaperHeadline: "3h ago",
+            lastDiaperDetail: "Wet",
+            todayHeadline: "Calm",
+            todayDetail: "All well",
+            extraNote: ""
+        )
+        let handoverWeb = HandoverWebCodec.makePayload(from: snap, isEnglish: true)
+        XCTAssertGreaterThan(handoverWeb.ac?.count ?? 0, 60)
+        XCTAssertLessThanOrEqual(handoverWeb.ac?.count ?? 0, 96)
     }
 }

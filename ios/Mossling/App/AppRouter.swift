@@ -165,11 +165,23 @@ final class AppRouter {
     var showingBedsideLamp = false
     var showingStorybook = false
     var expandLampLedgerToken: Int = 0
+    var pendingExpandLampLedger = false
     private var pendingRouteTask: Task<Void, Never>?
+
+    func cancelPendingRoute() {
+        pendingRouteTask?.cancel()
+        pendingRouteTask = nil
+    }
+
+    func consumePendingExpandLampLedger() -> Bool {
+        defer { pendingExpandLampLedger = false }
+        return pendingExpandLampLedger
+    }
 
     func resetToRoot() {
         pendingRouteTask?.cancel()
         pendingRouteTask = nil
+        pendingExpandLampLedger = false
         showingBedsideLamp = false
         showingStorybook = false
         explorePath = NavigationPath()
@@ -206,6 +218,7 @@ final class AppRouter {
         let needsSwitch = selectedTab != AppTab.lamp.rawValue
         selectedTab = AppTab.lamp.rawValue
         if expandLedger {
+            pendingExpandLampLedger = true
             expandLampLedgerToken &+= 1
         }
         guard let route else {

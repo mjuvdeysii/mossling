@@ -101,6 +101,12 @@ struct SceneA09_MirrorFaces: View {
                 }
 
                 // Authentic reflected Otto & Moss sprites clipped inside the mirror glass (zero hand-drawn IP)
+                let mirrorFloorY = mirrorFrame.maxY - mirrorFrame.height * 0.05
+                let mirrorOttoCenter = CGPoint(
+                    x: mirrorFrame.minX + mirrorFrame.width * 0.30,
+                    y: BespokeStageHelpers.actorCenterY(kind: .otto, size: os * 0.56, groundY: mirrorFloorY, flat: flat)
+                )
+                let mirrorMossY = BespokeStageHelpers.actorCenterY(kind: .moss, size: ms * 0.62, groundY: mirrorFloorY, flat: flat) - (mossHopLift / max(1, ms)) * mirrorFrame.height * 0.22
                 ZStack {
                     StoryTheaterActorView(
                         kind: .otto,
@@ -119,7 +125,7 @@ struct SceneA09_MirrorFaces: View {
                     )
                     .scaleEffect(x: -1, y: 1)
                     .opacity(dark ? 0.74 : 0.80)
-                    .position(x: mirrorFrame.minX + mirrorFrame.width * 0.30, y: mirrorFrame.maxY - mirrorFrame.height * 0.28)
+                    .position(mirrorOttoCenter)
 
                     StoryTheaterActorView(
                         kind: .moss,
@@ -142,7 +148,7 @@ struct SceneA09_MirrorFaces: View {
                     .opacity(dark ? 0.76 : 0.84)
                     .position(
                         x: mirrorMossFace.x,
-                        y: mirrorFrame.maxY - mirrorFrame.height * 0.26 - (mossHopLift / max(1, ms)) * mirrorFrame.height * 0.22
+                        y: mirrorMossY
                     )
                 }
                 .mask(

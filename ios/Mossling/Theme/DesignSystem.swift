@@ -193,7 +193,6 @@ struct DSButtonStyle: ButtonStyle {
         let flat = ArtStyle.current == .flat
         let pressed = configuration.isPressed
         let visualH = max(32, height)
-        let hitExpand = max(0, (LayoutSpec.hitMin - visualH) / 2)
         let labelFont: Font = visualH >= 48
             ? .callout.weight(.semibold)
             : (visualH >= 36 ? .subheadline.weight(.semibold) : .footnote.weight(.semibold))
@@ -215,7 +214,8 @@ struct DSButtonStyle: ButtonStyle {
             .background {
                 DSCraftCapsuleSurface(role: role, dark: dark, pressed: pressed)
             }
-            .contentShape(Capsule(style: .continuous).inset(by: -hitExpand))
+            .frame(minHeight: LayoutSpec.hitMin)
+            .contentShape(Rectangle())
             .opacity(enabled ? (pressed && reduce ? 0.82 : 1.0) : 0.45)
             .offset(y: !reduce && !flat && pressed ? 1.6 : 0)
             .scaleEffect(
@@ -363,7 +363,8 @@ struct DSSegmentedControl<Item: Identifiable & Equatable>: View {
                                     .matchedGeometryEffect(id: "dsSegThumb", in: segNS)
                             }
                         }
-                        .contentShape(Rectangle().inset(by: -4))
+                        .frame(minHeight: LayoutSpec.hitMin)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -907,7 +908,6 @@ struct DSIconButton: View {
 
     var body: some View {
         let flat = ArtStyle.current == .flat
-        let expand = max(0, (LayoutSpec.hitMin - visualSize) / 2)
         let baseBg = tintBg ?? DS.Surface.warmInset(dark: dark)
 
         Button(action: action) {
@@ -947,7 +947,7 @@ struct DSIconButton: View {
                         }
                     }
                 }
-                .contentShape(Circle().inset(by: -expand))
+                .hitTarget(LayoutSpec.hitMin)
         }
         .buttonStyle(.toy)
         .accessibilityLabel(accessibilityLabel)

@@ -178,7 +178,7 @@ struct SourcesView: View {
         }
         .calmWhileScrolling()
         .pageBackground(tone: Crayon.lilac)
-        .navigationTitle(L10n.t("循证内容来源", "Evidence & Sources"))
+        .navigationTitle(L10n.t("科学依据与参考文献", "Pediatric Sources"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

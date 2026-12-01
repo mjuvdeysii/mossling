@@ -53,7 +53,7 @@ struct RootView: View {
     private var isLocked: Bool { app.lock && locked }
 
     private var effective3AMDark: Bool {
-        app.is3AMSanctuaryActive && (app.theme != .light || app.manual3AMOverride == true)
+        app.is3AMSanctuaryActive
     }
 
     private var resolvedDark: Bool {
@@ -143,6 +143,11 @@ struct RootView: View {
                 if !stillLocked, let u = pendingURL { pendingURL = nil; open(u) }
             }
             .onChange(of: isLocked, initial: true) { _, nowLocked in
+                if nowLocked {
+                    deepLinkTask?.cancel()
+                    deepLinkTask = nil
+                    router.cancelPendingRoute()
+                }
                 app.appLocked = nowLocked
                 app.appSheetLocked = nowLocked
                 app.publish(journal)
@@ -412,6 +417,7 @@ struct RootView: View {
         guard app.onboarded else { return }
         deepLinkTask?.cancel()
         deepLinkTask = nil
+        router.cancelPendingRoute()
         // Always pull fresh writes from widgets / Control Center / Live Activities before routing
         journal.reload()
         app.syncWidgetPick()
@@ -1059,8 +1065,6 @@ final class TabBarIconCache {
         switch sticker {
         case "ic_leaf_fill.webp":
             base = "TabMonth"
-        case "ic_book_pages_fill.webp":
-            base = "TabJournal"
         case "ic_square_grid_2x2_fill.webp":
             base = "TabMe"
         default:
@@ -1123,7 +1127,7 @@ final class TabBarIconCache {
         let cropped = cg.cropping(to: cropRect) ?? cg
 
         let side = 90 // 30pt @3x
-        let pad: CGFloat = 9 // leaves room for 5px white die-cut sticker rim + 2px contact shadow
+        let pad: CGFloat = 8 // leaves room for 4px white die-cut sticker rim + 2px contact shadow
         let avail = CGFloat(side) - pad * 2
         let cw = CGFloat(cropped.width), ch = CGFloat(cropped.height)
         let scale = min(avail / max(1, cw), avail / max(1, ch))
@@ -1166,9 +1170,9 @@ final class TabBarIconCache {
         }
         guard let subjCG = subjCtx.makeImage() else { return nil }
 
-        // Build white die-cut sticker silhouette (dilated radius = 5px @3x) matching TabMonth / TabJournal / TabMe
+        // Build white die-cut sticker silhouette (dilated radius = 4px @3x) matching TabMonth / TabMe
         var rimBuf = [UInt8](repeating: 0, count: side * side * 4)
-        let rad = 5
+        let rad = 4
         let radSq = rad * rad
         for y in 0..<side {
             for x in 0..<side {

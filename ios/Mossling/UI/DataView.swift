@@ -294,6 +294,7 @@ struct DataView: View {
     }
 
     private func export(_ k: Export) {
+        guard app.mayKeep() else { return }
         let blockedByFoods = (k == .backup || k == .yearbook || k == .summary) && FoodAtlasStore.shared.loadFailed
         let blockedByCapsules = (k == .backup || k == .yearbook) && CapsuleStore.shared.loadFailed
         if blockedByFoods || blockedByCapsules {

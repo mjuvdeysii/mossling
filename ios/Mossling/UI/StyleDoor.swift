@@ -86,6 +86,11 @@ struct StyleDoor<Content: View>: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0; size = $0.size }
             .onTapGesture(coordinateSpace: .local) { loc in if !flat { tapped(at: loc) } }
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in if flat { moved() } }.onEnded { _ in if flat { reset() } })
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(L10n.t("摸索台灯画卷", "Moss & Otto story illustration"))
+            .accessibilityValue(flat ? L10n.t("2D 水彩画风", "2D watercolor style") : L10n.t("3D 软陶画风", "3D soft-clay style"))
+            .accessibilityHint(L10n.t("使用无障碍操作切换 3D 与 2D 画风", "Use accessibility actions to switch 3D and 2D art style"))
+            .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: L10n.t("切换 3D / 2D 画风", "Switch 3D / 2D art style")) {
                 StyleShift.shared.toggleArtStyle(from: frame, app: app, reduce: reduce)
             }

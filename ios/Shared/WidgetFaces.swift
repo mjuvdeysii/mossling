@@ -401,7 +401,10 @@ struct TodayFace: View {
     private var large: some View {
         let day = Day(date)
         let startMs = day.date.timeIntervalSince1970 * 1000
-        let todayLogs = body_.logs.filter { $0.start >= startMs || ($0.start < startMs && ($0.end ?? $0.start) > startMs) }
+        let nextStartMs = day.plus(days: 1).date.timeIntervalSince1970 * 1000
+        let todayLogs = body_.logs.filter {
+            ($0.start >= startMs && $0.start < nextStartMs) || ($0.start < startMs && ($0.end ?? $0.start) > startMs)
+        }
         let feeds = todayLogs.feedCount(from: startMs)
         let nowMs = date.timeIntervalSince1970 * 1000
         let activeSleepSec = body_.timers

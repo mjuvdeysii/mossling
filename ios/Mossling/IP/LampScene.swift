@@ -54,7 +54,7 @@ struct LampScene: View {
             }
         }
         .clipped()
-        .task(id: play) { await run() }
+        .task(id: "\(play)-\(scenePhase == .active)") { await run() }
         .onChange(of: lookDown) { _, _ in settleLooks() }
         .onChange(of: chosen) { _, _ in settleLooks() }
     }
@@ -201,7 +201,7 @@ struct LampScene: View {
     }
 
     private func finalFrame() {
-        light = 1; awake = true; ottoLid = nil; reach = false; mossLean = 0; delighted = false
+        light = 1; awake = true; ottoLid = nil; reach = false; mossLean = 0; ottoLean = 0; wobble = 0; delighted = false
         settleLooks()
     }
 

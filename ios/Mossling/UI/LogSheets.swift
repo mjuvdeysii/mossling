@@ -731,7 +731,7 @@ enum MeasureParser {
         }
         let converted = v > 300
         let kg = converted ? v / 1000.0 : v
-        guard (0.8...30.0).contains(kg) else {
+        guard (0.4...30.0).contains(kg) else {
             return WeightParse(grams: nil, convertedFromGrams: false, invalid: true)
         }
         return WeightParse(grams: Int((kg * 1000.0).rounded()), convertedFromGrams: converted, invalid: false)

@@ -139,7 +139,7 @@ final class EarSafeVolumeMonitor {
         }
         let session = AVAudioSession.sharedInstance()
         let activePlaybackOrRecord = SoundscapeEngine.shared.ownsPlaybackSession
-            || ToyboxAudioEngine.shared.isPlaying
+            || ToyboxAudioEngine.shared.ownsPlaybackSession
             || FirstVoiceController.shared.isRecording
             || FirstVoiceController.shared.playingID != nil
             || SpeechReader.activeReader?.isSpeaking == true
@@ -202,7 +202,7 @@ final class EarSafeVolumeMonitor {
         let session = AVAudioSession.sharedInstance()
         if reactivateIfIdle && UIApplication.shared.applicationState == .active {
             let busy = SoundscapeEngine.shared.ownsPlaybackSession
-                || ToyboxAudioEngine.shared.isPlaying
+                || ToyboxAudioEngine.shared.ownsPlaybackSession
                 || FirstVoiceController.shared.isRecording
                 || FirstVoiceController.shared.playingID != nil
                 || SpeechReader.activeReader?.isSpeaking == true
@@ -246,7 +246,7 @@ final class EarSafeVolumeMonitor {
         if activatedAmbientSession {
             activatedAmbientSession = false
             let busy = SoundscapeEngine.shared.ownsPlaybackSession
-                || ToyboxAudioEngine.shared.isPlaying
+                || ToyboxAudioEngine.shared.ownsPlaybackSession
                 || FirstVoiceController.shared.isRecording
                 || FirstVoiceController.shared.playingID != nil
                 || SpeechReader.activeReader?.isSpeaking == true

@@ -163,6 +163,7 @@ final class ToyboxAudioEngine {
     private var startedOnExternalRoute = false
 
     var isPlaying: Bool { engine?.isRunning == true }
+    var ownsPlaybackSession: Bool { engine != nil || sessionActivated || isInterrupted }
 
     private var isTestHost: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -374,6 +375,7 @@ final class ToyboxAudioEngine {
     func playFireflyArpeggio(ascending: Bool = true) {
         guard !isTestHost else { return }
         routeSilenced = false
+        isInterrupted = false
         arpeggioTask?.cancel()
         let token = UUID()
         arpeggioToken = token
@@ -479,6 +481,7 @@ final class ToyboxAudioEngine {
                 try session.setActive(true, options: [])
                 sessionActivated = true
                 startedOnExternalRoute = Self.isExternalRoute(session.currentRoute)
+                applyEarSafeGain(to: e, force: true)
                 try e.start()
                 if e.isRunning { return true }
             } catch {

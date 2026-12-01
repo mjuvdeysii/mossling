@@ -696,7 +696,7 @@ struct JourneyHubView: View {
                                 }
                             }
 
-                            Text(rawNote.isEmpty ? titleText : "「\(rawNote)」")
+                            Text(rawNote.isEmpty ? titleText : L10n.t("「\(rawNote)」", "“\(rawNote)”"))
                                 .font(.title3.weight(.bold))
                                 .tracking(LayoutSpec.titleTracking)
                                 .foregroundStyle(.primary)
@@ -734,7 +734,7 @@ struct JourneyHubView: View {
                                     .monospacedDigit()
                             }
 
-                            Text(rawNote.isEmpty ? "「\(titleText)」" : "「\(rawNote)」")
+                            Text(rawNote.isEmpty ? L10n.t("「\(titleText)」", "“\(titleText)”") : L10n.t("「\(rawNote)」", "“\(rawNote)”"))
                                 .font(.title3.weight(.bold))
                                 .tracking(LayoutSpec.titleTracking)
                                 .foregroundStyle(.primary)
@@ -905,7 +905,8 @@ struct JourneyHubView: View {
                     Text(L10n.t("\(digest.playCount) 次共玩 · \(digest.feedCount) 顿喂养 · 展开生成海报", "\(digest.playCount) plays · \(digest.feedCount) feeds · tap for poster"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Text(open ? L10n.t("收起", "Hide") : L10n.t("展开", "Open"))

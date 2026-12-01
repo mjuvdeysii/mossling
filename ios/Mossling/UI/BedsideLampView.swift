@@ -560,9 +560,13 @@ struct BedsideLampView: View {
                 applyScreenDimmerIfAllowed()
                 if !reduce { motion.start() }
             }
-            if !reduce {
+            if !reduce && isForegroundActive {
                 withAnimation(.easeInOut(duration: 3.8).repeatForever(autoreverses: true)) {
                     pulse = true
+                }
+            } else {
+                withTransaction(Transaction(animation: nil)) {
+                    pulse = false
                 }
             }
         }
@@ -594,11 +598,19 @@ struct BedsideLampView: View {
                 volumeMonitor.start()
                 applyScreenDimmerIfAllowed()
                 if !reduce && !emberResting { motion.start() }
+                if !reduce && !pulse {
+                    withAnimation(.easeInOut(duration: 3.8).repeatForever(autoreverses: true)) {
+                        pulse = true
+                    }
+                }
             } else {
                 ScreenAwakeCoordinator.shared.setWake(active: false, owner: awakeOwnerID)
                 volumeMonitor.stop()
                 restoreScreenBrightness()
                 motion.stop()
+                withTransaction(Transaction(animation: nil)) {
+                    pulse = false
+                }
             }
         }
         .onDisappear {
@@ -813,7 +825,7 @@ struct BedsideLampView: View {
                 HStack(spacing: 5) {
                     Image(systemName: breathingGuide ? "circle.circle.fill" : "circle.circle")
                         .font(.footnote.weight(.semibold))
-                    Text(L10n.t("4–6 呼吸", "4–6"))
+                    Text(L10n.t("慢呼吸", "4–6"))
                         .font(.footnote.weight(.semibold))
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
@@ -1391,7 +1403,7 @@ struct BedsideLampView: View {
                 }
             }
 
-            let soundCols = typeSize.isAccessibilitySize
+            let soundCols = (typeSize >= .xLarge || soundscape.isPlaying)
                 ? [GridItem(.flexible(), spacing: 7)]
                 : [GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7)]
             LazyVGrid(columns: soundCols, spacing: 7) {
@@ -1446,9 +1458,9 @@ struct BedsideLampView: View {
                                 Image(systemName: isSecondary ? "checkmark" : "plus")
                                     .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
                                     .foregroundStyle(isSecondary ? warmth.onPrimaryInk : warmth.primaryGlow.opacity(0.9))
-                                    .frame(width: 26, height: 26)
+                                    .frame(width: 30, height: 30)
                                     .background(Circle().fill(isSecondary ? warmth.secondaryBadgeFill : warmth.primaryGlow.opacity(0.18)))
-                                    .pillHitTarget(LayoutSpec.hitMin)
+                                    .hitTarget(LayoutSpec.hitMin)
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(isSecondary ? .isSelected : [])
@@ -1483,7 +1495,7 @@ struct BedsideLampView: View {
                             let sel = soundscape.duration == d
                             Button {
                                 TactileEngine.shared.beadClick()
-                                withAnimation(.snappy) { soundscape.duration = d }
+                                withAnimation(reduce ? nil : .snappy) { soundscape.duration = d }
                             } label: {
                                 Text(d.label)
                                     .font(.footnote.weight(sel ? .semibold : .medium))
@@ -1809,7 +1821,7 @@ struct BedsideLampView: View {
                 guard app.mayKeep() else { return }
                 TactileEngine.shared.beadClick()
                 rekindleFromEmber()
-                withAnimation(.snappy) { j.togglePause(t.type) }
+                withAnimation(reduce ? nil : .snappy) { j.togglePause(t.type) }
             } label: {
                 Image(systemName: paused ? "play.fill" : "pause.fill")
                     .font(.subheadline.weight(.bold))
@@ -1824,9 +1836,9 @@ struct BedsideLampView: View {
 
         let finishButton = Button {
             guard app.mayKeep() else { return }
-            TactileEngine.shared.goldChime()
             rekindleFromEmber()
-            withAnimation(.snappy) { j.stop(t.type) }
+            withAnimation(reduce ? nil : .snappy) { j.stop(t.type) }
+            TactileEngine.shared.goldChime()
         } label: {
             Label(
                 t.type == LogType.sleep ? L10n.t("醒了 · 记下睡眠", "Awake — Save Sleep") : L10n.t("喂完了 · 记下", "Done — Save"),
@@ -1876,7 +1888,7 @@ struct BedsideLampView: View {
                         guard app.mayKeep() else { return }
                         TactileEngine.shared.beadClick()
                         rekindleFromEmber()
-                        withAnimation(.snappy) { j.switchSide(t.type) }
+                        withAnimation(reduce ? nil : .snappy) { j.switchSide(t.type) }
                     } label: {
                         Label(t.side == "l" ? L10n.t("换右侧", "Right") : L10n.t("换左侧", "Left"), systemImage: "arrow.left.arrow.right")
                             .font(.subheadline.weight(.bold))
@@ -1898,7 +1910,7 @@ struct BedsideLampView: View {
                         guard app.mayKeep() else { return }
                         TactileEngine.shared.beadClick()
                         rekindleFromEmber()
-                        withAnimation(.snappy) { j.switchSide(t.type) }
+                        withAnimation(reduce ? nil : .snappy) { j.switchSide(t.type) }
                     } label: {
                         Label(t.side == "l" ? L10n.t("换右侧", "Right") : L10n.t("换左侧", "Left"), systemImage: "arrow.left.arrow.right")
                             .font(.subheadline.weight(.bold))
@@ -1934,7 +1946,7 @@ struct BedsideLampView: View {
                     guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
                     rekindleFromEmber()
-                    withAnimation(.snappy) {
+                    withAnimation(reduce ? nil : .snappy) {
                         quickCareMode = nil
                         j.start(LogType.sleep, openFocus: false)
                     }
@@ -1948,7 +1960,7 @@ struct BedsideLampView: View {
                     guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
                     rekindleFromEmber()
-                    withAnimation(.snappy) {
+                    withAnimation(reduce ? nil : .snappy) {
                         quickCareMode = nil
                         j.start(LogType.nurse, side: suggestedSide, openFocus: false)
                     }

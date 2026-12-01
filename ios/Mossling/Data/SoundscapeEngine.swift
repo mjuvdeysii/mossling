@@ -531,11 +531,11 @@ final class SoundscapeEngine {
         // Mark SoundscapeEngine active BEFORE stopping outgoing engines so they never blast `.notifyOthersOnDeactivation` mid-handoff.
         active = kind
         lastUsedKind = kind
-        ToyboxAudioEngine.shared.stop()
+        ToyboxAudioEngine.shared.stop(deactivateSession: false)
         if FirstVoiceController.shared.playingID != nil {
-            FirstVoiceController.shared.stopPlayback()
+            FirstVoiceController.shared.stopPlayback(deactivateSession: false)
         }
-        SpeechReader.activeReader?.stop()
+        SpeechReader.activeReader?.stop(deactivateSession: false)
         if secondary == kind {
             secondary = nil
             dsp.layerTargetMix = 0
@@ -694,7 +694,10 @@ final class SoundscapeEngine {
 
             let eng = AVAudioEngine()
             let sr = session.sampleRate > 0 ? session.sampleRate : 44_100
-            guard let format = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2) else { return false }
+            guard let format = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2) else {
+                teardownAudioGraph(deactivateSession: true)
+                return false
+            }
             let state = dsp
             let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
                 let abl = UnsafeMutableAudioBufferListPointer(audioBufferList)
@@ -719,7 +722,7 @@ final class SoundscapeEngine {
             syncDSPSecondaryLayer()
             return true
         } catch {
-            teardownAudioGraph(deactivateSession: false)
+            teardownAudioGraph(deactivateSession: true)
             return false
         }
     }
@@ -735,11 +738,12 @@ final class SoundscapeEngine {
         dsp.layerCurrentMix = 0.0
         dsp.currentGain = 0.0
         if deactivateSession,
-           !ToyboxAudioEngine.shared.isPlaying,
+           !ToyboxAudioEngine.shared.ownsPlaybackSession,
            !FirstVoiceController.shared.isRecording,
            FirstVoiceController.shared.playingID == nil,
            SpeechReader.activeReader?.isSpeaking != true {
             try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+            EarSafeVolumeMonitor.refreshActiveMonitors()
         }
     }
 

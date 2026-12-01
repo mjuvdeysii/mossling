@@ -372,12 +372,12 @@ struct ShadowWallStudio: View {
                     Text(item.title)
                         .font(.caption2.weight(.bold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.74)
+                        .minimumScaleFactor(0.84)
                 }
                 .foregroundStyle(selected ? .white : .primary)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .frame(maxWidth: type.isAccessibilitySize ? nil : .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .background(Capsule().fill(selected ? Palette.accentFill : (dark ? Palette.lampCard : Palette.card)))
                 .overlay(Capsule().strokeBorder(selected ? .clear : Palette.outline.opacity(0.24), lineWidth: 0.75))
             }
@@ -385,13 +385,8 @@ struct ShadowWallStudio: View {
             .accessibilityAddTraits(selected ? .isSelected : [])
         }
 
-        return Group {
-            if type.isAccessibilitySize {
-                FlowRow(spacing: 6, lineSpacing: 6) { pills }
-            } else {
-                HStack(spacing: 6) { pills }
-            }
-        }
+        let cols = [GridItem(.adaptive(minimum: type.isAccessibilitySize ? 132 : 94), spacing: 8)]
+        return LazyVGrid(columns: cols, spacing: 8) { pills }
     }
 
     private func animatePuppet() {

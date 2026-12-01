@@ -43,14 +43,16 @@ final class SpeechReader {
             let reasonVal = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
             guard let reasonVal, AVAudioSession.RouteChangeReason(rawValue: reasonVal) == .oldDeviceUnavailable else { return }
             Task { @MainActor [weak self] in
-                self?.stop()
+                guard let self, self.isSpeaking || self.synthesizer?.isSpeaking == true || Self.activeReader === self else { return }
+                self.stop()
             }
         }
         interruptionObserver = nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
             let typeVal = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard let typeVal, AVAudioSession.InterruptionType(rawValue: typeVal) == .began else { return }
             Task { @MainActor [weak self] in
-                self?.stop()
+                guard let self, self.isSpeaking || self.synthesizer?.isSpeaking == true || Self.activeReader === self else { return }
+                self.stop()
             }
         }
     }
@@ -87,7 +89,7 @@ final class SpeechReader {
                 guard let owner = box.owner, owner.activeUtteranceID == finishedID else { return }
                 owner.activeUtteranceID = nil
                 owner.isSpeaking = false
-                if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+                if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.ownsPlaybackSession && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
                     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                     EarSafeVolumeMonitor.refreshActiveMonitors()
                 }
@@ -114,7 +116,7 @@ final class SpeechReader {
         if Self.activeReader === self {
             Self.activeReader = nil
         }
-        if deactivateSession && !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+        if deactivateSession && !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.ownsPlaybackSession && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             EarSafeVolumeMonitor.refreshActiveMonitors()
         }

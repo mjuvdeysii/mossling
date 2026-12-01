@@ -155,7 +155,7 @@ struct LampHubView: View {
             }
             .padding(.horizontal, LayoutSpec.pageH)
             .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.bottom, j.timers.isEmpty ? 24 : 36)
         }
         .scrollBounceBehavior(.basedOnSize)
         .calmWhileScrolling()
@@ -256,7 +256,18 @@ struct LampHubView: View {
         }
         .onChange(of: app.today) { old, t in if selectedDay == old { selectedDay = t } }
         .onChange(of: j.jumpToToday) { _, _ in selectedDay = app.today }
+        .onAppear {
+            if router?.consumePendingExpandLampLedger() == true {
+                if usesExternal3AMOverride {
+                    quickNight3AM = false
+                } else {
+                    app.manual3AMOverride = false
+                }
+                ledgerExpanded = true
+            }
+        }
         .onChange(of: router?.expandLampLedgerToken ?? 0) { _, _ in
+            _ = router?.consumePendingExpandLampLedger()
             withAnimation(reduce ? nil : CalmMotion.accordionSpring) {
                 if usesExternal3AMOverride {
                     quickNight3AM = false
@@ -379,8 +390,8 @@ struct LampHubView: View {
                 Button {
                     guard app.mayKeep() else { return }
                     if activeSleep != nil {
-                        TactileEngine.shared.goldChime()
                         j.stop(LogType.sleep)
+                        TactileEngine.shared.goldChime()
                     } else {
                         TactileEngine.shared.beadClick()
                         j.start(LogType.sleep, openFocus: false)
@@ -720,8 +731,8 @@ struct LampHubView: View {
 
             let donePad = Button {
                 guard app.mayKeep() else { return }
-                TactileEngine.shared.goldChime()
                 withAnimation(.snappy) { j.stop(t.type) }
+                TactileEngine.shared.goldChime()
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.circle.fill")
@@ -840,7 +851,7 @@ struct LampHubView: View {
             .accessibilityLabel(L10n.t("打开 Otto 床头夜灯", "Open Otto's bedside lamp"))
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(L10n.t("Otto 床头夜灯 · 按需展开", "Otto's Bedside Lamp"))
+                Text(L10n.t("Otto 床头夜灯", "Otto's Bedside Lamp"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.lampInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1199,10 +1210,11 @@ struct LampHubView: View {
                             .foregroundStyle(.primary)
                             .lineLimit(type.isAccessibilitySize ? 2 : 1)
                             .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
-                        Text(isToday ? L10n.t("今天 · 节律手账", "Today · Rhythm Sheet") : L10n.t("\(dayLabel) · 节律手账", "\(dayLabel) · Rhythm"))
+                        Text(isToday ? L10n.t("今日节律手账", "Today's Rhythm") : L10n.t("\(dayLabel) · 节律", "\(dayLabel) · Rhythm"))
                             .font(.caption)
                             .foregroundStyle(Palette.secondaryText)
                             .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                            .minimumScaleFactor(0.84)
                             .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
                     }
                 }
@@ -1325,12 +1337,12 @@ struct LampHubView: View {
     @ViewBuilder
     private func rhythmNavControls(baby: Int, dark: Bool) -> some View {
         NavigationLink(value: LampRoute.rhythm(baby)) {
-            compactNavPill(symbol: "clock.arrow.circlepath", text: L10n.t("月龄作息", "Daily Guide"), color: Crayon.lilac, dark: dark)
+            compactNavPill(symbol: "clock.arrow.circlepath", text: L10n.t("月龄作息", "Routine"), color: Crayon.lilac, dark: dark)
         }
         .buttonStyle(.toy)
 
         NavigationLink(value: LampRoute.stats) {
-            compactNavPill(symbol: "chart.bar.fill", text: L10n.t("节律与七日", "Dial & 7-Day"), color: Crayon.sky, dark: dark)
+            compactNavPill(symbol: "chart.bar.fill", text: L10n.t("节律七日", "7-Day Dial"), color: Crayon.sky, dark: dark)
         }
         .buttonStyle(.toy)
 
@@ -1344,22 +1356,22 @@ struct LampHubView: View {
     }
 
     private func compactNavPill(symbol: String, text: String, color: Color, dark: Bool) -> some View {
-        HStack(spacing: 6) {
-            IconTile(symbol: symbol, color: color, size: 22, round: true)
+        HStack(spacing: 5) {
+            IconTile(symbol: symbol, color: color, size: 20, round: true)
             Text(text)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(type.isAccessibilitySize ? 2 : 1)
-                .minimumScaleFactor(0.84)
+                .minimumScaleFactor(0.80)
                 .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
             if type.isAccessibilitySize {
                 Spacer(minLength: 0)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 38)
-        .padding(.horizontal, type.isAccessibilitySize ? 12 : 8)
+        .padding(.horizontal, type.isAccessibilitySize ? 12 : 7)
         .vinylSurface(color, radius: Radius.tile)
-        .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).inset(by: -4))
+        .pillHitTarget(LayoutSpec.hitMin)
     }
 
     // MARK: - Section 3: Top Dual Thumb-Zone CTAs, Quick Care & Handover

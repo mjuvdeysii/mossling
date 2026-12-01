@@ -37,6 +37,7 @@ struct TodayView: View {
     @State private var askBirth = false
     @State private var arranging = false
     @State private var showEarlySolids = false
+    @State private var pendingAskTask: Task<Void, Never>? = nil
     @State private var foods = FoodAtlasStore.shared
     private let shelfTip = ShelfTip()
 
@@ -97,6 +98,10 @@ struct TodayView: View {
         }
         .sheet(isPresented: $askBirth) { BirthSheet().lampPresented() }
         .sheet(isPresented: $arranging) { ShelfEditor().lampPresented() }
+        .onDisappear {
+            pendingAskTask?.cancel()
+            pendingAskTask = nil
+        }
     }
 
     @ViewBuilder
@@ -148,9 +153,11 @@ struct TodayView: View {
                 Button {
                     guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
+                    pendingAskTask?.cancel()
                     router?.openLamp(nil)
-                    Task { @MainActor in
+                    pendingAskTask = Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(110))
+                        guard !Task.isCancelled, !app.appLocked, router?.selectedTab == AppTab.lamp.rawValue else { return }
                         j.ask = LogType.temp
                     }
                 } label: {
@@ -162,9 +169,11 @@ struct TodayView: View {
                 Button {
                     guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
+                    pendingAskTask?.cancel()
                     router?.openLamp(nil)
-                    Task { @MainActor in
+                    pendingAskTask = Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(110))
+                        guard !Task.isCancelled, !app.appLocked, router?.selectedTab == AppTab.lamp.rawValue else { return }
                         j.ask = LogType.medicine
                     }
                 } label: {
