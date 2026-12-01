@@ -1,0 +1,11 @@
+Network events from the app's processes during the simulator tests (       7 log lines)
+-- connections and requests --
+   1 
+-- every line, deduplicated (timestamps and ids removed) --
+   1 Timestamp               Ty Process[PID:TID]
+   1 getpwuid_r did not find a match for uid 501
+   1 Filtering the log data using "process BEGINSWITH "Mossling" AND (subsystem == "com.apple.network" OR subsystem == "com.apple.CFNetwork" OR subsystem == "com.apple.nsurlsessiond")"
+   1 Df Mossling[21328:f762] [com.apple.network:activity] Set activity <nw_activity 50:1 [69C248A1-5D5E-4CB1-ABFA-DF4FA6E53486] (reporting strategy default)> as the global parent
+   1 Df Mossling[21328:f762] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [D688BB06-F4E7-426C-A4C6-98D9F52C3AD1] (reporting strategy default)>
+   1 Df Mossling[21328:f762] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [69C248A1-5D5E-4CB1-ABFA-DF4FA6E53486] (reporting strategy default)>
+   1 Child process terminated with signal 15: Terminated
