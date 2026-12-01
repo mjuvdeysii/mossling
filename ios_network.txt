@@ -1,0 +1,64 @@
+Network events from the app's processes during the simulator tests (     140 log lines)
+-- connections and requests --
+   1 
+-- every line, deduplicated (timestamps and ids removed) --
+   4 Df Mossling [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling[97975:3c791] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling[9627:42e08] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling[78254:3168f] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling[54006:2390b] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling[45668:1eab2] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling[3553:3f5a5] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling[14427:a8d7] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling[12889:44cd9] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+   2 Df Mossling [com.apple.network:activity] Unset the global parent activity
+   2 Db Mossling [com.apple.network:activity] No threshold for app_launch:extended_app_launch, returning NW_ACTIVITY_DURATION_INVALID
+   2 Db Mossling [com.apple.network:activity] No threshold for app_launch:app_launch, returning NW_ACTIVITY_DURATION_INVALID
+   1 Timestamp               Ty Process[PID:TID]
+   1 getpwuid_r did not find a match for uid 501
+   1 Filtering the log data using "process BEGINSWITH "Mossling" AND (subsystem == "com.apple.network" OR subsystem == "com.apple.CFNetwork" OR subsystem == "com.apple.nsurlsessiond")"
+   1 Df MosslingUITests-Runner[44795:1e151] [com.apple.network:activity] Unsetting the global parent activity (null)
+   1 Df MosslingUITests-Runner[44795:1e151] [com.apple.network:activity] Unset the global parent activity
+   1 Df MosslingUITests-Runner[2955:3effd] [com.apple.network:activity] Unsetting the global parent activity (null)
+   1 Df MosslingUITests-Runner[2955:3effd] [com.apple.network:activity] Unset the global parent activity
+   1 Df MosslingUITests-Runner [com.apple.network:activity] Unsetting the global parent activity (null)
+   1 Df MosslingUITests-Runner [com.apple.network:activity] Unset the global parent activity
+   1 Df Mossling[97975:3c791] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [7307271D-CDE7-4A03-9F02-5770CAC2520E] (global parent) (reporting strategy default) complete (reason success)>
+   1 Df Mossling[97975:3c791] [com.apple.network:activity] Unset the global parent activity
+   1 Df Mossling[97975:3c791] [com.apple.network:activity] Set activity <nw_activity 50:1 [7307271D-CDE7-4A03-9F02-5770CAC2520E] (reporting strategy default)> as the global parent
+   1 Df Mossling[97975:3c791] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [9812B924-2854-461D-A476-117E6D795D74] (reporting strategy default)>
+   1 Df Mossling[97975:3c791] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [7307271D-CDE7-4A03-9F02-5770CAC2520E] (reporting strategy default)>
+   1 Df Mossling[97975:3c791] [com.apple.network:activity] <nw_activity 50:2 [9812B924-2854-461D-A476-117E6D795D74] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 19081ms
+   1 Df Mossling[97975:3c791] [com.apple.network:activity] <nw_activity 50:1 [7307271D-CDE7-4A03-9F02-5770CAC2520E] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), dur
+   1 Df Mossling[9627:42e08] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [13E22184-ABA6-453E-9F3E-2ECD4C559A98] (global parent) (reporting strategy default) complete (reason failure)>
+   1 Df Mossling[9627:42e08] [com.apple.network:activity] Unset the global parent activity
+   1 Df Mossling[9627:42e08] [com.apple.network:activity] Set activity <nw_activity 50:1 [13E22184-ABA6-453E-9F3E-2ECD4C559A98] (reporting strategy default)> as the global parent
+   1 Df Mossling[9627:42e08] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [CD9E36D1-D3D6-45B1-806A-E5B872525CA1] (reporting strategy default)>
+   1 Df Mossling[9627:42e08] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [13E22184-ABA6-453E-9F3E-2ECD4C559A98] (reporting strategy default)>
+   1 Df Mossling[9627:42e08] [com.apple.network:activity] <nw_activity 50:2 [CD9E36D1-D3D6-45B1-806A-E5B872525CA1] (reporting strategy default) complete (reason failure)> complete with reason 3 (failure), duration 16816ms
+   1 Df Mossling[9627:42e08] [com.apple.network:activity] <nw_activity 50:1 [13E22184-ABA6-453E-9F3E-2ECD4C559A98] (global parent) (reporting strategy default) complete (reason failure)> complete with reason 3 (failure), dura
+   1 Df Mossling[78254:3168f] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [267C9385-F27F-4105-B9B8-39029A576CC9] (global parent) (reporting strategy default) complete (reason success)>
+   1 Df Mossling[78254:3168f] [com.apple.network:activity] Unset the global parent activity
+   1 Df Mossling[78254:3168f] [com.apple.network:activity] Set activity <nw_activity 50:1 [267C9385-F27F-4105-B9B8-39029A576CC9] (reporting strategy default)> as the global parent
+   1 Df Mossling[78254:3168f] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [C4C183DB-05D2-4422-B492-8C1BD440A7BE] (reporting strategy default)>
+   1 Df Mossling[78254:3168f] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [267C9385-F27F-4105-B9B8-39029A576CC9] (reporting strategy default)>
+   1 Df Mossling[78254:3168f] [com.apple.network:activity] <nw_activity 50:2 [C4C183DB-05D2-4422-B492-8C1BD440A7BE] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 16175ms
+   1 Df Mossling[78254:3168f] [com.apple.network:activity] <nw_activity 50:1 [267C9385-F27F-4105-B9B8-39029A576CC9] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), dur
+   1 Df Mossling[54006:2390b] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [8E62BF6A-FAA0-499A-BCCE-BC574934810B] (global parent) (reporting strategy default) complete (reason success)>
+   1 Df Mossling[54006:2390b] [com.apple.network:activity] Unset the global parent activity
+   1 Df Mossling[54006:2390b] [com.apple.network:activity] Set activity <nw_activity 50:1 [8E62BF6A-FAA0-499A-BCCE-BC574934810B] (reporting strategy default)> as the global parent
+   1 Df Mossling[54006:2390b] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [E0556A10-C60A-4092-B4A8-03BCB4EABB1B] (reporting strategy default)>
+   1 Df Mossling[54006:2390b] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [8E62BF6A-FAA0-499A-BCCE-BC574934810B] (reporting strategy default)>
+   1 Df Mossling[54006:2390b] [com.apple.network:activity] <nw_activity 50:2 [E0556A10-C60A-4092-B4A8-03BCB4EABB1B] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 15103ms
+   1 Df Mossling[54006:2390b] [com.apple.network:activity] <nw_activity 50:1 [8E62BF6A-FAA0-499A-BCCE-BC574934810B] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), dur
+   1 Df Mossling[45668:1eab2] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [A14ECA62-5713-4DC7-A486-2A3E54CAEBE8] (global parent) (reporting strategy default) complete (reason success)>
+   1 Df Mossling[45668:1eab2] [com.apple.network:activity] Unset the global parent activity
+   1 Df Mossling[45668:1eab2] [com.apple.network:activity] Set activity <nw_activity 50:1 [A14ECA62-5713-4DC7-A486-2A3E54CAEBE8] (reporting strategy default)> as the global parent
+   1 Df Mossling[45668:1eab2] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [FD84D37E-D1B9-47EE-9FA2-308AEC71512F] (reporting strategy default)>
+   1 Df Mossling[45668:1eab2] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [A14ECA62-5713-4DC7-A486-2A3E54CAEBE8] (reporting strategy default)>
+   1 Df Mossling[45668:1eab2] [com.apple.network:activity] <nw_activity 50:2 [FD84D37E-D1B9-47EE-9FA2-308AEC71512F] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 15963ms
+   1 Df Mossling[45668:1eab2] [com.apple.network:activity] <nw_activity 50:1 [A14ECA62-5713-4DC7-A486-2A3E54CAEBE8] (global parent) (reporting strategy default) complete (reason success)> complete with reason 2 (success), dur
+   1 Df Mossling[3553:3f5a5] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [C7D7B046-FC9C-4FA5-87B8-3EAC437FFB17] (global parent) (reporting strategy default) complete (reason failure)>
+   1 Df Mossling[3553:3f5a5] [com.apple.network:activity] Unset the global parent activity
+   1 Df Mossling[3553:3f5a5] [com.apple.network:activity] Set activity <nw_activity 50:1 [C7D7B046-FC9C-4FA5-87B8-3EAC437FFB17] (reporting strategy default)> as the global parent
+   1 Df Mossling[3553:3f5a5] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [D09B54CD-0385-4211-B35E-BF6D5AF3D017] (reporting strategy default)>
