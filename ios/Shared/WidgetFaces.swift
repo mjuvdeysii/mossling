@@ -1374,6 +1374,17 @@ struct TimerControls: View {
     let type: String
     let s: TimerAttributes.ContentState
     let light: Bool
+
+    @ViewBuilder
+    private func pillLabel<Content: View>(fill: Color, fullWidth: Bool = false, @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .frame(maxWidth: fullWidth ? .infinity : nil)
+            .background(Capsule(style: .continuous).fill(fill))
+    }
+
     var body: some View {
         let c = LogType.color(type)
         let quiet: Color = light ? .white.opacity(0.28) : Color(white: 0.42)
@@ -1382,38 +1393,41 @@ struct TimerControls: View {
                 ForEach(["l", "r"], id: \.self) { k in
                     let on = (s.side ?? "l") == k
                     Button(intent: TimerIntent(type: type, action: "tap-" + k)) {
-                        Label(k == "l" ? L10n.t("左", "L") : L10n.t("右", "R"), systemImage: on ? (s.pausedAt == nil ? "pause.fill" : "play.fill") : "arrow.left.arrow.right")
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                            .frame(maxWidth: .infinity)
+                        pillLabel(fill: on ? Crayon.buttonFill(c) : quiet, fullWidth: true) {
+                            Label(k == "l" ? L10n.t("左", "L") : L10n.t("右", "R"), systemImage: on ? (s.pausedAt == nil ? "pause.fill" : "play.fill") : "arrow.left.arrow.right")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                        }
                     }
-                    .tint(on ? Crayon.buttonFill(c) : quiet)
                 }
             } else {
                 Button(intent: TimerIntent(type: type, action: "pause")) {
-                    Label(s.pausedAt == nil ? L10n.t("暂停", "Pause") : L10n.t("继续", "Resume"), systemImage: s.pausedAt == nil ? "pause.fill" : "play.fill")
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                        .frame(maxWidth: .infinity)
-                }
-                .tint(Crayon.buttonFill(c))
-                if type == LogType.sleep {
-                    Button(intent: QuickLogDiaperIntent(kind: .wet)) {
-                        Label(L10n.t("湿尿布", "Wet"), systemImage: "drop.fill")
+                    pillLabel(fill: Crayon.buttonFill(c), fullWidth: true) {
+                        Label(s.pausedAt == nil ? L10n.t("暂停", "Pause") : L10n.t("继续", "Resume"), systemImage: s.pausedAt == nil ? "pause.fill" : "play.fill")
                             .lineLimit(1)
                             .minimumScaleFactor(0.65)
                     }
-                    .tint(Crayon.buttonFill(LogType.color(LogType.diaper)))
+                }
+                if type == LogType.sleep {
+                    Button(intent: QuickLogDiaperIntent(kind: .wet)) {
+                        pillLabel(fill: Crayon.buttonFill(LogType.color(LogType.diaper))) {
+                            Label(L10n.t("湿尿布", "Wet"), systemImage: "drop.fill")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.65)
+                        }
+                    }
                 }
             }
             Spacer(minLength: 10)
             Button(intent: TimerIntent(type: type, action: "stop")) {
-                Text(type == LogType.sleep ? L10n.t("醒了", "Awake") : L10n.t("结束", "End"))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-            }.tint(quiet)
+                pillLabel(fill: quiet) {
+                    Text(type == LogType.sleep ? L10n.t("醒了", "Awake") : L10n.t("结束", "End"))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                }
+            }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.plain)
         .font(.subheadline.weight(.semibold))
         .privacySensitive()
     }

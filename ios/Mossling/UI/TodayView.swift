@@ -897,13 +897,80 @@ struct TodayPlayCard: View {
     @ViewBuilder private func leadArt(_ p: Play, big: Bool) -> some View {
         let key = Palette.areaKey(of: p)
         let darkStage = night || envLamp || scheme == .dark
-        ExploreCloseUpPreludeStage(
-            play: p,
-            dark: darkStage,
-            flat: flat,
-            accent: Palette.area(key)
-        )
-        .zoomSource(route(p))
+        let toneInk = darkStage ? Palette.area(key).mix(with: .white, by: 0.25) : Palette.areaInk(key)
+
+        if let livingScript = LivingBookCatalog.script(for: p.code) {
+            LivingBookStage(
+                script: livingScript,
+                stepIndex: 0,
+                companion: app.companion,
+                dark: darkStage,
+                accent: Palette.area(key),
+                posterPhase: nil,
+                interactive: false,
+                compact: false,
+                edgeToEdge: true
+            )
+            .zoomSource(route(p))
+        } else {
+            let action = StepKineticAction.infer(
+                stepText: p.steps.first ?? ActivityMotionIndex.spec(for: p).cue,
+                stepIndex: 0,
+                stepCount: p.steps.count,
+                template: ActivityMotionIndex.spec(for: p).template
+            )
+            let firstStepArt = ArtIndex.shared.steps(p.code).first
+            let shownName = firstStepArt.map { ArtIndex.variant($0, girl: app.drawsGirl) }
+            let readyImg = shownName.flatMap { name in
+                Perf.noArt ? nil : (ArtCache.shared.cached(name, maxPixel: 800) ?? ArtCache.shared.image(name, maxPixel: 800))
+            }
+
+            ZStack(alignment: .bottomLeading) {
+                Color(hex: darkStage ? 0x161E3D : 0xFAF4E8)
+
+                if let readyImg {
+                    Image(uiImage: readyImg)
+                        .resizable()
+                        .scaledToFit()
+                } else if let art = firstStepArt {
+                    ArtFill(name: art, label: p.name)
+                } else {
+                    TrayTile(code: p.code, color: Palette.area(key), flat: flat)
+                }
+
+                if darkStage {
+                    Color(hex: 0x0A1026).opacity(0.22)
+                }
+
+                StepKineticOverlay(
+                    action: action,
+                    accent: Palette.area(key),
+                    dark: darkStage,
+                    pulseAt: .distantPast,
+                    pulseOrigin: nil,
+                    reduce: reduce
+                )
+                .allowsHitTesting(false)
+
+                HStack(spacing: 5) {
+                    Image(systemName: action.symbol)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(toneInk)
+                    Text(action.label)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(darkStage ? Palette.lampInk : Palette.text)
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(Capsule().fill((darkStage ? Palette.lampCard : .white).opacity(0.90)))
+                .overlay(Capsule().strokeBorder(Palette.area(key).opacity(darkStage ? 0.42 : 0.32), lineWidth: 0.75))
+                .padding(10)
+            }
+            .frame(maxWidth: .infinity)
+            .aspectRatio(firstStepArt.map { ArtIndex.shared.ratio($0) } ?? (4.0 / 3.0), contentMode: .fit)
+            .clipped()
+            .zoomSource(route(p))
+        }
     }
 
     private func leadWords(_ p: Play, last: String, times: Int, big: Bool) -> some View {
@@ -1377,504 +1444,5 @@ private struct CuriosityPeekSlip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.t("童心小观察：\(CuriosityPeekCatalog.note(month: month, index: noteIndex))，轻点换一条", "Childlike observation, tap for another"))
-    }
-}
-
-// MARK: - Picture-Book Close-Up Prelude Stage (Suzy Lee Negative Space × Off-Frame Otto Lamp × Peeking Moss Leaves)
-
-enum CloseUpPropMotif: String, CaseIterable, Sendable {
-    case stitchedClothBall
-    case beechWoodRing
-    case crinkleKraftFold
-    case nestedWoodCup
-    case roundedCedarBlocks
-    case brassBellRattle
-    case boardBookCorner
-
-    static func resolve(for play: Play) -> CloseUpPropMotif {
-        let spec = ActivityMotionIndex.spec(for: play)
-        let p = spec.prop.lowercased()
-        if p.contains("ball") {
-            return .stitchedClothBall
-        }
-        if p.contains("bell") || p.contains("chime") || p.contains("rattle") {
-            return .brassBellRattle
-        }
-        if p.contains("scarf") || p.contains("blanket") || p.contains("paper") || p.contains("cloth") {
-            return .crinkleKraftFold
-        }
-        if p.contains("cup") || p.contains("bowl") || p.contains("box") || p.contains("basket") {
-            return .nestedWoodCup
-        }
-        if p.contains("block") || p.contains("tower") {
-            return .roundedCedarBlocks
-        }
-        if p.contains("book") || p.contains("card") || p.contains("picture") || p.contains("mirror") {
-            return .boardBookCorner
-        }
-        if p.contains("ring") {
-            return .beechWoodRing
-        }
-        switch spec.template {
-        case .tummyExplore: return .stitchedClothBall
-        case .soundWave: return .brassBellRattle
-        case .gentleHold: return .crinkleKraftFold
-        case .tapContainer: return .nestedWoodCup
-        case .stackBuild: return .roundedCedarBlocks
-        case .bookMatch, .faceMirror: return .boardBookCorner
-        case .graspPass: return .stitchedClothBall
-        }
-    }
-
-    var detailWhisper: String {
-        switch self {
-        case .stitchedClothBall: L10n.t("软布球与弯弯缝线", "Soft stitched cloth ball")
-        case .beechWoodRing: L10n.t("温润原木握环", "Warm beechwood ring")
-        case .crinkleKraftFold: L10n.t("折痕轻响薄布与纸", "Soft gauze & crinkle fold")
-        case .nestedWoodCup: L10n.t("手边小杯与金珠", "Little cup & golden bead")
-        case .roundedCedarBlocks: L10n.t("圆角原木积木", "Rounded wooden blocks")
-        case .brassBellRattle: L10n.t("轻响小摇铃", "Gentle chime rattle")
-        case .boardBookCorner: L10n.t("微翘的厚纸板书角", "Lifted board-book corner")
-        }
-    }
-}
-
-/// Spread 1 of the two-page picture-book turn on `摸索`:
-/// Leaves ~58% sunlit cotton-paper breathing space across the upper-left, brings Otto's curved lamp tip in from
-/// just beyond the left book gutter to cast a warm diagonal pool of light, places today's household tactile prop
-/// bold and close in the lower-right foreground, and lets ONLY Moss's two green sprout leaves & curious top-of-eyes
-/// peek out from behind the prop. Tapping into `PlayView` pulls the camera wide to reveal Moss & Otto across the mat.
-struct ExploreCloseUpPreludeStage: View {
-    let play: Play
-    let dark: Bool
-    let flat: Bool
-    let accent: Color
-
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.scrolling) private var scrolling
-
-    var body: some View {
-        let motif = CloseUpPropMotif.resolve(for: play)
-        let isStatic = reduce || Perf.still || scrolling.moving || scenePhase != .active
-
-        GeometryReader { geo in
-            let w = max(1, geo.size.width)
-            let h = max(1, geo.size.height)
-            let beadPt = CGPoint(x: w * 0.22, y: h * 0.27)
-            let propCenter = CGPoint(x: w * 0.69, y: h * 0.80)
-            let mossSize = min(w * 0.42, h * 0.56)
-            let mossCenter = CGPoint(x: w * 0.67, y: h * 0.72)
-
-            ZStack(alignment: .topLeading) {
-                // 1. Vast quiet sunlit cotton-paper / midnight paper expanse + subtle book gutter crease
-                Canvas(rendersAsynchronously: true) { ctx, size in
-                    let rect = CGRect(origin: .zero, size: size)
-                    let paperTop = dark ? Color(hex: 0x131B38) : Color(hex: 0xFDF9F1)
-                    let paperBot = dark ? Color(hex: 0x0E142B) : Color(hex: 0xF5ECDC)
-                    ctx.fill(
-                        Path(rect),
-                        with: .linearGradient(
-                            Gradient(colors: [paperTop, paperBot]),
-                            startPoint: CGPoint(x: 0, y: 0),
-                            endPoint: CGPoint(x: size.width, y: size.height)
-                        )
-                    )
-
-                    // Subtle left book-gutter shadow & stitch line (Suzy Lee gutter threshold)
-                    let gutterW = size.width * 0.085
-                    ctx.fill(
-                        Path(CGRect(x: 0, y: 0, width: gutterW, height: size.height)),
-                        with: .linearGradient(
-                            Gradient(colors: [
-                                Color.black.opacity(dark ? 0.28 : 0.055),
-                                Color.clear
-                            ]),
-                            startPoint: CGPoint(x: 0, y: size.height * 0.5),
-                            endPoint: CGPoint(x: gutterW, y: size.height * 0.5)
-                        )
-                    )
-                    var crease = Path()
-                    crease.move(to: CGPoint(x: size.width * 0.048, y: 0))
-                    crease.addLine(to: CGPoint(x: size.width * 0.048, y: size.height))
-                    ctx.stroke(
-                        crease,
-                        with: .color(dark ? Color.white.opacity(0.06) : Color(hex: 0xD7C7AE).opacity(0.55)),
-                        style: StrokeStyle(lineWidth: 0.8)
-                    )
-
-                    // Faint horizon weave line in lower third
-                    let matY = size.height * 0.78
-                    var horizon = Path()
-                    horizon.move(to: CGPoint(x: size.width * 0.14, y: matY))
-                    horizon.addQuadCurve(
-                        to: CGPoint(x: size.width, y: matY - 6),
-                        control: CGPoint(x: size.width * 0.58, y: matY + 5)
-                    )
-                    ctx.stroke(
-                        horizon,
-                        with: .color(accent.opacity(dark ? 0.18 : 0.16)),
-                        style: StrokeStyle(lineWidth: 1.0, lineCap: .round, dash: flat ? [6, 5] : [])
-                    )
-
-                    // Diagonal warm amber pool cast from Otto's off-frame lamp across the empty paper onto the prop
-                    var cone = Path()
-                    cone.move(to: beadPt)
-                    cone.addLine(to: CGPoint(x: propCenter.x - size.width * 0.26, y: size.height))
-                    cone.addLine(to: CGPoint(x: min(size.width, propCenter.x + size.width * 0.28), y: size.height * 0.72))
-                    cone.closeSubpath()
-                    ctx.fill(
-                        cone,
-                        with: .linearGradient(
-                            Gradient(colors: [
-                                Palette.amber.opacity(dark ? 0.28 : (flat ? 0.14 : 0.20)),
-                                Palette.beadLight.opacity(dark ? 0.12 : 0.07),
-                                Color.clear
-                            ]),
-                            startPoint: beadPt,
-                            endPoint: propCenter
-                        )
-                    )
-
-                    // Warm light puddle right where the prop rests
-                    let poolRect = CGRect(
-                        x: propCenter.x - size.width * 0.27,
-                        y: propCenter.y - size.height * 0.06,
-                        width: size.width * 0.52,
-                        height: size.height * 0.24
-                    )
-                    ctx.fill(
-                        Path(ellipseIn: poolRect),
-                        with: .radialGradient(
-                            Gradient(colors: [
-                                Palette.amber.opacity(dark ? 0.34 : (flat ? 0.18 : 0.24)),
-                                Color.clear
-                            ]),
-                            center: CGPoint(x: poolRect.midX, y: poolRect.midY),
-                            startRadius: 2,
-                            endRadius: poolRect.width * 0.52
-                        )
-                    )
-
-                    // Otto's slender curved lamp stem leaning in from off-frame left (unmistakable Otto signature!)
-                    var stem = Path()
-                    stem.move(to: CGPoint(x: -10, y: size.height * 0.34))
-                    stem.addCurve(
-                        to: beadPt,
-                        control1: CGPoint(x: size.width * 0.06, y: size.height * 0.15),
-                        control2: CGPoint(x: size.width * 0.17, y: size.height * 0.14)
-                    )
-                    ctx.stroke(
-                        stem,
-                        with: .color(dark ? Color(hex: 0x5B7CFA) : Palette.rod),
-                        style: StrokeStyle(lineWidth: flat ? 3.2 : 4.2, lineCap: .round)
-                    )
-                    if !flat {
-                        ctx.stroke(
-                            stem,
-                            with: .color(Color.white.opacity(0.35)),
-                            style: StrokeStyle(lineWidth: 1.2, lineCap: .round)
-                        )
-                    }
-
-                    // Otto's glowing amber lamp bead
-                    let haloR: CGFloat = flat ? 22 : 28
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: beadPt.x - haloR, y: beadPt.y - haloR, width: haloR * 2, height: haloR * 2)),
-                        with: .radialGradient(
-                            Gradient(colors: [
-                                Palette.beadLight.opacity(dark ? 0.80 : 0.65),
-                                Palette.amber.opacity(dark ? 0.38 : 0.24),
-                                Color.clear
-                            ]),
-                            center: beadPt,
-                            startRadius: 1,
-                            endRadius: haloR
-                        )
-                    )
-                    let beadR: CGFloat = 7.5
-                    let beadRect = CGRect(x: beadPt.x - beadR, y: beadPt.y - beadR, width: beadR * 2, height: beadR * 2)
-                    ctx.fill(
-                        Path(ellipseIn: beadRect),
-                        with: .radialGradient(
-                            Gradient(colors: [Color(hex: 0xFFF7D6), Palette.amber, Color(hex: 0xC87D0A)]),
-                            center: CGPoint(x: beadPt.x - 2, y: beadPt.y - 2),
-                            startRadius: 0,
-                            endRadius: beadR * 1.3
-                        )
-                    )
-                }
-
-                if flat {
-                    PaperGrainWash(strength: dark ? 0.22 : 0.45)
-                        .allowsHitTesting(false)
-                }
-
-                // 2. Moss peeking from behind the foreground prop (rendered sprite: sprout leaves & curious eyes)
-                StoryTheaterActorView(
-                    kind: .moss,
-                    size: mossSize,
-                    mood: .open,
-                    look: CGPoint(x: -0.52, y: -0.28),
-                    lean: -3.5,
-                    breathTime: 0,
-                    isStatic: isStatic,
-                    dark: dark,
-                    flat: flat,
-                    compact: false,
-                    lightDirection: CGPoint(x: -0.72, y: -0.68)
-                )
-                .position(mossCenter)
-                .mask(
-                    Rectangle()
-                        .frame(width: w, height: h * 0.83)
-                        .position(x: w * 0.5, y: h * 0.415)
-                )
-                .allowsHitTesting(false)
-
-                // 3. Close-up foreground tactile household prop + dual-world shadow
-                CloseUpForegroundPropCanvas(
-                    motif: motif,
-                    accent: accent,
-                    dark: dark,
-                    flat: flat
-                )
-                .allowsHitTesting(false)
-
-                // 4. Whisper-quiet page-turn cue in the generous upper-left negative space
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 5) {
-                        Circle()
-                            .fill(Palette.amber)
-                            .frame(width: 5.5, height: 5.5)
-                        Text(motif.detailWhisper)
-                            .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
-                            .foregroundStyle(dark ? Palette.lampInk.opacity(0.90) : Color(hex: 0x4E4234))
-                    }
-                    HStack(spacing: 3) {
-                        Text(L10n.t("点开拉开镜头 · 看地垫对坐", "Tap to pull wide · full mat setup"))
-                            .font(Typeface.label(11, relativeTo: .caption2, weight: .medium))
-                        Image(systemName: "arrow.up.left.and.arrow.down.right")
-                            .font(Typeface.label(9, relativeTo: .caption2, weight: .bold))
-                    }
-                    .foregroundStyle(dark ? Palette.lampInk.opacity(0.62) : Color(hex: 0x7D6E5D))
-                }
-                .padding(.horizontal, 14)
-                .padding(.top, 12)
-                .allowsHitTesting(false)
-            }
-        }
-        .aspectRatio(4.0 / 3.0, contentMode: .fit)
-        .clipped()
-        .accessibilityHidden(true)
-    }
-}
-
-private struct CloseUpForegroundPropCanvas: View {
-    let motif: CloseUpPropMotif
-    let accent: Color
-    let dark: Bool
-    let flat: Bool
-
-    var body: some View {
-        Canvas(rendersAsynchronously: true) { ctx, size in
-            let w = size.width
-            let h = size.height
-            let cx = w * 0.70
-            let cy = h * 0.87
-            let r = min(w, h) * 0.34
-
-            // Dual-world prop shadow cast away from Otto's upper-left lamp
-            let shadowRect = CGRect(x: cx - r * 0.92, y: h * 0.86, width: r * 2.05, height: r * 0.44)
-            if flat {
-                ctx.fill(
-                    Path(ellipseIn: shadowRect.offsetBy(dx: 8, dy: 2)),
-                    with: .color((dark ? Color.black : Color(hex: 0x7A654B)).opacity(dark ? 0.34 : 0.16))
-                )
-                ctx.stroke(
-                    Path(ellipseIn: shadowRect.offsetBy(dx: 8, dy: 2)),
-                    with: .color((dark ? Palette.amber : Color(hex: 0x6E583F)).opacity(dark ? 0.18 : 0.22)),
-                    lineWidth: 1.0
-                )
-            } else {
-                ctx.fill(
-                    Path(ellipseIn: shadowRect.offsetBy(dx: 12, dy: 4)),
-                    with: .radialGradient(
-                        Gradient(colors: [
-                            Color(hex: 0x2B1D10).opacity(dark ? 0.56 : 0.30),
-                            Color(hex: 0x2B1D10).opacity(dark ? 0.22 : 0.10),
-                            Color.clear
-                        ]),
-                        center: CGPoint(x: shadowRect.midX + 10, y: shadowRect.midY + 3),
-                        startRadius: 4,
-                        endRadius: shadowRect.width * 0.55
-                    )
-                )
-            }
-
-            let baseFill = flat ? accent.mix(with: Color(hex: 0xFAF0DF), by: 0.42) : accent.mix(with: Color(hex: 0xFFF6E8), by: 0.28)
-            let deepTone = accent.mix(with: Color(hex: 0x4A3520), by: flat ? 0.30 : 0.42)
-            let stitchInk = dark ? Color(hex: 0xFFF3D9) : Color(hex: 0x5C4028)
-
-            switch motif {
-            case .stitchedClothBall:
-                let ballRect = CGRect(x: cx - r, y: cy - r * 0.92, width: r * 2.0, height: r * 1.92)
-                let ballPath = Path(ellipseIn: ballRect)
-                if flat {
-                    ctx.fill(ballPath, with: .color(baseFill))
-                    ctx.stroke(ballPath, with: .color(deepTone.opacity(0.55)), lineWidth: 1.6)
-                } else {
-                    ctx.fill(
-                        ballPath,
-                        with: .radialGradient(
-                            Gradient(colors: [Color(hex: 0xFFFDF7), baseFill, deepTone]),
-                            center: CGPoint(x: cx - r * 0.34, y: cy - r * 0.38),
-                            startRadius: 4,
-                            endRadius: r * 1.28
-                        )
-                    )
-                }
-                // Curved hand-sewn seam & cross-stitches across the soft cloth ball
-                var seam = Path()
-                seam.move(to: CGPoint(x: cx - r * 0.86, y: cy - r * 0.18))
-                seam.addQuadCurve(
-                    to: CGPoint(x: cx + r * 0.84, y: cy - r * 0.30),
-                    control: CGPoint(x: cx - r * 0.04, y: cy - r * 0.68)
-                )
-                ctx.stroke(
-                    seam,
-                    with: .color(stitchInk.opacity(0.78)),
-                    style: StrokeStyle(lineWidth: 2.2, lineCap: .round, dash: [7, 6])
-                )
-                var seam2 = Path()
-                seam2.move(to: CGPoint(x: cx - r * 0.22, y: cy - r * 0.88))
-                seam2.addQuadCurve(
-                    to: CGPoint(x: cx + r * 0.18, y: cy + r * 0.78),
-                    control: CGPoint(x: cx - r * 0.42, y: cy - r * 0.08)
-                )
-                ctx.stroke(
-                    seam2,
-                    with: .color(stitchInk.opacity(0.58)),
-                    style: StrokeStyle(lineWidth: 1.8, lineCap: .round, dash: [6, 6])
-                )
-
-            case .beechWoodRing:
-                let outerRect = CGRect(x: cx - r * 0.96, y: cy - r * 0.74, width: r * 1.92, height: r * 1.48)
-                var ring = Path(ellipseIn: outerRect)
-                ring.addPath(Path(ellipseIn: outerRect.insetBy(dx: r * 0.36, dy: r * 0.28)))
-                let woodLight = Color(hex: 0xF3D7B0)
-                let woodMid = Color(hex: 0xD7A874)
-                let woodDeep = Color(hex: 0x9C6B3B)
-                if flat {
-                    ctx.fill(ring, with: .color(woodMid), style: FillStyle(eoFill: true))
-                    ctx.stroke(ring, with: .color(woodDeep.opacity(0.60)), lineWidth: 1.5)
-                } else {
-                    ctx.fill(
-                        ring,
-                        with: .linearGradient(
-                            Gradient(colors: [woodLight, woodMid, woodDeep]),
-                            startPoint: CGPoint(x: outerRect.minX, y: outerRect.minY),
-                            endPoint: CGPoint(x: outerRect.maxX, y: outerRect.maxY)
-                        ),
-                        style: FillStyle(eoFill: true)
-                    )
-                }
-                var ribbon = Path()
-                ribbon.move(to: CGPoint(x: cx - r * 0.62, y: cy - r * 0.10))
-                ribbon.addQuadCurve(
-                    to: CGPoint(x: cx - r * 1.24, y: cy + r * 0.28),
-                    control: CGPoint(x: cx - r * 1.02, y: cy - r * 0.20)
-                )
-                ctx.stroke(ribbon, with: .color(accent.opacity(0.88)), style: StrokeStyle(lineWidth: 9, lineCap: .round))
-
-            case .crinkleKraftFold:
-                var sheet = Path()
-                sheet.move(to: CGPoint(x: cx - r * 1.05, y: cy + r * 0.35))
-                sheet.addLine(to: CGPoint(x: cx - r * 0.42, y: cy - r * 0.68))
-                sheet.addLine(to: CGPoint(x: cx + r * 0.26, y: cy - r * 0.42))
-                sheet.addLine(to: CGPoint(x: cx + r * 0.96, y: cy - r * 0.72))
-                sheet.addLine(to: CGPoint(x: cx + r * 1.12, y: cy + r * 0.44))
-                sheet.closeSubpath()
-                let paperWarm = Color(hex: 0xF6E4C4)
-                let paperFold = Color(hex: 0xDFC193)
-                ctx.fill(
-                    sheet,
-                    with: .linearGradient(
-                        Gradient(colors: [paperWarm, baseFill.opacity(0.92), paperFold]),
-                        startPoint: CGPoint(x: cx - r, y: cy - r * 0.7),
-                        endPoint: CGPoint(x: cx + r, y: cy + r * 0.4)
-                    )
-                )
-                var ridge = Path()
-                ridge.move(to: CGPoint(x: cx + r * 0.26, y: cy - r * 0.42))
-                ridge.addLine(to: CGPoint(x: cx + r * 0.05, y: cy + r * 0.42))
-                ctx.stroke(ridge, with: .color(stitchInk.opacity(0.45)), style: StrokeStyle(lineWidth: 1.8, dash: [5, 4]))
-
-            case .nestedWoodCup:
-                let cupRect = CGRect(x: cx - r * 0.78, y: cy - r * 0.68, width: r * 1.56, height: r * 1.38)
-                let cupPath = Path(roundedRect: cupRect, cornerRadius: r * 0.28)
-                ctx.fill(
-                    cupPath,
-                    with: .linearGradient(
-                        Gradient(colors: [Color(hex: 0xF5DEC0), baseFill, deepTone]),
-                        startPoint: CGPoint(x: cupRect.minX, y: cupRect.minY),
-                        endPoint: CGPoint(x: cupRect.maxX, y: cupRect.maxY)
-                    )
-                )
-                let rimRect = CGRect(x: cx - r * 0.74, y: cy - r * 0.76, width: r * 1.48, height: r * 0.34)
-                ctx.fill(Path(ellipseIn: rimRect), with: .color(Color(hex: 0x8F6339).opacity(0.82)))
-                let beadInCup = CGRect(x: cx - r * 0.16, y: cy - r * 0.72, width: r * 0.34, height: r * 0.34)
-                ctx.fill(
-                    Path(ellipseIn: beadInCup),
-                    with: .radialGradient(
-                        Gradient(colors: [Color(hex: 0xFFF7D6), Palette.bead, Color(hex: 0xB87908)]),
-                        center: CGPoint(x: beadInCup.midX - 3, y: beadInCup.midY - 3),
-                        startRadius: 1,
-                        endRadius: r * 0.22
-                    )
-                )
-
-            case .roundedCedarBlocks:
-                let b1 = CGRect(x: cx - r * 0.88, y: cy - r * 0.48, width: r * 0.92, height: r * 0.88)
-                let b2 = CGRect(x: cx + r * 0.02, y: cy - r * 0.74, width: r * 0.86, height: r * 0.86)
-                ctx.fill(Path(roundedRect: b1, cornerRadius: 14), with: .color(Color(hex: 0xE7C294)))
-                ctx.fill(Path(roundedRect: b2, cornerRadius: 14), with: .color(baseFill))
-                ctx.stroke(Path(roundedRect: b2, cornerRadius: 14), with: .color(stitchInk.opacity(0.32)), lineWidth: 1.4)
-
-            case .brassBellRattle:
-                let bellR = r * 0.68
-                let bellRect = CGRect(x: cx - bellR, y: cy - bellR * 1.05, width: bellR * 2, height: bellR * 1.95)
-                ctx.fill(
-                    Path(ellipseIn: bellRect),
-                    with: .radialGradient(
-                        Gradient(colors: [Color(hex: 0xFFF6D2), Palette.bead, Color(hex: 0xAA700B)]),
-                        center: CGPoint(x: cx - bellR * 0.3, y: cy - bellR * 0.4),
-                        startRadius: 2,
-                        endRadius: bellR * 1.25
-                    )
-                )
-                var slot = Path()
-                slot.move(to: CGPoint(x: cx - bellR * 0.45, y: cy - bellR * 0.08))
-                slot.addLine(to: CGPoint(x: cx + bellR * 0.45, y: cy - bellR * 0.08))
-                ctx.stroke(slot, with: .color(Color(hex: 0x4E3004)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
-                for idx in 1...2 {
-                    let ar = bellR * (1.18 + CGFloat(idx) * 0.24)
-                    var wave = Path()
-                    wave.addArc(center: CGPoint(x: cx, y: cy - bellR * 0.2), radius: ar, startAngle: .degrees(200), endAngle: .degrees(252), clockwise: false)
-                    ctx.stroke(wave, with: .color(Palette.amber.opacity(0.55 / Double(idx))), style: StrokeStyle(lineWidth: 2.0, lineCap: .round))
-                }
-
-            case .boardBookCorner:
-                let cover = CGRect(x: cx - r * 1.02, y: cy - r * 0.64, width: r * 1.96, height: r * 1.24)
-                ctx.fill(Path(roundedRect: cover, cornerRadius: 14), with: .color(deepTone))
-                let page = cover.insetBy(dx: 8, dy: 7).offsetBy(dx: -4, dy: -5)
-                ctx.fill(Path(roundedRect: page, cornerRadius: 11), with: .color(Color(hex: 0xFFFBF2)))
-                ctx.stroke(
-                    Path(roundedRect: page.insetBy(dx: 8, dy: 8), cornerRadius: 8),
-                    with: .color(accent.opacity(0.55)),
-                    style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])
-                )
-            }
-        }
     }
 }

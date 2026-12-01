@@ -5127,15 +5127,13 @@ final class LogicTests: XCTestCase {
             L10n.overrideEnglish = nil
         }
 
-        // 1. Every authoritative activity resolves a close-up tactile household motif for Explore home prelude
+        // 1. Every authoritative activity has authentic bundled step art or a LivingBook stage (zero hand-drawn IP substitutes)
         let content = try Content.load()
         XCTAssertEqual(content.activities.count, 46)
-        var seenMotifs: Set<CloseUpPropMotif> = []
         for play in content.activities {
-            let motif = CloseUpPropMotif.resolve(for: play)
-            seenMotifs.insert(motif)
+            let hasAuthenticStage = LivingBookCatalog.script(for: play.code) != nil || !ArtIndex.shared.steps(play.code).isEmpty
+            XCTAssertTrue(hasAuthenticStage, "Play \(play.code) must resolve authentic LivingBookStage or bundled step illustration")
         }
-        XCTAssertGreaterThanOrEqual(seenMotifs.count, 5, "CloseUpPropMotif must differentiate soft ball, wood ring, rattle, blocks, mirror, and peek cloth")
 
         // 2. Studio unfolded painting + ActivityWallpaperSheet(initialMonth:) render cleanly in both 3D soft-clay and 2D watercolor
         let suiteName = "spread-moment-\(UUID().uuidString)"

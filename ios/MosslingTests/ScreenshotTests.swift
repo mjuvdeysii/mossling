@@ -75,7 +75,20 @@ final class ScreenshotTests: XCTestCase {
             }
             drew = Self.drewSomething(img)
             try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-            try? img.pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ios_\(name).png"))
+            let outImg: UIImage
+            if name.hasPrefix("store_") {
+                let opaqueFmt = UIGraphicsImageRendererFormat()
+                opaqueFmt.scale = 3
+                opaqueFmt.opaque = true
+                outImg = UIGraphicsImageRenderer(size: size, format: opaqueFmt).image { ctx in
+                    UIColor(dark || lamp ? Color(hex: 0x0B1124) : Color(hex: 0xFAF5EC)).setFill()
+                    ctx.fill(CGRect(origin: .zero, size: size))
+                    img.draw(in: CGRect(origin: .zero, size: size))
+                }
+            } else {
+                outImg = img
+            }
+            try? outImg.pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ios_\(name).png"))
         }
         // an empty picture is a failed shot, not a pass (a page taller than the renderer's 8192-pixel limit draws nothing)
         XCTAssertTrue(drew, "ios_\(name) came out empty")
@@ -470,7 +483,7 @@ final class ScreenshotTests: XCTestCase {
             }
 
             // 10. Paper-Cut 3-Land Vertical Bead Journey & Keepsake Shelf
-            shot("store_\(prefix)10_journey", height: 956, width: 440, nav(quiet, JourneyHubView()))
+            shot("store_\(prefix)10_journey", height: 956, width: 440, nav(quiet, JourneyHubView(isRootTab: true)))
 
             // 11. Studio: profile, theme, language, Face ID, sources & local data (the website's fourth tab)
             shot("store_\(prefix)11_studio", height: 956, width: 440, nav(quiet, YouView(path: .constant(NavigationPath()))))
