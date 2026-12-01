@@ -312,7 +312,9 @@ enum RecordFile {
         app.birth = parsedBirth
         app.sex = validSex(setting("sex"))
         app.nickname = normCR(setting("nickname") as? String ?? "")
-        app.companion = (setting("companion") as? String).flatMap { Kind(rawValue: $0.lowercased()) } ?? .moss
+        app.companion = (setting("companion") as? String).flatMap { raw in
+            Kind.allCases.first { $0.rawValue.caseInsensitiveCompare(raw) == .orderedSame }
+        } ?? .moss
         app.look = validSex(setting("look"))
         app.theme = (setting("theme") as? String).flatMap { ThemeMode(rawValue: $0.lowercased()) } ?? .system
         app.nightLight = setting("nightLight") as? Bool ?? true

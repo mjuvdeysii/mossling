@@ -5501,5 +5501,15 @@ final class LogicTests: XCTestCase {
         XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("Ibuprofen 2.5ml"))
         XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("布洛芬混悬液 2ml"))
         XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("耳温 38.5℃"))
+
+        // 5. RecordFile.load parses companion case-insensitively ("otto" and "Otto" both restore .otto)
+        for rawCompanion in ["otto", "Otto"] {
+            let payload: [String: Any] = ["app": "mossling", "mossling": ["settings": ["companion": rawCompanion]]]
+            let d = try JSONSerialization.data(withJSONObject: payload)
+            let compApp = AppModel(defaults: UserDefaults(suiteName: "r4-comp-\(UUID().uuidString)")!)
+            let compJournal = JournalStore(preview: JournalFile.Body())
+            try RecordFile.load(d, into: compApp, journal: compJournal)
+            XCTAssertEqual(compApp.companion, .otto, "companion=\(rawCompanion) should restore .otto")
+        }
     }
 }

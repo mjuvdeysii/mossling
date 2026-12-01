@@ -408,6 +408,10 @@ final class ScreenshotTests: XCTestCase {
             m.today = today
             m.journal = true
             m.nickname = english ? "Leo" : "小满"
+            if english {
+                m.replaceTicks([])
+                m.toggle(6, TickKind.did, "A11", m.content.play("A11")?.name ?? "Passing toys hand to hand")
+            }
 
             let (quiet, sleeping, photoId) = buildJournal(english: english)
             FirstPhotoStore.save(samplePhoto, for: photoId)
