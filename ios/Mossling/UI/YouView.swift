@@ -390,12 +390,16 @@ private struct StoryAtelierCard: View {
 
 /// Circular baby portrait with warm pastel radial sky and die-cut white-rimmed Land corner badge (`IMG_8513` signature).
 private struct BabyPortrait: View {
-    let month: Int, sex: String?, land: Land, giggle: Int
+    let month: Int
+    let sex: String?
+    var land: Land? = nil
+    let giggle: Int
     @Environment(\.lamp) private var lamp
     var body: some View {
+        let resolvedLand = land ?? Land.of(month)
         let girl = sex == "girl", boy = sex == "boy"
         let tone = girl ? Crayon.pink : boy ? Crayon.sky : Crayon.sunflower
-        let badgeColor = girl ? Crayon.pink : land.crayon
+        let badgeColor = girl ? Crayon.pink : resolvedLand.crayon
         GeometryReader { g in
             let s = min(g.size.width, g.size.height)
             let badgeSize = max(22.0, s * 0.31)
@@ -424,7 +428,7 @@ private struct BabyPortrait: View {
                 ZStack {
                     Circle()
                         .fill(badgeColor)
-                    Image(systemName: girl ? "camera.macro" : land.symbol)
+                    Image(systemName: girl ? "camera.macro" : resolvedLand.symbol)
                         .font(.system(size: badgeSize * 0.48, weight: .bold))
                         .foregroundStyle(.white)
                 }
