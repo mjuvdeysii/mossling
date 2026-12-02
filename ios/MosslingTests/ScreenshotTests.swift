@@ -148,7 +148,7 @@ final class ScreenshotTests: XCTestCase {
         let v = TabView(selection: .constant(0)) {
             Tab(value: 0) { Palette.background } label: { tabItem("摸索", "ic_leaf_fill.webp", "leaf.fill", true) }
             Tab(value: 1) { Palette.background } label: { tabItem("台灯", "ic_lamp_desk_fill.webp", "lamp.desk.fill", false) }
-            Tab(value: 2) { Palette.background } label: { tabItem("留念", "ic_book_pages_fill.webp", "book.pages.fill", false) }
+            Tab(value: 2) { Palette.background } label: { tabItem("成长", "ic_book_pages_fill.webp", "book.pages.fill", false) }
             Tab(value: 3) { Palette.background } label: { tabItem("工坊", "ic_square_grid_2x2_fill.webp", "square.grid.2x2.fill", false) }
         }
         shot("38_tabbar", height: 300, v.environment(m).environment(journal).tint(Palette.accent).fontDesign(.rounded))
@@ -2355,7 +2355,7 @@ final class ScreenshotTests: XCTestCase {
                 Tab(value: 2) {
                     hostTab(JourneyHubView(isRootTab: true))
                 } label: {
-                    item(L10n.t("留念", "Keepsakes"), "ic_book_pages_fill.webp", "book.pages.fill", selected == 2)
+                    item(L10n.t("成长", "Growth"), "ic_book_pages_fill.webp", "book.pages.fill", selected == 2)
                 }
                 Tab(value: 3) {
                     hostTab(YouView(path: .constant(NavigationPath())))

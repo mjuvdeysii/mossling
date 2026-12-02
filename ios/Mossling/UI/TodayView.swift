@@ -202,7 +202,7 @@ struct TodayView: View {
             .dsCard(.actionPad(tint: Crayon.tangerine))
         }
         .buttonStyle(.toy)
-        .accessibilityLabel(L10n.t("记一句童言或第一次，前往留念记录声音或照片", "Capture a quote or first in Keepsakes"))
+        .accessibilityLabel(L10n.t("记一句童言或第一次，前往成长记录声音或照片", "Capture a quote or first in Growth"))
     }
 
     @ViewBuilder
@@ -487,7 +487,7 @@ struct ExploreGreetingStrip: View {
             .dsCard(.actionPad(tint: land.crayon))
         }
         .buttonStyle(.toy)
-        .accessibilityLabel(L10n.t("当前月龄第 \(month) 站，\(mo.title)，前往留念查看月龄指南与成长足迹", "Station \(month), \(mo.title), switch to Keepsakes tab"))
+        .accessibilityLabel(L10n.t("当前月龄第 \(month) 站，\(mo.title)，前往成长查看月龄指南与成长足迹", "Station \(month), \(mo.title), switch to Growth tab"))
     }
 }
 

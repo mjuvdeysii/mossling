@@ -500,7 +500,7 @@ struct JourneyHubView: View {
             .scrollBounceBehavior(.basedOnSize)
             .calmWhileScrolling()
             .pageBackground(tone: Land.of(baby).crayon)
-            .navigationTitle(L10n.t("留念", "Keepsakes"))
+            .navigationTitle(L10n.t("成长", "Growth"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
