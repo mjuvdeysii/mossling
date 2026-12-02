@@ -138,8 +138,8 @@ enum CareTimerAppEnum: String, AppEnum {
     ]
 }
 
-/// One-tap diaper logging from Home Screen widgets, Live Activities, Control Center, or Siri without opening the app.
-struct QuickLogDiaperIntent: LiveActivityIntent {
+/// One-tap diaper logging from Home Screen widgets, Control Center, or Siri without opening the app.
+struct QuickLogDiaperIntent: AppIntent {
     static var title: LocalizedStringResource = "记一次尿布"
     static var description = IntentDescription("无需打开应用，直接记下湿尿布、便尿布或湿便都有。")
     @Parameter(title: "状态", default: .wet) var kind: DiaperKindAppEnum
@@ -200,8 +200,8 @@ struct CycleWidgetPlayIntent: AppIntent {
     }
 }
 
-/// Starts or ends a nursing or sleep timer from interactive widgets, Live Activities, Action Button, or Siri.
-struct ToggleCareTimerIntent: LiveActivityIntent {
+/// Starts or ends a nursing or sleep timer from interactive widgets, Action Button, or Siri.
+struct ToggleCareTimerIntent: AppIntent {
     static var title: LocalizedStringResource = "开始或结束计时"
     static var description = IntentDescription("开始或结束亲喂、睡觉计时，并同步到锁屏实时活动。")
     @Parameter(title: "类型", default: .sleep) var careType: CareTimerAppEnum
@@ -241,7 +241,7 @@ struct ToggleCareTimerIntent: LiveActivityIntent {
 }
 
 /// Stateful Control Center / Lock Screen toggle intent for sleep and nursing timers.
-struct SetCareTimerIntent: SetValueIntent, LiveActivityIntent {
+struct SetCareTimerIntent: SetValueIntent {
     static var title: LocalizedStringResource = "切换照护计时"
     static var isDiscoverable = false
     @Parameter(title: "运行中") var value: Bool
@@ -484,7 +484,6 @@ struct BabyCareStatusSnippetView: View {
 struct BabyCareStatusIntent: AppIntent {
     static var title: LocalizedStringResource = "查看宝宝近况"
     static var description = IntentDescription("查看并播报当前计时、上次喂奶与醒来时间，以及今日尿布次数。")
-    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     init() {}
 

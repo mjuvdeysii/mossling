@@ -15,32 +15,36 @@ extension Color {
 /// page is a warm paper white in light mode and a warm near-black in dark; cards and rows are the system's grouped
 /// surfaces. One accent, leaf green (a darker value in light mode so text in it stays legible).
 enum Palette {
-    // brand, for the companions and small details (Build 417 v1.0 pure picture-book palette)
+    // brand, for the companions and small details
     static let ink = Color(hex: 0x1C1D19)
     static let paper = Color(hex: 0xFBF9F3)
-    static let moss = Color(hex: 0x5A7448)
-    static let mossDeep = Color(hex: 0x3E5432)
-    static let mossLight = Color(hex: 0x84A16D)
-    static let mint = Color(hex: 0x52B086)
-    static let mintLight = Color(hex: 0x83CFA9)
-    static let mintPale = Color(hex: 0xBBE5D3)
-    static let mintVein = Color(hex: 0x2F7054)
-    static let rod = Color(hex: 0x294D9C)
-    static let rodDeep = Color(hex: 0x1C3775)
-    static let bead = Color(hex: 0xE29E1C)
-    static let beadLight = Color(hex: 0xFFD56B)
+    static let moss = Color(hex: 0x55704A)
+    static let mossDeep = Color(hex: 0x3D5434)
+    static let mossLight = Color(hex: 0x88A06C)
+    static let mint = Color(hex: 0x4FAE7F)
+    static let mintLight = Color(hex: 0x7FCBA0)
+    static let mintPale = Color(hex: 0xA9E0C0)
+    static let mintVein = Color(hex: 0x2B6A4A)
+    static let rod = Color(hex: 0x2D4A8C)
+    static let rodDeep = Color(hex: 0x1F3566)
+    static let bead = Color(hex: 0xD4A21C)
+    static let beadLight = Color(hex: 0xEDCB6A)
     static let stone = Color(uiColor: .systemGray4)
 
-    /// Teal: links, tints and controls. Deep enough for small text on warm paper and crisp white cards.
-    static let accent = Color.dyn(0x08675F, 0x5BE0CE)
+    /// Teal: links, tints and controls. Deep enough for small text on paper and on a tinted page (≥ 5.9:1: on paper
+    /// 6.3, on the sunflower-washed home 5.9, on white 6.7).
+    static let accent = Color.dyn(0x08675F, 0x4FD8CB)
     /// The fill behind white text on prominent buttons, in both modes.
     static let accentFill = Color(hex: 0x0B7D74)
-    /// Paper: the warm sunlit white of Build 417's picture-book pages; Otto's deep indigo under lamplight.
+    /// Paper: the warm white of the picture book's pages (a warm charcoal in dark mode).
+    // dark is the lamp (build 160: one dark appearance, Otto's — deep blue, amber light), wherever it shows
     static let background = Color.dyn(0xFBF7F0, 0x0E1430)
     static let card = Color.dyn(0xFFFFFF, 0x19213F)
     static let fill = Color.dyn(0xF2EBE0, 0x212A4C)
     static let text = Color.primary
-    /// Crisp high-contrast secondary ink: ≥ 8.3:1 on white cards, ≥ 7.8:1 on warm paper; ≥ 6.8:1 by lamplight.
+    /// Secondary text. The system's secondary label is 60 % of the primary, about 3.4:1 on white and under 3:1 on the
+    /// tinted cards — below WCAG's 4.5:1 for the small captions that carry it here (the accessibility audit flagged
+    /// them). A solid grey instead: 8.3:1 on white, 7.8:1 on the paper; by lamplight ≥ 6.8:1.
     static let secondaryText = Color.dyn(0x4D4E55, 0xB8BED4)
     static let outline = Color(uiColor: .separator)
     static let danger = Crayon.ink(Crayon.cherry)
@@ -132,64 +136,29 @@ struct IconTile: View {
     @ScaledMetric private var scale: CGFloat = 1
 
     nonisolated static func sticker(_ symbol: String) -> String? {
-        // Map every UI symbol across all 4 tabs and sheets onto the 58 authored 3D/2D sticker pairs (tools/icons3d.py & stickers.py)
-        let alias: [String: String] = [
-            "paintpalette.fill": "circle.lefthalf.filled",
-            "globe": "circle.hexagongrid.fill",
-            "globe.americas.fill": "circle.hexagongrid.fill",
-            "safari": "circle.hexagongrid.fill",
-            "character.bubble.fill": "bubble.left.and.bubble.right.fill",
-            "waveform.and.mic": "bubble.left.and.bubble.right.fill",
-            "calendar": "clock.arrow.circlepath",
-            "calendar.badge.clock": "clock.arrow.circlepath",
-            "clock.badge.checkmark.fill": "clock.arrow.circlepath",
-            "arrow.trianglehead.2.clockwise": "clock.arrow.circlepath",
-            "sparkles.rectangle.stack.fill": "doc.text.fill",
-            "newspaper.fill": "doc.text.fill",
-            "checklist": "tray.full.fill",
-            "music.note": "puzzlepiece.fill",
-            "carrot.fill": "fork.knife",
-            "fish.fill": "fork.knife",
-            "drop.fill": "drop.halffull",
-            "laurel.leading": "leaf.fill",
-            "book.closed.fill": "book.pages.fill",
-            "photo.artframe": "book.pages.fill",
-            "person.2.wave.2.fill": "person.2.fill",
-            "checkmark.circle.fill": "checkmark.seal.fill",
-            "trash.fill": "exclamationmark.shield.fill",
-            "hand.raised.slash.fill": "exclamationmark.shield.fill",
-            "lock.shield.fill": "exclamationmark.shield.fill",
-            "lightbulb.max.fill": "lightbulb.fill",
-            "sparkles": "lightbulb.fill",
-            "hand.draw.fill": "pencil",
-            "paintbrush.pointed.fill": "pencil",
-            "wifi.slash": "hand.raised.fill",
-            "hand.tap.fill": "hand.raised.fill",
-            "ear.badge.checkmark": "moon.zzz.fill",
-            "moon.stars.fill": "moon.zzz.fill",
-            "iphone.gen3.radiowaves.left.and.right": "lamp.desk.fill",
-            "sun.max.fill": "sun.and.horizon.fill",
-            "thermometer.high": "thermometer.medium",
-            "cross.case": "cross.case.fill",
-            "touchid": "faceid",
-            "opticid": "faceid",
-            "lock.fill": "faceid",
-            "envelope.badge.fill": "envelope.fill",
-            "square.and.arrow.up.on.square": "square.and.arrow.up",
-            "list.bullet.clipboard": "list.bullet.clipboard.fill",
-            "questionmark.circle.fill": "info",
-            "info.circle": "info",
-            "circle.grid.3x3.fill": "square.grid.2x2.fill",
-            "iphone.gen3": "externaldrive.fill",
-            "arrow.uturn.backward.circle.fill": "clock.arrow.circlepath",
-            "arrow.counterclockwise": "clock.arrow.circlepath",
-            "iphone.slash": "eye.fill",
-            "books.vertical": "books.vertical.fill",
-            "heart.text.square.fill": "heart.fill",
-            "pencil.line": "pencil",
-            "hand.point.up.left.fill": "hand.raised.fingers.spread.fill"
+        // a few marks share one object (export and import in one row are still the parcel going out)
+        let alias = ["square.and.arrow.up.on.square": "square.and.arrow.up", "list.bullet.clipboard": "list.bullet.clipboard.fill"]
+        let canonical = alias[symbol] ?? symbol
+        // Exclude legacy kawaii-face / blushing icon assets so every category mark stays crisp and blush-free
+        let blockedAlways: Set<String> = [
+            "face.smiling.inverse",
+            "faceid",
+            "lightbulb.fill",
+            "mouth.fill",
+            "person.2.fill",
+            "sun.and.horizon.fill"
         ]
-        let n = "ic_" + (alias[symbol] ?? symbol).replacingOccurrences(of: ".", with: "_") + ".webp"
+        if blockedAlways.contains(canonical) { return nil }
+        if ArtStyle.current == .flat {
+            let blockedFlat: Set<String> = [
+                "moon.zzz.fill",
+                "circle.bottomhalf.filled",
+                "bed.double.fill"
+            ]
+            if blockedFlat.contains(canonical) { return nil }
+        }
+        let n = "ic_" + canonical.replacingOccurrences(of: ".", with: "_") + ".webp"
+        // in the 2D world, only the clean stickers build 417 had; the rest are drawn as crisp symbol tiles
         if ArtStyle.current == .flat { return ArtIndex.shared.size["2d_" + n] == nil ? nil : n }
         return ArtIndex.shared.size[n] == nil ? nil : n
     }
@@ -197,55 +166,21 @@ struct IconTile: View {
     var body: some View {
         let s = size * min(scale, 1.6)
         if let n = Self.sticker(symbol) {
+            // the sticker's white edge makes it read smaller than a tile, so it is drawn a little larger
+            // (the 3D stickers are framed with room for the token's shadow, so they are drawn larger still)
             let k: CGFloat = ArtStyle.current == .flat ? 1.22 : 1.42
             Figure(name: n).frame(width: s * k, height: s * k).frame(width: s, height: s).accessibilityHidden(true)
-        } else if ArtStyle.current == .flat {
-            let shape = RoundedRectangle(cornerRadius: round ? s / 2 : s * 0.32, style: .continuous)
-            ZStack {
-                shape
-                    .fill(color.opacity(0.18))
-                    .overlay(shape.strokeBorder(color.opacity(0.45), lineWidth: 1.0))
-                Image(systemName: symbol)
-                    .font(.system(size: s * 0.48, weight: .semibold))
-                    .foregroundStyle(Crayon.ink(color))
-            }
-            .frame(width: s, height: s)
-            .accessibilityHidden(true)
         } else {
-            // Soft-sculpted 3D matte-vinyl medallion matching neighboring 3D clay stickers (zero harsh black-glyph discs)
-            let shape = RoundedRectangle(cornerRadius: round ? s / 2 : s * 0.34, style: .continuous)
-            ZStack {
-                shape
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                color.mix(with: .white, by: 0.42),
-                                color.mix(with: .white, by: 0.08),
-                                color.mix(with: .black, by: 0.14)
-                            ],
-                            center: UnitPoint(x: 0.32, y: 0.24),
-                            startRadius: s * 0.04,
-                            endRadius: s * 0.72
-                        )
-                    )
-                    .shadow(color: color.mix(with: .black, by: 0.25).opacity(0.28), radius: s * 0.12, y: s * 0.08)
-                    .overlay(
-                        shape.strokeBorder(
-                            LinearGradient(
-                                colors: [.white.opacity(0.82), .white.opacity(0.18), .clear],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1.0
-                        )
-                    )
-                Image(systemName: symbol)
-                    .font(.system(size: s * 0.46, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.96))
-                    .shadow(color: color.mix(with: .black, by: 0.35).opacity(0.35), radius: 1.2, y: 0.8)
-            }
-            .frame(width: s, height: s)
-            .accessibilityHidden(true)
+            let shape = RoundedRectangle(cornerRadius: round ? s / 2 : s * 0.3, style: .continuous)
+            Image(systemName: symbol)
+                .font(.system(size: s * 0.48, weight: .bold))
+                .foregroundStyle(Crayon.glyph(on: color))
+                .frame(width: s, height: s)
+                .background {
+                    shape.fill(LinearGradient(colors: [color.mix(with: .white, by: 0.22), color, color.mix(with: .black, by: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .shadow(color: color.opacity(0.22), radius: s * 0.08, y: s * 0.05)
+                }
+                .accessibilityHidden(true)
         }
     }
 }
@@ -382,15 +317,10 @@ enum LayoutSpec {
     static let gridGap: CGFloat = 14
     static let cardPad: CGFloat = 18
     static let cardPadHero: CGFloat = 20
-    static let cardPadCompact: CGFloat = 14
-    static let tilePad: CGFloat = 15
-    static let tileMinHeight: CGFloat = 112
     static let rowPadH: CGFloat = 16
     static let rowPadV: CGFloat = 13
     static let pillPadH: CGFloat = 14
     static let pillPadV: CGFloat = 9
-    static let pillHeight: CGFloat = 34
-    static let pillCompactHeight: CGFloat = 32
     static let hitMin: CGFloat = 44
     static let ctaPrimaryHeight: CGFloat = 52
     static let ctaSecondaryHeight: CGFloat = 44
@@ -407,9 +337,9 @@ extension View {
         frame(minWidth: minSize, minHeight: minSize).contentShape(Rectangle())
     }
 
-    /// Expands compact capsule/chip tap regions to Apple HIG 44pt minimum layout bounds so hit-testing never clips.
+    /// Expands compact capsule/chip tap regions to Apple HIG 44pt minimum layout height so hit-testing never clips.
     func pillHitTarget(_ minHeight: CGFloat = LayoutSpec.hitMin) -> some View {
-        frame(minWidth: minHeight, minHeight: minHeight).contentShape(Rectangle())
+        frame(minHeight: minHeight).contentShape(Rectangle())
     }
 }
 
@@ -489,66 +419,6 @@ struct PageBackground: View {
             }
             .ignoresSafeArea().accessibilityHidden(true)
         }
-    }
-}
-
-/// Headspace-inspired painted sky & horizon canopy at the top edge of light pages: dissolves softly into clean
-/// gallery paper (`Palette.background`) so every tab feels airy, editorial, and wallpaper-grade.
-private struct TabCanopyArc: View {
-    var tone: Color?
-    var body: some View {
-        let base = tone ?? Crayon.sunflower
-        let pair: (Color, Color) = {
-            switch tone {
-            case Crayon.caramel:
-                // Rosy morning peach-cream wash for Bedside Lamp & Care
-                return (Color(hex: 0xF9DEC9), Color(hex: 0xFAF0E4))
-            case Crayon.lilac:
-                // Soft wisteria-petal & warm cream wash for Keepsakes
-                return (Color(hex: 0xECE2F6), Color(hex: 0xF8EFE6))
-            case Crayon.sunflower:
-                // Sunlit butter-apricot & morning meadow wash for Explore
-                return (Color(hex: 0xFCE7BF), Color(hex: 0xF3F2E2))
-            case Crayon.teal:
-                // Soft morningdew sage & sunlit apricot wash for Studio
-                return (Color(hex: 0xE4EFE7), Color(hex: 0xFBF0DE))
-            default:
-                return (base.opacity(0.22), Color(hex: 0xFAF0DF).opacity(0.45))
-            }
-        }()
-        Canvas(rendersAsynchronously: false) { ctx, size in
-            let h = min(230.0, size.height * 0.30)
-            ctx.fill(
-                Path(CGRect(x: 0, y: 0, width: size.width, height: h)),
-                with: .linearGradient(
-                    Gradient(colors: [pair.0.opacity(0.62), pair.1.opacity(0.28), .clear]),
-                    startPoint: .zero,
-                    endPoint: CGPoint(x: 0, y: h)
-                )
-            )
-            var backArc = Path()
-            backArc.move(to: .zero)
-            backArc.addLine(to: CGPoint(x: size.width, y: 0))
-            backArc.addLine(to: CGPoint(x: size.width, y: h * 0.56))
-            backArc.addQuadCurve(
-                to: CGPoint(x: 0, y: h * 0.72),
-                control: CGPoint(x: size.width * 0.42, y: h * 0.96)
-            )
-            backArc.closeSubpath()
-            ctx.fill(backArc, with: .color(pair.0.opacity(0.38)))
-
-            var frontArc = Path()
-            frontArc.move(to: CGPoint(x: size.width, y: 0))
-            frontArc.addLine(to: CGPoint(x: size.width, y: h * 0.44))
-            frontArc.addQuadCurve(
-                to: CGPoint(x: 0, y: h * 0.32),
-                control: CGPoint(x: size.width * 0.58, y: h * 0.78)
-            )
-            frontArc.addLine(to: .zero)
-            frontArc.closeSubpath()
-            ctx.fill(frontArc, with: .color(pair.1.opacity(0.45)))
-        }
-        .allowsHitTesting(false)
     }
 }
 
@@ -731,13 +601,12 @@ struct Motes: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.scrolling) private var scrolling
-    @State private var isVisible = false
     var body: some View {
         // the lamp's first fireflies, drawn as they were then (a Canvas, off the main thread): each a warm core in a
         // wide soft halo, rising slowly through the whole page from below to the top and round again, swaying, glowing
         // and dimming as it goes — every one always somewhere on its way, so the page is never left without them
         if ArtStyle.current == .flat {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce || Perf.still || scenePhase != .active || scrolling.moving || !isVisible)) { tl in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce || Perf.still || scenePhase != .active || scrolling.moving)) { tl in
                 Canvas(rendersAsynchronously: true) { ctx, size in
                     let t = reduce ? 0 : tl.date.timeIntervalSinceReferenceDate
                     func firefly(_ x: Double, _ y: Double, _ a: Double, _ r: Double) {
@@ -768,8 +637,6 @@ struct Motes: View {
                 }
             }
             .allowsHitTesting(false)
-            .onAppear { isVisible = true }
-            .onDisappear { isVisible = false }
         }
     }
 }
@@ -809,11 +676,9 @@ struct Card<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                IconTile(symbol: symbol, color: color, size: 28, round: true)
-                Text(title)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.primary)
+            HStack(spacing: 6) {
+                Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(Crayon.ink(color))
+                    .labelStyle(.titleAndIcon)
                 Spacer(minLength: 8)
                 if let detail { Text(detail).font(.footnote).foregroundStyle(Palette.secondaryText).monospacedDigit() }
                 if opens { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
@@ -924,53 +789,43 @@ struct PrintCard: ViewModifier {
         let dark = lamp || scheme == .dark
         let base = lamp ? Palette.lampCard : fill
         if ArtStyle.current == .flat || Perf.plainCards {
-            // Build 417 2D paper card: one clean flat sheet with paper tooth and a gentle drop shadow
             content
-                .background { ZStack { base; Grain(dark: dark, strength: 0.6) }.clipShape(shape) }
+                .background { ZStack { base; Grain(dark: dark, strength: 0.45) }.clipShape(shape) }
                 .clipShape(shape)
-                .background {
-                    if !dark {
-                        shape.fill(base)
-                            .shadow(color: Color(hex: 0x7A5230).opacity(0.10), radius: 8, y: 3)
-                    }
-                }
                 .overlay {
-                    if dark {
-                        shape.strokeBorder(.white.opacity(0.10), lineWidth: 0.75)
-                            .allowsHitTesting(false)
-                    }
+                    shape.strokeBorder(dark ? .white.opacity(0.08) : Color.black.opacity(0.04), lineWidth: 0.5)
+                        .allowsHitTesting(false)
                 }
-                .contentShape(shape)
+                .shadow(color: dark ? .clear : Color(hex: 0x7A5230).opacity(0.09), radius: 10, y: 4)
         } else {
-            // Build 417 3D soft-vinyl card: crisp matte white lit softly from above, one soft warm shadow
-            content
-                .background {
-                    ZStack {
-                        base
-                        LinearGradient(
-                            colors: [.white.opacity(dark ? 0.04 : 0.05), .clear, .black.opacity(dark ? 0.10 : 0.03)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    }
-                }
-                .clipShape(shape)
-                .background {
-                    shape.fill(base)
-                        .shadow(color: dark ? .black.opacity(0.22) : Color(hex: 0x7A5230).opacity(0.13), radius: 7, y: 4)
-                }
-                .overlay {
-                    shape.strokeBorder(
-                        LinearGradient(
-                            colors: [.white.opacity(dark ? 0.12 : 0.95), .white.opacity(dark ? 0.03 : 0.25), .white.opacity(0)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 1.2
+        content
+            .background {
+                ZStack {
+                    base
+                    LinearGradient(
+                        colors: [.white.opacity(dark ? 0.04 : 0.16), .clear, Color(hex: 0x7A5230).opacity(dark ? 0 : 0.025)],
+                        startPoint: .top, endPoint: .bottom
                     )
-                    .allowsHitTesting(false)
+                    Grain(dark: dark, strength: 0.45)
                 }
-                .contentShape(shape)
+            }
+            .clipShape(shape)
+            .background {
+                shape.fill(base)
+                    .shadow(color: dark ? .black.opacity(0.22) : Color(hex: 0x7A5230).opacity(0.12), radius: 8, y: 4)
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(dark ? 0.14 : 0.92), .white.opacity(dark ? 0.03 : 0.22), .clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1.0
+                )
+                .allowsHitTesting(false)
+            }
+            .contentShape(shape)
         }
     }
 }
@@ -1016,17 +871,7 @@ struct VinylSurface: ViewModifier {
         let dark = lamp || scheme == .dark
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if ArtStyle.current == .flat {
-            content.background {
-                ZStack {
-                    shape.fill(dark ? Color(hex: 0x1A2444) : Color(hex: 0xFFFDF8))
-                    shape.fill(strong ? tint : tint.opacity(dark ? 0.22 : 0.14))
-                    Grain(dark: dark, strength: 0.08).clipShape(shape)
-                    if strong {
-                        shape.strokeBorder(dark ? Color(hex: 0x28345C) : Color(hex: 0xFFFDF8), lineWidth: 1.6)
-                    }
-                    shape.strokeBorder(tint.opacity(strong ? 0.55 : (dark ? 0.45 : 0.38)), lineWidth: 1.05)
-                }
-            }
+            content.background(shape.fill(strong ? tint : tint.opacity(dark ? 0.2 : 0.12)))
         } else {
             let rimTop: Color = dark ? Palette.amber.opacity(strong ? 0.18 : 0.12) : .white.opacity(0.85)
             let shadowColor: Color = dark
@@ -1048,9 +893,10 @@ extension View {
     func vinylSurface(_ tint: Color, radius: CGFloat = Radius.tile, strong: Bool = false) -> some View { modifier(VinylSurface(tint: tint, radius: radius, strong: strong)) }
 }
 
-/// Dual-World Action Button:
-/// - In `3D 软陶`: a plump matte soft-vinyl toy pill lit from above, standing on a contact shadow with physical squash on press.
-/// - In `2D 水彩`: a hand-cut watercolor paper sticker (cream die-cut sticker rim when `prominent`, cotton-paper tag with colored-pencil border when soft) — zero stock iOS tinted capsule.
+/// A button made like the characters and the icons' tokens: a pill of matte soft vinyl. Soft (the default): a light
+/// tint of the colour with the colour's own ink — for 下一步, 记一次 and the like. Prominent: the colour itself with
+/// white type — for the one main action of a screen. Both are lit from above (a lighter top, a lit rim), stand on
+/// the page with a small contact shadow, and squash a little when pressed, with a light tap.
 struct VinylButton: ButtonStyle {
     var tint: Color = Palette.accent
     var prominent = false
@@ -1065,11 +911,11 @@ struct VinylButton: ButtonStyle {
         let dark = lamp || scheme == .dark
         let pressed = configuration.isPressed
         let body = prominent ? Crayon.fill(tint, dark) : tint.opacity(dark ? 0.24 : 0.14)
-        let ink: Color = prominent ? .white : (dark ? tint.mix(with: .white, by: 0.26) : Crayon.ink(tint))
+        let ink: Color = prominent ? .white : Crayon.ink(tint)
         let shape = Capsule(style: .continuous)
         let lines = typeSize.isAccessibilitySize ? 2 : 1
         if ArtStyle.current == .flat {
-            let dieCutRim = dark ? Color(hex: 0x28345C) : Color(hex: 0xFFFDF8)
+            // build 196: the system's tinted capsule
             configuration.label
                 .font((large ? Font.callout : Font.subheadline).weight(.semibold))
                 .lineLimit(lines)
@@ -1078,43 +924,16 @@ struct VinylButton: ButtonStyle {
                 .foregroundStyle(ink)
                 .padding(.horizontal, large ? 20 : LayoutSpec.pillPadH).padding(.vertical, large ? 13 : 9)
                 .frame(minHeight: large ? LayoutSpec.ctaPrimaryHeight : 38)
-                .background {
-                    if prominent {
-                        ZStack {
-                            shape.fill(
-                                LinearGradient(
-                                    colors: [body.mix(with: .white, by: 0.03), body, body.mix(with: Palette.bead, by: 0.06)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .shadow(color: Color(hex: 0x5E442A).opacity(dark ? 0.28 : 0.14), radius: pressed ? 1.5 : 3.5, y: pressed ? 1 : 2)
-                            Grain(dark: true, strength: 0.10).clipShape(shape)
-                            shape.strokeBorder(dieCutRim, lineWidth: 2.0)
-                            shape.strokeBorder(tint.mix(with: .black, by: 0.24).opacity(dark ? 0.55 : 0.38), lineWidth: 0.8)
-                        }
-                    } else {
-                        ZStack {
-                            shape.fill(dark ? Color(hex: 0x1A2444) : Color(hex: 0xFFFDF8))
-                            shape.fill(body)
-                            Grain(dark: dark, strength: 0.08).clipShape(shape)
-                            shape.inset(by: 1.0).strokeBorder(Color.white.opacity(dark ? 0.06 : 0.72), lineWidth: 0.85)
-                            shape.strokeBorder(tint.opacity(dark ? 0.52 : 0.48), lineWidth: 1.25)
-                        }
-                    }
-                }
-                .frame(minWidth: LayoutSpec.hitMin, minHeight: large ? LayoutSpec.ctaPrimaryHeight : LayoutSpec.hitMin)
-                .contentShape(Rectangle())
-                .opacity(enabled ? (pressed && reduce ? 0.78 : 1) : 0.45)
-                .scaleEffect(!reduce && pressed ? 0.972 : 1)
-                .animation(reduce ? nil : .spring(response: 0.22, dampingFraction: 0.65), value: pressed)
+                .background(shape.fill(body))
+                .contentShape(shape.inset(by: large ? 0 : -4))
+                .opacity(enabled ? (pressed ? 0.6 : 1) : 0.45)
         } else {
-            let rimTop: Color = dark ? Palette.amber.opacity(prominent ? 0.26 : 0.16) : .white.opacity(prominent ? 0.80 : 0.90)
+            let rimTop: Color = dark ? Palette.amber.opacity(prominent ? 0.22 : 0.15) : .white.opacity(0.75)
             let shadowColor: Color = dark
-                ? Color.black.opacity(prominent ? 0.38 : 0.20)
-                : (prominent ? tint.mix(with: .black, by: 0.12) : Color(hex: 0x7A5230)).opacity(prominent ? 0.28 : 0.12)
-            let shadowR: CGFloat = pressed ? 1.5 : (prominent ? 6 : 3.5)
-            let shadowY: CGFloat = pressed ? 0.8 : (prominent ? 3.5 : 2)
+                ? Color.black.opacity(prominent ? 0.34 : 0.18)
+                : (prominent ? tint : Color(hex: 0x7A5230)).opacity(prominent ? 0.28 : 0.10)
+            let shadowR: CGFloat = pressed ? 1.5 : (prominent ? 6 : 3)
+            let shadowY: CGFloat = pressed ? 0.8 : (prominent ? 3 : 2)
             configuration.label
                 .font((large ? Font.callout : Font.subheadline).weight(.semibold))
                 .lineLimit(lines)
@@ -1128,31 +947,13 @@ struct VinylButton: ButtonStyle {
                     ZStack {
                         shape.fill(body)
                             .shadow(color: shadowColor, radius: shadowR, y: shadowY)
-                        shape.fill(
-                            LinearGradient(
-                                colors: [
-                                    .white.opacity(prominent ? (dark ? 0.05 : 0.06) : (dark ? 0.06 : 0.52)),
-                                    .clear,
-                                    .black.opacity(prominent ? 0.14 : 0.04)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        shape.strokeBorder(
-                            LinearGradient(
-                                colors: [rimTop, .clear, Color.black.opacity(dark ? 0.34 : 0.12)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: 1.15
-                        )
+                        shape.fill(LinearGradient(colors: [.white.opacity(prominent ? 0.02 : 0.015), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                        shape.strokeBorder(LinearGradient(colors: [rimTop, .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1)
                     }
                 }
-                .frame(minWidth: LayoutSpec.hitMin, minHeight: large ? LayoutSpec.ctaPrimaryHeight : LayoutSpec.hitMin)
-                .contentShape(Rectangle())
+                .contentShape(shape.inset(by: large ? 0 : -4))
                 .opacity(enabled ? (pressed && reduce ? 0.78 : 1) : 0.45)
-                .offset(y: !reduce && pressed ? 1.6 : 0)
+                .offset(y: !reduce && pressed ? 1.5 : 0)
                 .scaleEffect(x: !reduce && pressed ? 1.025 : 1, y: !reduce && pressed ? 0.94 : 1, anchor: .bottom)
                 .animation(reduce ? nil : .spring(response: 0.22, dampingFraction: 0.55), value: pressed)
         }

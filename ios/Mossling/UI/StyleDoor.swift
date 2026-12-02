@@ -20,11 +20,11 @@ import SwiftUI
     /// Where the colour fell, as a fraction of the picture.
     var impact = CGPoint(x: 0.45, y: 0.5)
 
-    /// Toggles between 3D soft-vinyl and 2D watercolor worlds with the full-screen wash/bloom transition.
+    /// Triggers a watercolor wash transition between 3D soft-vinyl and 2D cut-paper styles from an arbitrary screen anchor.
     @MainActor
     func toggleArtStyle(from anchorFrame: CGRect, impact: CGPoint = CGPoint(x: 0.5, y: 0.5), app: AppModel, reduce: Bool) {
-        let next: ArtStyle = app.artStyle == .flat ? .vinyl : .flat
-        transition(to: next, from: anchorFrame, impact: impact, app: app, reduce: reduce)
+        let target: ArtStyle = app.artStyle == .vinyl ? .flat : .vinyl
+        transition(to: target, from: anchorFrame, impact: impact, app: app, reduce: reduce)
     }
 
     @MainActor
@@ -38,7 +38,7 @@ import SwiftUI
         }
         phase = target == .flat ? .wash(start: Date()) : .bloom(start: Date())
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Int(Wash.covered * 1000)))
+            try? await Task.sleep(for: .milliseconds(Int(Wash.covered * 1000) + 20))
             app.artStyle = target
             try? await Task.sleep(for: .milliseconds(Int((Wash.length - Wash.covered) * 1000)))
             self.phase = .idle
@@ -86,15 +86,12 @@ struct StyleDoor<Content: View>: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0; size = $0.size }
             .onTapGesture(coordinateSpace: .local) { loc in if !flat { tapped(at: loc) } }
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in if flat { moved() } }.onEnded { _ in if flat { reset() } })
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(L10n.t("摸索台灯画卷", "Moss & Otto story illustration"))
-            .accessibilityValue(flat ? L10n.t("2D 水彩画风", "2D watercolor style") : L10n.t("3D 软陶画风", "3D soft-clay style"))
-            .accessibilityHint(L10n.t("使用无障碍操作切换 3D 与 2D 画风", "Use accessibility actions to switch 3D and 2D art style"))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction {
-                StyleShift.shared.toggleArtStyle(from: frame, app: app, reduce: reduce)
+            .sensoryFeedback(trigger: taps) { old, new in
+                guard new > old else { return nil }
+                return new >= Self.crackAt ? .impact(flexibility: .soft, intensity: min(1, 0.4 + Double(new - Self.crackAt) * 0.1)) : nil
             }
-            .accessibilityAction(named: L10n.t("切换 3D / 2D 画风", "Switch 3D / 2D art style")) {
+            .sensoryFeedback(.selection, trigger: ticks)
+            .accessibilityAction(named: flat ? L10n.t("切换回 3D 软陶画风", "Switch to 3D Clay style") : L10n.t("切换为 2D 水彩画风", "Switch to 2D Watercolor style")) {
                 StyleShift.shared.toggleArtStyle(from: frame, app: app, reduce: reduce)
             }
     }
@@ -368,6 +365,7 @@ private struct StoryKnock: ViewModifier {
                     }
                 }
             })
+            .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: hops)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.t("Moss 和 Otto", "Moss and Otto"))
             .accessibilityAction(named: L10n.t("他们的故事", "Their story")) { open() }

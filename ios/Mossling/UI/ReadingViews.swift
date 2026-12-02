@@ -133,8 +133,6 @@ struct SearchView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.scenePhase) private var scenePhase
     @Binding var path: NavigationPath
     var initialQuery: String = ""
     @State private var q: String
@@ -164,7 +162,7 @@ struct SearchView: View {
         let res = SearchEngine.results(query: t, in: app.content)
         let quick = SearchEngine.quickQueries(for: m)
         let activeScope: SearchScope = (scope == .all || res.count(for: scope) > 0) ? scope : .all
-        let toolCols = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : (typeSize >= .xLarge ? 2 : 3))
+        let toolCols = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 3)
         let topicCols = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
 
         ScrollView {
@@ -447,7 +445,7 @@ struct SearchView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     .minimumScaleFactor(0.8)
             }
             .padding(.vertical, 12)
@@ -501,11 +499,10 @@ struct SearchView: View {
 
     @ViewBuilder
     private func emptyView(query: String, quick: [String], dark: Bool) -> some View {
-        let paused = reduce || Perf.still || scenePhase != .active
         VStack(spacing: 10) {
-            TimelineView(.animation(minimumInterval: 1.3, paused: paused)) { tl in
-                let side: Double = paused ? 0 : (Int(tl.date.timeIntervalSinceReferenceDate / 1.3) % 2 == 0 ? -0.9 : 0.9)
-                Creature(kind: app.companion, look: CGPoint(x: side, y: 0.1), alive: !paused, lookSeconds: 0.5)
+            TimelineView(.periodic(from: .now, by: 1.3)) { tl in
+                let side: Double = Int(tl.date.timeIntervalSinceReferenceDate / 1.3) % 2 == 0 ? -0.9 : 0.9
+                Creature(kind: app.companion, look: CGPoint(x: side, y: 0.1), alive: true, lookSeconds: 0.5)
                     .frame(width: 64 * app.companion.scale, height: 64 * app.companion.scale)
             }
             .frame(height: 72).accessibilityHidden(true)
@@ -521,7 +518,6 @@ struct SearchView: View {
                             .foregroundStyle(.primary)
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .background(Capsule().fill(dark ? Color.white.opacity(0.08) : Palette.card))
-                            .pillHitTarget()
                     }
                     .buttonStyle(.toy)
                 }
@@ -686,7 +682,7 @@ struct PlanView: View {
                                 }
                             }
                             .font(.caption.weight(.bold))
-                            .buttonStyle(.vinyl(Palette.accent))
+                            .buttonStyle(.vinyl(Palette.accentFill))
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -725,27 +721,21 @@ struct PlanView: View {
         let counts = ShelfComposerMetrics.areaCounts(for: plays)
 
         return VStack(alignment: .leading, spacing: 12) {
-            // Header: title + slot counter pill + Shuffle button (stacks in AX)
-            let shelfHeadLayout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-            shelfHeadLayout {
-                HStack(alignment: .center, spacing: 8) {
-                    GoldBead(size: 9)
-                    Text(L10n.t("本周玩具架", "This Week's Shelf"))
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("\(codes.count) / \(Shelf.max)")
-                        .font(.caption.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(Palette.bead.opacity(dark ? 0.22 : 0.18)))
-                }
+            // Header: title + slot counter pill + Shuffle button
+            HStack(alignment: .center, spacing: 8) {
+                GoldBead(size: 9)
+                Text(L10n.t("本周玩具架", "This Week's Shelf"))
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Text("\(codes.count) / \(Shelf.max)")
+                    .font(.caption.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Palette.bead.opacity(dark ? 0.22 : 0.18)))
 
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
 
                 Button {
                     guard app.mayKeep() else { return }
@@ -767,7 +757,6 @@ struct PlanView: View {
                         .padding(.vertical, 6)
                         .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
                         .overlay(Capsule().strokeBorder(Palette.accent.opacity(0.28), lineWidth: 0.75))
-                        .pillHitTarget()
                 }
                 .buttonStyle(.toy)
                 .accessibilityLabel(L10n.t("重新推荐这周玩法", "Shuffle this week's shelf"))
@@ -831,7 +820,7 @@ struct PlanView: View {
                                     Text("×\(cnt)")
                                         .font(.caption2.weight(.bold))
                                         .monospacedDigit()
-                                        .foregroundStyle(isSelected ? (dark ? .white : ink) : ink)
+                                        .foregroundStyle(ink.opacity(0.8))
                                 }
                             }
                             .font(.caption.weight(isSelected || isCovered ? .bold : .medium))
@@ -851,7 +840,7 @@ struct PlanView: View {
                                     lineWidth: isSelected ? 1.3 : 0.75
                                 )
                             )
-                            .opacity(hasCandidates || isCovered ? 1.0 : 0.78)
+                            .opacity(hasCandidates || isCovered ? 1.0 : 0.45)
                         }
                         .buttonStyle(.plain)
                         .pillHitTarget()
@@ -915,7 +904,7 @@ struct PlanView: View {
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.subheadline)
-                            .foregroundStyle(Palette.secondaryText)
+                            .foregroundStyle(Palette.secondaryText.opacity(0.70))
                             .frame(width: 28, height: 28)
                             .contentShape(Rectangle())
                     }
@@ -924,34 +913,20 @@ struct PlanView: View {
                     .accessibilityLabel(L10n.t("从这周拿掉", "Remove from this week"))
                 }
 
-                Button {
-                    TactileEngine.shared.beadClick()
-                    withAnimation(.snappy) {
-                        expandedCode = isExpanded ? nil : play.code
-                    }
-                } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 4) {
-                            Circle().fill(col).frame(width: 6, height: 6)
-                            Text(Palette.areaShortName(key))
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(dark ? col : Crayon.ink(col))
-                                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-
-                        Text(play.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                HStack(spacing: 4) {
+                    Circle().fill(col).frame(width: 6, height: 6)
+                    Text(Palette.areaShortName(key))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(dark ? col : Crayon.ink(col))
+                        .lineLimit(1)
                 }
-                .buttonStyle(.plain)
-                .accessibilityValue(isExpanded ? L10n.t("已展开", "Expanded") : L10n.t("已折叠", "Collapsed"))
+
+                Text(play.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
             }
@@ -976,7 +951,6 @@ struct PlanView: View {
                     expandedCode = isExpanded ? nil : play.code
                 }
             }
-            .accessibilityElement(children: .contain)
         } else {
             VStack(spacing: 5) {
                 Image(systemName: "plus")
@@ -994,7 +968,7 @@ struct PlanView: View {
                     .foregroundStyle(Palette.secondaryText)
                 Text(L10n.t(codes.isEmpty ? "从下方轻点摆上" : "可再摆 1 个", codes.isEmpty ? "Tap below to add" : "Room for 1 more"))
                     .font(.caption2)
-                    .foregroundStyle(Palette.secondaryText)
+                    .foregroundStyle(Palette.secondaryText.opacity(0.8))
                     .multilineTextAlignment(.center)
             }
             .padding(10)
@@ -1081,13 +1055,11 @@ struct PlanView: View {
                                 .foregroundStyle(.primary)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
-                            FlowRow(spacing: 5, lineSpacing: 3) {
-                                HStack(spacing: 5) {
-                                    Circle().fill(col).frame(width: 6, height: 6)
-                                    Text(Palette.areaShortName(key))
-                                        .foregroundStyle(ink)
-                                        .fontWeight(.semibold)
-                                }
+                            HStack(spacing: 5) {
+                                Circle().fill(col).frame(width: 6, height: 6)
+                                Text(Palette.areaShortName(key))
+                                    .foregroundStyle(ink)
+                                    .fontWeight(.semibold)
                                 Text("·")
                                     .foregroundStyle(Palette.secondaryText)
                                 Text(ageBadge)
@@ -1099,7 +1071,8 @@ struct PlanView: View {
                                     .foregroundStyle(count == 0 ? (dark ? Palette.amber : Crayon.ink(Palette.bead)) : Palette.secondaryText)
                             }
                             .font(.caption)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         }
                         Spacer(minLength: 4)
                         Image(systemName: "chevron.down")
@@ -1232,7 +1205,6 @@ struct PlanView: View {
                     lineWidth: selected ? 1.25 : 0.75
                 )
             )
-            .pillHitTarget()
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

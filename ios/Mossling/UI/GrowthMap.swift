@@ -581,7 +581,7 @@ struct GrowthMap: View {
     private func status(_ m: Int) -> String {
         if m == baby { return night ? L10n.t("宝宝在家睡觉", "Sleeping at home") : L10n.t("宝宝在这里", "Baby is here") }
         if m < baby { return L10n.t("走过的一站", "Past stop") }
-        if let d = app.stationAnchorDate(forMonth: m) { return L10n.t("\(d.mdOrYmd) 到这一站", "Arrives \(d.mdOrYmd)") }
+        if let b = app.birth { let d = b.plus(months: m); return L10n.t("\(d.mdOrYmd) 到这一站", "Arrives \(d.mdOrYmd)") }
         return L10n.t("以后的一站", "Ahead")
     }
 }

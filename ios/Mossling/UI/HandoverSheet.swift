@@ -60,14 +60,11 @@ struct HandoverSnapshot: Sendable {
         let dateStr = L10n.isEnglish ? "\(Day.enMonths[day.m - 1]) \(day.d)" : day.md
         let clockStr = hm(now)
 
-        let activeParts = journal.timers.map { t in
+        let activeLine: String? = journal.timers.first.map { t in
             let status = L10n.timerStatus(t.type, side: t.side, paused: t.pausedAt != nil)
             let dur = L10n.duration(t.total(now.timeIntervalSince1970 * 1000))
-            return "\(status) (\(dur))"
+            return L10n.t("进行中：\(status)（已 \(dur)）", "Active now: \(status) (\(dur))")
         }
-        let activeLine: String? = activeParts.isEmpty
-            ? nil
-            : L10n.t("进行中：", "Active now: ") + activeParts.joined(separator: " · ")
 
         let lastFeedFact = LastFact.of(LogType.nurse, in: journal.logs)
         let lastFeedObj = journal.logs.feeds().last
@@ -289,30 +286,20 @@ struct HandoverSheet: View {
 
                         // Compact Side-by-Side Share Visual Card & Copy Text Actions (stacked in AX)
                         let shareButtons = Group {
-                            if app.consented {
-                                ShareLink(
-                                    item: poster,
-                                    preview: SharePreview(
-                                        L10n.t("\(snap.babyName)的照护交接卡", "\(snap.babyName)'s Care Handover Card")
-                                    )
-                                ) {
+                            ShareLink(
+                                item: poster,
+                                preview: SharePreview(
+                                    L10n.t("\(snap.babyName)的照护交接卡", "\(snap.babyName)'s Care Handover Card")
+                                )
+                            ) {
                                     Label(L10n.t("分享交接卡", "Share Card"), systemImage: "square.and.arrow.up")
-                                        .font(.subheadline.weight(.bold))
-                                        .dsPill(.primary, height: LayoutSpec.ctaSecondaryHeight, fullWidth: true)
-                                }
-                                .buttonStyle(.plain)
-                            } else {
-                                Button {
-                                    _ = app.mayKeep()
-                                } label: {
-                                    Label(L10n.t("分享交接卡", "Share Card"), systemImage: "square.and.arrow.up")
-                                        .font(.subheadline.weight(.bold))
-                                }
-                                .buttonStyle(.ds(.primary, fullWidth: true, height: LayoutSpec.ctaSecondaryHeight))
+                                    .font(.subheadline.weight(.bold))
+                                    .frame(maxWidth: .infinity)
+                                    .dsPill(.primary, height: LayoutSpec.ctaSecondaryHeight)
                             }
+                            .buttonStyle(.plain)
 
                             Button {
-                                guard app.mayKeep() else { return }
                                 UIPasteboard.general.string = snap.plainText
                                 TactileEngine.shared.goldChime()
                                 withAnimation(.snappy) { copied = true }
@@ -338,30 +325,20 @@ struct HandoverSheet: View {
                         }
 
                         if let webURL {
-                            let webBeaconButtons = Group {
-                                if app.consented {
-                                    ShareLink(
-                                        item: webURL,
-                                        subject: Text(L10n.t("\(snap.babyName)的照护交接灯牌", "\(snap.babyName)'s Care Handover Beacon")),
-                                        message: Text(L10n.t("不用下载 App，手机浏览器点开即看最新喂睡与尿布交接：", "View the latest handover right in any browser (no download needed):"))
-                                    ) {
-                                        Label(L10n.t("发给网页端家人（免下载灯牌）", "Send Web Beacon (Any Browser)"), systemImage: "safari.fill")
-                                            .font(.subheadline.weight(.bold))
-                                            .dsPill(.secondary, height: LayoutSpec.ctaSecondaryHeight, fullWidth: true)
-                                    }
-                                    .buttonStyle(.plain)
-                                } else {
-                                    Button {
-                                        _ = app.mayKeep()
-                                    } label: {
-                                        Label(L10n.t("发给网页端家人（免下载灯牌）", "Send Web Beacon (Any Browser)"), systemImage: "safari.fill")
-                                            .font(.subheadline.weight(.bold))
-                                    }
-                                    .buttonStyle(.ds(.secondary, fullWidth: true, height: LayoutSpec.ctaSecondaryHeight))
+                            HStack(spacing: 10) {
+                                ShareLink(
+                                    item: webURL,
+                                    subject: Text(L10n.t("\(snap.babyName)的照护交接灯牌", "\(snap.babyName)'s Care Handover Beacon")),
+                                    message: Text(L10n.t("不用下载 App，手机浏览器点开即看最新喂睡与尿布交接：", "View the latest handover right in any browser (no download needed):"))
+                                ) {
+                                    Label(L10n.t("发给网页端家人（免下载灯牌）", "Send Web Beacon (Any Browser)"), systemImage: "safari.fill")
+                                        .font(.subheadline.weight(.bold))
+                                        .frame(maxWidth: .infinity)
+                                        .dsPill(.secondary, height: LayoutSpec.ctaSecondaryHeight)
                                 }
+                                .buttonStyle(.plain)
 
                                 Button {
-                                    guard app.mayKeep() else { return }
                                     UIPasteboard.general.url = webURL
                                     TactileEngine.shared.beadClick()
                                     withAnimation(.snappy) { copiedWebLink = true }
@@ -370,45 +347,12 @@ struct HandoverSheet: View {
                                         withAnimation(.snappy) { copiedWebLink = false }
                                     }
                                 } label: {
-                                    if typeSize.isAccessibilitySize {
-                                        Label(
-                                            copiedWebLink ? L10n.t("已复制链接", "Link Copied") : L10n.t("复制网页交接链接", "Copy Browser Link"),
-                                            systemImage: copiedWebLink ? "checkmark.circle.fill" : "link"
-                                        )
+                                    Image(systemName: copiedWebLink ? "checkmark.circle.fill" : "link")
                                         .font(.subheadline.weight(.bold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 11)
-                                    } else {
-                                        Image(systemName: copiedWebLink ? "checkmark.circle.fill" : "link")
-                                            .font(.subheadline.weight(.bold))
-                                            .frame(width: 46, height: 44)
-                                    }
+                                        .frame(width: 46, height: 44)
                                 }
                                 .buttonStyle(.vinyl(copiedWebLink ? Crayon.leaf : Crayon.sky))
                                 .accessibilityLabel(L10n.t("复制免下载网页交接链接", "Copy browser handover link"))
-                            }
-                            if typeSize.isAccessibilitySize {
-                                VStack(spacing: 10) { webBeaconButtons }
-                            } else {
-                                HStack(spacing: 10) { webBeaconButtons }
-                            }
-                            let hasRedactedText = HandoverWebCodec.containsSensitiveMedicalTerms(snap.extraNote)
-                                || HandoverWebCodec.containsSensitiveMedicalTerms(snap.todayDetail)
-                            if !snap.careAlerts.isEmpty || hasRedactedText {
-                                HStack(alignment: .top, spacing: 6) {
-                                    Image(systemName: "exclamationmark.shield.fill")
-                                        .font(.caption2.weight(.bold))
-                                        .foregroundStyle(Crayon.ink(Crayon.tangerine))
-                                        .padding(.top, 1)
-                                    Text(L10n.t("为保护隐私，免下载网页链接已自动隐去发热与用药详情；如需交接体温与药量，请发送上方长图或口头核对。", "For privacy, web links omit fever and medication details. Share the image card above or confirm doses verbally."))
-                                        .font(.caption2.weight(.medium))
-                                        .foregroundStyle(Palette.secondaryText)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous).fill(Crayon.tangerine.opacity(dark ? 0.16 : 0.10)))
                             }
                         }
 
@@ -456,7 +400,7 @@ private struct HandoverCardContent: View {
                     PassingLanternArt(dark: dark, progress: passProgress, passed: lanternPassed)
                         .frame(width: g.size.width, height: g.size.height)
                         .contentShape(Rectangle())
-                        .simultaneousGesture(
+                        .gesture(
                             DragGesture(minimumDistance: 8)
                                 .onChanged { value in
                                     guard abs(value.translation.width) >= abs(value.translation.height) * 0.85 else { return }
@@ -568,7 +512,8 @@ private struct HandoverCardContent: View {
                     Text(active)
                         .font(.footnote.weight(.bold))
                         .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 12)
@@ -692,7 +637,8 @@ private struct HandoverCardContent: View {
     }
 }
 
-/// Synchronous Kid's Picture-Book diorama showing genuine Moss & Otto actors with a warm passing arc & amber lantern beads.
+/// Synchronous Kid's Picture-Book die-cut sticker diorama showing canonical white-outlined Otto extending a
+/// Scandinavian crayon-orange dashed passing arc & warm amber lantern beads toward white-outlined Mochi.
 struct PassingLanternArt: View {
     let dark: Bool
     var progress: Double = 0.50
@@ -700,160 +646,166 @@ struct PassingLanternArt: View {
 
     var body: some View {
         let t = LanternPassMath.clampedProgress(progress)
-        let flat = ArtStyle.current == .flat
-        return GeometryReader { geo in
-            let w = max(1, geo.size.width)
-            let h = max(1, geo.size.height)
+        let ottoImg = Perf.noArt ? nil : (ArtCache.shared.cached("ip_otto_idle.webp", maxPixel: 320) ?? ArtCache.shared.image("ip_otto_idle.webp", maxPixel: 320))
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
             let groundY = h * 0.80
-            let actorGroundY = groundY + 4
-            let ottoCenterX = w * 0.295
-            let mossCenterX = w * 0.705
+
+            // Picture-book backdrop matching official 146 step illustrations
+            let skyTop = dark ? Color(hex: 0x131B38) : Color(hex: 0xFFFDF8)
+            let skyBot = dark ? Color(hex: 0x1A2347) : Color(hex: 0xFDF9EF)
+            ctx.fill(
+                Path(CGRect(origin: .zero, size: size)),
+                with: .linearGradient(Gradient(colors: [skyTop, skyBot]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h))
+            )
+
+            // Centered soft butter-cream sun disc halo
+            let discR = min(w, h) * 0.44
+            let discCenter = CGPoint(x: w * 0.50, y: h * 0.50)
+            ctx.fill(
+                Path(ellipseIn: CGRect(x: discCenter.x - discR, y: discCenter.y - discR, width: discR * 2, height: discR * 2)),
+                with: .color(dark ? Palette.amber.opacity(0.08) : Color(hex: 0xFEF3D6))
+            )
+
+            // Soft Scandinavian butter-yellow ground band
+            ctx.fill(
+                Path(CGRect(x: 0, y: groundY, width: w, height: h - groundY)),
+                with: .color(dark ? Color(hex: 0x1F2A52) : Color(hex: 0xFCE5AC))
+            )
+
+            // Paper mat plate bridging Otto and Mochi
+            let matRect = CGRect(x: w * 0.16, y: groundY - 4, width: w * 0.68, height: 10)
+            ctx.fill(
+                RoundedRectangle(cornerRadius: 5, style: .continuous).path(in: matRect),
+                with: .color(dark ? Color(hex: 0x2F3B68) : Color(hex: 0xD2C6E3))
+            )
+
+            let ottoCenterX = w * 0.30
+            let mochiCenterX = w * 0.70
+
+            // Physically migrating warm light pool gliding across the mat from Otto toward Mochi
+            let poolX = ottoCenterX + (mochiCenterX - ottoCenterX) * CGFloat(t)
+            ctx.fill(
+                Path(ellipseIn: CGRect(x: poolX - w * 0.18, y: groundY - 12, width: w * 0.36, height: 24)),
+                with: .radialGradient(
+                    Gradient(colors: [Palette.amber.opacity(passed ? 0.55 : 0.38), Palette.amber.opacity(0)]),
+                    center: CGPoint(x: poolX, y: groundY),
+                    startRadius: 2,
+                    endRadius: w * 0.18
+                )
+            )
+
+            // Warm Scandinavian crayon-orange dashed handover arrow arcing Otto -> Mochi
             let arcStart = CGPoint(x: ottoCenterX + w * 0.10, y: h * 0.28)
-            let arcEnd = CGPoint(x: mossCenterX - w * 0.10, y: h * 0.34)
+            let arcEnd = CGPoint(x: mochiCenterX - w * 0.10, y: h * 0.34)
             let arcCtrl = CGPoint(x: w * 0.50, y: h * 0.14)
+            var passArc = Path()
+            passArc.move(to: arcStart)
+            passArc.addQuadCurve(to: arcEnd, control: arcCtrl)
+            ctx.stroke(
+                passArc,
+                with: .color((dark ? Palette.amber : Crayon.tangerine).opacity(0.45)),
+                style: StrokeStyle(lineWidth: 3.0, lineCap: .round, lineJoin: .round, dash: [8, 6])
+            )
+
+            // Lit gold trail tracing traveled progress behind the bead
+            var litTrail = Path()
+            litTrail.move(to: arcStart)
+            let steps = 16
+            for i in 1...steps {
+                let st = t * Double(i) / Double(steps)
+                litTrail.addLine(to: LanternPassMath.quadBezierPoint(t: st, start: arcStart, control: arcCtrl, end: arcEnd))
+            }
+            ctx.stroke(
+                litTrail,
+                with: .color(Palette.bead),
+                style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round)
+            )
+
+            // Arrowhead nib
+            var head = Path()
+            head.move(to: CGPoint(x: arcEnd.x - 10, y: arcEnd.y - 6))
+            head.addLine(to: arcEnd)
+            head.addLine(to: CGPoint(x: arcEnd.x - 9, y: arcEnd.y + 7))
+            ctx.stroke(head, with: .color(passed ? Palette.bead : (dark ? Palette.amber : Crayon.tangerine)), style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round))
+
+            // Glowing golden lantern bead smoothly riding along the Bezier passing arc
             let beadCenter = LanternPassMath.quadBezierPoint(t: t, start: arcStart, control: arcCtrl, end: arcEnd)
-            let ms = min(h * 0.58, w * 0.22)
-            let os = ms * Kind.otto.scale
-            let lookX = CGFloat(max(-1.6, min(1.0, (Double(beadCenter.x) - Double(mossCenterX)) / Double(w) * 4.5)))
+            ctx.fill(
+                Path(ellipseIn: CGRect(x: beadCenter.x - 18, y: beadCenter.y - 18, width: 36, height: 36)),
+                with: .radialGradient(Gradient(colors: [Palette.amber.opacity(passed ? 0.65 : 0.48), .clear]), center: beadCenter, startRadius: 2, endRadius: 18)
+            )
+            ctx.fill(Path(ellipseIn: CGRect(x: beadCenter.x - 7, y: beadCenter.y - 7, width: 14, height: 14)), with: .color(Palette.bead))
+            ctx.stroke(Path(ellipseIn: CGRect(x: beadCenter.x - 7, y: beadCenter.y - 7, width: 14, height: 14)), with: .color(.white.opacity(0.90)), lineWidth: 1.8)
 
-            ZStack(alignment: .topLeading) {
-                Canvas(rendersAsynchronously: false) { ctx, size in
-                    let cw = size.width
-                    let ch = size.height
-                    let cGroundY = ch * 0.80
+            // Contact shadows under both companions
+            ctx.fill(Path(ellipseIn: CGRect(x: ottoCenterX - 28, y: groundY - 4, width: 56, height: 9)), with: .color(.black.opacity(dark ? 0.35 : 0.12)))
+            ctx.fill(Path(ellipseIn: CGRect(x: mochiCenterX - 26, y: groundY - 4, width: 52, height: 9)), with: .color(.black.opacity(dark ? 0.35 : 0.12)))
 
-                    // Picture-book backdrop matching official step illustrations
-                    let skyTop = dark ? Color(hex: 0x131B38) : Color(hex: 0xFFFDF8)
-                    let skyBot = dark ? Color(hex: 0x1A2347) : Color(hex: 0xFDF9EF)
-                    ctx.fill(
-                        Path(CGRect(origin: .zero, size: size)),
-                        with: .linearGradient(Gradient(colors: [skyTop, skyBot]), startPoint: .zero, endPoint: CGPoint(x: 0, y: ch))
-                    )
+            // Canonical Otto (zero hands, live warm glow)
+            let spriteH = h * 0.62
+            if let ottoImg {
+                let ratio = ottoImg.size.width / max(1, ottoImg.size.height)
+                let sw = spriteH * ratio
+                let rect = CGRect(x: ottoCenterX - sw * 0.5, y: groundY - spriteH + 4, width: sw, height: spriteH)
+                ctx.draw(Image(uiImage: ottoImg), in: rect)
+            } else {
+                let ottoRect = CGRect(x: ottoCenterX - 23, y: groundY - 56, width: 46, height: 56)
+                let ottoBody = RoundedRectangle(cornerRadius: 22, style: .continuous).path(in: ottoRect)
+                ctx.fill(ottoBody, with: .color(Palette.rod))
+                ctx.stroke(ottoBody, with: .color(.white), lineWidth: 3)
+            }
 
-                    // Centered soft butter-cream sun disc halo
-                    let discR = min(cw, ch) * 0.44
-                    let discCenter = CGPoint(x: cw * 0.50, y: ch * 0.50)
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: discCenter.x - discR, y: discCenter.y - discR, width: discR * 2, height: discR * 2)),
-                        with: .color(dark ? Palette.amber.opacity(0.08) : Color(hex: 0xFEF3D6))
-                    )
-
-                    // Soft Scandinavian butter-yellow ground band
-                    ctx.fill(
-                        Path(CGRect(x: 0, y: cGroundY, width: cw, height: ch - cGroundY)),
-                        with: .color(dark ? Color(hex: 0x1F2A52) : Color(hex: 0xFCE5AC))
-                    )
-
-                    // Paper mat plate bridging Otto and Moss
-                    let matRect = CGRect(x: cw * 0.16, y: cGroundY - 4, width: cw * 0.68, height: 10)
-                    ctx.fill(
-                        RoundedRectangle(cornerRadius: 5, style: .continuous).path(in: matRect),
-                        with: .color(dark ? Color(hex: 0x2F3B68) : Color(hex: 0xD2C6E3))
-                    )
-
-                    // Physically migrating warm light pool gliding across the mat from Otto toward Moss
-                    let poolX = ottoCenterX + (mossCenterX - ottoCenterX) * CGFloat(t)
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: poolX - cw * 0.18, y: cGroundY - 12, width: cw * 0.36, height: 24)),
-                        with: .radialGradient(
-                            Gradient(colors: [Palette.amber.opacity(passed ? 0.55 : 0.38), Palette.amber.opacity(0)]),
-                            center: CGPoint(x: poolX, y: cGroundY),
-                            startRadius: 2,
-                            endRadius: cw * 0.18
-                        )
-                    )
-
-                    // Celebratory warm lantern aura wrapping Moss once handover completes
-                    if passed {
-                        ctx.fill(
-                            Path(ellipseIn: CGRect(x: mossCenterX - 48, y: cGroundY - 70, width: 96, height: 78)),
-                            with: .radialGradient(Gradient(colors: [Palette.amber.opacity(0.42), .clear]), center: CGPoint(x: mossCenterX, y: cGroundY - 30), startRadius: 4, endRadius: 48)
-                        )
-                    }
-
-                    // Warm Scandinavian crayon-orange dashed handover arrow arcing Otto -> Moss
-                    var passArc = Path()
-                    passArc.move(to: arcStart)
-                    passArc.addQuadCurve(to: arcEnd, control: arcCtrl)
-                    ctx.stroke(
-                        passArc,
-                        with: .color((dark ? Palette.amber : Crayon.tangerine).opacity(0.45)),
-                        style: StrokeStyle(lineWidth: 3.0, lineCap: .round, lineJoin: .round, dash: [8, 6])
-                    )
-
-                    // Lit gold trail tracing traveled progress behind the bead
-                    var litTrail = Path()
-                    litTrail.move(to: arcStart)
-                    let steps = 16
-                    for i in 1...steps {
-                        let st = t * Double(i) / Double(steps)
-                        litTrail.addLine(to: LanternPassMath.quadBezierPoint(t: st, start: arcStart, control: arcCtrl, end: arcEnd))
-                    }
-                    ctx.stroke(
-                        litTrail,
-                        with: .color(Palette.bead),
-                        style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round)
-                    )
-
-                    // Arrowhead nib
-                    var head = Path()
-                    head.move(to: CGPoint(x: arcEnd.x - 10, y: arcEnd.y - 6))
-                    head.addLine(to: arcEnd)
-                    head.addLine(to: CGPoint(x: arcEnd.x - 9, y: arcEnd.y + 7))
-                    ctx.stroke(head, with: .color(passed ? Palette.bead : (dark ? Palette.amber : Crayon.tangerine)), style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round))
-
-                    // Glowing golden lantern bead smoothly riding along the Bezier passing arc
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: beadCenter.x - 18, y: beadCenter.y - 18, width: 36, height: 36)),
-                        with: .radialGradient(Gradient(colors: [Palette.amber.opacity(passed ? 0.65 : 0.48), .clear]), center: beadCenter, startRadius: 2, endRadius: 18)
-                    )
-                    ctx.fill(Path(ellipseIn: CGRect(x: beadCenter.x - 7, y: beadCenter.y - 7, width: 14, height: 14)), with: .color(Palette.bead))
-                    ctx.stroke(Path(ellipseIn: CGRect(x: beadCenter.x - 7, y: beadCenter.y - 7, width: 14, height: 14)), with: .color(.white.opacity(0.90)), lineWidth: 1.8)
-                }
-                .allowsHitTesting(false)
-
-                StoryTheaterActorView(
-                    kind: .otto,
-                    size: os,
-                    mood: passed ? .happy : .open,
-                    look: CGPoint(x: 0.72, y: -0.10),
-                    lid: dark ? 0.22 : 0.12,
-                    lean: passed ? 5.0 : 2.5,
-                    isStatic: true,
-                    dark: dark,
-                    flat: flat,
-                    compact: true,
-                    lightDirection: CGPoint(x: 0.75, y: -0.65),
-                    showGroundShadow: true
-                )
-                .position(
-                    x: ottoCenterX,
-                    y: BespokeStageHelpers.actorCenterY(kind: .otto, size: os, groundY: actorGroundY, flat: flat)
-                )
-
-                StoryTheaterActorView(
-                    kind: .moss,
-                    size: ms,
-                    mood: passed ? .happy : .open,
-                    look: CGPoint(x: lookX, y: -0.18),
-                    lid: dark ? 0.12 : 0.04,
-                    lean: passed ? -3.0 : -1.5,
-                    isStatic: true,
-                    dark: dark,
-                    flat: flat,
-                    compact: true,
-                    lightDirection: CGPoint(x: -0.65, y: -0.65),
-                    showGroundShadow: true
-                )
-                .position(
-                    x: mossCenterX,
-                    y: BespokeStageHelpers.actorCenterY(kind: .moss, size: ms, groundY: actorGroundY, flat: flat)
+            // Celebratory warm lantern aura wrapping Mochi once handover completes
+            if passed {
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: mochiCenterX - 46, y: groundY - 68, width: 92, height: 76)),
+                    with: .radialGradient(Gradient(colors: [Palette.amber.opacity(0.42), .clear]), center: CGPoint(x: mochiCenterX, y: groundY - 30), startRadius: 4, endRadius: 46)
                 )
             }
-            .frame(width: w, height: h)
+
+            // Matching white die-cut sticker Mochi (warm ivory pebble + matte coral knit beanie, zero blush)
+            let mochiW: CGFloat = min(68, w * 0.17)
+            let mochiH: CGFloat = mochiW * 0.88
+            let mochiBodyRect = CGRect(x: mochiCenterX - mochiW / 2, y: groundY - mochiH, width: mochiW, height: mochiH)
+            let beanieRect = CGRect(x: mochiCenterX - mochiW * 0.44, y: mochiBodyRect.minY - mochiH * 0.24, width: mochiW * 0.88, height: mochiH * 0.42)
+            let bodyPath = RoundedRectangle(cornerRadius: mochiH * 0.46, style: .continuous).path(in: mochiBodyRect)
+            let beaniePath = RoundedRectangle(cornerRadius: mochiH * 0.20, style: .continuous).path(in: beanieRect)
+
+            ctx.stroke(bodyPath, with: .color(dark ? Color(hex: 0xF3ECE0).opacity(0.85) : .white), style: StrokeStyle(lineWidth: 6.5, lineJoin: .round))
+            ctx.stroke(beaniePath, with: .color(dark ? Color(hex: 0xF3ECE0).opacity(0.85) : .white), style: StrokeStyle(lineWidth: 6.5, lineJoin: .round))
+
+            ctx.fill(
+                bodyPath,
+                with: .linearGradient(Gradient(colors: [Color(hex: 0xFFF9EE), Color(hex: 0xEFE1CB)]), startPoint: CGPoint(x: mochiCenterX, y: mochiBodyRect.minY), endPoint: CGPoint(x: mochiCenterX, y: mochiBodyRect.maxY))
+            )
+            ctx.fill(
+                beaniePath,
+                with: .linearGradient(Gradient(colors: [Color(hex: 0xF07B60), Color(hex: 0xD95941)]), startPoint: CGPoint(x: mochiCenterX, y: beanieRect.minY), endPoint: CGPoint(x: mochiCenterX, y: beanieRect.maxY))
+            )
+            let pomRect = CGRect(x: mochiCenterX - 5, y: beanieRect.minY - 7, width: 10, height: 9)
+            ctx.fill(Path(ellipseIn: pomRect), with: .color(Color(hex: 0xF69C82)))
+
+            // Mochi eyes: happy crescents when handed over, otherwise tracking the traveling gold bead
+            let eyeY = mochiBodyRect.minY + mochiH * 0.44
+            if passed {
+                for dx in [-8.0, 4.0] {
+                    var arc = Path()
+                    arc.addArc(center: CGPoint(x: mochiCenterX + dx, y: eyeY + 1), radius: 3.6, startAngle: .degrees(200), endAngle: .degrees(340), clockwise: false)
+                    ctx.stroke(arc, with: .color(Palette.ink), style: StrokeStyle(lineWidth: 1.9, lineCap: .round))
+                }
+            } else {
+                let lookX = CGFloat(max(-1.8, min(1.2, (Double(beadCenter.x) - Double(mochiCenterX)) / Double(w) * 4.5)))
+                for dx in [-8.0, 4.0] {
+                    let sclera = CGRect(x: mochiCenterX + dx - 4.5, y: eyeY - 4.5, width: 9, height: 9)
+                    ctx.fill(Path(ellipseIn: sclera), with: .color(.white))
+                    let pupil = CGRect(x: mochiCenterX + dx - 2.6 + lookX, y: eyeY - 2.6, width: 5.2, height: 5.2)
+                    ctx.fill(Path(ellipseIn: pupil), with: .color(Palette.ink))
+                }
+            }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.t("Otto 把暖金灯珠的光递给 Moss", "Otto gently passing warm lantern light toward Moss"))
+        .accessibilityLabel(L10n.t("Otto 把暖金灯珠的光递给戴珊瑚针织帽的 Mochi", "Otto gently passing warm lantern light toward Mochi in a coral knit beanie"))
     }
 }
 
@@ -924,7 +876,7 @@ struct HandoverPoster: View {
             }
 
             if !snapshot.extraNote.isEmpty {
-                Text(L10n.isEnglish ? "\"\(snapshot.extraNote)\"" : "“\(snapshot.extraNote)”")
+                Text("“\(snapshot.extraNote)”")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(ink)
                     .padding(10)

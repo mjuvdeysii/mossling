@@ -1,23 +1,20 @@
 import SwiftUI
 import ImageIO
-import os
 
 // MARK: pictures
 
-/// Dual-world art direction: 3D soft-vinyl (`3d`) and 2D picture-book watercolor (`2d`), resolving `"2d_"` assets automatically.
-enum ArtStyle: String, CaseIterable, Sendable {
+/// The two ways the app's pictures can be drawn. 立体: matte soft-vinyl 3D (tools/scene3d.py, icons3d.py), the
+/// default. 平面: the picture book's 2D drawings (tools/picturebook.py, stickers.py), kept under the same names with
+/// "2d_" in front; a picture with no 2D drawing shows its 3D one.
+enum ArtStyle: String, CaseIterable {
     case vinyl = "3d", flat = "2d"
-    private static let currentLock = OSAllocatedUnfairLock(initialState: ArtStyle.vinyl)
-    static var current: ArtStyle {
-        get { currentLock.withLock { $0 } }
-        set { currentLock.withLock { $0 = newValue } }
-    }
-    var title: String { self == .vinyl ? L10n.t("3D 软陶", "3D Vinyl") : L10n.t("2D 水彩", "2D Paper") }
+    nonisolated(unsafe) static var current: ArtStyle = .vinyl
+    var title: String { self == .vinyl ? L10n.t("立体", "3D") : L10n.t("平面", "Flat") }
     static func resolve(_ name: String) -> String {
-        if name.hasPrefix("3d:") { return String(name.dropFirst(3)) }
+        if name.hasPrefix("3d:") { return String(name.dropFirst(3)) }   // asked for the 3D drawing, whatever the style
         guard current == .flat else { return name }
-        let p = "2d_" + name
-        return ArtIndex.shared.size[p] == nil ? name : p
+        let n = "2d_" + name
+        return ArtIndex.shared.size[n] == nil ? name : n
     }
 }
 
@@ -199,71 +196,23 @@ struct CheckRow: View {
 
     var body: some View {
         let dark = lamp || scheme == .dark
-        let flat = ArtStyle.current == .flat
-        Button {
-            TactileEngine.shared.beadClick()
-            toggle()
-        } label: {
+        Button(action: toggle) {
             VStack(spacing: 0) {
                 HStack(alignment: .center, spacing: 14) {
-                    ZStack {
-                        if on {
-                            if flat {
-                                Circle()
-                                    .fill(accent)
-                                    .overlay(Circle().strokeBorder(dark ? Color(hex: 0x263258) : Color(hex: 0xFFFDF8), lineWidth: 1.8))
-                                    .overlay(Circle().strokeBorder(accent.mix(with: .black, by: 0.25).opacity(0.42), lineWidth: 0.7))
-                            } else {
-                                Circle()
-                                    .fill(
-                                        RadialGradient(
-                                            colors: [accent.mix(with: .white, by: 0.34), accent, accent.mix(with: .black, by: 0.18)],
-                                            center: UnitPoint(x: 0.32, y: 0.28),
-                                            startRadius: 1,
-                                            endRadius: 16
-                                        )
-                                    )
-                                    .shadow(color: accent.opacity(0.32), radius: 3, y: 1.5)
-                                    .overlay(Circle().strokeBorder(Color.white.opacity(0.65), lineWidth: 0.85))
-                            }
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.white)
-                        } else {
-                            if flat {
-                                Circle()
-                                    .fill(dark ? Color(hex: 0x1A2444) : Color(hex: 0xFFFDF8))
-                                    .overlay(Circle().strokeBorder(Color(hex: 0xB8A386).opacity(dark ? 0.45 : 0.55), lineWidth: 1.3))
-                            } else {
-                                Circle()
-                                    .fill(dark ? Color.black.opacity(0.24) : Color(hex: 0xE5EFEA))
-                                    .overlay(
-                                        Circle().strokeBorder(
-                                            LinearGradient(
-                                                colors: [Color.black.opacity(dark ? 0.35 : 0.12), Color.white.opacity(dark ? 0.10 : 0.78)],
-                                                startPoint: .top,
-                                                endPoint: .bottom
-                                            ),
-                                            lineWidth: 1.1
-                                        )
-                                    )
-                            }
-                        }
-                    }
-                    .frame(width: 26, height: 26)
-                    .accessibilityHidden(true)
-
+                    Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title2)
+                        .foregroundStyle(on ? (dark ? accent : Crayon.ink(accent)) : Palette.secondaryText)
+                        .contentTransition(.symbolEffect(.replace))
                     VStack(alignment: .leading, spacing: 5) {
                         Text(text).font(.body).foregroundStyle(.primary).multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                         if let tag, !tag.isEmpty {
                             Text(tag)
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(Crayon.ink(accent))
+                                .foregroundStyle(dark ? accent : Crayon.ink(accent))
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
                                 .background(Capsule().fill(accent.opacity(dark ? 0.22 : 0.14)))
-                                .fixedSize(horizontal: false, vertical: true)
+                                .fixedSize()
                         }
                     }
                     Spacer(minLength: 0)
@@ -277,6 +226,7 @@ struct CheckRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: on)
     }
 }
 
@@ -656,24 +606,18 @@ struct Ticking: View {
             for i in chars.indices.reversed() { out[i] = k; if chars[i].isNumber { k += 1 } }
             return out
         }()
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                ForEach(chars.indices, id: \.self) { i in
-                    let c = String(chars[i])
-                    ZStack {
-                        Text(c)
-                            .id("\(i)·\(c)")
-                            .transition(reduce ? .identity : .afterimage(place: place[i], tint: tint))
-                    }
-                    .fixedSize()
+        HStack(spacing: 0) {
+            ForEach(chars.indices, id: \.self) { i in
+                let c = String(chars[i])
+                ZStack {
+                    Text(c)
+                        .id("\(i)·\(c)")
+                        .transition(reduce ? .identity : .afterimage(place: place[i], tint: tint))
                 }
+                .fixedSize()   // a character never shrinks or clips (one Text per character: squeezed, each would truncate)
             }
-            .fixedSize()
-
-            Text(text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.55)
         }
+        .fixedSize()
         .monospacedDigit()
         .animation(reduce ? nil : .easeOut(duration: 0.9), value: text)
         .accessibilityElement(children: .ignore)
@@ -833,19 +777,13 @@ struct CalmDisclosureNote<Content: View>: View {
     let symbol: String
     @ViewBuilder let content: () -> Content
     @State private var expanded = false
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
 
     var body: some View {
-        let dark = lamp || scheme == .dark
-        let flat = ArtStyle.current == .flat
-        let shape = RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
         CalmAccordion(isExpanded: $expanded, spacing: 6) { open in
-            HStack(spacing: 10) {
-                IconTile(symbol: symbol, color: Palette.accent, size: 26, round: true)
-                Text(title)
+            HStack(spacing: 8) {
+                Label(title, systemImage: symbol)
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Palette.secondaryText)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
@@ -860,28 +798,11 @@ struct CalmDisclosureNote<Content: View>: View {
         .padding(.horizontal, LayoutSpec.pillPadH)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            if flat {
-                ZStack {
-                    shape.fill(dark ? Color(hex: 0x182242) : Color(hex: 0xFAF5EA))
-                    Grain(dark: dark, strength: 0.08).clipShape(shape)
-                    shape.strokeBorder(Color(hex: 0xB8A386).opacity(dark ? 0.34 : 0.44), lineWidth: 1.0)
-                }
-            } else {
-                ZStack {
-                    shape.fill(Palette.fill.opacity(dark ? 0.72 : 0.68))
-                    shape.strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(dark ? 0.14 : 0.75), DS.Surface.hairline(dark: dark)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ),
-                        lineWidth: 0.9
-                    )
-                }
-            }
-        }
-        .clipShape(shape)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                .fill(Palette.fill.opacity(0.65))
+        )
+        .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
     }
 }
 
@@ -895,7 +816,6 @@ struct ActivityPreviewThumb: View {
     var cornerRadius: CGFloat = Radius.tile
 
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
 
     var body: some View {
         if BespokeActivitySceneRegistry.hasBespokeScene(for: play.code),
@@ -906,7 +826,7 @@ struct ActivityPreviewThumb: View {
                 script: script,
                 stepIndex: 0,
                 companion: companion,
-                dark: lamp || scheme == .dark,
+                dark: scheme == .dark,
                 accent: color,
                 posterPhase: phase,
                 interactive: false,

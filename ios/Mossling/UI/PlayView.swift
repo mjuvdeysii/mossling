@@ -44,9 +44,7 @@ struct PlayView: View {
     @Environment(JournalStore.self) private var j
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(AppRouter.self) private var router: AppRouter?
 
     let play: Play
     let month: Int
@@ -202,12 +200,13 @@ struct PlayView: View {
                 }
                 .padding(.horizontal, LayoutSpec.pageH)
                 .padding(.top, 6)
-                .padding(.bottom, 28)
+                .padding(.bottom, 18)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .calmWhileScrolling()
         .pageBackground(tone: Palette.area(Palette.areaKey(of: play)))
+        .sensoryFeedback(.success, trigger: cheer)
         .onAppear {
             isVisible = true
             if let p = app.playing, p.play.code == play.code { open = p.step }
@@ -239,11 +238,6 @@ struct PlayView: View {
             stopAutoPlay()
             keepAwake(false)
         }
-        .onChange(of: router?.dismissTabModalsToken ?? 0) { _, _ in
-            wallpaperOpen = false
-            matMode = false
-            dimVeil = false
-        }
         .onChange(of: open) { _, o in
             if o >= play.steps.count {
                 scrubPhase = nil
@@ -270,17 +264,8 @@ struct PlayView: View {
                 }
                 .buttonStyle(.vinyl(Crayon.teal))
                 .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 8)
-                .background {
-                    (dark ? Palette.lampPage : Palette.background).opacity(0.97)
-                        .ignoresSafeArea(edges: .bottom)
-                }
-                .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(DS.Surface.hairline(dark: dark))
-                        .frame(height: 0.75)
-                }
+                .padding(.top, 6)
+                .padding(.bottom, 6)
             }
         }
         .fullScreenCover(isPresented: $dimVeil) {
@@ -325,7 +310,6 @@ struct PlayView: View {
                     .font(.headline)
                     .lineLimit(1)
                     .opacity(scrolled ? 1 : 0)
-                    .accessibilityHidden(!scrolled)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -361,7 +345,7 @@ struct PlayView: View {
                     }
                 }
             )
-            .lampPresented(sheet: false)
+            .lampPresented()
             .localConsentSheet()
         }
     }
@@ -513,13 +497,8 @@ private struct PlayLivingHeroCard: View {
     let onNext: () -> Void
 
     @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var cameraPulledWide = false
 
     var body: some View {
-        let key = Palette.areaKey(of: play)
-        let accent = Palette.area(key)
-
         VStack(alignment: .leading, spacing: 0) {
             ActivityMotionStage(
                 play: play,
@@ -533,22 +512,8 @@ private struct PlayLivingHeroCard: View {
                 scrubPhase: scrubPhase,
                 showOverlays: false
             )
-            .scaleEffect(
-                (stepIndex == 0 && !cameraPulledWide && !reduce && !Perf.still) ? 1.15 : 1.0,
-                anchor: UnitPoint(x: 0.68, y: 0.74)
-            )
-            .clipped()
             .padding(.horizontal, 12)
             .padding(.top, 12)
-            .onAppear {
-                if reduce || Perf.still {
-                    cameraPulledWide = true
-                } else {
-                    withAnimation(.spring(response: 0.58, dampingFraction: 0.84)) {
-                        cameraPulledWide = true
-                    }
-                }
-            }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 42)
                     .onEnded { value in
@@ -563,40 +528,7 @@ private struct PlayLivingHeroCard: View {
                     }
             )
 
-            if stepIndex == 0 {
-                let tipLayout = type.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 9))
-                tipLayout {
-                    Image(systemName: "person.2.fill")
-                        .font(Typeface.label(12, relativeTo: .caption, weight: .bold))
-                        .foregroundStyle(dark ? Palette.amber : Palette.areaInk(key))
-                        .padding(.top, type.isAccessibilitySize ? 0 : 2)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.t("地垫对坐摆法 · 拿一件小物坐到孩子对面", "Floor-Mat Setup · Sit across with one household item"))
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(L10n.t("中间留出半臂空地，像 Otto 点灯一样静等宝宝自己伸手。", "Leave half an arm's space in the middle and wait warmly for baby's reach."))
-                            .font(.caption)
-                            .foregroundStyle(Palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if !type.isAccessibilitySize { Spacer(minLength: 0) }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                        .fill(accent.opacity(dark ? 0.16 : 0.09))
-                )
-                .padding(.horizontal, 14)
-                .padding(.top, 9)
-            }
-
-            VStack(alignment: .leading, spacing: 11) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline, spacing: 11) {
                     StepCircleBadge(number: stepIndex + 1, done: false)
                     Text(stepText)
@@ -619,8 +551,7 @@ private struct PlayLivingHeroCard: View {
                     }
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(16)
         }
         .printCard(radius: Radius.card)
     }
@@ -631,7 +562,7 @@ private struct PlayLivingHeroCard: View {
                 isAutoPlaying ? L10n.t("暂停连播", "Pause Story") : L10n.t("连播全步", "Play Story"),
                 systemImage: isAutoPlaying ? "pause.fill" : "play.fill"
             )
-            .lineLimit(type.isAccessibilitySize ? nil : 1)
+            .lineLimit(1)
             .minimumScaleFactor(0.84)
         }
         .buttonStyle(.ds(isAutoPlaying ? .warm(Crayon.caramel) : .tinted(Crayon.caramel), fullWidth: fullWidth, height: 48))
@@ -641,7 +572,7 @@ private struct PlayLivingHeroCard: View {
     private func completeButton(fullWidth: Bool) -> some View {
         Button(action: onComplete) {
             Label(L10n.t("完成并盖印", "Done & Stamp"), systemImage: "checkmark.seal.fill")
-                .lineLimit(type.isAccessibilitySize ? nil : 1)
+                .lineLimit(1)
                 .minimumScaleFactor(0.84)
         }
         .buttonStyle(.ds(.primary, fullWidth: fullWidth, height: 48))
@@ -657,7 +588,6 @@ private struct CompactStepOutlineRow: View {
     let done: Bool
     let dark: Bool
     let tap: () -> Void
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         Button(action: tap) {
@@ -673,8 +603,7 @@ private struct CompactStepOutlineRow: View {
                     Text(text)
                         .font(.subheadline.weight(active ? .semibold : .regular))
                         .foregroundStyle(done ? Palette.secondaryText : .primary)
-                        .lineLimit(type.isAccessibilitySize ? nil : (active ? 3 : 2))
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(active ? 3 : 2)
                         .multilineTextAlignment(.leading)
                 }
 
@@ -682,7 +611,7 @@ private struct CompactStepOutlineRow: View {
 
                 Image(systemName: active ? "play.circle.fill" : "chevron.right")
                     .font(Typeface.label(12, relativeTo: .caption, weight: .semibold))
-                    .foregroundStyle(active ? Palette.accent : Palette.secondaryText.opacity(0.82))
+                    .foregroundStyle(active ? Palette.accent : Palette.secondaryText.opacity(0.45))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
@@ -750,9 +679,7 @@ struct MatSideCoPlayView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(\.scenePhase) private var scenePhase
     private var foregroundActive: Bool { scenePhase == .active && !(app?.appLocked ?? false) }
 
@@ -773,97 +700,86 @@ struct MatSideCoPlayView: View {
         let total = max(1, play.steps.count)
         let finished = currentStep >= play.steps.count
 
-        let ax = typeSize.isAccessibilitySize
-        return VStack(spacing: 14) {
+        VStack(spacing: 14) {
             // Top bar
-            let matTopLayout = ax
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 10))
-            matTopLayout {
-                HStack(spacing: 10) {
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 44, height: 44)
-                            .background(Circle().fill(dark ? Palette.lampCard : Palette.card))
-                            .overlay(Circle().strokeBorder(Palette.outline.opacity(0.28), lineWidth: 0.75))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.toy)
-                    .accessibilityLabel(L10n.t("退出垫旁共玩", "Close Mat Mode"))
+            HStack(spacing: 10) {
+                Button {
+                    TactileEngine.shared.beadClick()
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(dark ? Palette.lampCard : Palette.card))
+                        .overlay(Circle().strokeBorder(Palette.outline.opacity(0.28), lineWidth: 0.75))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.toy)
+                .accessibilityLabel(L10n.t("退出垫旁共玩", "Close Mat Mode"))
 
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(play.name)
-                            .font(.subheadline.weight(.bold))
-                            .lineLimit(ax ? 2 : 1)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(finished ? L10n.t("垫旁共玩 · 全部完成", "Mat Mode · All Done") : L10n.t("垫旁共玩 · 第 \(currentStep + 1) / \(total) 步", "Mat Mode · Step \(currentStep + 1) of \(total)"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Palette.secondaryText)
-                    }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(play.name)
+                        .font(.subheadline.weight(.bold))
+                        .lineLimit(1)
+                    Text(finished ? L10n.t("垫旁共玩 · 全部完成", "Mat Mode · All Done") : L10n.t("垫旁共玩 · 第 \(currentStep + 1) / \(total) 步", "Mat Mode · Step \(currentStep + 1) of \(total)"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Palette.secondaryText)
                 }
 
-                if !ax { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
 
-                HStack(spacing: 8) {
-                    if play.steps.count > 1 {
-                        Button {
-                            toggleMatAutoPlay()
-                        } label: {
-                            Image(systemName: isAutoPlaying ? "pause.fill" : "play.fill")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.primary)
-                                .frame(width: 34, height: 34)
-                                .background(Circle().fill(dark ? Palette.lampCard : Palette.card))
-                                .overlay(Circle().strokeBorder(Palette.outline.opacity(0.28), lineWidth: 0.75))
-                        }
-                        .hitTarget(LayoutSpec.hitMin)
-                        .buttonStyle(.toy)
-                        .accessibilityLabel(isAutoPlaying ? L10n.t("暂停连播", "Pause story") : L10n.t("连播全步", "Play story"))
+                if play.steps.count > 1 {
+                    Button {
+                        toggleMatAutoPlay()
+                    } label: {
+                        Image(systemName: isAutoPlaying ? "pause.fill" : "play.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(dark ? Palette.lampCard : Palette.card))
+                            .overlay(Circle().strokeBorder(Palette.outline.opacity(0.28), lineWidth: 0.75))
                     }
+                    .hitTarget(LayoutSpec.hitMin)
+                    .buttonStyle(.toy)
+                    .accessibilityLabel(isAutoPlaying ? L10n.t("暂停连播", "Pause story") : L10n.t("连播全步", "Play story"))
+                }
 
-                    if hasGuidance {
-                        Button {
-                            TactileEngine.shared.beadClick()
-                            showSafetySheet = true
-                        } label: {
-                            Label(L10n.t("安全看护", "Safety"), systemImage: "exclamationmark.shield.fill")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(dark ? Crayon.tangerine : Crayon.ink(Crayon.tangerine))
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 7)
-                                .background(Capsule().fill(Crayon.tangerine.opacity(dark ? 0.24 : 0.16)))
-                                .frame(minHeight: LayoutSpec.hitMin)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.toy)
+                if hasGuidance {
+                    Button {
+                        TactileEngine.shared.beadClick()
+                        showSafetySheet = true
+                    } label: {
+                        Label(L10n.t("安全看护", "Safety"), systemImage: "exclamationmark.shield.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(dark ? Crayon.tangerine : Crayon.ink(Crayon.tangerine))
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(Crayon.tangerine.opacity(dark ? 0.24 : 0.16)))
+                            .frame(minHeight: LayoutSpec.hitMin)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.toy)
                 }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
 
-            if play.steps.count > 1 {
-                StorybookSpineScrubber(
-                    total: play.steps.count,
-                    current: currentStep,
-                    scrubPhase: $scrubPhase,
-                    dark: dark
-                ) { idx in
-                    stopMatAutoPlay()
-                    onSelectStep(idx)
-                }
-                .padding(.horizontal, 16)
-                .onChange(of: scrubPhase) { _, p in
-                    if p != nil { stopMatAutoPlay() }
-                }
-                .onDisappear {
-                    stopMatAutoPlay()
-                }
+            StorybookSpineScrubber(
+                total: play.steps.count,
+                current: currentStep,
+                scrubPhase: $scrubPhase,
+                dark: dark
+            ) { idx in
+                stopMatAutoPlay()
+                onSelectStep(idx)
+            }
+            .padding(.horizontal, 16)
+            .onChange(of: scrubPhase) { _, p in
+                if p != nil { stopMatAutoPlay() }
+            }
+            .onDisappear {
+                stopMatAutoPlay()
             }
 
             ScrollView {
@@ -925,11 +841,8 @@ struct MatSideCoPlayView: View {
                     }
             )
 
-            // Oversized one-handed thumb dock at the bottom (stacked vertically in AX)
-            let dockLayout = ax
-                ? AnyLayout(VStackLayout(spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 12))
-            dockLayout {
+            // Oversized one-handed thumb dock at the bottom
+            HStack(spacing: 12) {
                 if finished {
                     Button {
                         TactileEngine.shared.beadClick()
@@ -945,7 +858,6 @@ struct MatSideCoPlayView: View {
                             onSelectStep(currentStep - 1)
                         } label: {
                             Label(L10n.t("上一步", "Back"), systemImage: "chevron.left")
-                                .frame(maxWidth: ax ? .infinity : nil)
                         }
                         .buttonStyle(.vinyl(Crayon.caramel, large: true))
                     }
@@ -1121,7 +1033,6 @@ private struct StorybookSpineScrubber: View {
     let pick: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.dynamicTypeSize) private var type
     @GestureState private var isScrubbing = false
     @State private var lastTimelinePos: Double? = nil
 
@@ -1255,61 +1166,46 @@ private struct StorybookSpineScrubber: View {
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment:
-                    guard current < count else { break }
-                    let next = activeStep + 1
-                    if next < count { pick(next) }
+                    let next = min(count - 1, activeStep + 1)
+                    if next != current { pick(next) }
                 case .decrement:
-                    if current >= count {
-                        pick(max(0, count - 1))
-                    } else {
-                        let prev = activeStep - 1
-                        if prev >= 0 { pick(prev) }
-                    }
+                    let prev = max(0, activeStep - 1)
+                    if prev != current { pick(prev) }
                 @unknown default: break
                 }
             }
 
-            let stepCounter = Text(isFinished ? L10n.t("全部完成", "All Done") : L10n.t("第 \(activeStep + 1) / \(count) 步", "Step \(activeStep + 1) / \(count)"))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.primary)
-                .monospacedDigit()
-                .contentTransition(.numericText(value: Double(activeStep + 1)))
-            let hintText = Text(isScrubbing
-                 ? L10n.t("正在细调动作定格", "Scrubbing moment")
-                 : L10n.t("轻滑木珠控帧", "Slide rail to scrub"))
-                .font(.caption.weight(.medium))
-                .foregroundStyle(isScrubbing ? Palette.accent : Palette.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-            let replayBtn = onReplay.map { replay in
-                DSIconButton(
-                    symbol: "arrow.counterclockwise",
-                    accessibilityLabel: L10n.t("重播这一步示范动画", "Replay this step animation"),
-                    visualSize: 32,
-                    dark: dark,
-                    tint: dark ? Palette.amber : Crayon.ink(Crayon.caramel),
-                    tintBg: Crayon.caramel.opacity(dark ? 0.24 : 0.14),
-                    action: replay
-                )
-            }
+            HStack(spacing: 8) {
+                Text(isFinished ? L10n.t("全部完成", "All Done") : L10n.t("第 \(activeStep + 1) / \(count) 步", "Step \(activeStep + 1) / \(count)"))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(activeStep + 1)))
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    stepCounter
-                    Text("·")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Palette.secondaryText)
-                    hintText
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    if let replayBtn { replayBtn }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        stepCounter
-                        Spacer(minLength: 4)
-                        if let replayBtn { replayBtn }
-                    }
-                    hintText
+                Text("·")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Palette.secondaryText)
+
+                Text(isScrubbing
+                     ? L10n.t("正在细调动作定格", "Scrubbing moment")
+                     : L10n.t("轻滑木珠控帧", "Slide rail to scrub"))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(isScrubbing ? Palette.accent : Palette.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                Spacer(minLength: 4)
+
+                if let onReplay {
+                    DSIconButton(
+                        symbol: "arrow.counterclockwise",
+                        accessibilityLabel: L10n.t("重播这一步示范动画", "Replay this step animation"),
+                        visualSize: 32,
+                        dark: dark,
+                        tint: dark ? Palette.amber : Crayon.ink(Crayon.caramel),
+                        tintBg: Crayon.caramel.opacity(dark ? 0.24 : 0.14),
+                        action: onReplay
+                    )
                 }
             }
         }
@@ -1371,8 +1267,7 @@ struct DoneCount: View {
                         Ticking(text: "\(record.count)", tint: Palette.bead)
                         Text(L10n.t(" 次", record.count == 1 ? " time" : " times"))
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary).fixedSize()
                     if let last = record.last {
                         Text(L10n.t("上次 \(Day(last).md)", "Last \(Day(last).m)/\(Day(last).d)")).font(.caption).foregroundStyle(Palette.secondaryText)
                     }
@@ -1424,31 +1319,23 @@ private struct PlayHeader: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let key: String = Palette.areaKey(of: play)
         let dark = lamp || scheme == .dark
-        let ax = typeSize.isAccessibilitySize
         VStack(alignment: .leading, spacing: 10) {
-            let metaLayout = ax
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
-            metaLayout {
-                HStack(alignment: .center, spacing: 10) {
-                    IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 32)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(play.domains.joined(separator: L10n.isEnglish ? " · " : "、"))
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(dark ? Palette.area(key).mix(with: .white, by: 0.25) : Palette.areaInk(key))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(play.age)
-                            .font(.footnote)
-                            .foregroundStyle(Palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+            HStack(alignment: .center, spacing: 10) {
+                IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 32)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(play.domains.joined(separator: L10n.isEnglish ? " · " : "、"))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(dark ? Palette.area(key).mix(with: .white, by: 0.25) : Palette.areaInk(key))
+                    Text(play.age)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                if !ax { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
                 Button(action: onMatMode) {
                     Label(L10n.t("垫旁共玩", "Mat Mode"), systemImage: "rectangle.inset.filled.and.person.filled")
                         .dsPill(.tinted(Palette.area(key)), height: 32, horizontalPadding: 11)
@@ -1462,12 +1349,9 @@ private struct PlayHeader: View {
                 .tracking(-0.4)
                 .fixedSize(horizontal: false, vertical: true)
 
-            let footerLayout = ax
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-            footerLayout {
+            HStack {
                 DoneCount(record: record, cheer: cheer)
-                if !ax { Spacer(minLength: 8) }
+                Spacer(minLength: 8)
                 Button(action: onLog) {
                     Label(L10n.t("记一次", "Log Play"), systemImage: "plus")
                 }
@@ -1491,7 +1375,6 @@ private struct FinishedCard: View {
     var onReplay: (() -> Void)? = nil
 
     @Environment(\.girlArt) private var girl
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let lastArt = ArtIndex.shared.steps(play.code).last
@@ -1584,11 +1467,7 @@ private struct FinishedCard: View {
             }
             .frame(height: 88)
 
-            let bottomLayout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
-
-            bottomLayout {
+            HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(L10n.t("这一页玩完啦", "Page Complete"))
                         .font(.headline.weight(.bold))
@@ -1598,7 +1477,7 @@ private struct FinishedCard: View {
                         .foregroundStyle(Palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
                 if let onReplay {
                     Button(action: onReplay) {
                         Label(L10n.t("再玩一遍", "Play Again"), systemImage: "arrow.counterclockwise")

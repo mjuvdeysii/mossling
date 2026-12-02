@@ -43,16 +43,14 @@ final class SpeechReader {
             let reasonVal = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
             guard let reasonVal, AVAudioSession.RouteChangeReason(rawValue: reasonVal) == .oldDeviceUnavailable else { return }
             Task { @MainActor [weak self] in
-                guard let self, self.isSpeaking || self.synthesizer?.isSpeaking == true || Self.activeReader === self else { return }
-                self.stop()
+                self?.stop()
             }
         }
         interruptionObserver = nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) { [weak self] note in
             let typeVal = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             guard let typeVal, AVAudioSession.InterruptionType(rawValue: typeVal) == .began else { return }
             Task { @MainActor [weak self] in
-                guard let self, self.isSpeaking || self.synthesizer?.isSpeaking == true || Self.activeReader === self else { return }
-                self.stop()
+                self?.stop()
             }
         }
     }
@@ -74,14 +72,13 @@ final class SpeechReader {
         }
         guard !FirstVoiceController.shared.isRecording,
               FirstVoiceController.shared.playingID == nil else { return }
-        SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
-        ToyboxAudioEngine.shared.stop(deactivateSession: false)
-        Self.activeReader?.stop(deactivateSession: false)
+        Self.activeReader?.stop()
         Self.activeReader = self
-        TactileEngine.shared.stopAudioForSessionHandoff()
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? session.setActive(true)
+        if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+            try? session.setActive(true)
+        }
         let synth = synthesizer ?? {
             let instance = AVSpeechSynthesizer()
             let box = WeakBox()
@@ -90,12 +87,8 @@ final class SpeechReader {
                 guard let owner = box.owner, owner.activeUtteranceID == finishedID else { return }
                 owner.activeUtteranceID = nil
                 owner.isSpeaking = false
-                if SpeechReader.activeReader === owner {
-                    SpeechReader.activeReader = nil
-                }
-                if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.ownsPlaybackSession && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+                if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
                     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-                    EarSafeVolumeMonitor.refreshActiveMonitors()
                 }
             }
             instance.delegate = del
@@ -111,7 +104,7 @@ final class SpeechReader {
         synth.speak(utterance)
     }
 
-    func stop(deactivateSession: Bool = true) {
+    func stop() {
         activeUtteranceID = nil
         if synthesizer?.isSpeaking == true {
             synthesizer?.stopSpeaking(at: .immediate)
@@ -120,9 +113,8 @@ final class SpeechReader {
         if Self.activeReader === self {
             Self.activeReader = nil
         }
-        if deactivateSession && !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.ownsPlaybackSession && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
+        if !SoundscapeEngine.shared.ownsPlaybackSession && !ToyboxAudioEngine.shared.isPlaying && !FirstVoiceController.shared.isRecording && FirstVoiceController.shared.playingID == nil {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            EarSafeVolumeMonitor.refreshActiveMonitors()
         }
     }
 }
@@ -372,7 +364,7 @@ struct LampCardSpotlightCard: View {
     @State private var reader = SpeechReader()
 
     var body: some View {
-        let h5URL = CardWebCodec.encodeURL(from: card, babyName: "", month: app.consented ? (app.babyMonth ?? card.minMonth) : card.minMonth)
+        let h5URL = CardWebCodec.encodeURL(from: card, babyName: "", month: app.babyMonth ?? card.minMonth)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 IconTile(symbol: "lightbulb.max.fill", color: Crayon.sunflower, size: 30, round: true)
@@ -492,7 +484,7 @@ struct LampCardDetailSheet: View {
     @State private var reader = SpeechReader()
 
     var body: some View {
-        let h5URL = CardWebCodec.encodeURL(from: card, babyName: "", month: app.consented ? (app.babyMonth ?? card.minMonth) : card.minMonth)
+        let h5URL = CardWebCodec.encodeURL(from: card, babyName: "", month: app.babyMonth ?? card.minMonth)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -630,11 +622,8 @@ enum ClinicSnapshotPDF {
             }
         }
 
-        // Compute recent `days` completed prior days averages (per-category denominator so graduating diapers never skews averages)
+        // Compute recent `days` completed prior days averages (excluding partial today and non-care play logs)
         var loggedDays = 0
-        var feedDays = 0
-        var sleepDays = 0
-        var diaperDays = 0
         var totalFeeds = 0
         var totalSleepSec = 0.0
         var totalDiapers = 0
@@ -659,9 +648,6 @@ enum ClinicSnapshotPDF {
                 let dayDiapers = dayCareLogs.filter { $0.type == LogType.diaper && !$0.carriedOver(into: d) }.count
                 if dayFeeds > 0 || daySleep > 0 || dayDiapers > 0 {
                     loggedDays += 1
-                    if dayFeeds > 0 { feedDays += 1 }
-                    if daySleep > 0 { sleepDays += 1 }
-                    if dayDiapers > 0 { diaperDays += 1 }
                     totalFeeds += dayFeeds
                     totalSleepSec += daySleep
                     totalDiapers += dayDiapers
@@ -672,18 +658,15 @@ enum ClinicSnapshotPDF {
             if log.type == LogType.temp { tempRecords.append(log) }
             if log.type == LogType.medicine { medRecords.append(log) }
         }
-        let avgSleepHr = sleepDays > 0 ? (totalSleepSec / Double(sleepDays)) / 3600.0 : 0
-        let avgFeeds = feedDays > 0 ? Double(totalFeeds) / Double(feedDays) : 0
-        let avgDiapers = diaperDays > 0 ? Double(totalDiapers) / Double(diaperDays) : 0
-        var metricParts: [String] = []
-        if feedDays > 0 { metricParts.append(String(format: L10n.t("日均喂奶：%.1f 次（%d天）", "Feeds: %.1f/d (%dd)"), avgFeeds, feedDays)) }
-        if sleepDays > 0 { metricParts.append(String(format: L10n.t("日均睡眠：%.1f 小时（%d天）", "Sleep: %.1f h/d (%dd)"), avgSleepHr, sleepDays)) }
-        if diaperDays > 0 { metricParts.append(String(format: L10n.t("日均尿布：%.1f 片（%d天）", "Diapers: %.1f/d (%dd)"), avgDiapers, diaperDays)) }
+        let denom = max(1, loggedDays)
+        let avgSleepHr = (totalSleepSec / Double(denom)) / 3600.0
+        let avgFeeds = Double(totalFeeds) / Double(denom)
+        let avgDiapers = Double(totalDiapers) / Double(denom)
         var careLines = loggedDays == 0
             ? [L10n.t("近 \(days) 天暂无完整整日喂睡与尿布均值（仅当日临时记录不计入日均）", "No completed prior days for \(days)-day averages yet (partial today excluded).")]
             : [
                 L10n.t("完整记录天数：\(loggedDays) / \(days) 天", "Completed days: \(loggedDays) of \(days)"),
-                metricParts.joined(separator: " · ")
+                String(format: L10n.t("日均喂奶：%.1f 次 · 日均睡眠：%.1f 小时 · 日均尿布：%.1f 片", "Daily avg · Feeds: %.1f · Sleep: %.1f h · Diapers: %.1f"), avgFeeds, avgSleepHr, avgDiapers)
             ]
         if let maxTemp = tempRecords.compactMap(\.amount).max() {
             careLines.append(L10n.t("近 \(days) 天体温记录（\(tempRecords.count) 次），最高：\(L10n.temperature(tenthsC: maxTemp))", "Temp logs (\(tempRecords.count)) in past \(days)d · peak: \(L10n.temperature(tenthsC: maxTemp))"))
@@ -899,7 +882,7 @@ enum ClinicSnapshotPDF {
             func measureHeight(_ string: String, attrs: [NSAttributedString.Key: Any]) -> (NSAttributedString, CGFloat) {
                 let ns = NSAttributedString(string: string, attributes: attrs)
                 let box = ns.boundingRect(
-                    with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude),
+                    with: CGSize(width: contentWidth, height: pageRect.height - 96),
                     options: [.usesLineFragmentOrigin, .usesFontLeading],
                     context: nil
                 )
@@ -908,48 +891,9 @@ enum ClinicSnapshotPDF {
 
             func drawText(_ string: String, attrs: [NSAttributedString.Key: Any], spacingAfter: CGFloat = 6) {
                 let (ns, h) = measureHeight(string, attrs: attrs)
-                let bottomLimit = pageRect.height - 58
-                if h + spacingAfter <= bottomLimit - 62 {
-                    ensureSpace(h + spacingAfter)
-                    ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-                    y += h + spacingAfter
-                    return
-                }
-                let storage = NSTextStorage(attributedString: ns)
-                let lm = NSLayoutManager()
-                let tc = NSTextContainer(size: CGSize(width: contentWidth, height: .greatestFiniteMagnitude))
-                tc.lineFragmentPadding = 0
-                lm.addTextContainer(tc)
-                storage.addLayoutManager(lm)
-                lm.ensureLayout(for: tc)
-                let totalGlyphs = lm.numberOfGlyphs
-                var glyphIdx = 0
-                while glyphIdx < totalGlyphs {
-                    if bottomLimit - y < 18 { ensureSpace(bottomLimit) }
-                    let pageAvail = max(18, bottomLimit - y)
-                    var chunkEnd = glyphIdx
-                    var chunkH: CGFloat = 0
-                    while chunkEnd < totalGlyphs {
-                        var lineRange = NSRange(location: 0, length: 0)
-                        let lineRect = lm.lineFragmentRect(forGlyphAt: chunkEnd, effectiveRange: &lineRange)
-                        let lineH = max(12, ceil(lineRect.height))
-                        if chunkH > 0 && chunkH + lineH > pageAvail { break }
-                        chunkH += lineH
-                        chunkEnd = max(chunkEnd + 1, NSMaxRange(lineRange))
-                    }
-                    let charRange = lm.characterRange(forGlyphRange: NSRange(location: glyphIdx, length: max(1, chunkEnd - glyphIdx)), actualGlyphRange: nil)
-                    let slice = ns.attributedSubstring(from: charRange)
-                    let sliceH = ceil(slice.boundingRect(with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2
-                    slice.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: sliceH), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-                    y += sliceH
-                    glyphIdx = chunkEnd
-                    if glyphIdx < totalGlyphs { ensureSpace(bottomLimit) }
-                }
-                if y + spacingAfter <= bottomLimit {
-                    y += spacingAfter
-                } else {
-                    y = bottomLimit
-                }
+                ensureSpace(h)
+                ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+                y += h + spacingAfter
             }
 
             drawText(L10n.t("摸索台灯 · 儿保诊室一页摘要", "Moss & Otto · Pediatric Clinic Snapshot"), attrs: titleAttr, spacingAfter: 4)
@@ -958,7 +902,7 @@ enum ClinicSnapshotPDF {
             for sec in sections {
                 let firstLineH = sec.lines.first.map { measureHeight("• " + $0, attrs: bodyAttr).1 } ?? 18
                 let secHeaderH = measureHeight(sec.section, attrs: secTitleAttr).1
-                ensureSpace(min(pageRect.height - 58 - 62, max(110, secHeaderH + min(firstLineH, 36) + 18)))
+                ensureSpace(secHeaderH + firstLineH + 18)
 
                 cg.setStrokeColor(UIColor(red: 0.85, green: 0.82, blue: 0.77, alpha: 1).cgColor)
                 cg.setLineWidth(0.75)
@@ -984,13 +928,10 @@ struct ClinicSnapshotSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(JournalStore.self) private var j
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
     @State private var draftQuestion = ""
     @State private var customQuestions: [String] = []
 
     var body: some View {
-        let dark = lamp || scheme == .dark
         let foodRecords = Array(FoodAtlasStore.shared.records.values)
         let region = app.healthRegion
         let sections = ClinicSnapshotPDF.summaryLines(
@@ -1051,7 +992,7 @@ struct ClinicSnapshotSheet: View {
                                 L10n.t("例如：最近夜醒增多需要调整吗？", "e.g. Any concerns about night waking?"),
                                 text: $draftQuestion
                             )
-                            .dsField(dark: dark, tint: Crayon.teal, horizontalPadding: 11, verticalPadding: 8)
+                            .textFieldStyle(.roundedBorder)
                             Button(L10n.t("加入", "Add")) {
                                 let trimmed = draftQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
                                 guard !trimmed.isEmpty else { return }
@@ -1105,26 +1046,16 @@ struct ClinicSnapshotSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    if app.consented {
-                        ShareLink(
-                            item: transfer,
-                            preview: SharePreview(L10n.t("摸索台灯 · 儿保诊室一页摘要", "Moss & Otto · Clinic Snapshot"))
-                        ) {
-                            Label(L10n.t("导出 PDF", "Export PDF"), systemImage: "square.and.arrow.up")
-                        }
-                        .disabled(exportBlocked)
-                    } else {
-                        Button {
-                            _ = app.mayKeep()
-                        } label: {
-                            Label(L10n.t("导出 PDF", "Export PDF"), systemImage: "square.and.arrow.up")
-                        }
-                        .disabled(exportBlocked)
+                    ShareLink(
+                        item: transfer,
+                        preview: SharePreview(L10n.t("摸索台灯 · 儿保诊室一页摘要", "Moss & Otto · Clinic Snapshot"))
+                    ) {
+                        Label(L10n.t("导出 PDF", "Export PDF"), systemImage: "square.and.arrow.up")
                     }
+                    .disabled(exportBlocked)
                     Button(L10n.t("完成", "Done")) { dismiss() }
                 }
             }
         }
-        .localConsentSheet()
     }
 }

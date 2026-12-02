@@ -387,7 +387,6 @@ private struct XylophoneStudio: View {
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var type
     private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var activeBar: Int? = nil
     @State private var lastNote: ToyboxNote? = nil
@@ -456,27 +455,23 @@ private struct XylophoneStudio: View {
                             }
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
-                            .lineLimit(type.isAccessibilitySize ? nil : 1)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
                             .minimumScaleFactor(0.78)
                             Text(L10n.t("轻点发光的「\(targetNote.numberLabel) \(targetNote.solfege)」", "Tap glowing \(targetNote.numberLabel) · \(targetNote.solfege)"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Palette.accent)
-                                .lineLimit(type.isAccessibilitySize ? nil : 1)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         } else {
                             Text(lastNote.map { "\($0.numberLabel) · \($0.solfege) (\($0.pitchName))" } ?? L10n.t("轻敲或上下滑过木条", "Tap or glide bars"))
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(.primary)
-                                .lineLimit(type.isAccessibilitySize ? nil : 1)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
                                 .minimumScaleFactor(0.76)
                             Text(L10n.t("\(timbre.title)离线合成 · \(melody.title)", "\(timbre.title) · \(melody.title)"))
                                 .font(.caption)
                                 .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(type.isAccessibilitySize ? nil : 1)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
                     }
@@ -673,10 +668,7 @@ private struct XylophoneStudio: View {
             .frame(minHeight: 312)
 
             // Footer Dual Controls: Warm Interactive Teal Listen + Glowing Caramel Play Along
-            let xyloFooterLayout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 10))
-            xyloFooterLayout {
+            HStack(spacing: 10) {
                 Button {
                     if isPlayingLullaby {
                         stopLullaby()
@@ -688,7 +680,7 @@ private struct XylophoneStudio: View {
                         isPlayingLullaby ? L10n.t("停下来", "Stop") : L10n.t("试听旋律", "Listen"),
                         systemImage: isPlayingLullaby ? "stop.fill" : "play.fill"
                     )
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .lineLimit(1)
                     .minimumScaleFactor(0.82)
                 }
                 .buttonStyle(.ds(isPlayingLullaby ? .warm(Crayon.pink) : .primary, fullWidth: true, height: 50))
@@ -705,7 +697,7 @@ private struct XylophoneStudio: View {
                         playAlong ? L10n.t("退出跟弹", "Exit Guide") : L10n.t("跟光弹", "Play Along"),
                         systemImage: playAlong ? "xmark.circle.fill" : "sparkles"
                     )
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .lineLimit(1)
                     .minimumScaleFactor(0.82)
                 }
                 .buttonStyle(.ds(.warm(playAlong ? Palette.bead : Crayon.caramel), fullWidth: true, height: 50))
@@ -1046,9 +1038,9 @@ private final class RainstickSimulation {
         if impacts > 0 && !isTestHost && !audioSilencedByRouteChange {
             let intensity = min(0.85, 0.35 + Double(impacts) * 0.12)
             if chimeMode {
-                ToyboxAudioEngine.shared.playRainstickChime(normalizedY: physics.lastHitPegY ?? 0.5, intensity: intensity, userInitiated: touchPoint != nil)
+                ToyboxAudioEngine.shared.playRainstickChime(normalizedY: physics.lastHitPegY ?? 0.5, intensity: intensity)
             } else {
-                ToyboxAudioEngine.shared.playBeadClick(intensity: intensity, userInitiated: touchPoint != nil)
+                ToyboxAudioEngine.shared.playBeadClick(intensity: intensity)
             }
             if impacts >= 2 && !TactileEngine.shared.quietNight {
                 haptic.impactOccurred(intensity: min(0.6, 0.25 + Double(impacts) * 0.08))
@@ -1063,7 +1055,6 @@ private struct RainstickStudio: View {
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var type
     private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var sim: RainstickSimulation
     @State private var layout: RainstickLayout
@@ -1094,7 +1085,6 @@ private struct RainstickStudio: View {
                         onInteract()
                         TactileEngine.shared.beadClick()
                         sim.audioSilencedByRouteChange = false
-                        ToyboxAudioEngine.shared.clearRouteSilence()
                         layout = item
                         sim.setLayout(item)
                     } label: {
@@ -1115,7 +1105,6 @@ private struct RainstickStudio: View {
                     onInteract()
                     TactileEngine.shared.beadClick()
                     sim.audioSilencedByRouteChange = false
-                    ToyboxAudioEngine.shared.clearRouteSilence()
                     chimeMode.toggle()
                     sim.chimeMode = chimeMode
                 } label: {
@@ -1200,7 +1189,6 @@ private struct RainstickStudio: View {
                         onInteract()
                         TactileEngine.shared.beadClick()
                         sim.audioSilencedByRouteChange = false
-                        ToyboxAudioEngine.shared.clearRouteSilence()
                         sim.flip()
                         sim.advanceStep(dt: 1.0 / 24.0)
                         flipCount &+= 1
@@ -1242,32 +1230,26 @@ private struct RainstickStudio: View {
             }
             .frame(minHeight: 330)
 
-            let rainFooterLayout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 12))
-            rainFooterLayout {
+            HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("轻倾手机，或手指拨动金珠", "Tilt gently or stir the beads"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.85)
                     Text(chimeMode
                         ? L10n.t("26 颗彩珠 · 撞柱五声音阶风铃", "26 beads · pentatonic peg chimes")
                         : L10n.t("26 颗金珠与彩木珠 · 轻响雨声", "26 golden & pastel wooden beads · soft rain clicks"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.82)
                 }
-                if !type.isAccessibilitySize { Spacer(minLength: 8) }
+                Spacer(minLength: 8)
                 Button {
                     onInteract()
                     TactileEngine.shared.beadClick()
                     sim.audioSilencedByRouteChange = false
-                    ToyboxAudioEngine.shared.clearRouteSilence()
                     sim.flip()
                     if reduce || Perf.still {
                         sim.advanceStep(dt: 1.0 / 24.0)
@@ -1392,7 +1374,6 @@ private struct FireflyJarStudio: View {
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var type
     private var effectiveActive: Bool { active && scenePhase == .active }
     @State private var sim: FireflySimulation
     @State private var formation: FireflyFormation
@@ -1601,25 +1582,20 @@ private struct FireflyJarStudio: View {
             .frame(minHeight: 326)
 
             // Tactile studio footer card
-            let fireflyFooterLayout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 10))
-            fireflyFooterLayout {
+            HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("轻触牵引萤火，或切换星光阵型", "Touch to beckon or pick a glow shape"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.78)
                     Text(L10n.t("18 只流光萤火 · 五声音阶琶音", "18 fireflies · pentatonic arpeggios"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.78)
                 }
-                if !type.isAccessibilitySize { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
                 Button {
                     onInteract()
                     TactileEngine.shared.beadClick()
@@ -1845,8 +1821,7 @@ private final class RainstickBoardUIView: UIView {
     private func updateDisplayLink() {
         if shouldRun && window != nil && !isTestHost {
             if displayLink == nil {
-                let proxy = WeakDisplayLinkTarget { [weak self] link in self?.tick(link) }
-                let link = CADisplayLink(target: proxy, selector: #selector(WeakDisplayLinkTarget.step(_:)))
+                let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
                 link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
                 link.add(to: .main, forMode: .common)
                 displayLink = link
@@ -1931,7 +1906,6 @@ private final class RainstickBoardUIView: UIView {
         case .began, .changed:
             onInteract()
             sim.audioSilencedByRouteChange = false
-            ToyboxAudioEngine.shared.clearRouteSilence()
             let loc = gr.location(in: self)
             let w = max(1, bounds.width)
             let h = max(1, bounds.height)
@@ -2095,8 +2069,7 @@ private final class FireflyJarUIView: UIView {
     private func updateDisplayLink() {
         if shouldRun && window != nil && !isTestHost {
             if displayLink == nil {
-                let proxy = WeakDisplayLinkTarget { [weak self] link in self?.tick(link) }
-                let link = CADisplayLink(target: proxy, selector: #selector(WeakDisplayLinkTarget.step(_:)))
+                let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
                 link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
                 link.add(to: .main, forMode: .common)
                 displayLink = link
@@ -2373,7 +2346,6 @@ private struct ContrastCardStudio: View {
     let dark: Bool
     let onInteract: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.dynamicTypeSize) private var type
     @State private var index: Int
     @State private var inverted = false
     @State private var motionMode = true
@@ -2395,7 +2367,7 @@ private struct ContrastCardStudio: View {
                     ContrastCardArtwork(
                         kind: card,
                         inverted: inverted,
-                        motionMode: motionMode && !reduce && !showingFocus && card.rawValue == index
+                        motionMode: motionMode && !reduce && card.rawValue == index
                     )
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -2440,11 +2412,8 @@ private struct ContrastCardStudio: View {
                         .background(Capsule().fill(dark ? Color.white.opacity(0.10) : Palette.fill))
                 }
 
-                // 3 compact studio controls (stacked in AX)
-                let contrastCtrlLayout = type.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(spacing: 8))
-                    : AnyLayout(HStackLayout(spacing: 6))
-                contrastCtrlLayout {
+                // 3 compact studio controls
+                HStack(spacing: 6) {
                     Button {
                         onInteract()
                         TactileEngine.shared.beadClick()
@@ -2455,7 +2424,7 @@ private struct ContrastCardStudio: View {
                             systemImage: motionMode ? "play.circle.fill" : "pause.circle"
                         )
                         .font(.caption.weight(.bold))
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)
@@ -2474,7 +2443,7 @@ private struct ContrastCardStudio: View {
                     } label: {
                         Label(L10n.t("黑白反色", "Invert"), systemImage: "circle.lefthalf.filled")
                             .font(.caption.weight(.bold))
-                            .lineLimit(type.isAccessibilitySize ? nil : 1)
+                            .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 7)
@@ -2491,7 +2460,7 @@ private struct ContrastCardStudio: View {
                     } label: {
                         Label(L10n.t("全屏展示", "Focus"), systemImage: "arrow.up.left.and.arrow.down.right")
                             .font(.caption.weight(.bold))
-                            .lineLimit(type.isAccessibilitySize ? nil : 1)
+                            .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 7)
@@ -2544,7 +2513,7 @@ private struct ContrastFocusCover: View {
                     ContrastCardArtwork(
                         kind: card,
                         inverted: inverted,
-                        motionMode: motionMode && foregroundActive && card.rawValue == index,
+                        motionMode: motionMode,
                         frameless: true
                     )
                     .padding(16)
@@ -2692,26 +2661,29 @@ private struct ContrastCardArtwork: View {
             ctx.stroke(path, with: .color(fg), style: StrokeStyle(lineWidth: maxR * 0.14, lineCap: .round))
 
         case .mossSilhouette:
-            if let img = ArtCache.shared.image("3d:ip_moss_idle.webp", maxPixel: 512) {
-                let side = maxR * 1.92
-                let rect = CGRect(x: cx - side / 2, y: cy - side / 2, width: side, height: side)
-                let resolved = ctx.resolve(Image(uiImage: img).renderingMode(.template))
-                ctx.drawLayer { layer in
-                    layer.addFilter(.colorMultiply(fg))
-                    layer.draw(resolved, in: rect)
-                }
-            } else {
-                // High-contrast concentric diamond fallback (zero hand-drawn character paths)
-                for step in stride(from: 4, through: 1, by: -1) {
-                    let r = maxR * CGFloat(step) / 4.0
-                    var diamond = Path()
-                    diamond.move(to: CGPoint(x: cx, y: cy - r))
-                    diamond.addLine(to: CGPoint(x: cx + r, y: cy))
-                    diamond.addLine(to: CGPoint(x: cx, y: cy + r))
-                    diamond.addLine(to: CGPoint(x: cx - r, y: cy))
-                    diamond.closeSubpath()
-                    ctx.fill(diamond, with: .color(step % 2 == 0 ? fg : bg))
-                }
+            let bodyR = maxR * 0.78
+            let bodyRect = CGRect(x: cx - bodyR, y: cy - bodyR * 0.72, width: bodyR * 2, height: bodyR * 1.72)
+            ctx.fill(Path(ellipseIn: bodyRect), with: .color(fg))
+            for dir in [-1.0, 1.0] {
+                var leaf = Path()
+                let base = CGPoint(x: cx + CGFloat(dir) * bodyR * 0.14, y: cy - bodyR * 0.68)
+                let tip = CGPoint(x: cx + CGFloat(dir) * bodyR * 0.68, y: cy - bodyR * 1.24)
+                let c1 = CGPoint(x: cx + CGFloat(dir) * bodyR * 0.05, y: cy - bodyR * 1.22)
+                let c2 = CGPoint(x: cx + CGFloat(dir) * bodyR * 0.72, y: cy - bodyR * 0.78)
+                leaf.move(to: base)
+                leaf.addQuadCurve(to: tip, control: c1)
+                leaf.addQuadCurve(to: base, control: c2)
+                ctx.fill(leaf, with: .color(fg))
+            }
+            let eyeR = bodyR * 0.24
+            let eyeY = cy - bodyR * 0.06
+            for dir in [-1.0, 1.0] {
+                let ex = cx + CGFloat(dir) * bodyR * 0.34
+                ctx.fill(Path(ellipseIn: CGRect(x: ex - eyeR, y: eyeY - eyeR, width: eyeR * 2, height: eyeR * 2)), with: .color(bg))
+                let pr = eyeR * 0.56
+                ctx.fill(Path(ellipseIn: CGRect(x: ex - pr, y: eyeY - pr, width: pr * 2, height: pr * 2)), with: .color(fg))
+                let glint = pr * 0.32
+                ctx.fill(Path(ellipseIn: CGRect(x: ex - pr * 0.45, y: eyeY - pr * 0.48, width: glint * 2, height: glint * 2)), with: .color(bg))
             }
 
         case .sun:
@@ -2789,26 +2761,31 @@ private struct ContrastCardArtwork: View {
             }
 
         case .ottoLantern:
-            if let img = ArtCache.shared.image("3d:ip_otto_idle.webp", maxPixel: 512) {
-                let side = maxR * 2.02
-                let rect = CGRect(x: cx - side / 2, y: cy - side / 2, width: side, height: side)
-                let haloR = maxR * 0.26
-                let haloCenter = CGPoint(x: rect.minX + side * 0.24, y: rect.minY + side * 0.25)
-                ctx.fill(
-                    Path(ellipseIn: CGRect(x: haloCenter.x - haloR, y: haloCenter.y - haloR, width: haloR * 2, height: haloR * 2)),
-                    with: .color(vermilion)
+            // Canonical tall Otto silhouette with forward curved lamp rod, vermilion glow bead, and single expressive eye
+            let bodyR = maxR * 0.64
+            let bodyRect = CGRect(x: cx - bodyR * 0.72, y: cy - bodyR * 0.42, width: bodyR * 1.44, height: bodyR * 1.44)
+            let rod = Path { p in
+                p.move(to: CGPoint(x: cx, y: bodyRect.minY + bodyR * 0.04))
+                p.addCurve(
+                    to: CGPoint(x: cx - bodyR * 0.92, y: cy - bodyR * 0.76),
+                    control1: CGPoint(x: cx - bodyR * 0.16, y: cy - bodyR * 1.06),
+                    control2: CGPoint(x: cx - bodyR * 0.72, y: cy - bodyR * 1.08)
                 )
-                let resolved = ctx.resolve(Image(uiImage: img).renderingMode(.template))
-                ctx.drawLayer { layer in
-                    layer.addFilter(.colorMultiply(fg))
-                    layer.draw(resolved, in: rect)
-                }
-            } else {
-                // High-contrast radial lantern halo fallback (zero hand-drawn character paths)
-                ctx.fill(Path(ellipseIn: CGRect(x: cx - maxR * 0.85, y: cy - maxR * 0.85, width: maxR * 1.7, height: maxR * 1.7)), with: .color(fg))
-                ctx.fill(Path(ellipseIn: CGRect(x: cx - maxR * 0.48, y: cy - maxR * 0.48, width: maxR * 0.96, height: maxR * 0.96)), with: .color(bg))
-                ctx.fill(Path(ellipseIn: CGRect(x: cx - maxR * 0.24, y: cy - maxR * 0.24, width: maxR * 0.48, height: maxR * 0.48)), with: .color(vermilion))
             }
+            ctx.stroke(rod, with: .color(fg), style: StrokeStyle(lineWidth: maxR * 0.09, lineCap: .round))
+            let bulbR = bodyR * 0.24
+            let bulbCenter = CGPoint(x: cx - bodyR * 0.92, y: cy - bodyR * 0.68)
+            ctx.fill(
+                Path(ellipseIn: CGRect(x: bulbCenter.x - bulbR, y: bulbCenter.y - bulbR, width: bulbR * 2, height: bulbR * 2)),
+                with: .color(vermilion)
+            )
+            ctx.fill(Path(roundedRect: bodyRect, cornerRadius: bodyR * 0.68), with: .color(fg))
+            let eyeRx = bodyR * 0.36
+            let eyeRy = bodyR * 0.33
+            let eyeCenter = CGPoint(x: cx + bodyR * 0.02, y: cy + bodyR * 0.12)
+            ctx.fill(Path(ellipseIn: CGRect(x: eyeCenter.x - eyeRx, y: eyeCenter.y - eyeRy, width: eyeRx * 2, height: eyeRy * 2)), with: .color(bg))
+            let pr = eyeRy * 0.62
+            ctx.fill(Path(ellipseIn: CGRect(x: eyeCenter.x - pr, y: eyeCenter.y - pr, width: pr * 2, height: pr * 2)), with: .color(fg))
 
         case .butterfly:
             // Bold symmetrical geometric butterfly with vermilion wing eyespots
@@ -2877,11 +2854,4 @@ private struct ContrastCardArtwork: View {
         p.closeSubpath()
         return p
     }
-}
-
-/// Weak-forwarding CADisplayLink proxy so Rainstick & Firefly UIViews never form a retain cycle.
-private final class WeakDisplayLinkTarget: NSObject {
-    private let handler: (CADisplayLink) -> Void
-    init(_ handler: @escaping (CADisplayLink) -> Void) { self.handler = handler }
-    @objc func step(_ link: CADisplayLink) { handler(link) }
 }

@@ -36,7 +36,6 @@ struct TodayView: View {
     @Binding var path: NavigationPath
     @State private var askBirth = false
     @State private var arranging = false
-    @State private var showEarlySolids = false
     @State private var foods = FoodAtlasStore.shared
     private let shelfTip = ShelfTip()
 
@@ -68,7 +67,8 @@ struct TodayView: View {
                 if stage == .toddlerKeepsake {
                     toddlerKeepsakeStrip(dark: dark)
                 }
-                sensoryDiscoveryDock(month: baby, stage: stage, dark: dark)
+                sensoryDiscoveryDock(stage: stage, dark: dark)
+                LampCardSpotlightCard(card: LampCardCatalog.spotlight(forMonth: baby, day: app.today), dark: dark)
                 if baby >= 36 { StoryGoesOn(primary: app.companion) }
             }
             .padding(.top, 8)
@@ -83,24 +83,12 @@ struct TodayView: View {
         .navigationSubtitle(app.age == nil ? "\(app.today.md) \(app.today.weekday)" : "")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: ExploreRoute.search) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "magnifyingglass")
-                            .font(Typeface.label(12, relativeTo: .caption, weight: .bold))
-                        Text(L10n.t("查找", "Search"))
-                    }
-                    .dsPill(.secondary, height: 32, horizontalPadding: 11)
-                }
-                .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t("搜索玩法与月龄指南", "Search plays and guides"))
+                NavigationLink(value: ExploreRoute.search) { Image(systemName: "magnifyingglass") }
+                    .accessibilityLabel(L10n.t("搜索", "Search"))
             }
         }
         .sheet(isPresented: $askBirth) { BirthSheet().lampPresented() }
         .sheet(isPresented: $arranging) { ShelfEditor().lampPresented() }
-        .onChange(of: router?.dismissTabModalsToken ?? 0) { _, _ in
-            askBirth = false
-            arranging = false
-        }
     }
 
     @ViewBuilder
@@ -150,8 +138,13 @@ struct TodayView: View {
 
             WrapLayout(spacing: 8) {
                 Button {
+                    guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
-                    router?.openLampForAsk(LogType.temp, journal: j, app: app)
+                    router?.openLamp(nil)
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(110))
+                        j.ask = LogType.temp
+                    }
                 } label: {
                     Label(L10n.t("记体温", "Log Temp"), systemImage: LogType.symbol(LogType.temp))
                         .dsPill(.tinted(watch.hasFever ? Crayon.cherry : Crayon.tangerine), height: 34)
@@ -159,8 +152,13 @@ struct TodayView: View {
                 .buttonStyle(.toy)
 
                 Button {
+                    guard app.mayKeep() else { return }
                     TactileEngine.shared.beadClick()
-                    router?.openLampForAsk(LogType.medicine, journal: j, app: app)
+                    router?.openLamp(nil)
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(110))
+                        j.ask = LogType.medicine
+                    }
                 } label: {
                     Label(L10n.t("记用药", "Log Med"), systemImage: LogType.symbol(LogType.medicine))
                         .dsPill(.tinted(Crayon.teal), height: 34)
@@ -170,7 +168,7 @@ struct TodayView: View {
         }
         .padding(LayoutSpec.cardPad)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .dsCard(.actionPad(tint: alertColor, active: watch.hasFever))
+        .printCard(radius: Radius.card, fill: alertColor.opacity(dark ? 0.16 : 0.08))
     }
 
     @ViewBuilder
@@ -180,7 +178,7 @@ struct TodayView: View {
             router?.openKeepsakes(.firsts)
         } label: {
             HStack(spacing: 12) {
-                IconTile(symbol: "waveform.and.mic", color: Crayon.tangerine, size: 34, round: true)
+                IconTile(symbol: "waveform.and.mic", color: Crayon.tangerine, size: 36, round: true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("记一句童言或第一次", "Capture a Quote or First"))
                         .font(.subheadline.weight(.bold))
@@ -197,145 +195,116 @@ struct TodayView: View {
                     .foregroundStyle(.tertiary)
             }
             .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, LayoutSpec.cardPadCompact)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin, alignment: .leading)
-            .dsCard(.actionPad(tint: Crayon.tangerine))
+            .printCard(radius: Radius.card)
         }
         .buttonStyle(.toy)
         .accessibilityLabel(L10n.t("记一句童言或第一次，前往成长记录声音或照片", "Capture a quote or first in Growth"))
     }
 
     @ViewBuilder
-    private func sensoryDiscoveryDock(month: Int, stage: TodayAgeStage, dark: Bool) -> some View {
+    private func sensoryDiscoveryDock(stage: TodayAgeStage, dark: Bool) -> some View {
         let cols = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
         let foodsTasted = foods.tastedCount
         let toyTodayCount = ToyboxUsage.todayCount(on: app.today)
-        let weekCount = app.weekShelf(month).plays.count
-        let showSolidsProminent = month >= 4
 
         let toyboxLink = NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
             discoveryTile(
-                symbol: "puzzlepiece.fill",
                 color: Crayon.teal,
-                title: L10n.t("玩具箱互动", "Toybox"),
+                title: L10n.t("感官玩具盒", "Toybox"),
                 subtitle: toyTodayCount > 0
-                    ? L10n.t("今天玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
-                    : L10n.t("木琴、雨声棒等 5 个小玩具", "5 gentle sensory toys"),
+                    ? L10n.t("今日玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
+                    : L10n.t("5 种感官玩具", "5 sensory toys"),
                 dark: dark
-            )
+            ) {
+                MiniXylophoneArt(dark: dark)
+                    .scaleEffect(0.76)
+                    .frame(width: 40, height: 34)
+            }
         }
         .buttonStyle(.toy)
 
         let foodAtlasLink = NavigationLink(value: ExploreRoute.foodAtlas) {
             discoveryTile(
-                symbol: "fork.knife",
                 color: Crayon.leaf,
                 title: L10n.t("百味食盒", "First Foods"),
                 subtitle: foodsTasted > 0
-                    ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count) 种", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
-                    : L10n.t("60 种常见食材初尝与致敏标记", "60 first foods & allergen tags"),
+                    ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count)", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
+                    : L10n.t("60 种辅食图鉴", "60 foods atlas"),
                 dark: dark
-            )
+            ) {
+                MiniFoodsWreathCanvas(foods: foods, dark: dark)
+                    .scaleEffect(0.76)
+                    .frame(width: 38, height: 38)
+            }
         }
         .buttonStyle(.toy)
 
-        let planLink = NavigationLink(value: ExploreRoute.plan) {
-            discoveryTile(
-                symbol: "checklist",
-                color: Crayon.tangerine,
-                title: L10n.t("本周共玩安排", "Weekly Shelf"),
-                subtitle: L10n.t("已选 \(weekCount) 个适合月龄的小游戏", "\(weekCount) age-fitted plays"),
-                dark: dark
-            )
-        }
-        .buttonStyle(.toy)
-
-        VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(
-                title: L10n.t("感官与百味", "Sensory & First Foods"),
-                detail: L10n.t("按孩子节奏试试", "At child's pace")
-            )
-
-            if showSolidsProminent {
-                LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-                    if stage == .solidsExplorer {
-                        foodAtlasLink
-                        toyboxLink
-                    } else {
-                        toyboxLink
-                        foodAtlasLink
-                    }
-                }
+        LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+            if stage == .solidsExplorer {
+                foodAtlasLink
+                toyboxLink
             } else {
-                LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-                    toyboxLink
-                    planLink
-                }
-
-                CalmAccordion(isExpanded: $showEarlySolids, spacing: 10) { open in
-                    HStack(spacing: 10) {
-                        IconTile(symbol: "fork.knife", color: Crayon.leaf, size: 28, round: true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.t("百味食盒（满 4 个月后再看）", "First Foods (ready from 4 mo)"))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            Text(L10n.t("现在先安心喝奶，想提前了解也可点开", "No rush yet — tap anytime to preview"))
-                                .font(.caption2)
-                                .foregroundStyle(Palette.secondaryText)
-                        }
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.down")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                            .rotationEffect(.degrees(open ? 180 : 0))
-                    }
-                } content: {
-                    foodAtlasLink
-                }
-                .padding(LayoutSpec.cardPadCompact)
-                .dsCard(.reading())
+                toyboxLink
+                foodAtlasLink
             }
         }
     }
 
-    private func discoveryTile(
-        symbol: String,
+    private func discoveryTile<Art: View>(
         color: Color,
         title: String,
         subtitle: String,
-        dark: Bool
+        dark: Bool,
+        @ViewBuilder art: () -> Art
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center) {
-                IconTile(symbol: symbol, color: color, size: 34, round: true)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(color.opacity(dark ? 0.22 : 0.12))
+                    art()
+                }
+                .frame(width: 44, height: 44)
+
                 Spacer(minLength: 4)
+
                 Image(systemName: "chevron.right")
                     .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                     .foregroundStyle(.tertiary)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.subheadline.weight(.bold))
                     .tracking(LayoutSpec.titleTracking)
                     .foregroundStyle(.primary)
-                    .lineSpacing(2)
-                    .multilineTextAlignment(.leading)
+                    .lineLimit(type.isAccessibilitySize ? nil : 2)
+                    .minimumScaleFactor(type.isAccessibilitySize ? 1.0 : 0.88)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(2)
-                    .multilineTextAlignment(.leading)
+                    .lineLimit(type.isAccessibilitySize ? nil : 2)
+                    .minimumScaleFactor(type.isAccessibilitySize ? 1.0 : 0.88)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(LayoutSpec.tilePad)
-        .frame(maxWidth: .infinity, minHeight: LayoutSpec.tileMinHeight, alignment: .topLeading)
-        .dsCard(.actionPad(tint: color))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .background(
+            LinearGradient(
+                colors: [color.opacity(dark ? 0.20 : 0.14), color.opacity(dark ? 0.05 : 0.04)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .printCard(radius: Radius.card)
     }
 }
 
@@ -416,8 +385,7 @@ struct ExploreGreetingStrip: View {
                     month: month,
                     festive: month == baby && !app.isPreEDD && app.age?.days == 0 && app.age != nil,
                     night: isNight,
-                    width: type.isAccessibilitySize ? 60 : 50,
-                    pinned: false
+                    width: type.isAccessibilitySize ? 58 : 48
                 )
 
                 VStack(alignment: .leading, spacing: 5) {
@@ -440,8 +408,7 @@ struct ExploreGreetingStrip: View {
                             Text(L10n.t("0–3 岁旅程", "0–3y Journey"))
                                 .font(.footnote)
                                 .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(type.isAccessibilitySize ? nil : 1)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
                         }
 
                         if !todayFoods.isEmpty || hasPlayToday {
@@ -466,8 +433,7 @@ struct ExploreGreetingStrip: View {
                     Text(mo.title)
                         .font(.footnote)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineSpacing(2)
-                        .multilineTextAlignment(.leading)
+                        .lineLimit(type.isAccessibilitySize ? nil : 1)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -476,22 +442,156 @@ struct ExploreGreetingStrip: View {
                 }
 
                 HStack(spacing: 3) {
-                    Text(L10n.t("本月", "Month"))
+                    Text(L10n.t("旅程", "Journey"))
                     Image(systemName: "chevron.right")
                         .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                 }
-                .dsPill(.tinted(Palette.accent), height: LayoutSpec.pillHeight, horizontalPadding: 11)
+                .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 10)
             }
             .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, LayoutSpec.cardPadCompact)
-            .dsCard(.actionPad(tint: land.crayon))
+            .padding(.vertical, 14)
+            .background(
+                LinearGradient(
+                    colors: [land.crayon.opacity(dark ? 0.14 : 0.10), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .printCard(radius: Radius.card)
         }
         .buttonStyle(.toy)
-        .accessibilityLabel(L10n.t("当前月龄第 \(month) 站，\(mo.title)，前往成长查看月龄指南与成长足迹", "Station \(month), \(mo.title), switch to Growth tab"))
+        .accessibilityLabel(L10n.t("当前月龄第 \(month) 站，\(mo.title)，前往留念查看月龄指南与成长足迹", "Station \(month), \(mo.title), switch to Keepsakes tab"))
     }
 }
 
+struct MiniRhythmDialCanvas: View {
+    let sleepSlices: [AtelierDockMetrics.RhythmSlice]
+    let feedFractions: [Double]
+    let dark: Bool
 
+    var body: some View {
+        ZStack {
+            Canvas(rendersAsynchronously: false) { ctx, size in
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                let r = min(size.width, size.height) / 2 - 4
+                let track = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
+                ctx.stroke(track, with: .color(Crayon.lilac.opacity(dark ? 0.24 : 0.20)), lineWidth: 5)
+
+                let arcs: [AtelierDockMetrics.RhythmSlice] = sleepSlices.isEmpty
+                    ? [
+                        .init(startFrac: 0.0, endFrac: 0.27),
+                        .init(startFrac: 0.54, endFrac: 0.61),
+                        .init(startFrac: 0.85, endFrac: 1.0)
+                    ]
+                    : sleepSlices
+                let arcOpacity: Double = sleepSlices.isEmpty ? 0.34 : 0.92
+                for s in arcs {
+                    var p = Path()
+                    p.addArc(
+                        center: center,
+                        radius: r,
+                        startAngle: .degrees(-90 + s.startFrac * 360),
+                        endAngle: .degrees(-90 + s.endFrac * 360),
+                        clockwise: false
+                    )
+                    ctx.stroke(p, with: .color(Crayon.lilac.opacity(arcOpacity)), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                }
+
+                // Cardinal hour ticks (00, 06, 12, 18)
+                for q in 0..<4 {
+                    let a = CGFloat(q) * .pi / 2 - .pi / 2
+                    let pt = CGPoint(x: center.x + cos(a) * (r - 6), y: center.y + sin(a) * (r - 6))
+                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 1, y: pt.y - 1, width: 2, height: 2)), with: .color(Palette.secondaryText.opacity(0.45)))
+                }
+
+                // Feed event pips along inner track
+                for f in feedFractions {
+                    let a = CGFloat(f * 2 * .pi - .pi / 2)
+                    let pt = CGPoint(x: center.x + cos(a) * (r - 6.5), y: center.y + sin(a) * (r - 6.5))
+                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 2.3, y: pt.y - 2.3, width: 4.6, height: 4.6)), with: .color(Crayon.pink))
+                }
+            }
+            Text("24h")
+                .font(Typeface.numerals(11, relativeTo: .caption2, weight: .bold))
+                .foregroundStyle(Palette.secondaryText)
+        }
+        .frame(width: 48, height: 48)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct MiniFoodsWreathCanvas: View {
+    let foods: FoodAtlasStore
+    let dark: Bool
+
+    var body: some View {
+        let count = foods.tastedCount
+        ZStack {
+            Canvas(rendersAsynchronously: false) { ctx, size in
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                let r = min(size.width, size.height) / 2 - 4
+                let cats = FoodCategory.allCases
+                let span = 360.0 / Double(cats.count)
+                let gap = 10.0
+                for (i, cat) in cats.enumerated() {
+                    let startDeg = -90.0 + Double(i) * span + gap / 2
+                    let fullEnd = -90.0 + Double(i + 1) * span - gap / 2
+                    var bg = Path()
+                    bg.addArc(center: center, radius: r, startAngle: .degrees(startDeg), endAngle: .degrees(fullEnd), clockwise: false)
+                    ctx.stroke(bg, with: .color(cat.color.opacity(dark ? 0.24 : 0.22)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+
+                    let done = foods.tastedCount(in: cat)
+                    let total = max(1, foods.totalCount(in: cat))
+                    if done > 0 {
+                        let frac = min(1.0, Double(done) / Double(total))
+                        let activeEnd = startDeg + (fullEnd - startDeg) * frac
+                        var fg = Path()
+                        fg.addArc(center: center, radius: r, startAngle: .degrees(startDeg), endAngle: .degrees(activeEnd), clockwise: false)
+                        ctx.stroke(fg, with: .color(cat.color), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                    }
+                }
+            }
+            Text("\(count)")
+                .font(Typeface.numerals(13, relativeTo: .caption, weight: .bold))
+                .foregroundStyle(.primary)
+        }
+        .frame(width: 48, height: 48)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct MiniXylophoneArt: View {
+    let dark: Bool
+
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { ctx, size in
+            let w = size.width, h = size.height
+            // Birch side rails
+            let leftRail = Path(roundedRect: CGRect(x: 9, y: 4, width: 3.5, height: h - 8), cornerRadius: 1.5)
+            let rightRail = Path(roundedRect: CGRect(x: w - 12.5, y: 4, width: 3.5, height: h - 8), cornerRadius: 1.5)
+            let birch = Color(hex: dark ? 0xC69C6D : 0xD6AC7A)
+            ctx.fill(leftRail, with: .color(birch))
+            ctx.fill(rightRail, with: .color(birch))
+
+            let colors: [Color] = [Crayon.pink, Crayon.lilac, Crayon.sky, Crayon.teal, Crayon.sunflower]
+            let barH: CGFloat = 5.4
+            let spacing: CGFloat = 2.0
+            let totalH = CGFloat(colors.count) * barH + CGFloat(colors.count - 1) * spacing
+            let startY = (h - totalH) / 2
+            for (idx, c) in colors.enumerated() {
+                let inset = CGFloat(colors.count - 1 - idx) * 2.1
+                let rect = CGRect(x: 4 + inset, y: startY + CGFloat(idx) * (barH + spacing), width: w - 8 - inset * 2, height: barH)
+                ctx.fill(Path(roundedRect: rect, cornerRadius: barH / 2), with: .color(c))
+                // Tiny brass rivets
+                let rivetColor = Palette.beadLight
+                ctx.fill(Path(ellipseIn: CGRect(x: rect.minX + 4, y: rect.midY - 0.9, width: 1.8, height: 1.8)), with: .color(rivetColor))
+                ctx.fill(Path(ellipseIn: CGRect(x: rect.maxX - 5.8, y: rect.midY - 0.9, width: 1.8, height: 1.8)), with: .color(rivetColor))
+            }
+        }
+        .frame(width: 52, height: 42)
+        .accessibilityHidden(true)
+    }
+}
 
 /// What is due this month and not yet done — vaccines and check-ups — as one line that opens them; shown only while
 /// something is left, so the home is quiet when nothing is.
@@ -544,7 +644,7 @@ struct DueCard: View {
                             }
                         }
 
-                        FlowRow(spacing: 6, lineSpacing: 4) {
+                        HStack(spacing: 6) {
                             HStack(spacing: 4) {
                                 ForEach(0..<dotsCount, id: \.self) { idx in
                                     Circle()
@@ -564,8 +664,8 @@ struct DueCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
                 }
-                .padding(LayoutSpec.cardPadCompact)
-                .dsCard(.actionPad(tint: Crayon.pink))
+                .padding(12)
+                .printCard(radius: Radius.card)
             }
             .buttonStyle(.toy)
         }
@@ -695,8 +795,6 @@ struct TodayPlayCard: View {
     var openLamp: () -> Void = {}
     var story: () -> Void = {}
     let arrange: () -> Void
-    @State private var storyHops = 0
-    @State private var storyLit = false
     private var flat: Bool { ArtStyle.current == .flat }
 
     var body: some View {
@@ -705,52 +803,33 @@ struct TodayPlayCard: View {
         let rest = week.filter { $0.code != today?.code }
         let asleep = j.timers.contains { $0.type == LogType.sleep }
         if let p = today {
-            let needMinuteClock = app.journal && !asleep && !night
-            let headerLayout = size.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
             VStack(alignment: .leading, spacing: LayoutSpec.sectionHeaderGap) {
-                headerLayout {
-                    HStack(alignment: .center, spacing: 8) {
-                        GoldBead(size: 9)
-                        VStack(alignment: .leading, spacing: 1) {
-                            if needMinuteClock {
-                                TimelineView(.periodic(from: .now, by: 60)) { tl in
-                                    Text(title(asleep: asleep, now: tl.date))
-                                        .font(DS.TypeScale.sectionHeader)
-                                        .tracking(LayoutSpec.sectionTracking)
-                                        .accessibilityAddTraits(.isHeader)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            } else {
-                                Text(title(asleep: asleep, now: Date()))
-                                    .font(DS.TypeScale.sectionHeader)
-                                    .tracking(LayoutSpec.sectionTracking)
-                                    .accessibilityAddTraits(.isHeader)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(Palette.secondaryText)
-                        }
+                HStack(alignment: .center, spacing: 8) {
+                    GoldBead(size: 9)
+                    TimelineView(.periodic(from: .now, by: 60)) { tl in
+                        Text(title(asleep: asleep, now: tl.date))
+                            .font(DS.TypeScale.sectionHeader)
+                            .tracking(LayoutSpec.sectionTracking)
+                            .accessibilityAddTraits(.isHeader)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    if !size.isAccessibilitySize { Spacer(minLength: 4) }
-                    HStack(spacing: 8) {
-                        Duo(primary: app.companion, size: 28, cheer: storyHops, lit: storyLit || night)
-                            .storyKnock(hops: $storyHops, lamp: $storyLit) { story() }
-                        if week.count > 1 {
-                            Button {
-                                guard app.mayKeep() else { return }
-                                withAnimation(reduce ? nil : .spring(response: 0.38, dampingFraction: 0.84)) {
-                                    app.anotherToday(month, j)
-                                }
-                            } label: {
-                                Text(L10n.t("换一个", "Swap"))
-                                    .dsPill(.tinted(Palette.accent), height: LayoutSpec.pillCompactHeight, horizontalPadding: 11)
+                    .onTapGesture(count: 3) {
+                        TactileEngine.shared.beadClick()
+                        story()
+                    }
+                    Spacer(minLength: 4)
+                    if week.count > 1 {
+                        Button {
+                            guard app.mayKeep() else { return }
+                            withAnimation(reduce ? nil : .spring(response: 0.38, dampingFraction: 0.84)) {
+                                app.anotherToday(month, j)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(L10n.t("在这周的几个活动里换一个", "Swap to another play this week"))
+                        } label: {
+                            Text(L10n.t("换一个", "Swap"))
+                                .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 11)
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(L10n.t("在这周的几个活动里换一个", "Swap to another play this week"))
                     }
                 }
                 .padding(.horizontal, 2).padding(.top, 2)
@@ -761,10 +840,6 @@ struct TodayPlayCard: View {
                             insertion: .opacity.combined(with: .scale(scale: 0.97)).combined(with: .offset(y: 6)),
                             removal: .opacity.combined(with: .scale(scale: 0.985))
                         ))
-                    CuriosityPeekSlip(month: month, dark: night || envLamp || scheme == .dark)
-                        .padding(.horizontal, LayoutSpec.cardPadHero)
-                        .padding(.bottom, 12)
-
                     if !rest.isEmpty {
                         Divider().padding(.horizontal, LayoutSpec.cardPadHero)
                         HStack(alignment: .center) {
@@ -775,9 +850,15 @@ struct TodayPlayCard: View {
                             Spacer(minLength: 4)
                             Button(action: arrange) {
                                 Text(L10n.t("调整", "Edit"))
-                                    .dsPill(.secondary, height: LayoutSpec.pillCompactHeight, horizontalPadding: 11)
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Palette.accent)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .padding(.horizontal, 10)
+                                    .frame(minHeight: 30)
+                                    .pillHitTarget()
                             }
-                            .buttonStyle(.toy)
+                            .buttonStyle(.plain)
                             .accessibilityHint(L10n.t("换这周的活动", "Adjust this week's plays"))
                         }
                         .padding(.horizontal, LayoutSpec.cardPadHero)
@@ -800,76 +881,47 @@ struct TodayPlayCard: View {
                     }
                 }
                 .background(alignment: .top) { if night { LampPool() } }
-                .stackedHeroCard(radius: Radius.card, accent: Palette.area(Palette.areaKey(of: p)))
+                .printCard(radius: Radius.card)
             }
             .calmSensoryFeedback(.selection, trigger: p.code)
         }
     }
 
-    /// 今天一起玩 · 5 分钟; 醒了 40 分钟 · 玩 5 分钟 while awake; 醒来后一起玩 while sleeping.
+    /// 今天一起玩; 醒了 40 分钟 · 一起玩 while the records say the baby woke within six hours (by day, records on);
+    /// 醒来后一起玩 while a sleep is being timed.
     private func title(asleep: Bool, now: Date) -> String {
-        guard app.journal else { return L10n.t("今天一起玩 · 5 分钟", "Today's Play · 5 min") }
-        if asleep { return L10n.t("醒来后一起玩 · 5 分钟", "Play After Nap · 5 min") }
+        guard app.journal else { return L10n.t("今天一起玩", "Today's Play") }
+        if asleep { return L10n.t("醒来后一起玩", "Play After Nap") }
         if !night, let woke = j.logs.first(where: { $0.type == LogType.sleep && $0.end != nil })?.end {
             let s = (now.timeIntervalSince1970 * 1000 - woke) / 1000
-            if s >= 0 && s < 6 * 3600 { return L10n.t("醒了 " + durationValue(s) + " · 玩 5 分钟", "Awake " + L10n.duration(s) + " · 5 min") }
+            if s >= 0 && s < 6 * 3600 { return L10n.t("醒了 " + durationValue(s) + " · 一起玩", "Awake " + L10n.duration(s) + " · Play") }
         }
-        return L10n.t("今天一起玩 · 5 分钟", "Today's Play · 5 min")
+        return L10n.t("今天一起玩", "Today's Play")
     }
 
     private func route(_ p: Play) -> ExploreRoute { ExploreRoute.play(p.code, month) }
 
-    /// Today's play — single visual focal point with household props, how-to cue, expected baby reaction,
-    /// primary CTA 「现在和宝宝玩」, and 1-tap bead lighting after playing.
+    /// Today's play — clean crisp 4:3 picture-book hero stage with bold title & Step 1 cue below (zero stray floating orbs).
     private func lead(_ p: Play) -> some View {
         let big = size.isAccessibilitySize
         let times: Int = app.thisWeek(p, j)
         let last: String = lastPlayed(p)
-        let playedToday = j.logs(on: app.today).contains { $0.type == LogType.play && ($0.detail ?? "").hasPrefix(p.code) }
         let label: String = L10n.t("今天一起玩", "Today's Play") + ", " + p.name + ", " + (p.domains.first ?? "") + ", " + L10n.t("\(p.steps.count) 步", "\(p.steps.count) steps") + ", " + last
-        return VStack(alignment: .leading, spacing: 0) {
-            NavigationLink(value: route(p)) {
-                VStack(alignment: .leading, spacing: 0) {
-                    leadArt(p, big: big)
-                    leadWords(p, last: last, times: times, big: big)
-                        .padding(.horizontal, LayoutSpec.cardPadHero)
-                        .padding(.top, 16)
-                        .padding(.bottom, 12)
-                }
-                .contentShape(Rectangle())
+        return NavigationLink(value: route(p)) {
+            VStack(alignment: .leading, spacing: 0) {
+                leadArt(p, big: big)
+                leadWords(p, last: last, times: times, big: big)
+                    .padding(.horizontal, LayoutSpec.cardPadHero)
+                    .padding(.top, 16)
+                    .padding(.bottom, 18)
             }
-            .buttonStyle(.toy)
-            .contextMenu { PlayActions(play: p, month: month) }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(label)
-            .accessibilityHint(L10n.t("打开，一步步跟着图玩", "Open step-by-step guide"))
-
-            VStack(spacing: 9) {
-                NavigationLink(value: route(p)) {
-                    Label(L10n.t("现在和宝宝玩", "Play with Baby Now"), systemImage: "play.fill")
-                        .dsPill(.primary, height: LayoutSpec.ctaPrimaryHeight - 2, horizontalPadding: 18, fullWidth: true)
-                }
-                .buttonStyle(.toy)
-
-                Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.goldChime()
-                    _ = app.didPlay(p, month: month, j)
-                } label: {
-                    HStack(spacing: 6) {
-                        GoldBead(size: 10)
-                        Text(playedToday
-                             ? L10n.t("今天已点亮一颗串珠 · 再记一次", "Today's bead is lit · Log again")
-                             : L10n.t("刚玩完了，顺手点亮今天的一颗串珠", "Just played — light up today's bead"))
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .buttonStyle(.ds(playedToday ? .tinted(Palette.bead) : .secondary, fullWidth: true, height: LayoutSpec.ctaSecondaryHeight))
-            }
-            .padding(.horizontal, LayoutSpec.cardPadHero)
-            .padding(.bottom, 16)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.toy)
+        .contextMenu { PlayActions(play: p, month: month) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(label)
+        .accessibilityHint(L10n.t("打开，一步步跟着图玩", "Open step-by-step guide"))
     }
 
     private func lastPlayed(_ p: Play) -> String {
@@ -960,81 +1012,39 @@ struct TodayPlayCard: View {
 
     private func leadWords(_ p: Play, last: String, times: Int, big: Bool) -> some View {
         let key = Palette.areaKey(of: p)
-        let area: String = (p.domains.first ?? "") + " · " + L10n.t("约 5 分钟", "~5 min")
-        return VStack(alignment: .leading, spacing: 8) {
-            if big {
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 6) {
-                        IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 16)
-                        Text(area)
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(Palette.areaInk(key))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    HStack(spacing: 8) {
-                        Text(last)
-                            .font(.footnote)
-                            .foregroundStyle(Palette.secondaryText)
-                        if times > 0 { BeadCount(times: times) }
-                    }
-                }
-            } else {
-                HStack(spacing: 6) {
-                    IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 16)
-                    Text(area)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(Palette.areaInk(key))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 4)
-                    Text(last)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if times > 0 { BeadCount(times: times) }
-                }
+        let area: String = (p.domains.first ?? "") + " · " + L10n.t("\(p.steps.count) 步", "\(p.steps.count) steps")
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 16)
+                Text(area)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Palette.areaInk(key))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(last)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondaryText)
+                    .lineLimit(1)
+                if times > 0 { BeadCount(times: times) }
             }
             Text(p.name)
                 .font(.title3.weight(.bold))
                 .tracking(LayoutSpec.titleTracking)
                 .foregroundStyle(.primary)
-                .lineLimit(big ? nil : 2)
+                .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-
-            VStack(alignment: .leading, spacing: 5) {
-                if !p.prepare.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    playCueLine(label: L10n.t("现成道具", "Props"), text: p.prepare, tint: Crayon.teal, big: big)
-                }
-                if let step = p.steps.first, !step.isEmpty {
-                    playCueLine(label: L10n.t("怎么做", "How to"), text: step, tint: Palette.accent, big: big)
-                }
-                if !p.observe.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    playCueLine(label: L10n.t("宝宝反应", "Watch for"), text: p.observe, tint: Crayon.tangerine, big: big)
-                }
+            if let step = p.steps.first {
+                Text(L10n.t("第 1 步 · ", "Step 1 · ") + step)
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.secondaryText)
+                    .lineSpacing(2)
+                    .lineLimit(big ? 3 : 1)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func playCueLine(label: String, text: String, tint: Color, big: Bool) -> some View {
-        let layout = big
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 6))
-        return layout {
-            Text(label)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(Crayon.ink(tint))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(Capsule().fill(tint.opacity(0.14)))
-                .fixedSize(horizontal: true, vertical: false)
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(Palette.secondaryText)
-                .lineSpacing(2.5)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     /// One of the week's others: clean hairline list row with artwork thumb, title, domain metadata & gold beads.
@@ -1047,18 +1057,18 @@ struct TodayPlayCard: View {
                         .frame(width: 52, height: 39)
                         .zoomSource(route(p))
 
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(p.name)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
-                            .lineSpacing(2)
+                            .lineLimit(size.isAccessibilitySize ? 2 : 1)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                         if let d = p.domains.first {
                             Text(d)
                                 .font(.footnote)
                                 .foregroundStyle(Palette.secondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .lineLimit(1)
                         }
                     }
 
@@ -1152,12 +1162,7 @@ struct ShelfEditor: View {
         NavigationStack(path: $sheetPath) {
             PlanView(path: $sheetPath)
                 .exploreRoutes(path: $sheetPath)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(L10n.t("完成", "Done")) { dismiss() }
-                            .buttonStyle(.ds(.primary, height: 32))
-                    }
-                }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.t("完成", "Done"), systemImage: "checkmark") { dismiss() } } }
                 .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
@@ -1165,181 +1170,89 @@ struct ShelfEditor: View {
     }
 }
 
-/// The child's date of birth — crafted storybook sheet (zero stock iOS `Form`).
+/// The child's date of birth.
 struct BirthSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var date = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
     @State private var gestationalWeeks: Int? = nil
     /// Asked the first time only: whether to keep the day's records too (under 台灯), so a parent of a newborn has
     /// the feeds, sleeps and nappies from the start rather than finding them later behind a switch.
     @State private var first = false
     @State private var records = true
-
-    private var gestationalLabel: String {
-        if let gw = gestationalWeeks, Age.isPreterm(gw) {
-            return L10n.t("\(gw) 周（早产矫正）", "\(gw) wks (Preterm)")
-        }
-        return L10n.t("足月（37 周+）", "Full term (37w+)")
-    }
-
     var body: some View {
-        let dark = lamp || scheme == .dark
-        let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
-        let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
-
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
-                    HStack(spacing: 14) {
-                        Duo(primary: app.companion, size: 52)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(Palette.accent)
+            Form {
+                Section {
+                    HStack(spacing: 12) {
+                        Duo(primary: app.companion, size: 46)
+                        VStack(alignment: .leading, spacing: 2) {
                             Text(L10n.t("孩子的第一天", "Baby's Day One"))
-                                .font(.title3.weight(.bold))
-                            Text(L10n.t("从这一天开始，点亮 0–3 岁 37 站串珠成长小路。", "Your 37-station Montessori bead journey begins from this gentle date."))
+                                .font(.headline)
+                            Text(L10n.t("我们从这一天开始，一月一站陪着长大。", "Your 37-month journey starts from this gentle date."))
                                 .font(.caption)
                                 .foregroundStyle(Palette.secondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        Spacer(minLength: 0)
                     }
-                    .padding(LayoutSpec.cardPad)
-                    .background(
-                        LinearGradient(
-                            colors: [Palette.bead.opacity(dark ? 0.18 : 0.12), Crayon.leaf.opacity(dark ? 0.08 : 0.06)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .printCard(radius: Radius.card)
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: minDate...Date(), displayedComponents: .date)
-                            .datePickerStyle(.graphical)
-                    }
-                    .padding(12)
-                    .printCard(radius: Radius.card)
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        let birthGestationalLayout = typeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                            : AnyLayout(HStackLayout(spacing: 10))
-                        birthGestationalLayout {
-                            HStack(spacing: 10) {
-                                IconTile(symbol: "leaf.fill", color: Crayon.leaf, size: 28, round: true)
-                                Text(L10n.t("出生孕周", "Gestational Age"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
-                            Menu {
-                                Button {
-                                    TactileEngine.shared.beadClick()
-                                    gestationalWeeks = nil
-                                } label: {
-                                    if gestationalWeeks == nil {
-                                        Label(L10n.t("足月（37 周及以上）", "Full term (37+ wks)"), systemImage: "checkmark")
-                                    } else {
-                                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)"))
-                                    }
-                                }
-                                Divider()
-                                ForEach(Array((22...36).reversed()), id: \.self) { wk in
-                                    Button {
-                                        TactileEngine.shared.beadClick()
-                                        gestationalWeeks = wk
-                                    } label: {
-                                        if gestationalWeeks == wk {
-                                            Label(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)"), systemImage: "checkmark")
-                                        } else {
-                                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)"))
-                                        }
-                                    }
-                                }
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Text(gestationalLabel)
-                                    Image(systemName: "chevron.up.chevron.down")
-                                        .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
-                                }
-                                .dsPill(.tinted(Crayon.leaf), height: 34, horizontalPadding: 12)
-                            }
-                        }
-
-                        Text(
-                            { () -> String in
-                                if let gw = gestationalWeeks, Age.isPreterm(gw) {
-                                    return L10n.t("按早产 \(gw) 周自动计算矫正月龄（24 月龄前用于共玩与生长参考）。", "Applies AAP corrected age until 24 months for play pacing and WHO growth reference (\(gw) wks).")
-                                }
-                                return L10n.t("如宝宝早于 37 周出生，可填写孕周启用双轨矫正月龄。", "If born before 37 weeks, select gestational age for dual corrected-age pacing.")
-                            }()
-                        )
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                        if first {
-                            Divider().opacity(0.45)
-                            HStack(spacing: 10) {
-                                IconTile(symbol: "lamp.desk.fill", color: Palette.amber, size: 28, round: true)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(L10n.t("也开启喂奶、睡眠与尿布轻记", "Also enable feed, sleep & diaper log"))
-                                        .font(.subheadline.weight(.semibold))
-                                    Text(L10n.t("在「台灯」页显示单手轻记，随时可在「工坊」里开关", "Shows quick 1-tap care pads under Lamp; toggle anytime in Studio"))
-                                        .font(.caption)
-                                        .foregroundStyle(Palette.secondaryText)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                Spacer(minLength: 4)
-                                LampBeadToggle(
-                                    isOn: $records,
-                                    tint: Crayon.buttonFill(Crayon.tangerine),
-                                    dark: dark,
-                                    accessibilityTitle: L10n.t("也记录喂奶、睡眠、尿布", "Also track feeds, sleep & diapers")
-                                )
-                            }
-                        }
-                    }
-                    .padding(LayoutSpec.cardPad)
-                    .printCard(radius: Radius.card)
-
-                    Button {
-                        commitBirth()
-                    } label: {
-                        Label(L10n.t("点亮成长小路", "Begin Journey"), systemImage: "checkmark")
-                    }
-                    .buttonStyle(.ds(.primary, fullWidth: true, height: 50))
+                    .padding(.vertical, 2)
+                    .listRowBackground(Color.clear)
                 }
-                .padding(.horizontal, LayoutSpec.sheetH)
-                .padding(.top, 10)
-                .padding(.bottom, 28)
+                Section {
+                    let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
+                    let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
+                    DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: minDate...Date(), displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                }
+                Section {
+                    Picker(
+                        L10n.t("出生孕周", "Gestational Age"),
+                        selection: Binding(
+                            get: { gestationalWeeks ?? 0 },
+                            set: { gestationalWeeks = Age.isPreterm($0) ? $0 : nil }
+                        )
+                    ) {
+                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)")).tag(0)
+                        ForEach(Array((22...36).reversed()), id: \.self) { wk in
+                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)")).tag(wk)
+                        }
+                    }
+                } footer: {
+                    if let gw = gestationalWeeks, Age.isPreterm(gw) {
+                        Text(L10n.t("按早产 \(gw) 周自动计算矫正月龄（24 月龄前用于共玩与生长评估）。", "Applies AAP corrected age until 24 months for play pacing and WHO growth (\(gw) wks)."))
+                    } else {
+                        Text(L10n.t("如宝宝早于 37 周出生，可填写孕周启用双轨矫正月龄。", "If born before 37 weeks, select gestational age for dual corrected-age pacing."))
+                    }
+                }
+                if first {
+                    Section {
+                        Toggle(L10n.t("也记录喂奶、睡眠、尿布", "Also track feeds, sleep & diapers"), isOn: $records)
+                    } footer: { Text(L10n.t("打开后会在「台灯」下方显示喂睡与尿布轻记；以后在「工坊」里随时可以开关。", "Enables feeding, sleep & diaper quick logs under Lamp; toggle anytime in Studio.")) }
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .scrollContentBackground(.hidden)
             .pageBackground(tone: Palette.bead)
-            .navigationTitle(L10n.t("出生日期", "Birthday"))
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L10n.t("出生日期", "Birthday")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    DSIconButton(
-                        symbol: "xmark",
-                        accessibilityLabel: L10n.t("取消", "Cancel"),
-                        visualSize: 32,
-                        dark: dark
-                    ) { dismiss() }
-                }
+                ToolbarItem(placement: .cancellationAction) { Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        commitBirth()
-                    } label: {
-                        Text(L10n.t("完成", "Done"))
+                    Button(L10n.t("完成", "Done"), systemImage: "checkmark") {
+                        guard app.mayKeep() else { return }
+                        let targetBirth = Day(date)
+                        let targetWeeks = gestationalWeeks
+                        if first { app.journal = records }
+                        if !app.onboarded {
+                            dismiss()
+                            Task { @MainActor in
+                                app.gestationalWeeks = targetWeeks
+                                app.birth = targetBirth
+                            }
+                        } else {
+                            app.gestationalWeeks = targetWeeks
+                            app.birth = targetBirth
+                            dismiss()
+                        }
                     }
-                    .buttonStyle(.ds(.primary, height: 32))
                 }
             }
             .onAppear {
@@ -1350,102 +1263,5 @@ struct BirthSheet: View {
         }
         .presentationDetents([.large])
         .localConsentSheet()
-    }
-
-    private func commitBirth() {
-        guard app.mayKeep() else { return }
-        TactileEngine.shared.goldChime()
-        let targetBirth = Day(date)
-        let targetWeeks = gestationalWeeks
-        if first { app.journal = records }
-        if !app.onboarded {
-            dismiss()
-            Task { @MainActor in
-                app.gestationalWeeks = targetWeeks
-                app.birth = targetBirth
-            }
-        } else {
-            app.gestationalWeeks = targetWeeks
-            app.birth = targetBirth
-            dismiss()
-        }
-    }
-}
-
-/// Yoshitake & Munari-inspired child-perspective observation catalog (`童心小观察`).
-enum CuriosityPeekCatalog {
-    static func note(month: Int, index: Int = 0) -> String {
-        let bucket: [String]
-        switch month {
-        case ..<6:
-            bucket = [
-                L10n.t("宝宝盯着光影发呆时，正在给大脑悄悄画第一张世界地图。", "When they stare at a patch of light, they're quietly mapping the world."),
-                L10n.t("握住你一根手指就不松开，是他目前最拿手的表达。", "Holding onto one of your fingers is their favorite sentence right now."),
-                L10n.t("哪怕只玩了两分钟就扭头，也是今天很棒的一次小摸索。", "Even two minutes before turning away counts as a wonderful little discovery.")
-            ]
-        case 6..<12:
-            bucket = [
-                L10n.t("把小勺往地上丢第十次，是在认真核实地球引力今天还上班吗。", "Dropping the spoon ten times is a serious peer review of gravity."),
-                L10n.t("比起昂贵玩具，一张会沙沙响的包装纸往往更让他着迷。", "A crinkly scrap of paper often beats the fanciest toy in the room."),
-                L10n.t("爬到一半回头看你一眼，是在确认自己的灯塔还在原地。", "Looking back mid-crawl is just checking that their lighthouse is still there.")
-            ]
-        case 12..<24:
-            bucket = [
-                L10n.t("非要把左右鞋反着穿，是人生第一次郑重宣布「我自己来」。", "Shoes on the wrong feet is their proudest declaration of 'I did it myself.'"),
-                L10n.t("把积木推倒时的咯咯笑，其实比搭高楼更让他有成就感。", "Toppling the block tower is secretly twice as thrilling as building it."),
-                L10n.t("蹲在路边看一片小叶子半天，大人的散步就变成了探险。", "Five minutes crouched beside one tiny leaf turns a walk into an expedition.")
-            ]
-        default:
-            bucket = [
-                L10n.t("连问十个「为什么」，其实只是想听你温柔地再接他一句话。", "Ten 'whys' in a row mostly mean 'keep talking with me a little longer.'"),
-                L10n.t("给小熊盖被子拍拍睡，是在把你平时爱他的样子重演一遍。", "Tucking a teddy bear in is replaying how gently you care for them."),
-                L10n.t("讲故事时非要你一字不差，是因为熟悉的节奏最让他安心。", "Insisting on every exact word in a story is how predictability feels like home.")
-            ]
-        }
-        return bucket[abs(index) % bucket.count]
-    }
-}
-
-private struct CuriosityPeekSlip: View {
-    let month: Int
-    let dark: Bool
-    @State private var noteIndex = 0
-
-    var body: some View {
-        Button {
-            TactileEngine.shared.beadClick()
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
-                noteIndex += 1
-            }
-        } label: {
-            HStack(alignment: .top, spacing: 9) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
-                    .padding(.top, 2)
-                    .accessibilityHidden(true)
-
-                Text(CuriosityPeekCatalog.note(month: month, index: noteIndex))
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(2)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 4)
-
-                Image(systemName: "arrow.trianglehead.2.clockwise")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Palette.secondaryText)
-                    .padding(.top, 3)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin, alignment: .leading)
-            .dsCard(.insetNote(tint: Palette.bead, dashed: true), radius: Radius.tile)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L10n.t("童心小观察：\(CuriosityPeekCatalog.note(month: month, index: noteIndex))，轻点换一条", "Childlike observation: \(CuriosityPeekCatalog.note(month: month, index: noteIndex)). Tap for another"))
     }
 }

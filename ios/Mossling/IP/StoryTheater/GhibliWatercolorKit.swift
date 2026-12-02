@@ -51,7 +51,6 @@ struct GhibliActorRenderer: View {
     var leafLagDegrees: Double = 0
     var glow: Bool = false
     var postureScale: CGSize = CGSize(width: 1, height: 1)
-    var showGroundShadow: Bool = true
 
     var body: some View {
         let period = kind == .moss ? 2.6 : 3.8
@@ -65,26 +64,24 @@ struct GhibliActorRenderer: View {
             ctx.translateBy(x: (canvasSize.width - 100 * s) / 2, y: (canvasSize.height - 100 * s) / 2)
             ctx.scaleBy(x: s, y: s)
 
-            if showGroundShadow {
-                // Organic watercolor ground puddle shadow anchored to ground plane across hops
-                let liftScale = max(0.58, 1.0 - hopLift * 0.35)
-                let rx: CGFloat = (kind == .moss ? 31 : 23) * liftScale
-                var sg = ctx
-                sg.translateBy(x: 50, y: min(95.5, 90.2 + hopLift * 36.0))
-                sg.scaleBy(x: 1, y: 0.21)
-                sg.fill(
-                    Path(ellipseIn: CGRect(x: -rx * 1.15, y: -rx * 1.15, width: rx * 2.3, height: rx * 2.3)),
-                    with: .radialGradient(
-                        Gradient(colors: [
-                            Color(hex: dark ? 0x060A18 : 0x56644B).opacity(dark ? 0.42 : 0.20),
-                            Color.clear
-                        ]),
-                        center: .zero,
-                        startRadius: 0,
-                        endRadius: rx * 1.15
-                    )
+            // Organic watercolor ground puddle shadow
+            let liftScale = max(0.58, 1.0 - hopLift * 0.35)
+            let rx: CGFloat = (kind == .moss ? 31 : 23) * liftScale
+            var sg = ctx
+            sg.translateBy(x: 50, y: 90.2)
+            sg.scaleBy(x: 1, y: 0.21)
+            sg.fill(
+                Path(ellipseIn: CGRect(x: -rx * 1.15, y: -rx * 1.15, width: rx * 2.3, height: rx * 2.3)),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color(hex: dark ? 0x060A18 : 0x56644B).opacity(dark ? 0.42 : 0.20),
+                        Color.clear
+                    ]),
+                    center: .zero,
+                    startRadius: 0,
+                    endRadius: rx * 1.15
                 )
-            }
+            )
 
             // Foot-anchored squash/stretch & gentle body lean
             ctx.translateBy(x: 50, y: 88)
@@ -152,11 +149,9 @@ struct GhibliActorRenderer: View {
             deep: Palette.mossDeep,
             pencil: pencilMoss
         )
-        ctx.fill(Shapes.mossTufts, with: .color(Palette.mossLight.opacity(0.75)))
 
         drawWatercolorEye(in: &ctx, cx: 43, cy: 55, rx: 6.4, ry: 7.4, look: look, lid: lid, skin: Palette.moss, mood: mood)
         drawWatercolorEye(in: &ctx, cx: 58, cy: 55, rx: 6.4, ry: 7.4, look: look, lid: lid, skin: Palette.moss, mood: mood)
-        drawWatercolorMouth(in: &ctx, at: CGPoint(x: 50.5, y: 68), mood: mood)
     }
 
     private func drawGhibliOtto(
@@ -216,7 +211,6 @@ struct GhibliActorRenderer: View {
         )
 
         drawWatercolorEye(in: &ctx, cx: 51, cy: 44, rx: 12.5, ry: 11.5, look: look, lid: mood == .wow ? 0 : lid, skin: Palette.rod, mood: mood)
-        drawWatercolorMouth(in: &ctx, at: CGPoint(x: 51, y: 64), mood: mood)
     }
 
     private func fillWatercolorLeaf(
@@ -310,14 +304,31 @@ struct GhibliActorRenderer: View {
         mood: Mood
     ) {
         let ink = Color(hex: 0x222A38)
-        if mood == .sleep || (mood == .happy && lid >= 1) {
+        if mood == .sleep {
             var p = Path()
             p.move(to: CGPoint(x: cx - rx * 0.9, y: cy))
             p.addQuadCurve(
                 to: CGPoint(x: cx + rx * 0.9, y: cy),
-                control: CGPoint(x: cx, y: mood == .sleep ? cy + ry * 0.9 : cy - ry * 0.9)
+                control: CGPoint(x: cx, y: cy + ry * 0.9)
             )
             ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: max(1.8, ry * 0.34), lineCap: .round))
+            return
+        }
+        if mood == .happy && lid < 0.05 && rx < 9 {
+            var p = Path()
+            p.move(to: CGPoint(x: cx - rx * 0.9, y: cy))
+            p.addQuadCurve(
+                to: CGPoint(x: cx + rx * 0.9, y: cy),
+                control: CGPoint(x: cx, y: cy - ry * 0.9)
+            )
+            ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: max(1.8, ry * 0.34), lineCap: .round))
+            return
+        }
+        if lid >= 0.95 {
+            var p = Path()
+            p.move(to: CGPoint(x: cx - rx * 0.85, y: cy))
+            p.addLine(to: CGPoint(x: cx + rx * 0.85, y: cy))
+            ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: max(1.8, ry * 0.32), lineCap: .round))
             return
         }
 
@@ -331,28 +342,10 @@ struct GhibliActorRenderer: View {
         c.fill(Path(ellipseIn: CGRect(x: px - pr, y: py - pr, width: pr * 2, height: pr * 2)), with: .color(ink))
         c.fill(Path(ellipseIn: CGRect(x: px - pr * 0.55, y: py - pr * 0.6, width: pr * 0.42, height: pr * 0.42)), with: .color(Color(hex: 0xFFFDF8).opacity(0.92)))
 
-        if mood == .happy {
-            c.fill(Path(ellipseIn: CGRect(x: cx - rx * 1.3, y: cy + ry * 0.2, width: rx * 2.6, height: ry * 2)), with: .color(skin))
-        }
         if lid > 0 {
             c.fill(Path(CGRect(x: cx - rx - 0.6, y: cy - ry - 0.6, width: rx * 2 + 1.2, height: (ry * 2 + 1.2) * lid)), with: .color(skin))
         }
         ctx.stroke(Path(ellipseIn: r.insetBy(dx: -0.35, dy: -0.35)), with: .color(skin.mix(with: ink, by: 0.22)), lineWidth: 1.1)
-    }
-
-    private func drawWatercolorMouth(in ctx: inout GraphicsContext, at: CGPoint, mood: Mood) {
-        let ink = Color(hex: 0x222A38)
-        switch mood {
-        case .wow:
-            ctx.fill(Path(ellipseIn: CGRect(x: at.x - 2.2, y: at.y - 2.6, width: 4.4, height: 5.6)), with: .color(ink))
-        case .happy:
-            var p = Path()
-            p.move(to: CGPoint(x: at.x - 4, y: at.y - 1))
-            p.addQuadCurve(to: CGPoint(x: at.x + 4, y: at.y - 1), control: CGPoint(x: at.x, y: at.y + 4))
-            ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-        default:
-            break
-        }
     }
 }
 
@@ -377,7 +370,6 @@ struct StoryTheaterActorView: View {
     var lightDirection: CGPoint = CGPoint(x: 0.75, y: -0.65)
     var secondaryLagDegrees: Double = 0
     var postureScale: CGSize = CGSize(width: 1, height: 1)
-    var showGroundShadow: Bool = true
 
     var body: some View {
         if flat {
@@ -394,8 +386,7 @@ struct StoryTheaterActorView: View {
                 dark: dark,
                 leafLagDegrees: secondaryLagDegrees,
                 glow: kind == .otto && dark,
-                postureScale: postureScale,
-                showGroundShadow: showGroundShadow
+                postureScale: postureScale
             )
         } else {
             PixarActorRenderer(
@@ -412,8 +403,7 @@ struct StoryTheaterActorView: View {
                 dark: dark,
                 lightDirection: lightDirection,
                 compact: compact,
-                postureScale: postureScale,
-                showGroundShadow: showGroundShadow
+                postureScale: postureScale
             )
         }
     }

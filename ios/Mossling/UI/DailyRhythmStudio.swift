@@ -262,24 +262,19 @@ struct RhythmView: View {
         .pageBackground(tone: Crayon.tangerine)
         .navigationTitle(L10n.t("一天的节奏", "Daily Rhythm"))
         .navigationSubtitle(month == 0 ? L10n.t("出生", "Newborn") : L10n.t("满 \(month) 个月", month == 1 ? "1 month" : "\(month) months"))
+        .sensoryFeedback(.selection, trigger: selectedStage)
     }
 
     // MARK: - 1. 5-Stage Developmental Evolution Rail
 
     private func stageEvolutionRail(initialStage: DailyRhythmStage, babyStage: DailyRhythmStage?, dark: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            let railHeaderLayout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-            railHeaderLayout {
-                HStack(alignment: .center, spacing: 8) {
-                    GoldBead(size: 9)
-                    Text(L10n.t("0–3 岁作息演进", "0–3 Year Rhythm Arc"))
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+            HStack(alignment: .center, spacing: 8) {
+                GoldBead(size: 9)
+                Text(L10n.t("0–3 岁作息演进", "0–3 Year Rhythm Arc"))
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Palette.secondaryText)
+                Spacer(minLength: 4)
                 if selectedStage != initialStage {
                     Button {
                         TactileEngine.shared.beadClick()
@@ -323,7 +318,7 @@ struct RhythmView: View {
                             }
                             Text(st.shortLabel)
                                 .font(.caption.weight(on ? .bold : .semibold))
-                                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                                .lineLimit(1)
                         }
                         .foregroundStyle(on ? .white : .primary)
                         .padding(.horizontal, 12)
@@ -352,10 +347,7 @@ struct RhythmView: View {
         let avgSleep = showLiveRing ? comparison.avgSleepHours : nil
 
         return VStack(alignment: .leading, spacing: 12) {
-            let loomHeadLayout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-            loomHeadLayout {
+            HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(selectedStage.stageTitle)
                         .font(.headline)
@@ -364,9 +356,8 @@ struct RhythmView: View {
                     Text(L10n.t("拨动 24 小时木珠环，查看昼夜与清醒分布", "Drag around the 24-bead ring to explore day & night"))
                         .font(.caption)
                         .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
                 if showLiveRing {
                     Text(L10n.t("含近 7 天实况", "With 7d logs"))
                         .font(.caption2.weight(.bold))
@@ -489,46 +480,41 @@ struct RhythmView: View {
                 Text(String(format: "%02d:00", hour))
                     .font(Typeface.numerals(22, relativeTo: .title2, weight: .bold))
                     .foregroundStyle(Palette.accent)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.50)
                 Text(info.title)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.50)
+                    .minimumScaleFactor(0.8)
                 Text(info.detail)
                     .font(.caption2)
                     .foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.50)
+                    .minimumScaleFactor(0.8)
             } else {
-                if !typeSize.isAccessibilitySize {
-                    Duo(
-                        primary: app.companion,
-                        size: 46,
-                        mood: sleepingNow || dark ? .sleep : .open,
-                        look: CGPoint(x: 0, y: 0.4),
-                        night: dark
-                    )
-                }
+                Duo(
+                    primary: app.companion,
+                    size: 46,
+                    mood: sleepingNow || dark ? .sleep : .open,
+                    look: CGPoint(x: 0, y: 0.4),
+                    night: dark
+                )
                 Text(selectedStage.sleepRangeText)
                     .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
                     .foregroundStyle(Crayon.ink(LogType.color(LogType.sleep)))
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    .minimumScaleFactor(0.58)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Text(
                     avgSleep.map { L10n.t("实记 \(String(format: "%.1f", $0)) 小时 / 天", "Avg \(String(format: "%.1f", $0)) hr / day") }
                         ?? L10n.t("睡眠 · 含小睡", "Sleep w/ naps")
                 )
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Palette.secondaryText)
-                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                .minimumScaleFactor(0.58)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             }
         }
-        .padding(typeSize.isAccessibilitySize ? 5 : 10)
-        .clipShape(Circle())
+        .padding(10)
     }
 
     private func hourInsight(hour: Int, stage: DailyRhythmStage) -> (title: String, detail: String) {
@@ -562,17 +548,11 @@ struct RhythmView: View {
     }
 
     private func loomAccessibilityValue(avgSleep: Double?) -> String {
-        var parts: [String] = []
-        if let hour = inspectedHour {
-            let insight = hourInsight(hour: hour, stage: selectedStage)
-            let range = String(format: "%02d:00–%02d:00", hour, (hour + 1) % 24)
-            parts.append(L10n.t("当前查看 \(range)，\(insight.title)，\(insight.detail)", "Inspecting \(range), \(insight.title), \(insight.detail)"))
-        }
-        parts.append("\(selectedStage.sleepRangeText) \(selectedStage.sleepNote); \(selectedStage.activityHeadline); \(selectedStage.screenHeadline)")
+        let base = "\(selectedStage.sleepRangeText) \(selectedStage.sleepNote); \(selectedStage.activityHeadline); \(selectedStage.screenHeadline)"
         if let avgSleep {
-            parts.append(L10n.t("近 7 天日均睡 \(String(format: "%.1f", avgSleep)) 小时", "7-day average sleep \(String(format: "%.1f", avgSleep)) hours"))
+            return base + L10n.t("；近 7 天日均睡 \(String(format: "%.1f", avgSleep)) 小时", "; 7-day average sleep \(String(format: "%.1f", avgSleep)) hours")
         }
-        return parts.joined(separator: L10n.isEnglish ? "; " : "；")
+        return base
     }
 
     // MARK: - 3. Sleep Rhythm Dimension Card

@@ -8,7 +8,6 @@ struct GrowthView: View {
     @Environment(AppModel.self) private var app
     @Environment(JournalStore.self) private var j
     @Environment(\.lamp) private var lamp
-    @Environment(\.colorScheme) private var scheme
     @State private var ind: Indicator = .weight
     @State private var fullSpan = false
     @State private var picked: Measure?
@@ -63,36 +62,14 @@ struct GrowthView: View {
     }
 
     var body: some View {
-        let dark = lamp || scheme == .dark
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 10) {
-                    IconTile(symbol: "chart.line.uptrend.xyaxis", color: Crayon.leaf, size: 30, round: true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.t("按自己的花期慢慢长", "Growing at Their Own Pace"))
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.primary)
-                        Text(L10n.t("百分位只是同龄参考坐标，不是打分；看连续趋势比单次数字更重要。", "Percentiles are gentle reference coordinates, never a score — steady personal curves matter most."))
-                            .font(.caption)
-                            .foregroundStyle(Palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .printCard(radius: Radius.card)
-
-                DSSegmentedControl(
-                    items: Array(Indicator.allCases),
-                    selection: $ind,
-                    dark: dark,
-                    title: { $0.short },
-                    onSelect: { _ in picked = nil }
-                )
-
+            VStack(alignment: .leading, spacing: 18) {
+                Picker(L10n.t("指标", "Metric"), selection: $ind) { ForEach(Indicator.allCases) { Text($0.short).tag($0) } }
+                    .pickerStyle(.segmented)
+                    .onChange(of: ind) { _, _ in picked = nil }
                 if app.sex == nil {
                     Card(title: L10n.t("生长曲线按性别区分", "Growth curves differ by sex"), symbol: "person.2.fill", color: Crayon.sky) {
-                        HStack(spacing: 10) {
+                        HStack {
                             Button(L10n.t("男孩", "Boy")) { if app.mayKeep() { app.sex = "boy" } }.buttonStyle(.vinyl(Crayon.sky))
                             Button(L10n.t("女孩", "Girl")) { if app.mayKeep() { app.sex = "girl" } }.buttonStyle(.vinyl(Crayon.pink))
                         }
@@ -144,8 +121,7 @@ struct GrowthView: View {
                     let ageStr = app.displayAgeText()
                     let currentInd = ind
                     let pts: [(Measure, Double, Double)] = j.measures.compactMap { m in months(m).flatMap { mo in value(m, currentInd).map { (m, mo, $0) } } }
-                    let nowRefBirth = Self.developmentalBirth(for: Measure(at: ms(app.today.date)), birth: app.birth, gestationalWeeks: app.gestationalWeeks)
-                    let nowMo = app.isPreEDD ? nil : nowRefBirth.map { Double($0.days(to: app.today)) / 30.4375 }
+                    let nowMo = app.isPreEDD ? nil : app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
                     let autoSpan = min(36.0, max(6.0, max(nowMo ?? 0, pts.map(\.1).max() ?? 0) + 3))
                     let span = fullSpan ? 36.0 : autoSpan
                     let posterItem = RenderedPoster(filename: "moss-otto-growth-\(currentInd.rawValue)") {
@@ -164,22 +140,13 @@ struct GrowthView: View {
                         renderer.scale = 3.0
                         return renderer.uiImage
                     }
-                    if app.consented {
-                        ShareLink(
-                            item: posterItem,
-                            preview: SharePreview(L10n.t("\(who) · 生长曲线印画", "\(who) · Growth Curve Print"))
-                        ) {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .accessibilityLabel(L10n.t("分享生长曲线纪念印画", "Share growth curve print"))
-                    } else {
-                        Button {
-                            _ = app.mayKeep()
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .accessibilityLabel(L10n.t("分享生长曲线纪念印画", "Share growth curve print"))
+                    ShareLink(
+                        item: posterItem,
+                        preview: SharePreview(L10n.t("\(who) · 生长曲线印画", "\(who) · Growth Curve Print"))
+                    ) {
+                        Image(systemName: "square.and.arrow.up")
                     }
+                    .accessibilityLabel(L10n.t("分享生长曲线纪念印画", "Share growth curve print"))
                 }
                 Button(L10n.t("记一次测量", "Log measurement"), systemImage: "plus") {
                     if app.mayKeep() { editing = Measure(at: ms(Date())) }
@@ -197,8 +164,7 @@ struct GrowthView: View {
     private var chartCard: some View {
         let g = app.growth, girl = app.girl
         let pts: [(Measure, Double, Double)] = j.measures.compactMap { m in months(m).flatMap { mo in value(m, ind).map { (m, mo, $0) } } }
-        let nowRefBirth = Self.developmentalBirth(for: Measure(at: ms(app.today.date)), birth: app.birth, gestationalWeeks: app.gestationalWeeks)
-        let now = app.isPreEDD ? nil : nowRefBirth.map { Double($0.days(to: app.today)) / 30.4375 }
+        let now = app.isPreEDD ? nil : app.age.map { Double($0.months) + Double($0.days) / 30.4375 }
         let autoSpan = min(36, max(6, max(now ?? 0, pts.map(\.1).max() ?? 0) + 3))
         let span: Double = fullSpan ? 36 : autoSpan
         let step: Double = span <= 12 ? 0.25 : 0.5
@@ -217,7 +183,7 @@ struct GrowthView: View {
                         if let p = pct(l, ind) {
                             HStack(spacing: 6) {
                                 Text(pctText(p)).font(.subheadline).foregroundStyle(Palette.secondaryText)
-                                if Self.developmentalBirth(for: l, birth: app.birth, gestationalWeeks: app.gestationalWeeks) != app.birth {
+                                if app.isUsingCorrectedAge {
                                     Text(L10n.t("已按矫正月龄校正", "Corrected age"))
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(Crayon.ink(Crayon.teal))
@@ -340,11 +306,10 @@ struct GrowthView: View {
     }
 
     private func selectNearestPoint(atX locationX: CGFloat, proxy: ChartProxy, geo: GeometryProxy, pts: [(Measure, Double, Double)]) {
-        let visible = pts.filter { $0.1 >= 0 && $0.1 <= 36 }
-        guard !visible.isEmpty, let plot = proxy.plotFrame else { return }
+        guard !pts.isEmpty, let plot = proxy.plotFrame else { return }
         let x = locationX - geo[plot].origin.x
         if let mo: Double = proxy.value(atX: x),
-           let nearest = visible.min(by: { abs($0.1 - mo) < abs($1.1 - mo) })?.0,
+           let nearest = pts.min(by: { abs($0.1 - mo) < abs($1.1 - mo) })?.0,
            picked?.id != nearest.id {
             picked = nearest
             TactileEngine.shared.beadClick()

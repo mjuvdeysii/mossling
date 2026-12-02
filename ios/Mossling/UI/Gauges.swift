@@ -46,7 +46,7 @@ struct LevelGauge: View {
                     .onChanged { g in set(g.location.y, size) }
             )
         }
-        .calmSensoryFeedback(.selection, trigger: value)
+        .sensoryFeedback(.selection, trigger: value)
         .accessibilityElement()
         .accessibilityLabel(vessel == .bottle ? L10n.t("奶量", "Volume") : L10n.t("体温", "Temperature"))
         .accessibilityValue(
@@ -290,7 +290,7 @@ struct WhenChips: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .printCard(radius: Radius.card, fill: lamp ? Palette.lampCard : Palette.card)
-        .calmSensoryFeedback(.selection, trigger: ago)
+        .sensoryFeedback(.selection, trigger: ago)
         .sheet(isPresented: $picking) {
             TimeSheet(title: L10n.t("时间", "Time"), initial: ago.map { Date().addingTimeInterval(-Double($0) * 60) } ?? exact) { d in exact = d; withAnimation(.snappy) { ago = nil } }
                 .lampPresented()

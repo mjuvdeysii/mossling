@@ -262,10 +262,8 @@ enum GrowthYearbookPDF {
                     .draw(in: CGRect(x: margin, y: pageRect.height - 36, width: contentWidth, height: 18))
             }
 
-            let bottomLimit = pageRect.height - 54
-
             func ensureSpace(_ heightNeeded: CGFloat) {
-                if y + heightNeeded > bottomLimit {
+                if y + heightNeeded > pageRect.height - 54 {
                     beginFreshPage()
                 }
             }
@@ -274,63 +272,15 @@ enum GrowthYearbookPDF {
             func drawWrapped(_ text: String, attrs: [NSAttributedString.Key: Any], spacingAfter: CGFloat = 5) -> CGFloat {
                 let ns = NSAttributedString(string: text, attributes: attrs)
                 let box = ns.boundingRect(
-                    with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude),
+                    with: CGSize(width: contentWidth, height: pageRect.height - 100),
                     options: [.usesLineFragmentOrigin, .usesFontLeading],
                     context: nil
                 )
-                let fullH = ceil(box.height) + 2
-                let maxPageBodyH = bottomLimit - 46
-                if fullH + spacingAfter <= maxPageBodyH {
-                    ensureSpace(fullH + spacingAfter)
-                    ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: fullH), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-                    y += fullH + spacingAfter
-                    return fullH
-                }
-                // Multi-page line-fragment pagination so long notes never clip across the page footer
-                let storage = NSTextStorage(attributedString: ns)
-                let lm = NSLayoutManager()
-                let tc = NSTextContainer(size: CGSize(width: contentWidth, height: .greatestFiniteMagnitude))
-                tc.lineFragmentPadding = 0
-                lm.addTextContainer(tc)
-                storage.addLayoutManager(lm)
-                lm.ensureLayout(for: tc)
-                let totalGlyphs = lm.numberOfGlyphs
-                var glyphIdx = 0
-                var drawnTotal: CGFloat = 0
-                while glyphIdx < totalGlyphs {
-                    let available = bottomLimit - y
-                    if available < 18 {
-                        beginFreshPage()
-                    }
-                    let pageAvail = max(18, bottomLimit - y)
-                    var chunkEndGlyph = glyphIdx
-                    var chunkHeight: CGFloat = 0
-                    while chunkEndGlyph < totalGlyphs {
-                        var lineRange = NSRange(location: 0, length: 0)
-                        let lineRect = lm.lineFragmentRect(forGlyphAt: chunkEndGlyph, effectiveRange: &lineRange)
-                        let lineH = max(12, ceil(lineRect.height))
-                        if chunkHeight > 0 && chunkHeight + lineH > pageAvail { break }
-                        chunkHeight += lineH
-                        chunkEndGlyph = max(chunkEndGlyph + 1, NSMaxRange(lineRange))
-                    }
-                    let charRange = lm.characterRange(forGlyphRange: NSRange(location: glyphIdx, length: max(1, chunkEndGlyph - glyphIdx)), actualGlyphRange: nil)
-                    let slice = ns.attributedSubstring(from: charRange)
-                    let sliceH = ceil(slice.boundingRect(with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height) + 2
-                    slice.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: sliceH), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-                    y += sliceH
-                    drawnTotal += sliceH
-                    glyphIdx = chunkEndGlyph
-                    if glyphIdx < totalGlyphs {
-                        beginFreshPage()
-                    }
-                }
-                let hasTrailingSpace = y + spacingAfter <= bottomLimit
-                if hasTrailingSpace {
-                    y += spacingAfter
-                } else {
-                    y = bottomLimit
-                }
-                return drawnTotal
+                let h = ceil(box.height) + 2
+                ensureSpace(h + spacingAfter)
+                ns.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+                y += h + spacingAfter
+                return h
             }
 
             beginFreshPage()
@@ -377,12 +327,7 @@ enum GrowthYearbookPDF {
             }
 
             for sec in sections.dropFirst() {
-                let firstBulletH: CGFloat = sec.lines.first.map { firstLine in
-                    let b = NSAttributedString(string: "• " + firstLine, attributes: bodyAttr)
-                        .boundingRect(with: CGSize(width: contentWidth, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-                    return min(ceil(b.height) + 2, 36)
-                } ?? 0
-                ensureSpace(min(bottomLimit - 46, max(110, 34 + firstBulletH + 16)))
+                ensureSpace(46)
                 let cg = ctx.cgContext
                 cg.setStrokeColor(UIColor(red: 0.85, green: 0.82, blue: 0.77, alpha: 1).cgColor)
                 cg.setLineWidth(0.75)

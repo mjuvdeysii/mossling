@@ -15,7 +15,7 @@ enum SourceCategory: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .all: L10n.t("全部文献", "All")
         case .publicHealth: L10n.t("世界卫生 / 联合国", "WHO & UNICEF")
-        case .pediatricCare: L10n.t("儿科学会 / 疾病预防", "AAP, CDC, NHS & NIP")
+        case .pediatricCare: L10n.t("儿科学会 / 疾病预防", "AAP, CDC & ASHA")
         case .nationalGuidance: L10n.t("国家卫生健康规范", "National Guidelines")
         case .familyResearch: L10n.t("早期发展与研究", "Child Development")
         }
@@ -38,11 +38,11 @@ enum SourceCitationClassifier {
         if lower.contains("who") || lower.contains("world health") || lower.contains("unicef") || lower.contains("卫生组织") || lower.contains("联合国") {
             return .publicHealth
         }
-        if lower.contains("aap") || lower.contains("cdc") || lower.contains("asha") || lower.contains("american") || lower.contains("nhs") || lower.contains("australian") || lower.contains("immunisation") {
-            return .pediatricCare
-        }
         if lower.contains("卫健") || lower.contains("nhc") || lower.contains("疾控") || lower.contains("国家") || lower.contains("全国人大") || lower.contains("china") || lower.contains("中华") {
             return .nationalGuidance
+        }
+        if lower.contains("aap") || lower.contains("cdc") || lower.contains("asha") || lower.contains("american") || lower.contains("nhs") {
+            return .pediatricCare
         }
         return .familyResearch
     }
@@ -54,8 +54,6 @@ enum SourceCitationClassifier {
         if lower.contains("aap") || lower.contains("pediatrics") { return "AAP" }
         if lower.contains("cdc") { return "CDC" }
         if lower.contains("asha") { return "ASHA" }
-        if lower.contains("nhs") { return "NHS" }
-        if lower.contains("australian") || lower.contains("nip") { return "AU-NIP" }
         if lower.contains("卫健") || lower.contains("nhc") { return "NHC" }
         if lower.contains("疾控") || lower.contains("ndcpa") { return "NDCPA" }
         if lower.contains("人大") || lower.contains("congress") { return "LAW" }
@@ -67,18 +65,9 @@ enum SourceCitationClassifier {
         return String(org.prefix(8))
     }
 
-    static func resolvedURLString(from urlString: String?, isEnglish: Bool = L10n.isEnglish) -> String? {
-        guard var raw = urlString?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !raw.isEmpty else { return nil }
-        // Route English readers to the English WHO physical-activity news item rather than `/zh/`.
-        if isEnglish {
-            raw = raw.replacingOccurrences(of: "https://www.who.int/zh/", with: "https://www.who.int/")
-        }
-        return raw
-    }
-
     static func displayHost(from urlString: String?) -> String? {
-        guard let raw = resolvedURLString(from: urlString),
+        guard let raw = urlString?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty,
               let host = URL(string: raw)?.host else { return nil }
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
@@ -93,7 +82,7 @@ enum SourceCitationClassifier {
 
     static func formattedCitation(index: Int, source: Source) -> String {
         let meta = [source.date, source.checked].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "; ")
-        let urlPart = resolvedURLString(from: source.url).map { " [\($0)]" } ?? ""
+        let urlPart = source.url.map { " [\($0)]" } ?? ""
         return "[\(index)] \(source.org). \(source.title). \(meta)\(urlPart)"
     }
 }
@@ -124,34 +113,6 @@ struct SourcesView: View {
                 date: "2006",
                 url: "https://www.who.int/tools/child-growth-standards",
                 checked: L10n.t("用于生长曲线百分位绘图（纯离线内置计算）", "Bundled offline for growth percentile curves")
-            )
-        ))
-        rows.append((
-            rows.count + 1,
-            Source(
-                code: "UK-NHS",
-                org: "UK National Health Service (NHS)",
-                title: L10n.t(
-                    "NHS 常规儿童免疫接种时间表与 Healthy Child Programme 发育访视指南",
-                    "NHS Routine Childhood Vaccinations & Healthy Child Programme Schedule"
-                ),
-                date: "2025",
-                url: "https://www.nhs.uk/vaccinations/nhs-vaccinations-and-when-to-have-them/",
-                checked: L10n.t("用于英国 (NHS) 儿保与免疫日程参考", "Used for UK (NHS) regional immunization & checkup schedule")
-            )
-        ))
-        rows.append((
-            rows.count + 1,
-            Source(
-                code: "AU-NIP",
-                org: "Australian Government Department of Health (NIP)",
-                title: L10n.t(
-                    "澳大利亚国家免疫计划 (National Immunisation Program) 儿童接种时间表",
-                    "Australian National Immunisation Program (NIP) Childhood Schedule"
-                ),
-                date: "2025",
-                url: "https://www.health.gov.au/topics/immunisation/when-to-get-vaccinated/national-immunisation-program-schedule",
-                checked: L10n.t("用于澳大利亚 (NIP) 儿保与免疫日程参考", "Used for Australia (NIP) regional immunization & checkup schedule")
             )
         ))
         return rows
@@ -217,7 +178,7 @@ struct SourcesView: View {
         }
         .calmWhileScrolling()
         .pageBackground(tone: Crayon.lilac)
-        .navigationTitle(L10n.t("科学依据与参考文献", "Pediatric Sources"))
+        .navigationTitle(L10n.t("循证内容来源", "Evidence & Sources"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -364,9 +325,7 @@ struct SourcesView: View {
             }
 
             let sourceLink = Group {
-                if let urlStr = SourceCitationClassifier.resolvedURLString(from: source.url),
-                   let url = URL(string: urlStr),
-                   let host {
+                if let urlStr = source.url, let url = URL(string: urlStr), let host {
                     Link(destination: url) {
                         HStack(spacing: 5) {
                             Image(systemName: "safari")
@@ -841,54 +800,51 @@ struct ReleaseNotesView: View {
 
 struct CraftPillarsShowcaseCard: View {
     let dark: Bool
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
+        let cols = type.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+
         let pillars: [(String, Color, String, String)] = [
-            ("paintpalette.fill", Crayon.teal, L10n.t("3D × 2D 双画风世界", "3D & 2D Art Worlds"), L10n.t("温润立塑软陶与手绘棉纸水彩原地切换", "Switch seamlessly between sculpted vinyl and cotton watercolor")),
-            ("wifi.slash", Crayon.leaf, L10n.t("100% 纯本机离线零追踪", "100% Offline & Zero Tracking"), L10n.t("不设账号、不联网统计，家庭记录只留在这台手机", "Zero accounts, zero analytics—every memory stays on your iPhone")),
-            ("ear.badge.checkmark", Palette.amber, L10n.t("护耳实时声景合成", "Ear-Safe Bedside Synthesis"), L10n.t("本机实时合成柔和白噪与摇篮声景，到点慢慢渐熄", "Gentle real-time soundscapes with smooth bedtime fade-out")),
-            ("iphone.gen3.radiowaves.left.and.right", Crayon.sky, L10n.t("锁屏床头牌与灵动岛", "Bedside Live Activities"), L10n.t("夜间待机暖光床头牌、灵动岛计时与温润指尖触感", "Lock Screen night beacon, Dynamic Island timer, and calm haptics"))
+            ("paintpalette.fill", Crayon.teal, L10n.t("3D × 2D 双世界", "3D & 2D Worlds"), L10n.t("柔光哑胶与水彩纸感原地蜕变", "Soft-vinyl light or watercolor washes")),
+            ("wifi.slash", Crayon.leaf, L10n.t("100% 离线零追踪", "Zero Cloud & Zero Ads"), L10n.t("无账号无统计，完整归属家庭本机", "Every note stays privately on iPhone")),
+            ("ear.badge.checkmark", Palette.amber, L10n.t("护耳声学实验室", "Ear-Safe Lamp Audio"), L10n.t("无文件实时合成声景与温和渐熄", "Real-time soothing synthesis & gentle fade")),
+            ("iphone.gen3.radiowaves.left.and.right", Crayon.sky, L10n.t("床头待机与灵动岛", "System Integration"), L10n.t("锁屏床头牌、控制中心与物理触感", "Live Activities, Control Center & haptics"))
         ]
 
-        VStack(alignment: .leading, spacing: 8) {
-            SectionTitle(
-                title: L10n.t("摸索台灯的四个坚持", "Four Principles of Craft"),
-                detail: L10n.t("工坊手记", "Manifesto")
-            )
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.t("摸索台灯的四个坚持", "Four Principles of Craft"))
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Palette.secondaryText)
+                .padding(.leading, 4)
 
-            VStack(spacing: 0) {
-                ForEach(Array(pillars.enumerated()), id: \.offset) { idx, item in
-                    let (sym, col, title, detail) = item
-                    HStack(alignment: .center, spacing: 12) {
-                        RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                            .fill(col)
-                            .frame(width: 4, height: 34)
-
-                        IconTile(symbol: sym, color: col, size: 30, round: true)
-
-                        VStack(alignment: .leading, spacing: 2.5) {
-                            Text(title)
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(.primary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(detail)
-                                .font(.caption)
-                                .foregroundStyle(Palette.secondaryText)
-                                .lineSpacing(1.5)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-
-                        Spacer(minLength: 0)
+            LazyVGrid(columns: cols, spacing: 10) {
+                ForEach(pillars, id: \.2) { sym, col, title, detail in
+                    VStack(alignment: .leading, spacing: 6) {
+                        IconTile(symbol: sym, color: col, size: 28, round: true)
+                        Text(title)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-
-                    if idx < pillars.count - 1 {
-                        Divider().padding(.leading, 60).opacity(0.38)
-                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+                    .background(
+                        LinearGradient(
+                            colors: [col.opacity(dark ? 0.14 : 0.10), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .printCard(radius: Radius.card)
                 }
             }
-            .printCard(radius: Radius.card)
         }
     }
 }

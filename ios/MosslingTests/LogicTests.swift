@@ -218,8 +218,42 @@ final class LogicTests: XCTestCase {
     func testEveryPlayHasItsTrayAndEveryAreaItsSticker() {
         let c = try! Content.load()
         for p in c.activities { XCTAssertNotNil(ArtIndex.shared.size["tray_\(p.code.lowercased()).webp"], p.code) }
-        for k in ["A", "B", "C", "D", "E", "F"] { XCTAssertNotNil(IconTile.sticker(Palette.areaSymbol(k)), k) }
-        for t in LogType.buttons { XCTAssertNotNil(IconTile.sticker(LogType.symbol(t)), t) }
+
+        let originalStyle = ArtStyle.current
+        defer { ArtStyle.current = originalStyle }
+
+        let blockedAlways: Set<String> = [
+            "face.smiling.inverse", "faceid", "lightbulb.fill",
+            "mouth.fill", "person.2.fill", "sun.and.horizon.fill"
+        ]
+        let blockedFlat: Set<String> = [
+            "moon.zzz.fill", "circle.bottomhalf.filled", "bed.double.fill"
+        ]
+
+        for style in [ArtStyle.vinyl, .flat] {
+            ArtStyle.current = style
+            for sym in blockedAlways {
+                XCTAssertNil(IconTile.sticker(sym), "Blocked kawaii/blush symbol \(sym) must not resolve in \(style.rawValue)")
+            }
+            if style == .flat {
+                for sym in blockedFlat {
+                    XCTAssertNil(IconTile.sticker(sym), "Blocked 2D kawaii/blush symbol \(sym) must not resolve in flat mode")
+                }
+            }
+            for k in ["A", "B", "C", "E", "F"] {
+                XCTAssertNotNil(IconTile.sticker(Palette.areaSymbol(k)), "\(k) (\(style.rawValue))")
+            }
+            XCTAssertNil(IconTile.sticker(Palette.areaSymbol("D")), "D uses purified symbol tile")
+            for t in LogType.buttons {
+                let sym = LogType.symbol(t)
+                let blocked = blockedAlways.contains(sym) || (style == .flat && blockedFlat.contains(sym))
+                if blocked {
+                    XCTAssertNil(IconTile.sticker(sym), "\(t) (\(style.rawValue))")
+                } else {
+                    XCTAssertNotNil(IconTile.sticker(sym), "\(t) (\(style.rawValue))")
+                }
+            }
+        }
     }
 
     func testChangingSidesNeverLooksLikeAReset() {
@@ -1594,8 +1628,7 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(MeasureParser.parseWeightGrams("7.85"), .init(grams: 7850, convertedFromGrams: false, invalid: false))
         XCTAssertEqual(MeasureParser.parseWeightGrams("7,85"), .init(grams: 7850, convertedFromGrams: false, invalid: false))
         XCTAssertEqual(MeasureParser.parseWeightGrams("7850"), .init(grams: 7850, convertedFromGrams: true, invalid: false))
-        XCTAssertEqual(MeasureParser.parseWeightGrams("0.5"), .init(grams: 500, convertedFromGrams: false, invalid: false))
-        XCTAssertEqual(MeasureParser.parseWeightGrams("0.3"), .init(grams: nil, convertedFromGrams: false, invalid: true))
+        XCTAssertEqual(MeasureParser.parseWeightGrams("0.5"), .init(grams: nil, convertedFromGrams: false, invalid: true))
         XCTAssertEqual(MeasureParser.parseWeightGrams(" "), .init(grams: nil, convertedFromGrams: false, invalid: false))
 
         // Length & head circumference bounds
@@ -3101,13 +3134,7 @@ final class LogicTests: XCTestCase {
                 L10n.t("本应用 App Store 页面上显示的开发者", "the developer listed on the App Store page")
             )
         } else {
-            let expected = L10n.isEnglish ? Owner.englishDeveloperName(from: Owner.developer) : Owner.developer
-            XCTAssertEqual(Owner.developerName, expected)
-            let prevLang = L10n.overrideEnglish
-            defer { L10n.overrideEnglish = prevLang }
-            L10n.overrideEnglish = true
-            XCTAssertEqual(Owner.englishDeveloperName(from: "温树垚（磨石工坊 · Mosto Works）"), "WEN ShuYao (Mosto Works)")
-            XCTAssertFalse(Owner.developerName.contains("温"))
+            XCTAssertEqual(Owner.developerName, Owner.developer)
         }
         XCTAssertEqual(Owner.email, "support@mostoworks.com")
         XCTAssertEqual(Owner.website, "https://mostoworks.com/")
@@ -5033,485 +5060,6 @@ final class LogicTests: XCTestCase {
                 let fg = UIColor(Crayon.glyph(on: c)).resolvedColor(with: traits)
                 XCTAssertGreaterThanOrEqual(contrast(bg, fg), 4.5, "Contrast below 4.5:1 for \(style.rawValue)")
             }
-        }
-    }
-
-    @MainActor
-    func testUnified3DAnd2DIconsTabBarAndBrandAssets() {
-        let originalStyle = ArtStyle.current
-        defer { ArtStyle.current = originalStyle }
-
-        let allUISymbols: [String] = [
-            "leaf.fill", "lamp.desk.fill", "book.pages.fill", "square.grid.2x2.fill",
-            "paintpalette.fill", "globe", "globe.americas.fill", "safari",
-            "character.bubble.fill", "waveform.and.mic", "calendar", "calendar.badge.clock",
-            "clock.badge.checkmark.fill", "arrow.trianglehead.2.clockwise",
-            "sparkles.rectangle.stack.fill", "newspaper.fill", "checklist", "music.note",
-            "carrot.fill", "fish.fill", "drop.fill", "laurel.leading", "book.closed.fill",
-            "photo.artframe", "person.2.wave.2.fill", "checkmark.circle.fill", "trash.fill",
-            "hand.raised.slash.fill", "lock.shield.fill", "lightbulb.max.fill", "sparkles",
-            "hand.draw.fill", "paintbrush.pointed.fill", "wifi.slash", "hand.tap.fill",
-            "ear.badge.checkmark", "moon.stars.fill", "iphone.gen3.radiowaves.left.and.right",
-            "sun.max.fill", "thermometer.high", "cross.case", "touchid", "opticid", "lock.fill",
-            "envelope.badge.fill", "square.and.arrow.up.on.square", "list.bullet.clipboard",
-            "questionmark.circle.fill", "circle.grid.3x3.fill", "puzzlepiece.fill", "fork.knife",
-            "checkmark.seal.fill", "envelope.fill", "chart.line.uptrend.xyaxis", "externaldrive.fill",
-            "books.vertical.fill", "books.vertical", "doc.text.fill", "hand.raised.fill",
-            "exclamationmark.shield.fill", "iphone.gen3", "arrow.uturn.backward.circle.fill",
-            "arrow.counterclockwise", "iphone.slash", "info.circle", "heart.text.square.fill",
-            "pencil.line", "hand.point.up.left.fill"
-        ]
-
-        for style in [ArtStyle.vinyl, .flat] {
-            ArtStyle.current = style
-            for sym in allUISymbols {
-                XCTAssertNotNil(
-                    IconTile.sticker(sym),
-                    "Symbol '\(sym)' must map to an authored \(style.rawValue) sticker asset"
-                )
-            }
-        }
-
-        let tabFiles = [
-            "ic_leaf_fill.webp",
-            "ic_lamp_desk_fill.webp",
-            "ic_book_pages_fill.webp",
-            "ic_square_grid_2x2_fill.webp"
-        ]
-        for style in [ArtStyle.vinyl, .flat] {
-            for selected in [true, false] {
-                for file in tabFiles {
-                    let img = TabBarIconCache.shared.icon(sticker: file, style: style, selected: selected)
-                    XCTAssertNotNil(img, "Missing tab icon for \(file) style=\(style.rawValue) selected=\(selected)")
-                    XCTAssertEqual(img?.renderingMode, .alwaysOriginal)
-                }
-            }
-        }
-
-        XCTAssertNotNil(UIImage(named: "MostoWorksMark"), "Official MostoWorksMark vector asset must load")
-        XCTAssertNotNil(UIImage(named: "CanonicalMossOtto25D"), "Canonical 2.5D Moss & Otto icon asset must load")
-
-        ArtStyle.current = .vinyl
-        let vinylInset = UIColor(DS.Surface.warmInset(dark: false))
-        ArtStyle.current = .flat
-        let flatInset = UIColor(DS.Surface.warmInset(dark: false))
-        XCTAssertNotEqual(vinylInset, flatInset, "3D soft-vinyl and 2D watercolor paper must use distinct control surfaces")
-    }
-
-    @MainActor
-    func testPictureBookSoulWhispersCuriosityNotesAndDieCutTabs() {
-        for kind in Kind.allCases {
-            let w0 = YouStudioCopy.companionWhisper(kind, index: 0)
-            let w1 = YouStudioCopy.companionWhisper(kind, index: 1)
-            let w2 = YouStudioCopy.companionWhisper(kind, index: 2)
-            XCTAssertFalse(w0.isEmpty)
-            XCTAssertFalse(w1.isEmpty)
-            XCTAssertFalse(w2.isEmpty)
-            XCTAssertNotEqual(w0, w1)
-            XCTAssertNotEqual(w1, w2)
-        }
-
-        for m in [0, 3, 8, 16, 28, 36] {
-            let c0 = CuriosityPeekCatalog.note(month: m, index: 0)
-            let c1 = CuriosityPeekCatalog.note(month: m, index: 1)
-            XCTAssertFalse(c0.isEmpty)
-            XCTAssertNotEqual(c0, c1)
-        }
-
-        for style in [ArtStyle.vinyl, .flat] {
-            for selected in [true, false] {
-                let ottoTab = TabBarIconCache.shared.icon(sticker: "ic_lamp_desk_fill.webp", style: style, selected: selected)
-                XCTAssertNotNil(ottoTab)
-                XCTAssertEqual(ottoTab?.renderingMode, .alwaysOriginal)
-            }
-        }
-    }
-
-    @MainActor
-    func testSequentialPictureBookSpreadAndMomentOfUseSuite() throws {
-        defer {
-            ArtStyle.current = .vinyl
-            L10n.overrideEnglish = nil
-        }
-
-        // 1. Every authoritative activity has authentic bundled step art or a LivingBook stage (zero hand-drawn IP substitutes)
-        let content = try Content.load()
-        XCTAssertEqual(content.activities.count, 46)
-        for play in content.activities {
-            let hasAuthenticStage = LivingBookCatalog.script(for: play.code) != nil || !ArtIndex.shared.steps(play.code).isEmpty
-            XCTAssertTrue(hasAuthenticStage, "Play \(play.code) must resolve authentic LivingBookStage or bundled step illustration")
-        }
-
-        // 2. Studio unfolded painting + ActivityWallpaperSheet(initialMonth:) render cleanly in both 3D soft-clay and 2D watercolor
-        let suiteName = "spread-moment-\(UUID().uuidString)"
-        let app = AppModel(defaults: UserDefaults(suiteName: suiteName)!)
-        app.consent = Consent.version
-        app.birth = Day(y: 2026, m: 7, d: 3)
-        app.today = Day(y: 2026, m: 12, d: 1)
-        app.nickname = "小薄荷"
-        app.journal = true
-
-        let nowMs = app.today.date.timeIntervalSince1970 * 1000
-        var body = JournalFile.Body()
-        body.logs = [
-            LogEntry(type: LogType.nurse, start: nowMs - 22 * 60_000, end: nowMs - 14 * 60_000, side: "l"),
-            LogEntry(type: LogType.note, start: nowMs - 32 * 86_400_000, detail: "趴在草地垫上盯着布球缝线看了好久，忽然抬头冲我笑出声")
-        ]
-        body.timers = [
-            RunningTimer(type: LogType.nurse, start: nowMs - 6 * 60_000, side: "r", carried: 8 * 60_000)
-        ]
-        body.firsts = [
-            First(at: nowMs - 34 * 86_400_000, key: "roll", title: "翻身", note: "自己使劲翻到垫子中央，抓住了软布球")
-        ]
-        let store = JournalStore(preview: body)
-        let router = AppRouter()
-
-        for style in [ArtStyle.vinyl, .flat] {
-            app.artStyle = style
-            let studioImg = renderHostedSnapshot(
-                NavigationStack { YouView(path: .constant(NavigationPath())) }
-                    .environment(app)
-                    .environment(store)
-                    .environment(router)
-            )
-            XCTAssertNotNil(studioImg.cgImage)
-
-            let exploreImg = renderHostedSnapshot(
-                NavigationStack { TodayView(path: .constant(NavigationPath())) }
-                    .environment(app)
-                    .environment(store)
-                    .environment(router)
-            )
-            XCTAssertNotNil(exploreImg.cgImage)
-        }
-
-        // 3. 1-level-in Wallpaper Studio seeded with baby's current month spread
-        let wallSheetImg = renderHostedSnapshot(
-            ActivityWallpaperSheet(initialMonth: 4)
-                .environment(app)
-                .environment(store)
-        )
-        XCTAssertNotNil(wallSheetImg.cgImage)
-
-        // 4. 3 AM one-handed nursing LampHubView + CareTimer + BedsideLampView + Keepsake memory bead trace
-        let lamp3AMImg = renderHostedSnapshot(
-            NavigationStack { LampHubView(path: .constant(NavigationPath()), initialQuickNight3AM: true) }
-                .environment(app)
-                .environment(store)
-                .environment(router),
-            dark: true
-        )
-        XCTAssertNotNil(lamp3AMImg.cgImage)
-
-        let bedsideActiveImg = renderHostedSnapshot(
-            BedsideLampView(initialBrightness: 0.74, previewClock: app.today.date)
-                .environment(app)
-                .environment(store),
-            dark: true
-        )
-        XCTAssertNotNil(bedsideActiveImg.cgImage)
-
-        let keepsakesImg = renderHostedSnapshot(
-            NavigationStack { JourneyHubView(isRootTab: true) }
-                .environment(app)
-                .environment(store)
-                .environment(router)
-        )
-        XCTAssertNotNil(keepsakesImg.cgImage)
-
-        let echoedMonthImg = renderHostedSnapshot(
-            NavigationStack { MonthView(month: 3) }
-                .environment(app)
-                .environment(store)
-                .environment(router)
-        )
-        XCTAssertNotNil(echoedMonthImg.cgImage)
-    }
-
-    @MainActor
-    func testBlindAuditP0AndP1RegressionGuards() {
-        // 1. JournalFile.stopping never writes a future end > now for <60s stops
-        let nowMs = 1_760_000_000_000.0
-        var body = JournalFile.Body()
-        body.timers = [RunningTimer(type: LogType.sleep, start: nowMs - 20_000)]
-        let stopped = JournalFile.stopping(body, LogType.sleep, now: nowMs)
-        XCTAssertTrue(stopped.timers.isEmpty)
-        XCTAssertEqual(stopped.logs.count, 1)
-        if let entry = stopped.logs.first, let end = entry.end {
-            XCTAssertLessThanOrEqual(end, nowMs, "Sub-minute stop must never fabricate a future end timestamp")
-            XCTAssertEqual(end - entry.start, 20_000, accuracy: 1.0)
-        } else {
-            XCTFail("Expected completed sleep entry")
-        }
-
-        // 2. CareEntryHelpers.shiftStart preserves duration instead of collapsing to 0s
-        let baseStartMs = nowMs - 120 * 60_000.0
-        let baseEndMs = baseStartMs + 35 * 60_000.0
-        let shifted = CareEntryHelpers.shiftStart(
-            startMs: baseStartMs,
-            endMs: baseEndMs,
-            byMinutes: 15,
-            nowMs: nowMs
-        )
-        XCTAssertEqual((shifted.end ?? 0) - shifted.start, 35 * 60_000.0, accuracy: 500.0)
-
-        // 3. HandoverWebCodec redacts expanded EN/ZH medical note tokens
-        let snap = HandoverSnapshot(
-            babyName: "小苔",
-            ageText: "6个月",
-            dateLabel: "12月1日",
-            timeLabel: "18:00",
-            activeTimerLine: nil,
-            lastFeedHeadline: "瓶喂 120ml",
-            lastFeedDetail: "16:30",
-            lastSleepHeadline: "小睡 45分钟",
-            lastSleepDetail: "15:00",
-            lastDiaperHeadline: "湿尿布",
-            lastDiaperDetail: "16:40",
-            todayHeadline: "喂奶 4 次 · 尿布 5 次",
-            todayDetail: "贴了退热贴，儿科医生开了西甲硅油",
-            extraNote: "Gave Pedialyte after RSV check",
-            careAlerts: ["退热贴"]
-        )
-        let webPayload = HandoverWebCodec.makePayload(from: snap, now: Date(timeIntervalSince1970: nowMs / 1000), isEnglish: true)
-        XCTAssertEqual(webPayload.r2, "See family card for care notes")
-        XCTAssertEqual(webPayload.no, "See family card for care notes")
-
-        // 4. GrowthYearbookPDF paginates long notes cleanly across multiple pages
-        let suite = "blind-audit-reg-\(UUID().uuidString)"
-        let app = AppModel(defaults: UserDefaults(suiteName: suite)!)
-        app.nickname = "小苔"
-        app.birth = Day(y: 2026, m: 6, d: 1)
-        let longNote = Array(repeating: "宝宝今天午睡后对着台灯笑了很久，伸手抓住软陶小木环并咿呀回应。", count: 60).joined(separator: " ")
-        let longFirst = First(id: UUID(), at: nowMs, key: "smile", title: "第一次冲我笑", note: longNote)
-        var pdfBody = JournalFile.Body()
-        pdfBody.firsts = [longFirst]
-        let store = JournalStore(preview: pdfBody)
-        let data = GrowthYearbookPDF.render(app: app, j: store, foods: [], capsules: [])
-        XCTAssertGreaterThan(data.count, 1024, "Multi-page GrowthYearbookPDF must render non-empty PDF bytes")
-
-        // 5. KeepsakesRoute supports in-stack PlayView navigation without wiping Tab 0
-        let kPlay: KeepsakesRoute = .play("A01", 0)
-        XCTAssertEqual(kPlay, KeepsakesRoute.play("A01", 0))
-    }
-
-    @MainActor
-    func testRound3RegressionSafetySuite() throws {
-        JournalFile.beginTest()
-        defer { JournalFile.endTest() }
-
-        let nowMs = 1_764_600_000_000.0
-        let suite = "round3-reg-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let app = AppModel(defaults: defaults)
-        app.birth = Day(y: 2024, m: 6, d: 1)
-        app.gestationalWeeks = 32
-        app.today = Day(y: 2026, m: 12, d: 1) // chronologically > 24 months
-
-        // 1. RecordFile logIds preserve UUID round-trip without polluting Android `logs[0]` keys
-        let logUUID = UUID()
-        var body = JournalFile.Body()
-        body.logs = [LogEntry(id: logUUID, type: LogType.nurse, start: nowMs - 1_200_000, end: nowMs, side: "l")]
-        let exported = RecordFile.json(app, body)
-        let rootObj = try XCTUnwrap(try JSONSerialization.jsonObject(with: exported) as? [String: Any])
-        let payloadObj = try XCTUnwrap(rootObj["mossling"] as? [String: Any])
-        let exportedLogs = try XCTUnwrap(payloadObj["logs"] as? [[String: Any]])
-        let firstKeys = Set(try XCTUnwrap(exportedLogs.first?.keys.map { $0 }))
-        XCTAssertTrue(firstKeys.isSubset(of: ["type", "start", "end", "amount", "side", "detail"]))
-        let exportedIds = try XCTUnwrap(payloadObj["logIds"] as? [String])
-        XCTAssertEqual(exportedIds.first, logUUID.uuidString)
-
-        let restoredSuite = "\(suite)-dst"
-        let restoredDefaults = UserDefaults(suiteName: restoredSuite)!
-        defer { restoredDefaults.removePersistentDomain(forName: restoredSuite) }
-        let restoredApp = AppModel(defaults: restoredDefaults)
-        restoredApp.consent = Consent.version
-        let restoredJournal = JournalStore(preview: JournalFile.Body())
-        try RecordFile.load(exported, into: restoredApp, journal: restoredJournal)
-        XCTAssertEqual(restoredJournal.logs.first?.id, logUUID)
-
-        // 2. CareEntryHelpers.shiftStart(toStartMs:) and clampPausedDetail
-        let shifted = CareEntryHelpers.shiftStart(
-            startMs: nowMs - 30 * 60_000,
-            endMs: nowMs - 10 * 60_000,
-            toStartMs: nowMs - 5 * 60_000,
-            nowMs: nowMs
-        )
-        XCTAssertEqual(shifted.end ?? 0, nowMs, accuracy: 1.0)
-        XCTAssertEqual((shifted.end ?? 0) - shifted.start, 20 * 60_000, accuracy: 1.0)
-        XCTAssertEqual(CareEntryHelpers.clampPausedDetail("paused:900000;note", maxSpanMs: 300_000), "paused:300000;note")
-        XCTAssertEqual(CareEntryHelpers.clampPausedDetail("paused:900000", maxSpanMs: 0), nil)
-
-        // 3. HandoverWebCodec strips preterm breakdown from URL beacon and detects medical tokens
-        XCTAssertEqual(HandoverWebCodec.sanitizedBeaconAge("矫正月龄 2 个月 3 天 · 实际 4 个月 1 天", english: false), "2 个月 3 天")
-        XCTAssertEqual(HandoverWebCodec.sanitizedBeaconAge("Pre-EDD (5d actual · 19d to EDD)", english: true), "Newborn")
-        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("Gave Pedialyte 5ml"))
-        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("Had a calm nap on the rug"))
-
-        // 4. Preterm developmental alignment stays invariant for <24m events even after 24m chronological age, and Station 0 anchors at birth
-        XCTAssertEqual(app.stationAnchorDate(forMonth: 0), app.birth)
-        let eventUnder24 = Day(y: 2024, m: 12, d: 1) // 6 actual months -> ~4 corrected months
-        XCTAssertEqual(app.developmentalBirth(on: eventUnder24), Age.correctedBirth(birth: app.birth!, gestationalWeeks: 32))
-        XCTAssertEqual(app.developmentalBookMonth(on: eventUnder24), 4)
-
-        // 5. ClinicSnapshotPDF paginates massive single-string questions cleanly
-        let hugeQuestion = Array(repeating: "Persistent night waking after solids introduction; ask pediatrician at checkup.", count: 80).joined(separator: " ")
-        let pdfData = ClinicSnapshotPDF.render(app: app, logs: [], measures: [], questions: [hugeQuestion])
-        let pdfProvider = try XCTUnwrap(CGDataProvider(data: pdfData as CFData))
-        let pdfDoc = try XCTUnwrap(CGPDFDocument(pdfProvider))
-        XCTAssertGreaterThanOrEqual(pdfDoc.numberOfPages, 2)
-
-        // 6. 3AM Sanctuary respects Daylight (.light) theme unless manual override is toggled, and clearing theme resets override
-        app.journal = true
-        app.isLateNightWindow = true
-        app.theme = .light
-        XCTAssertFalse(app.is3AMSanctuaryActive)
-        app.manual3AMOverride = true
-        XCTAssertTrue(app.is3AMSanctuaryActive)
-        app.theme = .system
-        app.theme = .light
-        XCTAssertNil(app.manual3AMOverride)
-        XCTAssertFalse(app.is3AMSanctuaryActive)
-
-        // 7. Monotonic preterm stationAnchorDate across 0...36 (Month 24 never earlier than Month 23)
-        let pretermAppSuite = "preterm-mono-\(UUID().uuidString)"
-        let pretermDefaults = UserDefaults(suiteName: pretermAppSuite)!
-        defer { pretermDefaults.removePersistentDomain(forName: pretermAppSuite) }
-        let pretermApp = AppModel(defaults: pretermDefaults)
-        pretermApp.birth = Day(y: 2024, m: 1, d: 1)
-        pretermApp.gestationalWeeks = 24
-        var prevAnchor = pretermApp.stationAnchorDate(forMonth: 0)!
-        for m in 1...36 {
-            let cur = try XCTUnwrap(pretermApp.stationAnchorDate(forMonth: m))
-            XCTAssertGreaterThan(cur.epochDay, prevAnchor.epochDay, "Station \(m) must be strictly after station \(m - 1)")
-            prevAnchor = cur
-        }
-
-        // 8. Android flat `"app": "Mossling"` export imports cleanly with CR stripping, case-insensitive enums, and sex/look validation
-        let androidPayload: [String: Any] = [
-            "app": "Mossling",
-            "version": 2,
-            "birth": "2026-04-02",
-            "companion": "Otto",
-            "theme": "Dark",
-            "nickname": "Mochi\r\nBean",
-            "sex": "unknown",
-            "look": "girl",
-            "firsts": [["id": 42, "at": nowMs, "key": "smile", "title": "First\r\nSmile", "note": "Bright\r\nmorning"]],
-            "logs": [["type": LogType.nurse, "start": nowMs - 600_000, "end": nowMs, "detail": "left\r\nside"]]
-        ]
-        let androidData = try JSONSerialization.data(withJSONObject: androidPayload)
-        let androidSuite = "android-import-\(UUID().uuidString)"
-        let androidDefaults = UserDefaults(suiteName: androidSuite)!
-        defer { androidDefaults.removePersistentDomain(forName: androidSuite) }
-        let androidApp = AppModel(defaults: androidDefaults)
-        let androidJournal = JournalStore(preview: JournalFile.Body())
-        try RecordFile.load(androidData, into: androidApp, journal: androidJournal)
-        XCTAssertEqual(androidApp.companion, .otto)
-        XCTAssertEqual(androidApp.theme, .dark)
-        XCTAssertNil(androidApp.sex)
-        XCTAssertEqual(androidApp.look, "girl")
-        XCTAssertEqual(androidApp.nickname, "Mochi\nBean")
-        XCTAssertEqual(androidJournal.firsts.first?.title, "First\nSmile")
-        XCTAssertEqual(androidJournal.logs.first?.detail, "left\nside")
-
-        // 9. HandoverWebCodec preserves up to 96 chars for dual active timers in `ac`
-        let longTimerLine = "Nursing Right 14m · Sleep 48m · Quiet dark nursery room ongoing continuous log summary check"
-        let snap = HandoverSnapshot(
-            babyName: "Mochi",
-            ageText: "4 mo",
-            dateLabel: "12/1",
-            timeLabel: "03:15",
-            activeTimerLine: longTimerLine,
-            lastFeedHeadline: "2h ago",
-            lastFeedDetail: "Left",
-            lastSleepHeadline: "1h ago",
-            lastSleepDetail: "45m",
-            lastDiaperHeadline: "3h ago",
-            lastDiaperDetail: "Wet",
-            todayHeadline: "Calm",
-            todayDetail: "All well",
-            extraNote: ""
-        )
-        let handoverWeb = HandoverWebCodec.makePayload(from: snap, isEnglish: true)
-        XCTAssertGreaterThan(handoverWeb.ac?.count ?? 0, 60)
-        XCTAssertLessThanOrEqual(handoverWeb.ac?.count ?? 0, 96)
-    }
-
-    @MainActor
-    func testRound4AuditRemediationSuite() throws {
-        // 1. Android flat backup import translates TickKind "o" -> "c" (observed) and "c" -> "k" (checkup) and filters unknown types
-        JournalFile.beginTest()
-        defer { JournalFile.endTest() }
-        let app = AppModel(defaults: UserDefaults(suiteName: "r4-android-\(UUID().uuidString)")!)
-        let journal = JournalStore()
-        let sampleMs = Day(y: 2026, m: 11, d: 15).date.timeIntervalSince1970 * 1000
-        let androidFlatPayload: [String: Any] = [
-            "app": "Mossling",
-            "version": 1,
-            "ticks": [
-                ["key": "3:o:smile", "month": 3, "kind": "o", "label": "Smiles back", "at": sampleMs],
-                ["key": "3:c:visit", "month": 3, "kind": "c", "label": "3m checkup", "at": sampleMs],
-                ["key": "3:bogus:drop", "month": 3, "kind": "bogus", "label": "Invalid", "at": sampleMs]
-            ],
-            "logs": [
-                ["type": LogType.bottle, "start": sampleMs, "amount": 120, "side": "invalid"],
-                ["type": "unknown_type", "start": sampleMs]
-            ],
-            "timers": [
-                ["type": LogType.nurse, "start": sampleMs, "side": "l"],
-                ["type": LogType.diaper, "start": sampleMs]
-            ]
-        ]
-        let flatData = try JSONSerialization.data(withJSONObject: androidFlatPayload)
-        try RecordFile.load(flatData, into: app, journal: journal)
-        XCTAssertEqual(app.ticks["3:c:smile"]?.kind, TickKind.observed)
-        XCTAssertEqual(app.ticks["3:k:visit"]?.kind, TickKind.checkup)
-        XCTAssertNil(app.ticks["3:bogus:drop"])
-        XCTAssertEqual(journal.logs.count, 1)
-        XCTAssertNil(journal.logs.first?.side)
-        XCTAssertEqual(journal.timers.count, 1)
-        XCTAssertEqual(journal.timers.first?.type, LogType.nurse)
-
-        // 2. RecordFile.csv escapes leading tab formula payloads (`\t=1+1`) with a leading single quote
-        var csvBody = JournalFile.Body()
-        csvBody.logs = [LogEntry(type: LogType.note, start: sampleMs, detail: "\t=1+1")]
-        let csvText = String(decoding: RecordFile.csv(csvBody), as: UTF8.self)
-        XCTAssertTrue(csvText.contains("'\t=1+1"))
-
-        // 3. SourceCitationClassifier.resolvedURLString preserves live WHO-ECD URL (`97892400020986`) & fixes EN /zh/ path
-        XCTAssertEqual(
-            SourceCitationClassifier.resolvedURLString(from: "https://www.who.int/publications/i/item/97892400020986", isEnglish: true),
-            "https://www.who.int/publications/i/item/97892400020986"
-        )
-        XCTAssertEqual(
-            SourceCitationClassifier.resolvedURLString(from: "https://www.who.int/zh/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more", isEnglish: true),
-            "https://www.who.int/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more"
-        )
-        XCTAssertEqual(
-            SourceCitationClassifier.resolvedURLString(from: "https://www.who.int/zh/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more", isEnglish: false),
-            "https://www.who.int/zh/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more"
-        )
-
-        // 4. HandoverWebCodec avoids benign false positives ("vital", "drops blocks", "两颗蓝莓") while redacting clinical terms
-        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("Play is vital for growth"))
-        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("Baby drops wooden blocks"))
-        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("下午吃了两颗蓝莓"))
-        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("早餐吃了半片苹果和半片吐司"))
-        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("喂了半片"))
-        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("Ibuprofen 2.5ml"))
-        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("布洛芬混悬液 2ml"))
-        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("耳温 38.5℃"))
-
-        // 5. RecordFile.load parses companion case-insensitively ("otto" and "Otto" both restore .otto)
-        for rawCompanion in ["otto", "Otto"] {
-            let payload: [String: Any] = ["app": "mossling", "mossling": ["settings": ["companion": rawCompanion]]]
-            let d = try JSONSerialization.data(withJSONObject: payload)
-            let compApp = AppModel(defaults: UserDefaults(suiteName: "r4-comp-\(UUID().uuidString)")!)
-            let compJournal = JournalStore(preview: JournalFile.Body())
-            try RecordFile.load(d, into: compApp, journal: compJournal)
-            XCTAssertEqual(compApp.companion, .otto, "companion=\(rawCompanion) should restore .otto")
         }
     }
 }

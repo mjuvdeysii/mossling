@@ -10,7 +10,7 @@ enum ActivityWallpaperFormat: String, CaseIterable, Identifiable, Sendable {
     var label: String {
         switch self {
         case .lockScreen: L10n.t("9:19.5 锁屏壁纸", "9:19.5 Lock Screen")
-        case .galleryPrint: L10n.t("4:3 收藏画框", "4:3 Collector Print")
+        case .galleryPrint: L10n.t("4:3 美术框画", "4:3 Collector Print")
         }
     }
 
@@ -23,7 +23,7 @@ enum ActivityWallpaperFormat: String, CaseIterable, Identifiable, Sendable {
 
     var previewSize: CGSize {
         switch self {
-        case .lockScreen: CGSize(width: 176, height: 381)
+        case .lockScreen: CGSize(width: 248, height: 537)
         case .galleryPrint: CGSize(width: 312, height: 234)
         }
     }
@@ -36,16 +36,7 @@ enum ActivityWallpaperFormat: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Unified canonical 2.5D Celadon Relief IP style (retires legacy 3D clay & 2D flat options).
-enum WallpaperIPStyle: String, CaseIterable, Identifiable, Sendable {
-    case relief25D
-
-    var id: String { rawValue }
-
-    var label: String { L10n.t("2.5D 定稿", "2.5D Canonical") }
-}
-
-/// Curated wallpaper plates powered strictly by the locked canonical 2.5D Moss & Otto icon asset (`CanonicalMossOtto25D`).
+/// Curated museum-grade Moss & Otto collector wallpaper plate baked into `Art/art/`.
 struct ActivityWallpaperPlate: Identifiable, Hashable, Sendable {
     let id: String
     let code: String
@@ -68,78 +59,78 @@ struct ActivityWallpaperPlate: Identifiable, Hashable, Sendable {
             id: "wp_a09",
             code: "A09",
             filename: "wp_a09.jpg",
-            titleZH: "青瓷浮雕 · 温柔对望",
-            titleEN: "Celadon Medallion",
-            subtitleZH: "定稿 2.5D 青瓷圆盘质感，Moss 抬头看光，Otto 垂眸守候。",
-            subtitleEN: "Canonical 2.5D celadon relief medallion with Moss & Otto in quiet gaze.",
-            biomeZH: "2.5D 定稿 · 青瓷晨光",
-            biomeEN: "2.5D Canonical · Celadon Light",
-            accentHex: 0x52B086,
-            prefersEveningGlaze: false
-        ),
-        ActivityWallpaperPlate(
-            id: "wp_a06",
-            code: "A05",
-            filename: "wp_a06.jpg",
-            titleZH: "暖灯守夜 · 琥珀微光",
-            titleEN: "Midnight Lantern",
-            subtitleZH: "深靛蓝夜色里只点亮 Otto 头顶一颗琥珀灯珠，安静陪过凌晨。",
-            subtitleEN: "Deep indigo night lit solely by Otto's warm amber bead and drifting fireflies.",
-            biomeZH: "夜灯守夜 · 琥珀微光",
-            biomeEN: "Night Watch · Amber Glow",
-            accentHex: 0xE29E1C,
-            prefersEveningGlaze: true
-        ),
-        ActivityWallpaperPlate(
-            id: "wp_n04",
-            code: "N04",
-            filename: "wp_n04.jpg",
-            titleZH: "新芽晨露 · 薄荷微风",
-            titleEN: "Mint Sprout",
-            subtitleZH: "清透薄荷青瓷底色上，定稿 Moss 与 Otto 静静相伴。",
-            subtitleEN: "Translucent mint porcelain backdrop framing the canonical Moss & Otto medallion.",
-            biomeZH: "薄荷青瓷 · 晨露微风",
-            biomeEN: "Mint Porcelain · Morning Breeze",
-            accentHex: 0x5A7448,
+            titleZH: "镜中对望 · 午后窗影",
+            titleEN: "Mirror Afternoon",
+            subtitleZH: "黄铜弧形落地镜与午后橄榄叶日影，定格第一次认出自己。",
+            subtitleEN: "Arched brass nursery mirror & olive sunlight casting quiet afternoon wonder.",
+            biomeZH: "日光窗边 · Sunlit Nursery",
+            biomeEN: "Sunlit Nursery Window",
+            accentHex: 0xD79A43,
             prefersEveningGlaze: false
         ),
         ActivityWallpaperPlate(
             id: "wp_a11",
             code: "A11",
             filename: "wp_a11.jpg",
-            titleZH: "声波山谷 · 咩哞摇篮",
-            titleEN: "Resonance Valley",
-            subtitleZH: "同心声波柔环荡开在夜灯圆盘间，呼应 Otto 的故乡咩哞。",
-            subtitleEN: "Concentric soothing acoustic rings echoing Otto's homeland of Mie & Mou.",
-            biomeZH: "磨石工坊 · 声波山谷",
-            biomeEN: "Mosto Works · Acoustic Valley",
-            accentHex: 0x294D9C,
-            prefersEveningGlaze: true
+            titleZH: "过手摇铃 · 榉木手作台",
+            titleEN: "Timber Transfer",
+            subtitleZH: "双手跨越身体中线交接桦木双色摇铃，暖光落满亚麻地垫。",
+            subtitleEN: "Hand-to-hand beechwood rattle transfer under morning linen sunbeams.",
+            biomeZH: "木作桌边 · Atelier Table",
+            biomeEN: "Atelier Work Table",
+            accentHex: 0x5E9B71,
+            prefersEveningGlaze: false
+        ),
+        ActivityWallpaperPlate(
+            id: "wp_n04",
+            code: "N04",
+            filename: "wp_n04.jpg",
+            titleZH: "光斑趴垫 · 晨光拼布毯",
+            titleEN: "Sunlit Blanket",
+            subtitleZH: "窗格日光投影落在滚边棉麻圆毯上，风铃在头顶轻轻摇曳。",
+            subtitleEN: "Morning window panes drifting across an oatmeal-sage heirloom play quilt.",
+            biomeZH: "日光窗边 · Sunlit Nursery",
+            biomeEN: "Sunlit Nursery Window",
+            accentHex: 0x82A87E,
+            prefersEveningGlaze: false
         ),
         ActivityWallpaperPlate(
             id: "wp_a19",
             code: "A19",
             filename: "wp_a19.jpg",
-            titleZH: "串珠小路 · 三岁远行",
-            titleEN: "Bead Journey",
-            subtitleZH: "金色串珠沿柔弧一路向前，记下 0 到 3 岁每一步安稳长大。",
-            subtitleEN: "Golden Montessori beads tracing a gentle arc from birth to three years.",
-            biomeZH: "串珠成长 · 三岁旅程",
-            biomeEN: "Bead Path · 0 to 3 Years",
-            accentHex: 0x0C7E73,
+            titleZH: "积木叠叠 · 暮色橡木塔",
+            titleEN: "Oak Tower",
+            subtitleZH: "鼠尾草绿、蜂蜜黄与赤陶红三块倒角木块，在晚霞余晖中稳稳相叠。",
+            subtitleEN: "Three chamfered matte beech blocks catching golden hour hearth warmth.",
+            biomeZH: "暮色壁炉角 · Dusk Atelier",
+            biomeEN: "Atelier Work Table",
+            accentHex: 0xC87A50,
             prefersEveningGlaze: false
+        ),
+        ActivityWallpaperPlate(
+            id: "wp_a06",
+            code: "A05",
+            filename: "wp_a06.jpg",
+            titleZH: "听声转头 · 星夜小铜铃",
+            titleEN: "Gentle Bell",
+            subtitleZH: "靛蓝夜窗前的一声轻响，金色音波穿过星光流向安睡中的小树苗。",
+            subtitleEN: "Twilight chime arcs drifting across starry indigo curtains and Otto's glow.",
+            biomeZH: "星夜台灯角 · Twilight Room",
+            biomeEN: "Twilight Lantern Room",
+            accentHex: 0xF0A847,
+            prefersEveningGlaze: true
         ),
         ActivityWallpaperPlate(
             id: "wp_a34",
             code: "A34",
             filename: "wp_a34.jpg",
-            titleZH: "留白拱门 · 静谧陪伴",
-            titleEN: "Quiet Arch",
-            subtitleZH: "大面积冷静建筑留白与微浮雕拱门，让锁屏时间一眼清透。",
-            subtitleEN: "Clean architectural negative space and embossed arch built for lock screen clarity.",
-            biomeZH: "建筑留白 · 极简锁屏",
-            biomeEN: "Architectural Minimal · Lock Screen",
-            accentHex: 0x4E8A74,
+            titleZH: "自然观察 · 风与蒲公英",
+            titleEN: "Meadow Composure",
+            subtitleZH: "尤加利树荫下铺开赤陶锁边野餐布，和蕨芽与蒲公英安静打招呼。",
+            subtitleEN: "Rolling watercolor clover hills under swaying komorebi eucalyptus shade.",
+            biomeZH: "日光草地 · Meadow Sky",
+            biomeEN: "Garden Meadow Sky",
+            accentHex: 0x6AA87B,
             prefersEveningGlaze: false
         )
     ]
@@ -150,12 +141,13 @@ struct ActivityWallpaperPlate: Identifiable, Hashable, Sendable {
         if let exact = all.first(where: { $0.code == normalized }) {
             return exact
         }
+        // Harmonize non-featured activity codes via deterministic index
         let sum = normalized.unicodeScalars.reduce(0) { $0 + Int($1.value) }
         return all[sum % all.count]
     }
 }
 
-/// Canonical 2.5D wallpaper poster composed strictly from the locked `CanonicalMossOtto25D` (`mossotto-1024.png`) asset.
+/// High-resolution exportable poster composition shared between live preview & 3x ImageRenderer export.
 struct ActivityWallpaperPoster: View {
     let plate: ActivityWallpaperPlate
     let format: ActivityWallpaperFormat
@@ -163,305 +155,146 @@ struct ActivityWallpaperPoster: View {
     let showMuseumPlaque: Bool
     let targetSize: CGSize
     let maxPixel: Int
-    var ipStyle: WallpaperIPStyle = .relief25D
     var isExport: Bool = false
 
-    private var isNightPlate: Bool {
-        eveningWarmth
-    }
-
     var body: some View {
-        let w = targetSize.width
-        let h = targetSize.height
-        let minSide = min(w, h)
-        let medallionSize = format == .lockScreen ? minSide * 0.78 : (showMuseumPlaque ? minSide * 0.58 : minSide * 0.68)
-        let centerYOffset: CGFloat = format == .lockScreen ? h * 0.08 : (showMuseumPlaque ? -h * 0.09 : -h * 0.01)
+        let image = ArtCache.shared.image(plate.filename, maxPixel: maxPixel)
 
         ZStack(alignment: .bottom) {
-            // 1. Clean Celadon-Porcelain or Deep Indigo architectural gradient backdrop
-            backdropLayer
-
-            // 2. Plate-specific geometric motif (acoustic rings / bead arc / embossed arch / fireflies)
-            motifLayer(width: w, height: h, centerYOffset: centerYOffset)
-
-            // 3. Official locked 2.5D Moss & Otto medallion (`CanonicalMossOtto25D` / mossotto-1024.png)
-            ZStack {
-                Image("CanonicalMossOtto25D")
+            if let image {
+                Image(uiImage: image)
                     .resizable()
-                    .interpolation(.high)
                     .scaledToFill()
-                    .scaleEffect(1.22)
-                    .frame(width: medallionSize, height: medallionSize)
-                    .clipShape(Circle())
+                    .frame(width: targetSize.width, height: targetSize.height)
+                    .clipped()
                     .overlay {
-                        if isNightPlate {
-                            // Soft midnight glaze + subtle warm lamp halo on Otto's amber bead
-                            Circle()
-                                .fill(Color(hex: 0x162244).opacity(0.32))
-                                .blendMode(.multiply)
-                            Circle()
-                                .fill(
-                                    RadialGradient(
-                                        colors: [Palette.amber.opacity(0.34), .clear],
-                                        center: UnitPoint(x: 0.56, y: 0.14),
-                                        startRadius: 2,
-                                        endRadius: medallionSize * 0.42
-                                    )
-                                )
-                                .blendMode(.plusLighter)
+                        if eveningWarmth {
+                            LinearGradient(
+                                colors: [
+                                    Color(hex: 0x0B152A).opacity(0.32),
+                                    Color(hex: 0xFFB85C).opacity(0.10),
+                                    Color(hex: 0x0B152A).opacity(0.38)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         }
                     }
-                    .overlay(
-                        Circle()
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: isNightPlate
-                                        ? [Color(hex: 0xFFD56B).opacity(0.34), Color.white.opacity(0.08)]
-                                        : [Color.white.opacity(0.95), Color(hex: 0xB8D5CA).opacity(0.45)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1.6
-                            )
-                    )
-                    .shadow(
-                        color: isNightPlate ? Color.black.opacity(0.45) : Color(hex: 0x1C3A33).opacity(0.14),
-                        radius: 18,
-                        y: 9
-                    )
+            } else {
+                LinearGradient(
+                    colors: [Color(hex: 0xFAF6EB), Color(hex: plate.accentHex).opacity(0.35)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
-            .frame(width: medallionSize, height: medallionSize)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .offset(y: centerYOffset)
 
-            // 4. Optional clean plaque at bottom
             if showMuseumPlaque {
                 VStack(spacing: 3) {
-                    Text(plate.title)
-                        .font(.system(size: max(11, min(15, targetSize.width * 0.036)), weight: .bold, design: .rounded))
-                        .foregroundStyle(isNightPlate ? Color(hex: 0xF2E2C4) : Color(hex: 0x1A2421))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                    Text(L10n.t("摸索台灯 · 磨石工坊出品", "Moss & Otto · Mosto Works"))
-                        .font(.system(size: max(9.5, min(12, targetSize.width * 0.028)), weight: .medium, design: .rounded))
-                        .foregroundStyle(isNightPlate ? Color(hex: 0xB8BED4) : Color(hex: 0x4D5B56))
-                        .lineLimit(1)
+                    HStack(spacing: 8) {
+                        Text(plate.code)
+                            .font(.system(.caption2, design: .rounded).weight(.bold))
+                            .foregroundStyle(Color(hex: 0x08675F))
+                        Text(plate.title)
+                            .font(.system(.footnote, design: .serif).weight(.semibold))
+                            .foregroundStyle(Color(hex: 0x1F2A38))
+                            .lineLimit(1)
+                    }
+                    Text(L10n.t("摸索台灯 · 藏画版壁纸", "Moss & Otto · Collector Illustration"))
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color(hex: 0x5B6778))
                 }
-                .dynamicTypeSize(.medium)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .padding(.vertical, 9)
                 .frame(maxWidth: .infinity)
-                .background((isNightPlate ? Color(hex: 0x0D1326) : Color.white).opacity(0.90))
+                .background(
+                    Color(hex: 0xFCF8EE).opacity(0.92)
+                )
                 .overlay(alignment: .top) {
-                    Rectangle().fill((isNightPlate ? Color.white : Color(hex: 0xB8D2C8)).opacity(0.25)).frame(height: 0.8)
+                    Rectangle().fill(Color(hex: 0xD9CEB8)).frame(height: 0.8)
                 }
+            } else if format == .lockScreen {
+                // Clean visual lockscreen time cue preview is strictly omitted from exported art
+                EmptyView()
             }
         }
-        .dynamicTypeSize(.medium)
         .frame(width: targetSize.width, height: targetSize.height)
         .clipShape(RoundedRectangle(cornerRadius: isExport ? 0 : (format == .lockScreen ? 28 : 14), style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: isExport ? 0 : (format == .lockScreen ? 28 : 14), style: .continuous)
-                .stroke(Color.white.opacity(isExport ? 0 : (isNightPlate ? 0.16 : 0.72)), lineWidth: isExport ? 0 : 1)
+                .stroke(Color.white.opacity(isExport ? 0 : (eveningWarmth ? 0.14 : 0.45)), lineWidth: isExport ? 0 : 1)
         )
-        .shadow(color: isExport ? .clear : Color(hex: 0x1C3A33).opacity(0.16), radius: isExport ? 0 : 18, y: isExport ? 0 : 10)
-    }
-
-    private var backdropLayer: some View {
-        let colors: [Color] = {
-            if isNightPlate {
-                return [Color(hex: 0x0B1124), Color(hex: 0x121B38), Color(hex: 0x090E1E)]
-            }
-            switch plate.code {
-            case "N04":
-                return [Color(hex: 0xF7FBF8), Color(hex: 0xE2F2E8), Color(hex: 0xC6E2D3)]
-            case "A19":
-                return [Color(hex: 0xF9FCFB), Color(hex: 0xE4F2EE), Color(hex: 0xC8E1DA)]
-            case "A34":
-                return [Color(hex: 0xFBFCFC), Color(hex: 0xEEF5F2), Color(hex: 0xDCEBE4)]
-            default:
-                return [Color(hex: 0xFAFCFB), Color(hex: 0xE7F3EE), Color(hex: 0xCFE5DC)]
-            }
-        }()
-        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
-
-    @ViewBuilder
-    private func motifLayer(width: CGFloat, height: CGFloat, centerYOffset: CGFloat) -> some View {
-        Canvas(rendersAsynchronously: false) { ctx, size in
-            let cx = size.width / 2
-            let cy = size.height / 2 + centerYOffset
-            let accent = Color(hex: plate.accentHex)
-
-            switch plate.code {
-            case "A11":
-                // Acoustic resonance rings (Mie & Mou subtle homage)
-                for idx in 1...4 {
-                    let r = min(size.width, size.height) * (0.36 + CGFloat(idx) * 0.095)
-                    let rect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
-                    ctx.stroke(
-                        Path(ellipseIn: rect),
-                        with: .color((isNightPlate ? Palette.amber : accent).opacity(0.24 - Double(idx) * 0.04)),
-                        lineWidth: 1.25
-                    )
-                }
-            case "A19":
-                // Golden Montessori bead arc
-                let r = min(size.width, size.height) * 0.45
-                for i in 0..<13 {
-                    let deg = -155.0 + Double(i) * (130.0 / 12.0)
-                    let rad = deg * .pi / 180.0
-                    let bx = cx + CGFloat(cos(rad)) * r
-                    let by = cy + CGFloat(sin(rad)) * r
-                    let d: CGFloat = (i % 4 == 0) ? 7.5 : 4.5
-                    ctx.fill(
-                        Path(ellipseIn: CGRect(x: bx - d / 2, y: by - d / 2, width: d, height: d)),
-                        with: .color(Palette.bead.opacity(i <= 6 ? 0.85 : 0.32))
-                    )
-                }
-            case "A34":
-                // Architectural embossed arch
-                let archW = size.width * 0.82
-                let archH = size.height * 0.72
-                let rect = CGRect(x: (size.width - archW) / 2, y: size.height * 0.16, width: archW, height: archH)
-                ctx.stroke(
-                    Path(roundedRect: rect, cornerRadius: archW / 2),
-                    with: .color((isNightPlate ? Color.white : accent).opacity(0.18)),
-                    lineWidth: 1.4
-                )
-            default:
-                // Soft ambient fireflies in night mode
-                if isNightPlate {
-                    let pts: [(CGFloat, CGFloat, CGFloat)] = [
-                        (0.18, 0.22, 3.0), (0.82, 0.19, 2.4), (0.26, 0.34, 2.0),
-                        (0.76, 0.32, 3.2), (0.14, 0.48, 2.2), (0.86, 0.44, 2.6)
-                    ]
-                    for (fx, fy, r) in pts {
-                        let pt = CGPoint(x: size.width * fx, y: size.height * fy)
-                        ctx.fill(
-                            Path(ellipseIn: CGRect(x: pt.x - r * 4, y: pt.y - r * 4, width: r * 8, height: r * 8)),
-                            with: .radialGradient(Gradient(colors: [Palette.amber.opacity(0.45), .clear]), center: pt, startRadius: 0, endRadius: r * 4)
-                        )
-                        ctx.fill(
-                            Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)),
-                            with: .color(Palette.beadLight.opacity(0.92))
-                        )
-                    }
-                }
-            }
-        }
-        .allowsHitTesting(false)
+        .shadow(color: isExport ? .clear : .black.opacity(0.18), radius: isExport ? 0 : 18, y: isExport ? 0 : 10)
     }
 }
 
-/// Interactive Art Wallpaper Atelier sheet: lets families take home the unfolded Baby Month Spread (`本月原画`)
-/// directly alongside the 6 curated canonical 2.5D studio plates.
+/// Interactive Art Wallpaper Atelier sheet for previewing, toning, and saving 9:19.5 Lock Screen & 4:3 Collector Prints.
 struct ActivityWallpaperSheet: View {
     let initialCode: String?
-    let initialMonth: Int?
 
-    @Environment(AppModel.self) private var app: AppModel?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
-    @State private var useMonthSpread: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selected: ActivityWallpaperPlate
     @State private var format: ActivityWallpaperFormat = .lockScreen
     @State private var eveningWarmth: Bool
-    @State private var showPlaque = true
+    @State private var showPlaque = false
 
-    init(initialCode: String? = nil, initialMonth: Int? = nil) {
+    init(initialCode: String? = nil) {
         let plate = ActivityWallpaperPlate.plate(matching: initialCode)
         self.initialCode = initialCode
-        self.initialMonth = initialMonth
-        _useMonthSpread = State(initialValue: initialMonth != nil)
         _selected = State(initialValue: plate)
-        _eveningWarmth = State(initialValue: initialMonth != nil ? false : plate.prefersEveningGlaze)
-    }
-
-    private var resolvedMonth: Int {
-        max(0, min(36, initialMonth ?? app?.babyMonth ?? 6))
+        _eveningWarmth = State(initialValue: plate.prefersEveningGlaze)
     }
 
     var body: some View {
         let dark = lamp || scheme == .dark
-        let monthLand = Land.of(resolvedMonth)
-        let monthTitle = app?.content.month(resolvedMonth).title ?? monthLand.name
-        let babyName = (app?.consented == true && app?.nickname.isEmpty == false) ? (app?.nickname ?? "") : L10n.t("宝宝", "Baby")
-        let headerTitle = useMonthSpread
-            ? L10n.t("第 \(resolvedMonth) 月原画 · \(monthLand.name)", "Month \(resolvedMonth) Spread · \(monthLand.name)")
-            : selected.title
-        let headerSubtitle = useMonthSpread
-            ? L10n.t("工坊当前摊开的这一幅原画：\(monthTitle)", "The unfolded studio spread for \(monthTitle)")
-            : selected.subtitle
-        let accentColor = useMonthSpread ? monthLand.crayon : Color(hex: selected.accentHex)
-
+        let accentColor = Color(hex: selected.accentHex)
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
                     VStack(spacing: 6) {
-                        Text(headerTitle)
-                            .font(.title3.weight(.bold))
+                        Text(selected.title)
+                            .font(.system(.title3, design: .serif).weight(.semibold))
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(headerSubtitle)
+                        Text(selected.subtitle)
                             .font(.footnote)
                             .foregroundStyle(Palette.secondaryText)
                             .multilineTextAlignment(.center)
-                            .lineSpacing(2)
-                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 12)
                     }
                     .padding(.top, 4)
 
                     // Live Lock Screen / 4:3 Gallery Preview Stage
                     ZStack(alignment: .top) {
-                        if useMonthSpread {
-                            MonthSpreadWallpaperPoster(
-                                month: resolvedMonth,
-                                babyName: babyName,
-                                monthTitle: monthTitle,
-                                format: format,
-                                night: eveningWarmth,
-                                showBookplate: showPlaque,
-                                flat: ArtStyle.current == .flat,
-                                targetSize: format.previewSize
-                            )
-                        } else {
-                            ActivityWallpaperPoster(
-                                plate: selected,
-                                format: format,
-                                eveningWarmth: eveningWarmth,
-                                showMuseumPlaque: showPlaque,
-                                targetSize: format.previewSize,
-                                maxPixel: 1400
-                            )
-                        }
+                        ActivityWallpaperPoster(
+                            plate: selected,
+                            format: format,
+                            eveningWarmth: eveningWarmth,
+                            showMuseumPlaque: showPlaque,
+                            targetSize: format.previewSize,
+                            maxPixel: 1400
+                        )
 
                         if format == .lockScreen {
-                            let night = eveningWarmth
                             VStack(spacing: 2) {
                                 Text("9:41")
-                                    .font(.system(size: 32, weight: .semibold, design: .rounded))
-                                    .monospacedDigit()
-                                    .foregroundStyle((night ? Color.white : Color(hex: 0x22201D)).opacity(0.90))
-                                Text(useMonthSpread ? monthLand.name : selected.biome)
-                                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                                    .foregroundStyle((night ? Color.white : Color(hex: 0x4E4940)).opacity(0.84))
+                                    .font(Typeface.numerals(44, relativeTo: .largeTitle, weight: .semibold))
+                                    .foregroundStyle(.white.opacity(0.92))
+                                    .shadow(color: .black.opacity(0.28), radius: 8, y: 2)
+                                Text(selected.biome)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.white.opacity(0.86))
+                                    .shadow(color: .black.opacity(0.28), radius: 6, y: 1)
                             }
-                            .dynamicTypeSize(.medium)
-                            .padding(.top, 20)
+                            .padding(.top, 30)
                             .allowsHitTesting(false)
                         }
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L10n.t("壁纸预览：\(headerTitle)", "Wallpaper preview: \(headerTitle)"))
-                    .accessibilityAddTraits(.isImage)
                     .animation(.spring(response: 0.36, dampingFraction: 0.86), value: format)
-                    .animation(.easeInOut(duration: 0.25), value: useMonthSpread)
                     .animation(.easeInOut(duration: 0.25), value: selected.id)
 
-                    // Format Selector (pure unified 2.5D canonical Moss & Otto asset)
+                    // Format & Toning Controls
                     DSSegmentedControl(
                         items: ActivityWallpaperFormat.allCases,
                         selection: $format,
@@ -504,131 +337,70 @@ struct ActivityWallpaperSheet: View {
                         .accessibilityAddTraits(showPlaque ? .isSelected : [])
                     }
 
-                    // Featured Unfolded Month Spread + 6 Canonical Studio Plates
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 102), spacing: 10)], spacing: 10) {
-                        Button {
-                            TactileEngine.shared.beadClick()
-                            useMonthSpread = true
-                        } label: {
-                            VStack(spacing: 6) {
-                                MonthSpreadWallpaperPoster(
-                                    month: resolvedMonth,
-                                    babyName: babyName,
-                                    monthTitle: monthTitle,
-                                    format: .galleryPrint,
-                                    night: eveningWarmth,
-                                    showBookplate: false,
-                                    flat: ArtStyle.current == .flat,
-                                    targetSize: CGSize(width: 104, height: 78)
-                                )
-                                .frame(height: 78)
-                                .frame(maxWidth: .infinity)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .stroke(
-                                            useMonthSpread ? Palette.accentFill : Color.primary.opacity(0.10),
-                                            lineWidth: useMonthSpread ? 2.4 : 0.8
-                                        )
-                                )
-
-                                Text(L10n.t("第\(resolvedMonth)月原画", "Month \(resolvedMonth)"))
-                                    .font(.caption2.weight(useMonthSpread ? .bold : .medium))
-                                    .foregroundStyle(useMonthSpread ? Color.primary : Palette.secondaryText)
-                                    .multilineTextAlignment(.center)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(L10n.t("带走第 \(resolvedMonth) 月原画", "Month \(resolvedMonth) Spread"))
-                        .accessibilityAddTraits(useMonthSpread ? .isSelected : [])
-
+                    // 6-Plate Wrapped Collector Switcher (Zero Horizontal Scroll)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 10)], spacing: 10) {
                         ForEach(ActivityWallpaperPlate.all) { item in
-                            let isCurrent = !useMonthSpread && selected.id == item.id
                             Button {
                                 TactileEngine.shared.beadClick()
-                                useMonthSpread = false
                                 selected = item
                                 eveningWarmth = item.prefersEveningGlaze
                             } label: {
                                 VStack(spacing: 6) {
-                                    ActivityWallpaperPoster(
-                                        plate: item,
-                                        format: .galleryPrint,
-                                        eveningWarmth: item.prefersEveningGlaze,
-                                        showMuseumPlaque: false,
-                                        targetSize: CGSize(width: 104, height: 78),
-                                        maxPixel: 200,
-                                        isExport: true
-                                    )
-                                    .frame(height: 78)
+                                    let thumb = ArtCache.shared.image(item.filename, maxPixel: 360)
+                                    ZStack {
+                                        if let thumb {
+                                            Image(uiImage: thumb)
+                                                .resizable()
+                                                .scaledToFill()
+                                        } else {
+                                            Color(hex: item.accentHex).opacity(0.25)
+                                        }
+                                    }
+                                    .frame(height: 82)
                                     .frame(maxWidth: .infinity)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                                             .stroke(
-                                                isCurrent ? Color(hex: item.accentHex) : Color.primary.opacity(0.10),
-                                                lineWidth: isCurrent ? 2.4 : 0.8
+                                                selected.id == item.id ? Color(hex: item.accentHex) : Color.primary.opacity(0.10),
+                                                lineWidth: selected.id == item.id ? 2.4 : 0.8
                                             )
                                     )
 
-                                    Text(L10n.t(String(item.titleZH.prefix(4)), item.titleEN))
-                                        .font(.caption2.weight(isCurrent ? .bold : .medium))
-                                        .foregroundStyle(isCurrent ? Color.primary : Palette.secondaryText)
-                                        .multilineTextAlignment(.center)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text("\(item.code) · \(L10n.t(String(item.titleZH.prefix(4)), item.titleEN))")
+                                        .font(.caption2.weight(selected.id == item.id ? .bold : .medium))
+                                        .foregroundStyle(selected.id == item.id ? Color.primary : Palette.secondaryText)
+                                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                                 }
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(item.code) \(item.title)")
-                            .accessibilityAddTraits(isCurrent ? .isSelected : [])
                         }
                     }
 
-                    let exportPoster = RenderedPoster(
-                        filename: useMonthSpread ? "moss-otto-month-\(resolvedMonth)" : "moss-otto-\(selected.code.lowercased())"
-                    ) {
-                        if useMonthSpread {
-                            let poster = MonthSpreadWallpaperPoster(
-                                month: resolvedMonth,
-                                babyName: babyName,
-                                monthTitle: monthTitle,
-                                format: format,
-                                night: eveningWarmth,
-                                showBookplate: showPlaque,
-                                flat: ArtStyle.current == .flat,
-                                targetSize: format.exportSize,
-                                isExport: true
-                            )
-                            let renderer = ImageRenderer(content: poster)
-                            renderer.scale = 3.0
-                            return renderer.uiImage
-                        } else {
-                            let poster = ActivityWallpaperPoster(
-                                plate: selected,
-                                format: format,
-                                eveningWarmth: eveningWarmth,
-                                showMuseumPlaque: showPlaque,
-                                targetSize: format.exportSize,
-                                maxPixel: 2400,
-                                isExport: true
-                            )
-                            let renderer = ImageRenderer(content: poster)
-                            renderer.scale = 3.0
-                            return renderer.uiImage
-                        }
+                    let exportPoster = RenderedPoster(filename: "moss-otto-\(selected.code.lowercased())") {
+                        let poster = ActivityWallpaperPoster(
+                            plate: selected,
+                            format: format,
+                            eveningWarmth: eveningWarmth,
+                            showMuseumPlaque: showPlaque,
+                            targetSize: format.exportSize,
+                            maxPixel: 2400,
+                            isExport: true
+                        )
+                        let renderer = ImageRenderer(content: poster)
+                        renderer.scale = 3.0
+                        return renderer.uiImage
                     }
 
                     ShareLink(
                         item: exportPoster,
                         preview: SharePreview(
-                            L10n.t("摸索台灯 · \(headerTitle)", "Moss & Otto · \(headerTitle)")
+                            L10n.t("摸索台灯 · \(selected.title)", "Moss & Otto · \(selected.title)")
                         )
                     ) {
                         Label(
-                            useMonthSpread
-                                ? L10n.t("带走这张月龄原画（保存或分享）", "Take This Month's Spread")
-                                : L10n.t("保存或分享超清原创壁纸", "Save or Share Original Wallpaper"),
+                            L10n.t("保存或分享超清壁纸 / 印画", "Save or Share High-Res Wallpaper"),
                             systemImage: "square.and.arrow.down"
                         )
                         .dsPill(.primary, height: LayoutSpec.ctaPrimaryHeight, fullWidth: true)
@@ -639,107 +411,13 @@ struct ActivityWallpaperSheet: View {
                 .padding(.bottom, 24)
             }
             .pageBackground(tone: accentColor)
-            .navigationTitle(L10n.t("壁纸画室", "Wallpaper Studio"))
+            .navigationTitle(L10n.t("藏画壁纸画室", "Wallpaper Atelier"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    DSIconButton(symbol: "xmark", accessibilityLabel: L10n.t("关闭", "Close"), visualSize: 32, dark: dark) {
-                        dismiss()
-                    }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t("关闭", "Close")) { dismiss() }
                 }
             }
         }
-    }
-}
-
-/// Collector-grade wallpaper composition built directly from the baby's unfolded `LivingMonthCoverStage` painting.
-private struct MonthSpreadWallpaperPoster: View {
-    let month: Int
-    let babyName: String
-    let monthTitle: String
-    let format: ActivityWallpaperFormat
-    let night: Bool
-    let showBookplate: Bool
-    let flat: Bool
-    let targetSize: CGSize
-    var isExport: Bool = false
-
-    var body: some View {
-        let w = targetSize.width
-        let h = targetSize.height
-        let paperTop = night ? Color(hex: 0x101733) : Color(hex: 0xFAF5EC)
-        let paperBot = night ? Color(hex: 0x1D2547) : Color(hex: 0xF3EAD9)
-
-        ZStack {
-            LinearGradient(colors: [paperTop, paperBot], startPoint: .top, endPoint: .bottom)
-
-            if format == .lockScreen {
-                VStack(spacing: h * 0.025) {
-                    Spacer(minLength: h * 0.25)
-                    LivingMonthCoverStage(
-                        month: month,
-                        dark: night,
-                        festive: false,
-                        posterPhase: LivingMonthCoverCatalog.script(for: month).posterPhase,
-                        interactive: false,
-                        compact: false,
-                        forceFlat: flat,
-                        exportSafe: true
-                    )
-                    .frame(width: w * 0.88, height: w * 0.66)
-                    .clipShape(RoundedRectangle(cornerRadius: w * 0.055, style: .continuous))
-                    .padding(w * 0.022)
-                    .background(
-                        RoundedRectangle(cornerRadius: w * 0.072, style: .continuous)
-                            .fill(night ? Color(hex: 0x202A4C) : Color(hex: 0xFFFDF9))
-                            .shadow(color: Color.black.opacity(night ? 0.36 : 0.10), radius: 14, y: 6)
-                    )
-
-                    if showBookplate {
-                        VStack(spacing: 3) {
-                            Text(L10n.t("\(babyName) · 第 \(month) 月", "\(babyName) · Month \(month)"))
-                                .font(.system(size: max(11, min(16, w * 0.04)), weight: .bold, design: .rounded))
-                                .foregroundStyle(night ? Color.white.opacity(0.88) : Color(hex: 0x2C2823))
-                                .lineLimit(1)
-                            Text(monthTitle)
-                                .font(.system(size: max(10, min(13, w * 0.032)), weight: .medium, design: .rounded))
-                                .foregroundStyle(night ? Color.white.opacity(0.66) : Color(hex: 0x696156))
-                                .lineLimit(1)
-                        }
-                        .dynamicTypeSize(.medium)
-                    }
-                    Spacer(minLength: h * 0.08)
-                }
-            } else {
-                ZStack(alignment: .bottomLeading) {
-                    LivingMonthCoverStage(
-                        month: month,
-                        dark: night,
-                        festive: false,
-                        posterPhase: LivingMonthCoverCatalog.script(for: month).posterPhase,
-                        interactive: false,
-                        compact: false,
-                        forceFlat: flat,
-                        exportSafe: true
-                    )
-                    .frame(width: w - 16, height: h - 16)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .padding(8)
-
-                    if showBookplate {
-                        Text(L10n.t("\(babyName) · 第 \(month) 月", "\(babyName) · Mo \(month)"))
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(night ? Color.white : Color(hex: 0x22201D))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill((night ? Color(hex: 0x161F3B) : Color(hex: 0xFFFDF9)).opacity(0.90)))
-                            .dynamicTypeSize(.medium)
-                            .padding(16)
-                    }
-                }
-            }
-        }
-        .frame(width: w, height: h)
-        .clipShape(RoundedRectangle(cornerRadius: isExport ? 0 : (w > 350 ? 28 : 16), style: .continuous))
     }
 }

@@ -16,11 +16,11 @@ struct LampScene: View {
     var pick: ((Kind) -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.scenePhase) private var scenePhase
     @State private var light = 0.0
     @State private var awake = false
     @State private var mossLook = CGPoint(x: 0.2, y: 0.5)
     @State private var mossLean = 0.0
+    @State private var reach = false
     @State private var delighted = false
     @State private var ottoLid: Double? = 0.85
     @State private var ottoLean = 0.0
@@ -46,14 +46,14 @@ struct LampScene: View {
                     Ellipse().fill(RadialGradient(colors: [Palette.amber.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: (c == .moss ? ms : os) * 0.5))
                         .frame(width: (c == .moss ? ms : os) * 1.1, height: 22)
                         .position(x: c == .moss ? mossX : ottoX, y: deskY + 9)
-                        .animation((reduce || Perf.still) ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: chosen)
+                        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: chosen)
                 }
                 companion(.moss, size: ms, at: CGPoint(x: mossX, y: mossTop + ms / 2))
                 companion(.otto, size: os, at: CGPoint(x: ottoX, y: ottoTop + os / 2))
             }
         }
         .clipped()
-        .task(id: "\(play)-\(scenePhase == .active)") { await run() }
+        .task(id: play) { await run() }
         .onChange(of: lookDown) { _, _ in settleLooks() }
         .onChange(of: chosen) { _, _ in settleLooks() }
     }
@@ -157,18 +157,18 @@ struct LampScene: View {
     // MARK: the four seconds
 
     private func run() async {
-        guard play, !reduce, !Perf.still, !played, scenePhase == .active else {
+        guard play, !reduce, !played else {
             finalFrame()
             return
         }
         played = true
         light = 0; awake = false
-        mossLook = CGPoint(x: 0.2, y: 0.5); mossLean = 0; delighted = false
+        mossLook = CGPoint(x: 0.2, y: 0.5); mossLean = 0; reach = false; delighted = false
         ottoLid = 0.85; ottoLean = 0; ottoLook = CGPoint(x: -0.6, y: 0.5); wobble = 0
 
         func wait(_ ms: Int) async -> Bool {
             try? await Task.sleep(for: .milliseconds(ms))
-            return !Task.isCancelled && scenePhase == .active
+            return !Task.isCancelled
         }
         guard await wait(450) else { finalFrame(); return }
         ottoLid = nil                                                     // Otto opens his eye, slowly
@@ -180,7 +180,7 @@ struct LampScene: View {
         guard await wait(MascotStyle.moss.glanceMs + 40) else { finalFrame(); return }
         mossLook = CGPoint(x: 0.95, y: 0.55); ottoLook = CGPoint(x: -0.9, y: 0.7)   // two quick looks at the rings
         guard await wait(500) else { finalFrame(); return }
-        mossLean = MascotStyle.moss.tiltDegrees                           // leans in and touches
+        mossLean = MascotStyle.moss.tiltDegrees; reach = true            // leans in and touches
         guard await wait(260) else { finalFrame(); return }
         for a in [9.0, -6, 3.5, -1.5, 0] {
             wobble = a
@@ -188,7 +188,7 @@ struct LampScene: View {
         }     // the top ring wobbles
         ottoLean = -MascotStyle.otto.tiltDegrees                          // Otto leans gently with the lamp
         guard await wait(520) else { finalFrame(); return }
-        mossLean = 0
+        reach = false; mossLean = 0
         delighted = true; mossLook = CGPoint(x: 0.95, y: -0.2)            // turns to Otto, delighted
         guard await wait(450) else { finalFrame(); return }
         ottoLook = CGPoint(x: -0.95, y: 0.1); ottoLid = 1                 // one slow blink back
@@ -200,7 +200,7 @@ struct LampScene: View {
     }
 
     private func finalFrame() {
-        light = 1; awake = true; ottoLid = nil; mossLean = 0; ottoLean = 0; wobble = 0; delighted = false
+        light = 1; awake = true; ottoLid = nil; reach = false; mossLean = 0; delighted = false
         settleLooks()
     }
 

@@ -217,6 +217,7 @@ struct FirstSheet: View {
             }
         }
         .presentationDetents([.large])
+        .sensoryFeedback(.success, trigger: cheers)
         .onAppear {
             failed = false
             voiceController.clearError()
@@ -717,7 +718,7 @@ struct FirstsView: View {
         let photoEntries = FirstsStudioMetrics.photoEntries(in: j.firsts)
         let voiceCount = FirstVoiceStore.count(in: j.firsts.map(\.id))
         let who = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
-        let ageStr = app.age != nil ? app.displayAgeText() : ""
+        let ageStr = app.age.map { L10n.ageText($0) } ?? ""
         let photoMap = Dictionary(photoEntries.map { ($0.first.id, $0.image) }, uniquingKeysWith: { first, _ in first })
         let posterItem = RenderedPoster {
             let poster = FirstsPrintPoster(
@@ -786,22 +787,13 @@ struct FirstsView: View {
         .toolbar {
             if !j.firsts.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if app.consented {
-                        ShareLink(
-                            item: posterItem,
-                            preview: SharePreview(L10n.t("\(who) · 第一次纪念手账", "\(who) · Firsts Keepsake"))
-                        ) {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .accessibilityLabel(L10n.t("分享第一次纪念长卷", "Share Firsts keepsake print"))
-                    } else {
-                        Button {
-                            _ = app.mayKeep()
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                        .accessibilityLabel(L10n.t("分享第一次纪念长卷", "Share Firsts keepsake print"))
+                    ShareLink(
+                        item: posterItem,
+                        preview: SharePreview(L10n.t("\(who) · 第一次纪念手账", "\(who) · Firsts Keepsake"))
+                    ) {
+                        Image(systemName: "square.and.arrow.up")
                     }
+                    .accessibilityLabel(L10n.t("分享第一次纪念长卷", "Share Firsts keepsake print"))
                 }
             }
         }
@@ -865,8 +857,8 @@ struct FirstsView: View {
                     .fixedSize(horizontal: true, vertical: false)
                 Text(L10n.t("个第一次", j.firsts.count == 1 ? "first" : "firsts"))
                     .font(.headline)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             if photoCount > 0 || voiceCount > 0 {
                 WrapLayout(spacing: 6) {
@@ -876,8 +868,8 @@ struct FirstsView: View {
                             systemImage: "photo.fill"
                         )
                         .font(.caption2.weight(.bold))
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.bead))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -889,8 +881,8 @@ struct FirstsView: View {
                             systemImage: "waveform"
                         )
                         .font(.caption2.weight(.bold))
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundStyle(dark ? Crayon.tangerine : Crayon.ink(Crayon.tangerine))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -911,8 +903,7 @@ struct FirstsView: View {
                         Text(prefix + title)
                             .font(.footnote)
                             .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
                             .truncationMode(.tail)
                         Text(dayText)
                             .font(.caption)

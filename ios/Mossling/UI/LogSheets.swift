@@ -27,33 +27,14 @@ enum CareEntryHelpers {
         return Array(result.prefix(max(staples.count, 8)))
     }
 
-    /// Shifts an entry start (and preserves its timed duration when `end != nil`), clamping safely to `<= now` without shrinking duration.
+    /// Shifts an entry start (and preserves its timed duration when `end != nil`), clamping safely to `<= now`.
     static func shiftStart(startMs: Double, endMs: Double?, byMinutes deltaMin: Int, nowMs: Double) -> (start: Double, end: Double?) {
-        shiftStart(startMs: startMs, endMs: endMs, toStartMs: startMs + Double(deltaMin) * 60_000, nowMs: nowMs)
-    }
-
-    /// Moves an entry start to `targetStartMs` while preserving its timed duration (`end - start`) and clamping safely to `<= now`.
-    static func shiftStart(startMs: Double, endMs: Double?, toStartMs targetStartMs: Double, nowMs: Double) -> (start: Double, end: Double?) {
-        guard let endMs else {
-            return (min(nowMs, max(0, targetStartMs)), nil)
-        }
+        let deltaMs = Double(deltaMin) * 60_000
+        let clampedStart = min(nowMs, max(0, startMs + deltaMs))
+        guard let endMs else { return (clampedStart, nil) }
         let dur = max(60_000, endMs - startMs)
-        let maxStart = max(0, nowMs - dur)
-        let clampedStart = min(maxStart, max(0, targetStartMs))
-        let clampedEnd = min(nowMs, clampedStart + dur)
+        let clampedEnd = min(nowMs, max(clampedStart + 60_000, clampedStart + dur))
         return (clampedStart, clampedEnd)
-    }
-
-    /// Clamps any encoded `paused:<ms>` segment in `detail` so paused time never exceeds the timed span.
-    static func clampPausedDetail(_ detail: String?, maxSpanMs: Double) -> String? {
-        guard let detail, !detail.isEmpty else { return detail }
-        let kept = detail.split(separator: ";").compactMap { part -> String? in
-            guard part.hasPrefix("paused:") else { return String(part) }
-            guard let ms = Double(part.dropFirst(7)), ms.isFinite, ms > 0 else { return nil }
-            let clamped = min(ms, max(0, maxSpanMs))
-            return clamped > 0 ? "paused:\(Int64(clamped.rounded()))" : nil
-        }
-        return kept.isEmpty ? nil : kept.joined(separator: ";")
     }
 
     static func temperatureStatus(tenthsC: Int) -> (label: String, tint: Color, isFever: Bool) {
@@ -76,7 +57,6 @@ struct AskSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.lamp) private var lamp
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let type: String
     /// Opened from a past day's page: the time starts on that day (noon), not now.
     var on: Date? = nil
@@ -115,9 +95,9 @@ struct AskSheet: View {
         }
         .presentationDetents([.large])
         .localConsentSheet()
-        .calmSensoryFeedback(.success, trigger: saved)
+        .sensoryFeedback(.success, trigger: saved)
         .onAppear { if let on { ago = nil; when = on } }
-        .onAppear { if type == LogType.bottle, let b = j.logs.first(where: { $0.type == LogType.bottle }) { if let a = b.amount { ml = max(5, min(300, Double(a))) }; if let d = b.detail, ["breastmilk", "formula"].contains(d) { milk = d } } }
+        .onAppear { if type == LogType.bottle, let b = j.logs.first(where: { $0.type == LogType.bottle }) { if let a = b.amount { ml = Double(a) }; if let d = b.detail, ["breastmilk", "formula"].contains(d) { milk = d } } }
     }
 
     @ViewBuilder private var when_: some View {
@@ -129,17 +109,11 @@ struct AskSheet: View {
         let dark = lamp || scheme == .dark
         switch type {
         case LogType.bottle:
-            let choiceLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 12))
-            choiceLayout {
+            HStack(spacing: 12) {
                 ChoiceTile(sticker: "ic_heart_fill.webp", symbol: "heart.fill", title: L10n.t("母乳", "Breast milk"), on: milk == "breastmilk", tint: Crayon.pink, height: 78) { withAnimation(.snappy) { milk = "breastmilk" } }
                 ChoiceTile(sticker: "ic_waterbottle_fill.webp", symbol: "waterbottle.fill", title: L10n.t("配方奶", "Formula"), on: milk == "formula", tint: Crayon.peach, height: 78) { withAnimation(.snappy) { milk = "formula" } }
             }
-            let bottleLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
-            bottleLayout {
+            HStack(alignment: .center, spacing: 16) {
                 LevelGauge(vessel: .bottle, value: $ml, range: 5...300, step: 5, marks: [60, 120, 180, 240, 300], label: { "\(Int($0))" },
                            tint: c, liquid: milk == "breastmilk" ? Color(hex: 0xFFF6E2) : Color(hex: 0xF6E2BC))
                     .frame(width: 112, height: 252)
@@ -157,12 +131,9 @@ struct AskSheet: View {
             .printCard(radius: Radius.card, fill: dark ? Palette.lampCard : Palette.card)
         case LogType.diaper:
             Text(L10n.t("点一下即记下", "Tap one to log")).font(.subheadline).foregroundStyle(Palette.secondaryText)
-            let diaperLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 10))
-            diaperLayout {
+            HStack(spacing: 10) {
                 ForEach([("wet", L10n.t("湿", "Wet"), "drop.halffull", "ic_drop_halffull.webp"), ("dirty", L10n.t("便", "Dirty"), "circle.fill", "ic_diaper_dirty.webp"), ("both", L10n.t("都有", "Both"), "circle.lefthalf.filled", "ic_diaper_both.webp")], id: \.0) { k, t, sym, art in
-                    ChoiceTile(sticker: art, symbol: sym, title: t, on: chosen == k, tint: c, height: dynamicTypeSize.isAccessibilitySize ? 72 : 116) {
+                    ChoiceTile(sticker: art, symbol: sym, title: t, on: chosen == k, tint: c, height: 116) {
                         guard app.mayKeep(), chosen == nil else { return }
                         withAnimation(.snappy) { chosen = k }
                         if j.record(LogEntry(type: LogType.diaper, start: ms(at), detail: k)) {
@@ -174,10 +145,7 @@ struct AskSheet: View {
             }
         case LogType.temp:
             let status = CareEntryHelpers.temperatureStatus(tenthsC: temp)
-            let tempLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
-            tempLayout {
+            HStack(alignment: .center, spacing: 16) {
                 LevelGauge(vessel: .thermometer, value: tempC, range: 34...42.5, step: 0.1, marks: [35, 36, 37, 38, 39, 40, 41, 42], label: { "\(Int($0))" },
                            tint: Crayon.tangerine, alarm: 38)
                     .frame(width: 96, height: 268)
@@ -257,7 +225,7 @@ struct AskSheet: View {
         case LogType.bottle: return (true, { j.record(LogEntry(type: LogType.bottle, start: ms(at), amount: Int(ml), detail: milk)) })
         case LogType.temp: return (true, { j.record(LogEntry(type: LogType.temp, start: ms(at), amount: temp)) })
         default:
-            return (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || type == LogType.solid, {
+            return (!text.trimmingCharacters(in: .whitespaces).isEmpty || type == LogType.solid, {
                 typing = false
                 return j.record(LogEntry(type: type, start: ms(at), detail: text.trimmingCharacters(in: .whitespacesAndNewlines)))
             })
@@ -340,7 +308,6 @@ struct EntrySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.lamp) private var lamp
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State var entry: LogEntry
     @State private var failed = false
     @State private var saved = 0
@@ -362,23 +329,10 @@ struct EntrySheet: View {
         TactileEngine.shared.beadClick()
         var p = parts; p[sel] = entry; parts = p; sel = i; entry = p[i]
     }
-    private var canSave: Bool {
-        if entry.type == LogType.medicine || entry.type == LogType.note {
-            return !(entry.detail ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-        return true
-    }
-
     private func save() -> Bool {
-        guard canSave else { return false }
-        var toSave = entry
-        if !whole && (toSave.type == LogType.solid || toSave.type == LogType.medicine || toSave.type == LogType.note) {
-            let trimmed = (toSave.detail ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            toSave.detail = trimmed.isEmpty ? nil : trimmed
-        }
-        if isNew { return j.record(toSave) }
+        if isNew { return j.record(entry) }
         // nothing changed: nothing written, nothing said
-        if !whole { return toSave == original.first ? true : j.update([toSave]) }
+        if !whole { return entry == original.first ? true : j.update([entry]) }
         // the sides of one feed are written together: all or none, with one 撤销
         let changed: [LogEntry] = zip(current, original).filter { $0.0 != $0.1 }.map(\.0)
         return changed.isEmpty ? true : j.update(changed, feed: true)
@@ -431,10 +385,7 @@ struct EntrySheet: View {
                     }
 
                     if whole {
-                        let partLayout = dynamicTypeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(spacing: 10))
-                            : AnyLayout(HStackLayout(spacing: 10))
-                        partLayout {
+                        HStack(spacing: 10) {
                             ForEach(parts.indices, id: \.self) { i in
                                 let part = current[i]
                                 let active = sel == i
@@ -501,7 +452,6 @@ struct EntrySheet: View {
                     Text(L10n.t("保存", "Save")).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.vinyl(c, prominent: true, large: true))
-                .disabled(!canSave)
                 .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 6)
             }
             .pageBackground(tone: c)
@@ -512,7 +462,7 @@ struct EntrySheet: View {
             }
         }
         .localConsentSheet()
-        .calmSensoryFeedback(.success, trigger: saved)
+        .sensoryFeedback(.success, trigger: saved)
     }
 
     @ViewBuilder private func timeCard(color: Color, cardFill: Color, dark: Bool) -> some View {
@@ -532,22 +482,14 @@ struct EntrySheet: View {
             }
 
             DatePicker(entry.end != nil ? L10n.t("开始", "Start") : L10n.t("时刻", "At"), selection: Binding(get: { min(entry.startDate, now) }, set: { d in
-                let nowMs = ms(Date())
-                let shifted = CareEntryHelpers.shiftStart(startMs: entry.start, endMs: entry.end, toStartMs: ms(d), nowMs: nowMs)
-                entry.start = shifted.start
-                entry.end = shifted.end
-                if let e = entry.end {
-                    entry.detail = CareEntryHelpers.clampPausedDetail(entry.detail, maxSpanMs: max(0, e - entry.start))
-                }
+                let delta = ms(d) - entry.start
+                entry.start = ms(d)
+                if let e = entry.end { entry.end = min(ms(Date()), max(entry.start + 60_000, e + delta)) }
             }), in: ...now, displayedComponents: [.date, .hourAndMinute])
 
             if let e = entry.endDate {
                 let endLower = min(entry.startDate, now)
-                DatePicker(L10n.t("结束", "End"), selection: Binding(get: { min(max(e, endLower), now) }, set: { d in
-                    let clampedEnd = min(ms(Date()), max(entry.start + 60_000, ms(d)))
-                    entry.end = clampedEnd
-                    entry.detail = CareEntryHelpers.clampPausedDetail(entry.detail, maxSpanMs: max(0, clampedEnd - entry.start))
-                }),
+                DatePicker(L10n.t("结束", "End"), selection: Binding(get: { min(max(e, endLower), now) }, set: { entry.end = max(entry.start + 60_000, ms($0)) }),
                            in: endLower...now, displayedComponents: [.date, .hourAndMinute])
             }
 
@@ -559,9 +501,6 @@ struct EntrySheet: View {
                         withAnimation(.snappy) {
                             entry.start = shifted.start
                             entry.end = shifted.end
-                            if let e = entry.end {
-                                entry.detail = CareEntryHelpers.clampPausedDetail(entry.detail, maxSpanMs: max(0, e - entry.start))
-                            }
                         }
                     } label: {
                         Text(label)
@@ -581,10 +520,7 @@ struct EntrySheet: View {
         switch entry.type {
         case LogType.bottle:
             VStack(alignment: .leading, spacing: 14) {
-                let milkChoiceLayout = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(spacing: 10))
-                    : AnyLayout(HStackLayout(spacing: 12))
-                milkChoiceLayout {
+                HStack(spacing: 12) {
                     ChoiceTile(sticker: "ic_heart_fill.webp", symbol: "heart.fill", title: L10n.t("母乳", "Breast milk"), on: entry.detail == "breastmilk", tint: Crayon.pink, height: 74) {
                         TactileEngine.shared.beadClick()
                         withAnimation(.snappy) { entry.detail = entry.detail == "breastmilk" ? nil : "breastmilk" }
@@ -595,10 +531,7 @@ struct EntrySheet: View {
                     }
                 }
                 let amount = Binding<Double>(get: { Double(entry.amount ?? 120) }, set: { entry.amount = Int($0) })
-                let bottleLayout = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-                    : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
-                bottleLayout {
+                HStack(spacing: 16) {
                     LevelGauge(vessel: .bottle, value: amount, range: 5...300, step: 5, marks: [60, 120, 180, 240, 300], label: { "\(Int($0))" },
                                tint: color, liquid: entry.detail == "breastmilk" ? Color(hex: 0xFFF6E2) : Color(hex: 0xF6E2BC))
                         .frame(width: 96, height: 210)
@@ -612,10 +545,7 @@ struct EntrySheet: View {
             .padding(16)
             .printCard(radius: Radius.card, fill: cardFill)
         case LogType.nurse:
-            let nurseSideLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 10))
-            nurseSideLayout {
+            HStack(spacing: 10) {
                 ForEach([("l", L10n.t("左侧", "Left")), ("r", L10n.t("右侧", "Right"))], id: \.0) { k, t in
                     ChoiceTile(sticker: nil, symbol: k == "l" ? "arrow.left.circle.fill" : "arrow.right.circle.fill", title: t, on: (entry.side ?? "l") == k, tint: color, height: 78) {
                         TactileEngine.shared.beadClick()
@@ -625,12 +555,9 @@ struct EntrySheet: View {
                 }
             }
         case LogType.diaper:
-            let diaperEditLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 10))
-                : AnyLayout(HStackLayout(spacing: 10))
-            diaperEditLayout {
+            HStack(spacing: 10) {
                 ForEach([("wet", L10n.t("湿", "Wet"), "drop.halffull", "ic_drop_halffull.webp"), ("dirty", L10n.t("便", "Dirty"), "circle.fill", "ic_diaper_dirty.webp"), ("both", L10n.t("都有", "Both"), "circle.lefthalf.filled", "ic_diaper_both.webp")], id: \.0) { k, t, sym, art in
-                    ChoiceTile(sticker: art, symbol: sym, title: t, on: (entry.detail ?? "wet") == k, tint: color, height: dynamicTypeSize.isAccessibilitySize ? 72 : 98) {
+                    ChoiceTile(sticker: art, symbol: sym, title: t, on: (entry.detail ?? "wet") == k, tint: color, height: 98) {
                         TactileEngine.shared.beadClick()
                         withAnimation(.snappy) { entry.detail = k }
                     }
@@ -640,10 +567,7 @@ struct EntrySheet: View {
             let tenths = entry.amount ?? 368
             let t = Binding<Double>(get: { Double(tenths) / 10 }, set: { entry.amount = Int(($0 * 10).rounded()) })
             let status = CareEntryHelpers.temperatureStatus(tenthsC: tenths)
-            let tempLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
-            tempLayout {
+            HStack(spacing: 16) {
                 LevelGauge(vessel: .thermometer, value: t, range: 34...42.5, step: 0.1, marks: [35, 36, 37, 38, 39, 40, 41, 42], label: { "\(Int($0))" }, tint: Crayon.tangerine, alarm: 38)
                     .frame(width: 88, height: 224)
                 VStack(alignment: .leading, spacing: 10) {
@@ -691,13 +615,7 @@ struct EntrySheet: View {
             entry.side = nil
             if LogType.timed.contains(t) {
                 if entry.end == nil {
-                    let nowMs = JournalFile.now()
-                    if entry.start + 20 * 60_000 > nowMs {
-                        entry.start = max(0, nowMs - 20 * 60_000)
-                        entry.end = nowMs
-                    } else {
-                        entry.end = entry.start + 20 * 60_000
-                    }
+                    entry.end = min(JournalFile.now(), entry.start + 20 * 60_000)
                 }
                 if t == LogType.nurse {
                     entry.side = "l"
@@ -746,7 +664,7 @@ enum MeasureParser {
         }
         let converted = v > 300
         let kg = converted ? v / 1000.0 : v
-        guard (0.4...30.0).contains(kg) else {
+        guard (1.0...30.0).contains(kg) else {
             return WeightParse(grams: nil, convertedFromGrams: false, invalid: true)
         }
         return WeightParse(grams: Int((kg * 1000.0).rounded()), convertedFromGrams: converted, invalid: false)
@@ -755,7 +673,7 @@ enum MeasureParser {
     static func parseLengthMm(_ raw: String) -> MetricParse {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return MetricParse(mm: nil, invalid: false) }
-        guard let v = normalizedDouble(trimmed), v.isFinite, (22.0...120.0).contains(v) else {
+        guard let v = normalizedDouble(trimmed), v.isFinite, (35.0...120.0).contains(v) else {
             return MetricParse(mm: nil, invalid: true)
         }
         return MetricParse(mm: Int((v * 10.0).rounded()), invalid: false)
@@ -764,7 +682,7 @@ enum MeasureParser {
     static func parseHeadMm(_ raw: String) -> MetricParse {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return MetricParse(mm: nil, invalid: false) }
-        guard let v = normalizedDouble(trimmed), v.isFinite, (18.0...60.0).contains(v) else {
+        guard let v = normalizedDouble(trimmed), v.isFinite, (25.0...60.0).contains(v) else {
             return MetricParse(mm: nil, invalid: true)
         }
         return MetricParse(mm: Int((v * 10.0).rounded()), invalid: false)
@@ -826,7 +744,6 @@ struct MeasureSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.lamp) private var lamp
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     let measure: Measure
@@ -865,13 +782,13 @@ struct MeasureSheet: View {
                         indicator: .weight,
                         text: $w,
                         parsedValue: wg.map { Double($0) / 1000.0 },
-                        range: 0.4...30.0,
+                        range: 1.0...30.0,
                         nudgeStep: 0.05,
                         rulerStep: 0.05,
                         majorTick: 5.0,
                         minorTick: 1.0,
                         noteText: weightParsed.invalid
-                            ? L10n.t("体重请在 0.4–30 千克之间", "Weight must be between 0.4 and 30 kg")
+                            ? L10n.t("体重请在 1–30 千克之间", "Weight must be between 1 and 30 kg")
                             : (weightParsed.convertedFromGrams && wg != nil
                                 ? L10n.t("已按克换算为 ", "Converted from grams: ") + String(format: "%.2f", Double(wg!) / 1000.0) + L10n.t(" 千克", " kg")
                                 : L10n.t("拖动标尺粗调，或点数字精确输入（如 7.85）", "Drag the wooden ruler or tap numerals for exact input (e.g. 7.85)")),
@@ -887,13 +804,13 @@ struct MeasureSheet: View {
                         indicator: .length,
                         text: $l,
                         parsedValue: lm.map { Double($0) / 10.0 },
-                        range: 22.0...120.0,
+                        range: 35.0...120.0,
                         nudgeStep: 0.1,
                         rulerStep: 0.5,
                         majorTick: 10.0,
                         minorTick: 2.0,
                         noteText: lengthParsed.invalid
-                            ? L10n.t("身长请在 22–120 厘米之间", "Length must be between 22 and 120 cm")
+                            ? L10n.t("身长请在 35–120 厘米之间", "Length must be between 35 and 120 cm")
                             : L10n.t("精确到 0.1 厘米；2 岁前躺着量身长", "To 0.1 cm; measure lying down under age 2"),
                         isError: lengthParsed.invalid,
                         previousValue: MeasureParser.previousValue(for: .length, excluding: measure.id, before: dayNoonMs, in: j.measures),
@@ -907,13 +824,13 @@ struct MeasureSheet: View {
                         indicator: .head,
                         text: $h,
                         parsedValue: hm.map { Double($0) / 10.0 },
-                        range: 18.0...60.0,
+                        range: 25.0...60.0,
                         nudgeStep: 0.1,
                         rulerStep: 0.2,
                         majorTick: 5.0,
                         minorTick: 1.0,
                         noteText: headParsed.invalid
-                            ? L10n.t("头围请在 18–60 厘米之间", "Head circumference must be between 18 and 60 cm")
+                            ? L10n.t("头围请在 25–60 厘米之间", "Head circumference must be between 25 and 60 cm")
                             : L10n.t("经眉上缘与后脑最突出处绕量", "Above eyebrows around the widest back of head"),
                         isError: headParsed.invalid,
                         previousValue: MeasureParser.previousValue(for: .head, excluding: measure.id, before: dayNoonMs, in: j.measures),
@@ -984,8 +901,7 @@ struct MeasureSheet: View {
             }
         }
         .onAppear {
-            let endOfToday = Day.today.plus(days: 1).date.addingTimeInterval(-1)
-            day = min(endOfToday, Date(timeIntervalSince1970: measure.at / 1000))
+            day = Date(timeIntervalSince1970: measure.at / 1000)
             w = measure.weightG.map { String(format: "%.2f", Double($0) / 1000) } ?? ""
             l = measure.lengthMm.map { String(format: "%.1f", Double($0) / 10) } ?? ""
             h = measure.headMm.map { String(format: "%.1f", Double($0) / 10) } ?? ""
@@ -1009,9 +925,9 @@ struct MeasureSheet: View {
                 }
             }
             Spacer(minLength: 8)
-            let endOfToday = Day.today.plus(days: 1).date.addingTimeInterval(-1)
-            let lower = min(app.birth?.date ?? .distantPast, endOfToday)
-            DatePicker(L10n.t("日期", "Date"), selection: $day, in: lower...endOfToday, displayedComponents: .date)
+            let now = Date()
+            let lower = min(app.birth?.date ?? .distantPast, now)
+            DatePicker(L10n.t("日期", "Date"), selection: $day, in: lower...now, displayedComponents: .date)
                 .labelsHidden()
         }
         .padding(.horizontal, 14)
@@ -1088,11 +1004,8 @@ private struct MeasureScaleCard: View {
                 }
             }
 
-            // Direct Numeral Input + Nudge Controls (stacks in AX)
-            let inputLayout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
-            inputLayout {
+            // Direct Numeral Input + Nudge Controls
+            HStack(alignment: .center, spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     TextField("—", text: $text)
                         .keyboardType(.decimalPad)
@@ -1100,7 +1013,7 @@ private struct MeasureScaleCard: View {
                         .font(Typeface.numerals(30, relativeTo: .title, weight: .bold))
                         .foregroundStyle(isError ? Palette.danger : (parsedValue != nil ? (dark ? Palette.lampInk : Crayon.ink(tint)) : Palette.secondaryText))
                         .multilineTextAlignment(.leading)
-                        .frame(minWidth: 74, maxWidth: typeSize.isAccessibilitySize ? .infinity : 112)
+                        .frame(minWidth: 74, maxWidth: 112)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(
@@ -1117,7 +1030,7 @@ private struct MeasureScaleCard: View {
                         .fixedSize()
                 }
 
-                if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
 
                 HStack(spacing: 8) {
                     nudgeButton("minus", -nudgeStep)

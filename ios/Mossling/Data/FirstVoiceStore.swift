@@ -335,11 +335,8 @@ final class FirstVoiceController {
     }
 
     private func deactivateSessionIfIdle() {
-        guard !SoundscapeEngine.shared.ownsPlaybackSession,
-              !ToyboxAudioEngine.shared.ownsPlaybackSession,
-              SpeechReader.activeReader?.isSpeaking != true else { return }
+        guard !SoundscapeEngine.shared.hasActiveEngine && !ToyboxAudioEngine.shared.isPlaying else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        EarSafeVolumeMonitor.refreshActiveMonitors()
     }
 
     func clearError() {
@@ -351,11 +348,10 @@ final class FirstVoiceController {
             stopPlayback()
             return
         }
-        stopAll(deactivateSession: false)
+        stopAll()
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
-        ToyboxAudioEngine.shared.stop(deactivateSession: false)
-        SpeechReader.activeReader?.stop(deactivateSession: false)
-        TactileEngine.shared.stopAudioForSessionHandoff()
+        ToyboxAudioEngine.shared.stop()
+        SpeechReader.activeReader?.stop()
         errorMessage = nil
         do {
             let session = AVAudioSession.sharedInstance()
@@ -388,7 +384,7 @@ final class FirstVoiceController {
         recordingGeneration &+= 1
         let expectedGen = recordingGeneration
 
-        stopPlayback(deactivateSession: false)
+        stopPlayback()
         errorMessage = nil
         permissionDenied = false
         lastAutoStoppedURL = nil
@@ -396,18 +392,13 @@ final class FirstVoiceController {
         let granted = await requestMicPermission()
         guard granted else {
             permissionDenied = true
-            deactivateSessionIfIdle()
             return nil
         }
-        guard recordingGeneration == expectedGen else {
-            deactivateSessionIfIdle()
-            return nil
-        }
+        guard recordingGeneration == expectedGen else { return nil }
 
         SoundscapeEngine.shared.stopImmediately(deactivateSession: false)
-        ToyboxAudioEngine.shared.stop(deactivateSession: false)
-        SpeechReader.activeReader?.stop(deactivateSession: false)
-        TactileEngine.shared.stopAudioForSessionHandoff()
+        ToyboxAudioEngine.shared.stop()
+        SpeechReader.activeReader?.stop()
         discardTemp(activeTempURL)
 
         let tempURL = FileManager.default.temporaryDirectory
@@ -429,7 +420,6 @@ final class FirstVoiceController {
             rec.isMeteringEnabled = true
             rec.prepareToRecord()
             guard rec.record(forDuration: FirstVoiceWaveform.maxDuration) else {
-                discardTemp(tempURL)
                 deactivateSessionIfIdle()
                 errorMessage = L10n.t("未能启动麦克风录音。", "Could not start microphone recording.")
                 return nil
@@ -445,7 +435,6 @@ final class FirstVoiceController {
             startRecordTimer()
             return tempURL
         } catch {
-            discardTemp(tempURL)
             deactivateSessionIfIdle()
             errorMessage = L10n.t("未能启动麦克风录音。", "Could not start microphone recording.")
             return nil
@@ -465,7 +454,7 @@ final class FirstVoiceController {
         return url
     }
 
-    func stopPlayback(deactivateSession: Bool = true) {
+    func stopPlayback() {
         let hadPlayer = (player != nil || playingID != nil)
         player?.delegate = nil
         player?.stop()
@@ -474,13 +463,13 @@ final class FirstVoiceController {
         playProgress = 0
         if !isRecording {
             stopTimer()
-            if deactivateSession && hadPlayer {
+            if hadPlayer {
                 deactivateSessionIfIdle()
             }
         }
     }
 
-    func stopAll(deactivateSession: Bool = true) {
+    func stopAll() {
         recordingGeneration &+= 1
         let hadAudio = isRecording || recorder != nil || player != nil || playingID != nil
         recorder?.delegate = nil
@@ -495,7 +484,7 @@ final class FirstVoiceController {
         playingID = nil
         playProgress = 0
         stopTimer()
-        if deactivateSession && hadAudio {
+        if hadAudio {
             deactivateSessionIfIdle()
         }
     }

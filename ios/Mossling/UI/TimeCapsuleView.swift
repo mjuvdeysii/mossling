@@ -64,7 +64,6 @@ struct TimeCapsuleListView: View {
                         )
                         ForEach(ready) { item in
                             EnvelopeCard(capsule: item, today: app.today, dark: dark) {
-                                guard app.mayKeep() else { return }
                                 TactileEngine.shared.pageTurn()
                                 selectedCapsule = item
                             }
@@ -90,8 +89,7 @@ struct TimeCapsuleListView: View {
                             detail: L10n.t("\(opened.count) 封", "\(opened.count)")
                         )
                         ForEach(opened) { item in
-                            OpenedLetterCard(capsule: item, dark: dark, consented: app.consented) {
-                                guard app.mayKeep() else { return }
+                            OpenedLetterCard(capsule: item, dark: dark) {
                                 TactileEngine.shared.pageTurn()
                                 selectedCapsule = item
                             }
@@ -426,7 +424,6 @@ private struct EnvelopeCard: View {
     let today: Day
     let dark: Bool
     let tap: () -> Void
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let locked = capsule.isLocked(on: today)
@@ -467,8 +464,7 @@ private struct EnvelopeCard: View {
                             )
                             .font(.caption)
                             .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(type.isAccessibilitySize ? nil : 1)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
                             .minimumScaleFactor(0.85)
                         }
                         Spacer(minLength: 4)
@@ -516,9 +512,7 @@ private struct EnvelopeCard: View {
 private struct OpenedLetterCard: View {
     let capsule: TimeCapsule
     let dark: Bool
-    var consented: Bool = true
     let tap: () -> Void
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         Button(action: tap) {
@@ -529,8 +523,7 @@ private struct OpenedLetterCard: View {
                         Text(capsule.title)
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
-                            .lineLimit(type.isAccessibilitySize ? nil : 1)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(1)
                         Text(
                             capsule.writtenAgeLabel.isEmpty
                                 ? capsule.writtenDay.ymd
@@ -548,7 +541,7 @@ private struct OpenedLetterCard: View {
                         .background(Capsule().fill(Palette.accent.opacity(0.14)))
                 }
 
-                Text(consented ? capsule.body : L10n.t("同意本地保存后可展开信笺正文", "Agree to local storage to read letter"))
+                Text(capsule.body)
                     .font(.footnote)
                     .foregroundStyle(Palette.secondaryText)
                     .lineLimit(2)
@@ -569,7 +562,6 @@ struct CapsuleComposeSheet: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.requestReview) private var requestReview
 
     let store: CapsuleStore
@@ -650,10 +642,7 @@ struct CapsuleComposeSheet: View {
                         Text(L10n.t("选一枚火漆印章", "Choose a Wax Seal"))
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(Palette.secondaryText)
-                        let sealCols = type.isAccessibilitySize
-                            ? [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-                            : Array(repeating: GridItem(.flexible(), spacing: 10), count: CapsuleSeal.allCases.count)
-                        LazyVGrid(columns: sealCols, spacing: 10) {
+                        HStack(spacing: 12) {
                             ForEach(CapsuleSeal.allCases) { item in
                                 let picked = seal == item
                                 Button {
@@ -671,9 +660,8 @@ struct CapsuleComposeSheet: View {
                                         Text(item.title)
                                             .font(.caption2.weight(picked ? .bold : .medium))
                                             .foregroundStyle(picked ? .primary : Palette.secondaryText)
-                                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                                            .lineLimit(1)
                                             .minimumScaleFactor(0.8)
-                                            .multilineTextAlignment(.center)
                                     }
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 6)
@@ -874,26 +862,9 @@ struct CapsuleReadSheet: View {
             ScrollView {
                 VStack(spacing: 18) {
                     if actionFailed { SaveFailed() }
-                    if isOpened && app.consented {
+                    if isOpened {
                         stationeryPage(capsule: liveCapsule, dark: dark)
                             .transition(reduce ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
-                    } else if isOpened {
-                        VStack(spacing: 12) {
-                            Image(systemName: "lock.shield")
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(Palette.accent)
-                            Text(L10n.t("同意本地保存后即可查看与分享这封时光信笺。", "Agree to local storage to read and share this Time Capsule letter."))
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.secondaryText)
-                                .multilineTextAlignment(.center)
-                            Button(L10n.t("继续查看", "Continue")) {
-                                _ = app.mayKeep()
-                            }
-                            .buttonStyle(.vinyl(Palette.accentFill, prominent: true))
-                        }
-                        .padding(24)
-                        .frame(maxWidth: .infinity)
-                        .printCard(radius: Radius.card)
                     } else {
                         sealedCeremonyView(capsule: liveCapsule, dark: dark, locked: locked)
                     }
@@ -909,7 +880,7 @@ struct CapsuleReadSheet: View {
                     Button(L10n.t("关闭", "Close")) { dismiss() }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    if isOpened && app.consented {
+                    if isOpened {
                         ShareLink(
                             item: poster,
                             preview: SharePreview(liveCapsule.title)
@@ -948,7 +919,6 @@ struct CapsuleReadSheet: View {
                 Text(L10n.t("删除后将从这台手机永久移除。", "This letter will be permanently removed from this iPhone."))
             }
         }
-        .localConsentSheet()
     }
 
     private func sealedCeremonyView(capsule: TimeCapsule, dark: Bool, locked: Bool) -> some View {

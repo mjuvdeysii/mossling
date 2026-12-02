@@ -261,10 +261,7 @@ struct TimerScreen: View {
 
                 if type == LogType.nurse {
                     TipView(SideTip())
-                    let padLayout = dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(spacing: 12))
-                        : AnyLayout(HStackLayout(spacing: 12))
-                    padLayout {
+                    HStack(spacing: 12) {
                         ForEach(["l", "r"], id: \.self) { k in
                             SidePad(side: k, seconds: 0, state: .ready(suggested: k == suggested), color: c) { begin(side: k) }
                         }
@@ -298,6 +295,7 @@ struct TimerScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
                 .printCard(radius: Radius.card)
+                .sensoryFeedback(.selection, trigger: startAgo)
             }
             .padding(.horizontal, 20).padding(.bottom, 24)
         }
@@ -373,21 +371,7 @@ struct TimerScreen: View {
                     LastLine(type: type, until: t.start - t.carried - t.carriedPause, compact: true)
 
                     if type == LogType.nurse {
-                        VStack(spacing: 3) {
-                            Text(L10n.timerStatus(type, side: side, paused: paused))
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(lamp ? Palette.amber : Crayon.ink(c))
-                            Ticking(text: clock(t.total(now)), tint: lamp ? Palette.amber : Crayon.ink(c))
-                                .font(Typeface.numerals(dynamicTypeSize.isAccessibilitySize ? 36 : 44, relativeTo: .largeTitle, weight: .bold))
-                                .foregroundStyle(lamp ? Palette.amber : .primary)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 2)
-
-                        let padLayout = dynamicTypeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(spacing: 12))
-                            : AnyLayout(HStackLayout(spacing: 12))
-                        padLayout {
+                        HStack(spacing: 12) {
                             ForEach(["l", "r"], id: \.self) { k in
                                 let sec = k == "l" ? rhythm.leftSeconds : rhythm.rightSeconds
                                 SidePad(side: k, seconds: sec,
@@ -492,32 +476,19 @@ struct TimerScreen: View {
                 } label: { Image(systemName: "ellipsis") }.accessibilityLabel(L10n.t("更多", "More"))
             }
         }
-        // One-handed bottom thumb dock: switch nursing side or finish right under natural thumb reach
+        // ending, alone: a full-width button in its own band, nothing beside it to hit by mistake
         .safeAreaBar(edge: .bottom) {
-            HStack(spacing: 10) {
-                if type == LogType.nurse && !dynamicTypeSize.isAccessibilitySize {
-                    Button {
-                        guard app.mayKeep() else { return }
-                        TactileEngine.shared.beadClick()
-                        sideSwitchNotice &+= 1
-                        withAnimation(.snappy) { j.switchSide(type) }
-                    } label: {
-                        Label(side == "l" ? L10n.t("换右侧", "Switch R") : L10n.t("换左侧", "Switch L"), systemImage: "arrow.left.arrow.right")
-                            .font(.subheadline.weight(.bold))
-                    }
-                    .buttonStyle(.vinyl(Crayon.pebble, prominent: false, large: true))
-                }
-
-                Button {
-                    finish(t)
-                } label: {
-                    Label(type == LogType.sleep ? L10n.t("醒了，记下", "Awake — Save") : L10n.t("喂完了，记下", "Done — Save"), systemImage: "checkmark")
-                        .font(.headline).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.vinyl(c, prominent: true, large: true))
+            Button {
+                finish(t)
+            } label: {
+                Label(type == LogType.sleep ? L10n.t("醒了，记下", "Awake — Save") : L10n.t("喂完了，记下", "Done — Save"), systemImage: "checkmark")
+                    .font(.headline).frame(maxWidth: .infinity)
             }
+            .buttonStyle(.vinyl(c, prominent: true, large: true))
             .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 6)
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: paused)
+        .sensoryFeedback(.selection, trigger: side)
         .sheet(isPresented: $picking) {
             let overallStart = t.start - t.carried - t.carriedPause
             TimeSheet(title: L10n.t("开始时间", "Start Time"), initial: Date(timeIntervalSince1970: overallStart / 1000)) {
@@ -541,18 +512,11 @@ struct TimerScreen: View {
     /// without animating the page swap, then the cover is dismissed (the 「已记下」 toast shows on the page beneath).
     private func finish(_ t: RunningTimer, at end: Date? = nil) {
         guard app.mayKeep(), closingTimer == nil else { return }
-        let hadTimer = j.timers.contains(where: { $0.type == type })
+        TactileEngine.shared.goldChime()
         closingTimer = t
         var tx = Transaction()
         tx.disablesAnimations = true
         withTransaction(tx) { j.stop(type, at: end) }
-        guard !j.timers.contains(where: { $0.type == type }) else {
-            closingTimer = nil
-            return
-        }
-        if hadTimer {
-            TactileEngine.shared.goldChime()
-        }
         if j.focus == type { j.focus = nil }
         dismiss()
     }
@@ -742,25 +706,16 @@ struct TimerScreen: View {
 private struct Notice: View {
     let type: String, text: String, detail: String, action: String
     let tap: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         let c = LogType.color(type)
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 10))
-        layout {
-            HStack(spacing: 10) {
-                IconTile(symbol: LogType.symbol(type), color: c, size: 30, round: true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(text).font(.subheadline.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(detail).font(.footnote).foregroundStyle(Palette.secondaryText).monospacedDigit()
-                }
+        HStack(spacing: 10) {
+            IconTile(symbol: LogType.symbol(type), color: c, size: 30, round: true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(text).font(.subheadline.weight(.semibold))
+                Text(detail).font(.footnote).foregroundStyle(Palette.secondaryText).monospacedDigit()
             }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 6) }
-            Button(action, action: tap)
-                .buttonStyle(.vinyl(c))
-                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
+            Spacer(minLength: 6)
+            Button(action, action: tap).buttonStyle(.vinyl(c))
         }
         .padding(12)
         .background(c.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
@@ -773,16 +728,11 @@ private struct Check: View {
     let color: Color
     let onKeep: () -> Void
     let onEnd: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
-        let buttonLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 10))
-            : AnyLayout(HStackLayout(spacing: 10))
         VStack(alignment: .leading, spacing: 12) {
             Label(text, systemImage: "questionmark.circle.fill").font(.subheadline.weight(.semibold))
                 .labelStyle(.titleAndIcon).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-            buttonLayout {
+            HStack(spacing: 10) {
                 Button(action: onKeep) { Text(keep).frame(maxWidth: .infinity) }.buttonStyle(.vinyl(color))
                 Button(action: onEnd) { Text(end).frame(maxWidth: .infinity) }.buttonStyle(.vinyl(Crayon.buttonFill(color), prominent: true))
             }
@@ -951,9 +901,7 @@ private struct SleepPad: View {
                     Button(action: tap) {
                         HStack(spacing: 4) {
                             Image(systemName: paused ? "play.fill" : "pause.fill")
-                            Text(paused ? L10n.t("继续", "Resume") : L10n.t("暂停", "Pause"))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.76)
+                            Text(paused ? L10n.t("继续", "Resume") : L10n.t("暂停", "Pause")).lineLimit(1)
                         }
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16)

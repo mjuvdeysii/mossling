@@ -75,20 +75,7 @@ final class ScreenshotTests: XCTestCase {
             }
             drew = Self.drewSomething(img)
             try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-            let outImg: UIImage
-            if name.hasPrefix("store_") {
-                let opaqueFmt = UIGraphicsImageRendererFormat()
-                opaqueFmt.scale = 3
-                opaqueFmt.opaque = true
-                outImg = UIGraphicsImageRenderer(size: size, format: opaqueFmt).image { ctx in
-                    UIColor(dark || lamp ? Color(hex: 0x0B1124) : Color(hex: 0xFAF5EC)).setFill()
-                    ctx.fill(CGRect(origin: .zero, size: size))
-                    img.draw(in: CGRect(origin: .zero, size: size))
-                }
-            } else {
-                outImg = img
-            }
-            try? outImg.pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ios_\(name).png"))
+            try? img.pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ios_\(name).png"))
         }
         // an empty picture is a failed shot, not a pass (a page taller than the renderer's 8192-pixel limit draws nothing)
         XCTAssertTrue(drew, "ios_\(name) came out empty")
@@ -139,17 +126,11 @@ final class ScreenshotTests: XCTestCase {
     /// The 4-Screen Pure-Blood Narrative Tab Bar: 摸索 · 台灯 · 留念 · 工坊.
     func test38TabBar() {
         let m = model(); m.journal = true
-        func tabItem(_ title: String, _ sticker: String, _ fallback: String, _ selected: Bool) -> Label<Text, Image> {
-            if let img = TabBarIconCache.shared.icon(sticker: sticker, style: m.artStyle, selected: selected) {
-                return Label { Text(title) } icon: { Image(uiImage: img) }
-            }
-            return Label(title, systemImage: fallback)
-        }
         let v = TabView(selection: .constant(0)) {
-            Tab(value: 0) { Palette.background } label: { tabItem("摸索", "ic_leaf_fill.webp", "leaf.fill", true) }
-            Tab(value: 1) { Palette.background } label: { tabItem("台灯", "ic_lamp_desk_fill.webp", "lamp.desk.fill", false) }
-            Tab(value: 2) { Palette.background } label: { tabItem("成长", "ic_book_pages_fill.webp", "book.pages.fill", false) }
-            Tab(value: 3) { Palette.background } label: { tabItem("工坊", "ic_square_grid_2x2_fill.webp", "square.grid.2x2.fill", false) }
+            Tab("摸索", systemImage: "leaf.fill", value: 0) { Palette.background }
+            Tab("台灯", systemImage: "lamp.desk", value: 1) { Palette.background }
+            Tab("成长", systemImage: "book.pages", value: 2) { Palette.background }
+            Tab("工坊", systemImage: "square.grid.2x2", value: 3) { Palette.background }
         }
         shot("38_tabbar", height: 300, v.environment(m).environment(journal).tint(Palette.accent).fontDesign(.rounded))
         shot("38_tabbar_dark", dark: true, height: 300, v.environment(m).environment(journal).tint(Palette.accent).fontDesign(.rounded))
@@ -408,10 +389,6 @@ final class ScreenshotTests: XCTestCase {
             m.today = today
             m.journal = true
             m.nickname = english ? "Leo" : "小满"
-            if english {
-                m.replaceTicks([])
-                m.toggle(6, TickKind.did, "A11", m.content.play("A11")?.name ?? "Passing toys hand to hand")
-            }
 
             let (quiet, sleeping, photoId) = buildJournal(english: english)
             FirstPhotoStore.save(samplePhoto, for: photoId)
@@ -487,7 +464,7 @@ final class ScreenshotTests: XCTestCase {
             }
 
             // 10. Paper-Cut 3-Land Vertical Bead Journey & Keepsake Shelf
-            shot("store_\(prefix)10_journey", height: 956, width: 440, nav(quiet, JourneyHubView(isRootTab: true)))
+            shot("store_\(prefix)10_journey", height: 956, width: 440, nav(quiet, JourneyHubView()))
 
             // 11. Studio: profile, theme, language, Face ID, sources & local data (the website's fourth tab)
             shot("store_\(prefix)11_studio", height: 956, width: 440, nav(quiet, YouView(path: .constant(NavigationPath()))))
@@ -2243,196 +2220,5 @@ final class ScreenshotTests: XCTestCase {
                 shot("76_batche_\(code.lowercased())_4modes", height: 520, plate.environment(m).tint(Palette.accent).fontDesign(.rounded))
             }
         }
-    }
-
-    /// Sequential Picture-Book Spreads & Moment-of-Use Suite:
-    /// Unfolded Studio Painting (3D Soft-Clay vs 2D Watercolor), Explore Close-Up Prelude -> Wide Co-Play Reveal,
-    /// 3 AM One-Handed Nursing Lamp + Fullscreen Night Lamp, and Keepsakes Memory-First Bead Trace.
-    func test77UnfoldedSpreadAndMomentOfUseSuite() {
-        defer {
-            ArtStyle.current = .vinyl
-            L10n.overrideEnglish = nil
-        }
-
-        let m = model(birth: Day(y: 2026, m: 7, d: 3))
-        m.today = Day(y: 2026, m: 12, d: 1)
-        m.nickname = "小薄荷"
-        m.journal = true
-
-        let nowMs = m.today.date.timeIntervalSince1970 * 1000
-        var body = JournalFile.Body()
-        body.logs = [
-            LogEntry(type: LogType.nurse, start: nowMs - 22 * 60_000, end: nowMs - 14 * 60_000, side: "l"),
-            LogEntry(type: LogType.note, start: nowMs - 32 * 86_400_000, detail: "趴在草地垫上盯着布球缝线看了好久，忽然抬头冲我笑出声")
-        ]
-        body.timers = [
-            RunningTimer(type: LogType.nurse, start: nowMs - 6 * 60_000, side: "r", carried: 8 * 60_000)
-        ]
-        let firstRoll = First(at: nowMs - 34 * 86_400_000, key: "roll", title: "翻身", note: "自己使劲翻到垫子中央，抓住了软布球")
-        body.firsts = [firstRoll]
-        let sameStore = JournalStore(preview: body)
-
-        func hostTab<V: View>(_ v: V) -> some View {
-            NavigationStack { v }.environment(m).environment(sameStore).environment(AppRouter()).tint(Palette.accent).fontDesign(.rounded)
-        }
-
-        // 1. Studio Unfolded Painting: 3D Soft-Clay vs 2D Watercolor in identical scene + 1-level-in Wallpaper Studio
-        m.artStyle = .vinyl
-        shot("77_studio_unfolded_3d_zh", height: 852, hostTab(YouView(path: .constant(NavigationPath()))))
-        m.artStyle = .flat
-        shot("77_studio_unfolded_2d_zh", height: 852, hostTab(YouView(path: .constant(NavigationPath()))))
-        m.artStyle = .vinyl
-        shot("77_studio_wallpaper_sheet_zh", height: 852, ActivityWallpaperSheet(initialMonth: 4).environment(m).environment(sameStore).fontDesign(.rounded))
-
-        // 2. Explore Close-Up Prelude -> 1-level-in Wide Co-Play Reveal
-        shot("77_explore_closeup_prelude_zh", height: 852, hostTab(TodayView(path: .constant(NavigationPath()))))
-        if let playA18 = m.content.play("A18") {
-            shot("77_play_wide_reveal_zh", height: 852, hostTab(PlayView(play: playA18, month: 4)))
-        }
-
-        // 3. 3 AM One-Handed Nursing Lamp + Fullscreen Night Bedside Lamp
-        shot("77_lamp_3am_onehand_zh", dark: true, height: 852, lamp: true,
-             hostTab(LampHubView(path: .constant(NavigationPath()), initialQuickNight3AM: true).lamp(true)))
-        let threeAM = Day.cal.date(bySettingHour: 3, minute: 12, second: 0, of: m.today.date) ?? m.today.date
-        shot("77_bedside_lamp_night_zh", dark: true, height: 852,
-             BedsideLampView(initialBrightness: 0.74, previewClock: threeAM).environment(m).environment(sameStore).fontDesign(.rounded))
-
-        // 4. Keepsakes Memory-First Frontispiece + 1-level-in Echoed Month
-        shot("77_keepsakes_memory_first_zh", height: 852, hostTab(JourneyHubView(isRootTab: true)))
-        shot("77_month_echoed_keepsake_zh", height: 852, hostTab(MonthView(month: 3)))
-    }
-
-    /// Compact 375pt stress width + real 4-Tab TabView chrome + EN/ZH wallpaper plaque clearance checks.
-    func test78Compact375AndFourTabShellSuite() {
-        defer {
-            ArtStyle.current = .vinyl
-            L10n.overrideEnglish = false
-            SoundscapeEngine.shared.stop()
-        }
-
-        let m = model(birth: Day(y: 2026, m: 7, d: 3))
-        m.today = Day(y: 2026, m: 12, d: 1)
-        m.journal = true
-        let nowMs = m.today.date.timeIntervalSince1970 * 1000
-        var body = JournalFile.Body()
-        body.logs = [
-            LogEntry(type: LogType.nurse, start: nowMs - 22 * 60_000, end: nowMs - 14 * 60_000, side: "l"),
-            LogEntry(type: LogType.note, start: nowMs - 32 * 86_400_000, detail: "First quiet morning smile beside the soft lamp.")
-        ]
-        body.timers = [
-            RunningTimer(type: LogType.nurse, start: nowMs - 6 * 60_000, side: "r", carried: 8 * 60_000)
-        ]
-        body.firsts = [First(at: nowMs - 34 * 86_400_000, key: "roll", title: "Rolled over", note: "Reached the soft cloth ball")]
-        let store = JournalStore(preview: body)
-
-        func hostTab<V: View>(_ v: V, width: CGFloat = 393, height: CGFloat = 852) -> some View {
-            NavigationStack { v }
-                .environment(m)
-                .environment(store)
-                .environment(AppRouter())
-                .tint(Palette.accent)
-                .fontDesign(.rounded)
-        }
-
-        func tabShell(selected: Int, dark: Bool = false) -> some View {
-            func item(_ title: String, _ sticker: String, _ fallback: String, _ active: Bool) -> Label<Text, Image> {
-                if let img = TabBarIconCache.shared.icon(sticker: sticker, style: m.artStyle, selected: active) {
-                    return Label { Text(title) } icon: { Image(uiImage: img) }
-                }
-                return Label(title, systemImage: fallback)
-            }
-            return TabView(selection: .constant(selected)) {
-                Tab(value: 0) {
-                    hostTab(TodayView(path: .constant(NavigationPath())))
-                } label: {
-                    item(L10n.t("摸索", "Explore"), "ic_leaf_fill.webp", "leaf.fill", selected == 0)
-                }
-                Tab(value: 1) {
-                    hostTab(LampHubView(path: .constant(NavigationPath())))
-                } label: {
-                    item(L10n.t("台灯", "Lamp"), "ic_lamp_desk_fill.webp", "lamp.desk.fill", selected == 1)
-                }
-                Tab(value: 2) {
-                    hostTab(JourneyHubView(isRootTab: true))
-                } label: {
-                    item(L10n.t("成长", "Growth"), "ic_book_pages_fill.webp", "book.pages.fill", selected == 2)
-                }
-                Tab(value: 3) {
-                    hostTab(YouView(path: .constant(NavigationPath())))
-                } label: {
-                    item(L10n.t("工坊", "Studio"), "ic_square_grid_2x2_fill.webp", "square.grid.2x2.fill", selected == 3)
-                }
-            }
-            .environment(m)
-            .environment(store)
-            .environment(AppRouter())
-            .tint(Palette.accent)
-            .fontDesign(.rounded)
-        }
-
-        // 1. 393pt real 4-Tab TabView chrome (Explore / Lamp+ThumbBar / Keepsakes Open-Book Sticker / Studio EN)
-        L10n.overrideEnglish = false
-        m.nickname = "小满"
-        m.content = (try? Content.load(english: false)) ?? m.content
-        shot("78_tab_explore_zh", height: 852, tabShell(selected: 0))
-        shot("78_tab_lamp_zh", height: 852, tabShell(selected: 1))
-        shot("78_tab_keepsakes_zh", height: 852, tabShell(selected: 2))
-
-        L10n.overrideEnglish = true
-        m.nickname = "Leo"
-        m.content = (try? Content.load(english: true)) ?? m.content
-        shot("78_tab_studio_en", height: 852, tabShell(selected: 3))
-
-        // 2. 375pt Stress Width Checks (LampHub EN, BedsideLamp active+layer ZH & EN, ShadowWall EN, YouView ZH & EN)
-        shot("78_375_lamp_hub_en", height: 667, width: 375, hostTab(LampHubView(path: .constant(NavigationPath()))))
-        shot("78_375_shadow_en", height: 667, width: 375, hostTab(ShadowWallStudio(dark: false, active: false, initialPuppet: .rabbit, onInteract: {}).padding(14)))
-        shot("78_375_you_en", height: 667, width: 375, hostTab(YouView(path: .constant(NavigationPath()))))
-
-        SoundscapeEngine.shared.start(.rain)
-        let threeAM = Day.cal.date(bySettingHour: 3, minute: 12, second: 0, of: m.today.date) ?? m.today.date
-        shot("78_375_bedside_active_en", dark: true, height: 667, width: 375,
-             BedsideLampView(initialBrightness: 0.74, previewClock: threeAM).environment(m).environment(store).fontDesign(.rounded))
-
-        L10n.overrideEnglish = false
-        m.nickname = "小满"
-        m.content = (try? Content.load(english: false)) ?? m.content
-        shot("78_375_bedside_active_zh", dark: true, height: 667, width: 375,
-             BedsideLampView(initialBrightness: 0.74, previewClock: threeAM).environment(m).environment(store).fontDesign(.rounded))
-        SoundscapeEngine.shared.stop()
-        shot("78_375_you_zh", height: 667, width: 375, hostTab(YouView(path: .constant(NavigationPath()))))
-
-        // 3. Wallpaper Gallery 4:3 Plaque & Compact Lock Screen Sheet Clearance
-        shot("78_wallpaper_gallery_zh", height: 420, width: 393,
-             ZStack {
-                 Palette.background.ignoresSafeArea()
-                 ActivityWallpaperPoster(
-                     plate: ActivityWallpaperPlate.all[0],
-                     format: .galleryPrint,
-                     eveningWarmth: false,
-                     showMuseumPlaque: true,
-                     targetSize: CGSize(width: 312, height: 234),
-                     maxPixel: 1400
-                 )
-             })
-        L10n.overrideEnglish = true
-        m.nickname = "Leo"
-        m.content = (try? Content.load(english: true)) ?? m.content
-        shot("78_wallpaper_sheet_en", height: 852, width: 393,
-             ActivityWallpaperSheet(initialMonth: 4).environment(m).environment(store).fontDesign(.rounded))
-
-        // 4. Round 4 visual regressions: 375pt 4-Tab shell (saucer-free Keepsakes book), 375pt past-day LampHub header, and HandoverSheet genuine Moss & Otto PassingLanternArt
-        let yesterday = m.today.plus(days: -1)
-        shot("78_375_lamp_past_day_en", height: 667, width: 375,
-             hostTab(LampHubView(path: .constant(NavigationPath()), initialDay: yesterday, initialQuickNight3AM: false)))
-
-        L10n.overrideEnglish = false
-        m.nickname = "小满"
-        m.content = (try? Content.load(english: false)) ?? m.content
-        shot("78_375_tab_shell_zh", height: 667, width: 375, tabShell(selected: 2))
-        shot("78_handover_lantern_zh", height: 852, width: 393,
-             HandoverSheet(day: m.today, previewNow: threeAM, initialNote: "刚拍完嗝，准备小睡", initialPassProgress: 0.72)
-                .environment(m)
-                .environment(store)
-                .fontDesign(.rounded))
     }
 }

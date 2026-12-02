@@ -234,20 +234,39 @@ extension MontessoriPropRig {
             with: .color(Color.white.opacity(dark ? 0.12 : 0.40))
         )
 
-        // Authentic bundled Moss & Otto reflections inside the mirror glass (zero hand-drawn IP paths)
-        if let mossImg = ArtCache.shared.image("3d:ip_moss_idle.webp", maxPixel: 256) {
-            let side = min(mw * 0.42, mh * 0.46)
-            let rect = CGRect(x: -mw * 0.16 - side * 0.5, y: mh * 0.26 - side * 0.78, width: side, height: side)
-            clipped.opacity = dark ? 0.78 : 0.85
-            clipped.draw(Image(uiImage: mossImg), in: rect)
-        }
-        if let ottoImg = ArtCache.shared.image("3d:ip_otto_idle.webp", maxPixel: 256) {
-            let side = min(mw * 0.48, mh * 0.54)
-            let rect = CGRect(x: mw * 0.15 - side * 0.5, y: mh * 0.26 - side * 0.82, width: side, height: side)
-            clipped.opacity = dark ? 0.80 : 0.86
-            clipped.draw(Image(uiImage: ottoImg), in: rect)
-        }
-        clipped.opacity = 1.0
+        // Recognizable canonical mini silhouettes inside mirror (zero blush, zero mouth dots):
+        // Left: Moss mint dome + tiny twin-leaf sprig
+        let mW = mw * 0.28
+        let mH = mh * 0.20
+        let mx = -mw * 0.15
+        let my = mh * 0.19
+        var mossDome = Path()
+        mossDome.move(to: CGPoint(x: mx - mW * 0.5, y: my + mH * 0.45))
+        mossDome.addQuadCurve(to: CGPoint(x: mx + mW * 0.5, y: my + mH * 0.45), control: CGPoint(x: mx, y: my - mH * 0.92))
+        mossDome.closeSubpath()
+        clipped.fill(mossDome, with: .color(Palette.mint.opacity(dark ? 0.78 : 0.88)))
+        var mStem = Path()
+        mStem.move(to: CGPoint(x: mx, y: my - mH * 0.18))
+        mStem.addLine(to: CGPoint(x: mx, y: my - mH * 0.46))
+        clipped.stroke(mStem, with: .color(Crayon.leaf.opacity(0.85)), lineWidth: max(1.0, unit * 0.005))
+        clipped.fill(Path(ellipseIn: CGRect(x: mx - mW * 0.22, y: my - mH * 0.60, width: mW * 0.22, height: mH * 0.18)), with: .color(Crayon.leaf.opacity(0.90)))
+        clipped.fill(Path(ellipseIn: CGRect(x: mx + 1, y: my - mH * 0.60, width: mW * 0.22, height: mH * 0.18)), with: .color(Crayon.leaf.opacity(0.90)))
+
+        // Right: Otto tall indigo silhouette + arched antenna + warm gold bulb dot
+        let oW = mw * 0.23
+        let oH = mh * 0.30
+        let ox = mw * 0.14
+        let oy = mh * 0.14
+        clipped.fill(
+            Path(roundedRect: CGRect(x: ox - oW * 0.5, y: oy - oH * 0.5, width: oW, height: oH), cornerRadius: oW * 0.46),
+            with: .color(Color(hex: 0x2F467A).opacity(dark ? 0.85 : 0.88))
+        )
+        var antenna = Path()
+        antenna.move(to: CGPoint(x: ox, y: oy - oH * 0.46))
+        antenna.addQuadCurve(to: CGPoint(x: ox - mw * 0.10, y: oy - oH * 0.66), control: CGPoint(x: ox - mw * 0.03, y: oy - oH * 0.86))
+        clipped.stroke(antenna, with: .color(Color(hex: 0x2F467A).opacity(0.85)), style: StrokeStyle(lineWidth: max(1.0, unit * 0.005), lineCap: .round))
+        let tipR = max(2.2, mw * 0.05)
+        clipped.fill(Path(ellipseIn: CGRect(x: ox - mw * 0.10 - tipR, y: oy - oH * 0.66 - tipR, width: tipR * 2, height: tipR * 2)), with: .color(Palette.bead))
 
         c.stroke(glassPath, with: .color(dark ? .white.opacity(0.20) : .white.opacity(0.75)), lineWidth: max(0.8, unit * 0.005))
 

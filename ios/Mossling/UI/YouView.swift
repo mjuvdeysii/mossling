@@ -1,7 +1,7 @@
 import SwiftUI
 import LocalAuthentication
 
-/// Soulful Yoshitake-style (`吉竹伸介`) everyday whispers & concise badges for Moss and Otto on `YouView`.
+/// Concise visual-first tags for companions on `YouView`.
 enum YouStudioCopy {
     static func companionBadge(_ kind: Kind) -> String {
         switch kind {
@@ -9,58 +9,45 @@ enum YouStudioCopy {
         case .otto: L10n.t("点暖灯", "Lamp Keeper")
         }
     }
-
-    static func companionWhisper(_ kind: Kind, index: Int = 0) -> String {
-        switch kind {
-        case .moss:
-            let lines = [
-                L10n.t("精力用完，什么都要先看一眼", "Zero battery left, still inspecting everything"),
-                L10n.t("今天也在认真研究自己的脚趾头", "Busy studying ten tiny toes today"),
-                L10n.t("先把世界摸一遍，道理以后再听", "Touch the whole world first, logic later")
-            ]
-            return lines[abs(index) % lines.count]
-        case .otto:
-            let lines = [
-                L10n.t("有点困，但灯一直亮着", "A little sleepy, but the lamp stays on"),
-                L10n.t("夜里醒来别慌，小台灯替你守着", "Wake up easy—your little lamp is on watch"),
-                L10n.t("大人不用满分，亮一盏暖光就够了", "No need for 100%, one warm light is enough")
-            ]
-            return lines[abs(index) % lines.count]
-        }
-    }
 }
 
-/// Pure, testable layout budget metadata for the Studio page (`YouView`).
+/// Pure, testable layout budget metadata for the single-viewport Studio cockpit (`YouView`).
 enum YouViewportSpec {
     static let primaryPortalCount = 4
     static let preferenceTileCount = 4
     static let maxSingleViewportHeight: CGFloat = 655
 }
 
-/// Cohesive 3D/2D-aware icon badge delegating to `IconTile` so Studio and Legal screens share one unified icon system.
+/// Unified crisp circular vector icon badge across `YouView` (replaces mixed 3D/flat icon styles).
 private struct StudioBadge: View {
     let symbol: String
     let color: Color
     var active: Bool = true
     var dark: Bool = false
-    var size: CGFloat = 28
+    var size: CGFloat = 26
 
     var body: some View {
-        IconTile(symbol: symbol, color: color, size: size, round: true)
-            .opacity(active ? 1.0 : 0.46)
-            .saturation(active ? 1.0 : 0.35)
-            .accessibilityHidden(true)
+        ZStack {
+            Circle()
+                .fill(color.opacity(active ? (dark ? 0.28 : 0.16) : (dark ? 0.12 : 0.09)))
+                .overlay(
+                    Circle()
+                        .strokeBorder(color.opacity(active ? 0.42 : 0.20), lineWidth: 0.85)
+                )
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.44, weight: .bold))
+                .foregroundStyle(active ? (dark ? color : Crayon.ink(color)) : Palette.secondaryText)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
-/// Studio (`工坊`):
-/// Stratified cleanly by role, interaction frequency, brand craft, and legal clarity:
-/// 1) Unfolded Monthly Painting Frontispiece (`StudioUnfoldedSpreadHero` — Bookplate, Wallpaper Studio, 3D/2D & Theme switches, CompanionPicker),
-/// 2) Unified Studio Settings, Offline Data & Pediatric Evidence (`StudioUnifiedSettingsCard` — Auto Night Lamp, Tactile Audio, Language, Biometry, Backup & 41 Sources),
-/// 3) Official Mosto Works Brand Colophon (`StudioColophonCard` -> Categorized `StudioLegalSheet`).
+/// Single-Viewport Studio Cockpit (`工坊`): fits cleanly within one `393 × 852pt` screen at standard text size
+/// with `.scrollBounceBehavior(.basedOnSize)` (zero unnecessary vertical scroll) while keeping every preference,
+/// companion switch, Story theater doorway, transparency portal, and legal drawer 1 tap away.
 struct YouView: View {
     @Environment(AppModel.self) private var app
-    @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.dynamicTypeSize) private var type
@@ -76,41 +63,27 @@ struct YouView: View {
         @Bindable var app = app
         let dark = lamp || scheme == .dark
         let face = faceAvailable || app.lock
-        let babyMonth = app.babyMonth ?? 6
 
         ScrollView {
             VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
-                // 1. Frontispiece Hero: The Unfolded Monthly Painting (`摊开的月龄原画`)
-                StudioUnfoldedSpreadHero(
-                    app: app,
-                    dark: dark,
-                    editProfile: { focusBirth in
-                        if app.mayKeep() {
-                            editingFocusBirth = focusBirth
-                            editing = true
-                        }
-                    },
-                    openWallpapers: {
-                        TactileEngine.shared.beadClick()
-                        showingWallpapers = true
-                    },
-                    openStory: {
-                        path.append(StudioRoute.story)
+                FamilyCard(dark: dark) { focusBirth in
+                    if app.mayKeep() {
+                        editingFocusBirth = focusBirth
+                        editing = true
                     }
-                )
-
-                // 2. Clean, scannable Studio & Settings Shelf
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionTitle(
-                        title: L10n.t("工坊设置与离线档案", "Studio & Offline Data"),
-                        detail: L10n.t("纯本机零追踪", "100% Offline")
-                    )
-                    StudioUnifiedSettingsCard(app: app, face: face, dark: dark)
                 }
 
-                // 3. Mosto Works Colophon & Categorized Legal Sheet
-                StudioColophonCard(
+                ThemeLanguageCard(dark: dark)
+
+                PreferenceStudioCard(app: app, face: face, dark: dark)
+
+                StudioPortalGrid(dark: dark)
+
+                atelierDoorwayCard(dark: dark)
+
+                StudioColophonBar(
                     dark: dark,
+                    openStory: { path.append(StudioRoute.story) },
                     openLegal: { showingLegalSheet = true }
                 )
             }
@@ -133,164 +106,227 @@ struct YouView: View {
         }
         .sheet(isPresented: $editing) { ProfileSheet(focusBirth: editingFocusBirth).lampPresented() }
         .sheet(isPresented: $showingLegalSheet) { StudioLegalSheet(dark: dark).lampPresented() }
-        .sheet(isPresented: $showingWallpapers) { ActivityWallpaperSheet(initialMonth: babyMonth).lampPresented() }
-        .onChange(of: router?.dismissTabModalsToken ?? 0) { _, _ in
-            editing = false
-            showingLegalSheet = false
-            showingWallpapers = false
+        .sheet(isPresented: $showingWallpapers) { ActivityWallpaperSheet().lampPresented() }
+    }
+
+    @ViewBuilder
+    private func atelierDoorwayCard(dark: Bool) -> some View {
+        Button {
+            TactileEngine.shared.beadClick()
+            showingWallpapers = true
+        } label: {
+            HStack(spacing: 8) {
+                StudioBadge(symbol: "photo.artframe", color: Crayon.caramel, active: true, dark: dark, size: 24)
+                Text(L10n.t("藏画壁纸", "Wallpapers"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(0.84)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, 12)
+            .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Crayon.caramel.opacity(dark ? 0.16 : 0.10)))
         }
+        .buttonStyle(.toy)
+        .padding(10)
+        .printCard(radius: Radius.card)
     }
 }
 
-/// Circular baby portrait with warm pastel radial sky and die-cut white-rimmed Land corner badge (`IMG_8513` signature).
+/// Compact Baby + Companion header card integrating the 1-tap `StoryView` doorway without extra full-width banner bloat.
+private struct FamilyCard: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var type
+    let dark: Bool
+    let edit: (Bool) -> Void
+    @State private var giggles = 0
+
+    var body: some View {
+        let baby = app.babyMonth ?? 0
+        let land = Land.of(baby)
+        let ax = type.isAccessibilitySize
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center, spacing: 12) {
+                BabyPortrait(month: baby, sex: app.sex, giggle: giggles)
+                    .frame(width: ax ? 68 : 54, height: ax ? 68 : 54)
+                    .contentShape(Circle())
+                    .onTapGesture { giggles += 1 }
+                    .sensoryFeedback(.impact(weight: .light), trigger: giggles)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname)
+                            .font(.headline.weight(.bold))
+                            .tracking(LayoutSpec.titleTracking)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.84)
+
+                        if app.age != nil {
+                            Text(app.displayAgeText(includeActualWhenCorrected: true))
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Palette.accent)
+                                .monospacedDigit()
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+
+                    if !ax {
+                        metaLine(baby: baby, land: land)
+                    }
+                }
+                .layoutPriority(1)
+
+                Spacer(minLength: 4)
+
+                if !ax {
+                    editPill
+                }
+            }
+
+            if ax {
+                metaLine(baby: baby, land: land)
+                editPill
+            }
+
+            Divider().opacity(0.42)
+
+            CompanionPicker()
+        }
+        .padding(LayoutSpec.cardPadHero)
+        .printCard(radius: Radius.card)
+    }
+
+    @ViewBuilder
+    private func metaLine(baby: Int, land: Land) -> some View {
+        if let a = app.age {
+            HStack(spacing: 5) {
+                Image(systemName: land.symbol)
+                    .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
+                    .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
+                Text("\(land.name) · \(L10n.livedDays(a.lived))")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondaryText)
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(0.9)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            Button { edit(true) } label: {
+                Label(L10n.t("填写出生日期", "Add birthday"), systemImage: "calendar.badge.plus")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Palette.accent)
+                    .pillHitTarget()
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var editPill: some View {
+        Button { edit(false) } label: {
+            Label(L10n.t("编辑", "Edit"), systemImage: "pencil")
+                .dsPill(.primary, height: 32, horizontalPadding: 12)
+        }
+        .buttonStyle(.toy)
+        .accessibilityLabel(L10n.t("编辑宝宝信息", "Edit baby profile"))
+    }
+}
+
+/// Clean circular baby stage portrait with luminous girl/boy/gold framing (no overlapping corner sticker).
 private struct BabyPortrait: View {
-    let month: Int
-    let sex: String?
-    var land: Land? = nil
-    let giggle: Int
+    let month: Int, sex: String?, giggle: Int
     @Environment(\.lamp) private var lamp
     var body: some View {
-        let resolvedLand = land ?? Land.of(month)
         let girl = sex == "girl", boy = sex == "boy"
         let tone = girl ? Crayon.pink : boy ? Crayon.sky : Crayon.sunflower
-        let badgeColor = girl ? Crayon.pink : resolvedLand.crayon
         GeometryReader { g in
             let s = min(g.size.width, g.size.height)
-            let badgeSize = max(22.0, s * 0.31)
-            ZStack(alignment: .topTrailing) {
-                ZStack {
-                    Circle().fill(
-                        RadialGradient(
-                            colors: [tone.opacity(lamp ? 0.46 : 0.30), tone.opacity(lamp ? 0.16 : 0.10)],
-                            center: UnitPoint(x: 0.5, y: 0.32),
-                            startRadius: 0,
-                            endRadius: s * 0.62
-                        )
-                    )
-                    GrowingChild(month: month, giggle: giggle)
-                        .frame(width: s * 1.15, height: s * 1.15)
-                        .offset(y: s * 0.12)
-                        .frame(width: s, height: s)
-                        .clipShape(Circle())
-                    Circle().strokeBorder(Color.white.opacity(lamp ? 0.24 : 0.94), lineWidth: 2.4)
-                    Circle().strokeBorder(tone.opacity(lamp ? 0.42 : 0.35), lineWidth: 0.8)
-                }
-                .frame(width: s, height: s)
-                .shadow(color: Color(hex: 0x6A4E32).opacity(lamp ? 0.25 : 0.10), radius: 6, y: 3)
-
-                // Die-cut circular sticker seal on top-right corner
-                ZStack {
-                    Circle()
-                        .fill(badgeColor)
-                    Image(systemName: girl ? "camera.macro" : resolvedLand.symbol)
-                        .font(.system(size: badgeSize * 0.48, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                .frame(width: badgeSize, height: badgeSize)
-                .overlay(Circle().strokeBorder(Color.white, lineWidth: 2.2))
-                .shadow(color: Color(hex: 0x5C4328).opacity(0.18), radius: 3, y: 1.5)
-                .offset(x: 2, y: -1)
+            ZStack {
+                Circle().fill(RadialGradient(colors: [tone.opacity(lamp ? 0.50 : 0.34), tone.opacity(lamp ? 0.20 : 0.12)], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: s * 0.6))
+                GrowingChild(month: month, giggle: giggle)
+                    .frame(width: s * 1.15, height: s * 1.15)
+                    .offset(y: s * 0.12)
+                    .frame(width: s, height: s)
+                    .clipShape(Circle())
+                Circle().strokeBorder(tone.opacity(lamp ? 0.55 : 0.45), lineWidth: 2.2)
+                Circle().strokeBorder(Color.white.opacity(lamp ? 0.22 : 0.85), lineWidth: 1.5).padding(2)
             }
+            .frame(width: s, height: s)
         }
         .accessibilityElement().accessibilityAddTraits(.isImage)
         .accessibilityLabel(sex == "girl" ? L10n.t("女宝宝", "Baby girl") : sex == "boy" ? L10n.t("男宝宝", "Baby boy") : L10n.t("宝宝", "Baby"))
     }
 }
 
-/// Living Companion Switcher (`IMG_8513` soft sage cushion + Yoshitake everyday whispers):
-/// Tapping selects Moss or Otto; tapping the active companion cycles their playful inner monologue!
+/// Side-by-side compact companion switcher keeping IP life & 1-tap toggle without vertical bloat.
 private struct CompanionPicker: View {
     @Environment(AppModel.self) private var app
     @Environment(\.lamp) private var lamp
     @Environment(\.colorScheme) private var scheme
     @State private var cheer = 0
-    @State private var mossWhisperIdx = 0
-    @State private var ottoWhisperIdx = 0
     @Environment(\.dynamicTypeSize) private var type
 
-    private var layout: AnyLayout { type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10)) }
+    private var layout: AnyLayout { type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8)) }
 
     var body: some View {
         let dark = lamp || scheme == .dark
         layout {
             ForEach(Kind.allCases, id: \.self) { k in
                 let on = app.companion == k
-                let wIdx = k == .moss ? mossWhisperIdx : ottoWhisperIdx
-                let whisper = YouStudioCopy.companionWhisper(k, index: wIdx)
-                let cushionShape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
-
                 Button {
-                    TactileEngine.shared.beadClick()
-                    if on {
-                        withAnimation(.spring(response: 0.36, dampingFraction: 0.72)) {
-                            if k == .moss { mossWhisperIdx += 1 } else { ottoWhisperIdx += 1 }
-                            cheer += 1
-                        }
-                    } else {
-                        withAnimation(.spring(response: 0.42, dampingFraction: 0.68)) {
-                            app.companion = k
-                            cheer += 1
-                        }
-                    }
+                    if on { cheer += 1 } else { withAnimation(.spring(response: 0.42, dampingFraction: 0.62)) { app.companion = k }; cheer += 1 }
                 } label: {
-                    HStack(alignment: .center, spacing: 7) {
-                        Creature(
-                            kind: k,
-                            mood: on ? .happy : .open,
-                            look: CGPoint(x: k == .moss ? 0.55 : -0.55, y: 0.08),
-                            lid: k == .otto && !on ? 0.35 : (k == .otto && lamp ? 0.45 : nil),
-                            alive: on,
-                            poke: false,
-                            glow: k == .otto && (lamp || on)
-                        )
-                        .frame(width: (on ? 34 : 31) * k.scale, height: (on ? 34 : 31) * k.scale)
-                        .frame(width: 34, height: 42, alignment: .bottom)
+                    HStack(alignment: .center, spacing: 8) {
+                        Creature(kind: k, mood: on ? .happy : .open, look: CGPoint(x: k == .moss ? 0.6 : -0.6, y: 0.1), lid: k == .otto && lamp ? 0.5 : nil,
+                                 alive: on, poke: false, glow: k == .otto && lamp)
+                            .frame(width: (on ? 30 : 27) * k.scale, height: (on ? 30 : 27) * k.scale)
+                            .frame(width: 30, height: 34, alignment: .bottom)
 
-                        VStack(alignment: .leading, spacing: 2.5) {
-                            HStack(spacing: 5) {
-                                Text(k.rawValue)
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(on ? .primary : Palette.secondaryText)
-                                    .lineLimit(1)
-                                if on {
-                                    GoldBead(size: 7.5)
-                                }
-                            }
-                            Text(whisper)
-                                .font(.caption)
-                                .foregroundStyle(Palette.secondaryText)
-                                .lineSpacing(1.5)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(k.rawValue)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(on ? .primary : Palette.secondaryText)
+                                .lineLimit(1)
+                            Text(YouStudioCopy.companionBadge(k))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(on ? Palette.accent : Palette.secondaryText)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.90)
                         }
 
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, 9)
+                    .padding(.horizontal, 10)
                     .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-                    .background {
+                    .frame(minHeight: 54)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                            .fill(on ? Palette.accent.opacity(dark ? 0.20 : 0.11) : DS.Surface.warmInset(dark: dark).opacity(0.65))
+                    )
+                    .overlay(alignment: .topTrailing) {
                         if on {
-                            cushionShape
-                                .fill(dark ? Palette.accent.opacity(0.20) : Color(hex: 0xEBF1EC))
-                                .overlay(
-                                    cushionShape.strokeBorder(
-                                        dark ? Palette.accent.opacity(0.38) : Color.white.opacity(0.90),
-                                        lineWidth: 1.2
-                                    )
-                                )
-                        } else {
-                            cushionShape
-                                .fill(dark ? Color.white.opacity(0.03) : Color(hex: 0xFAF6EE).opacity(0.55))
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Palette.accent)
+                                .padding(7)
                         }
                     }
-                    .contentShape(cushionShape)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                            .strokeBorder(on ? Palette.accent.opacity(dark ? 0.50 : 0.34) : Palette.outline.opacity(0.14), lineWidth: on ? 1.2 : 0.6)
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                 }
                 .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t("陪伴伙伴 \(k.rawValue)，\(whisper)", "Companion \(k.rawValue), \(whisper)"))
+                .accessibilityLabel(L10n.t("陪伴伙伴 \(k.rawValue)，\(YouStudioCopy.companionBadge(k))", "Companion \(k.rawValue), \(YouStudioCopy.companionBadge(k))"))
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: cheer)
     }
 }
 
@@ -299,783 +335,666 @@ private struct StudioSegmentOption<Value: Hashable>: Identifiable, Equatable {
     let title: String
 }
 
-/// Unfolded Monthly Picture-Book Spread Hero (`摊开的月龄原画`):
-/// Draws the top sheet out of the monthly stack across the full width so the artwork breathes first.
-private struct StudioUnfoldedSpreadHero: View {
-    @Bindable var app: AppModel
-    let dark: Bool
-    let editProfile: (Bool) -> Void
-    let openWallpapers: () -> Void
-    let openStory: () -> Void
+/// Compact unified Appearance (`日光 / 夜灯 / 自动`) & Language (`自动 / 中文 / EN`) segmented control card.
+private struct ThemeLanguageCard: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var styleAnchor: CGRect = .zero
+    let dark: Bool
+    @State private var cardFrame: CGRect = .zero
 
     var body: some View {
         let ax = type.isAccessibilitySize
-        let baby = app.babyMonth ?? 6
-        let land = Land.of(baby)
-        let stretchTitle = app.content.month(baby).title
-        let flat = app.artStyle == .flat
-        let artShape = RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-
-        let bookplateButton = Button {
-            TactileEngine.shared.beadClick()
-            editProfile(app.age == nil)
-        } label: {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(land.crayon)
-                    .frame(width: 7, height: 7)
-                if app.age != nil {
-                    Text("\(app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname) · \(app.displayAgeText(includeActualWhenCorrected: false))")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(dark ? Color.white : Color(hex: 0x22201D))
-                        .lineLimit(ax ? 2 : 1)
-                        .minimumScaleFactor(0.84)
-                } else {
-                    Text(L10n.t("写上宝宝名字与生日", "Add Baby's Name & Birthday"))
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Palette.accent)
-                        .lineLimit(ax ? 2 : 1)
-                }
-                Image(systemName: "pencil")
-                    .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
-                    .foregroundStyle(dark ? Color.white.opacity(0.75) : Color(hex: 0x544E46))
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 6.5)
-            .background(
-                Capsule(style: .continuous)
-                    .fill((dark ? Color(hex: 0x151E3A) : Color(hex: 0xFFFDF9)).opacity(0.93))
-                    .shadow(color: Color.black.opacity(dark ? 0.28 : 0.08), radius: 4, y: 2)
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .strokeBorder(dark ? Color.white.opacity(0.16) : Color(hex: 0xE2D6C3), lineWidth: 0.8)
-            )
-            .pillHitTarget(LayoutSpec.hitMin)
-        }
-        .buttonStyle(.toy)
-        .accessibilityLabel(L10n.t("编辑宝宝档案", "Edit baby profile"))
-
-        let wallpaperButton = Button(action: openWallpapers) {
-            HStack(spacing: 5) {
-                Image(systemName: "photo.artframe")
-                    .font(Typeface.label(12, relativeTo: .caption2, weight: .bold))
-                    .foregroundStyle(dark ? Palette.amber : Palette.accentFill)
-                    .accessibilityHidden(true)
-                Text(L10n.t("壁纸画室", "Wallpapers"))
-            }
-            .dsPill(.secondary, height: LayoutSpec.pillCompactHeight, horizontalPadding: 11)
-        }
-        .buttonStyle(.toy)
-        .accessibilityLabel(L10n.t("打开壁纸画室，带走这张月龄原画", "Open Wallpaper Studio to save this painting"))
-
-        VStack(alignment: .leading, spacing: 14) {
-            // 1. Clean full-width monthly living painting framed straight inside a single crisp card
-            ZStack {
-                LivingMonthCoverStage(
-                    month: baby,
-                    dark: dark,
-                    festive: !app.isPreEDD && app.age?.days == 0 && app.age != nil,
-                    posterPhase: nil,
-                    interactive: true,
-                    compact: false,
-                    forceFlat: flat
-                )
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L10n.t("第 \(baby) 月工坊原画，\(stretchTitle)，轻点互动", "Month \(baby) studio painting, \(stretchTitle), tap to interact"))
-                .clipShape(artShape)
-            }
-            .overlay(alignment: .topLeading) {
-                if !ax {
-                    bookplateButton
-                        .padding(10)
-                }
-            }
-
+        VStack(alignment: .leading, spacing: 10) {
             if ax {
-                bookplateButton
-            }
-
-            // 2. Quiet Editorial Caption + Story Link on the Gallery Mat
-            let captionLayout = ax
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-            captionLayout {
-                VStack(alignment: .leading, spacing: 2.5) {
-                    Text(L10n.t("第 \(baby) 月 · \(stretchTitle)", "Month \(baby) · \(stretchTitle)"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(
-                        flat
-                            ? L10n.t("水彩纸面：Moss 脚边化作一层淡色水痕，Otto 的暖光正落在他低头看的小物上。", "Watercolor: Moss's shadow softens into a pale pigment wash under Otto's warm lamp.")
-                            : L10n.t("软陶立塑：Moss 脚边带着厚实暖影，Otto 的暖光刚好照亮他正低头端详的小物。", "Soft clay: Moss casts a thick sculpted shadow as Otto's lamp lights what they're inspecting.")
-                    )
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 8) {
+                    themeLabel
+                    themePills
                 }
-
-                if !ax { Spacer(minLength: 4) }
-
-                Button(action: openStory) {
-                    HStack(spacing: 3) {
-                        Text(L10n.t("故事", "Story"))
-                        Image(systemName: "chevron.right")
-                            .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
+                Divider().opacity(0.42)
+                VStack(alignment: .leading, spacing: 8) {
+                    langLabel
+                    langPills
+                }
+                Divider().opacity(0.42)
+                VStack(alignment: .leading, spacing: 8) {
+                    styleLabel
+                    stylePills
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        themeLabel
+                        Spacer(minLength: 4)
+                        themePills
                     }
-                    .dsPill(.tinted(Palette.accent), height: LayoutSpec.pillCompactHeight, horizontalPadding: 11)
-                }
-                .buttonStyle(.toy)
-                .accessibilityLabel(L10n.t("阅读摸索台灯的故事", "Read Moss & Otto's story"))
-            }
-
-            // 3. Same-Scene Live Material (`软陶 ↔ 水彩`), Wallpaper Portal & Lighting (`日光 · 夜灯 · 自动`) Bar
-            VStack(alignment: .leading, spacing: 9) {
-                let topRowLayout = ax
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                    : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-                topRowLayout {
-                    DSSegmentedControl(
-                        items: ArtStyle.allCases.map { StudioSegmentOption(id: $0, title: $0 == .vinyl ? L10n.t("软陶", "Clay") : L10n.t("水彩", "Wash")) },
-                        selection: Binding(
-                            get: { StudioSegmentOption(id: app.artStyle, title: app.artStyle == .vinyl ? L10n.t("软陶", "Clay") : L10n.t("水彩", "Wash")) },
-                            set: { next in
-                                guard next.id != app.artStyle else { return }
-                                TactileEngine.shared.beadClick()
-                                StyleShift.shared.transition(to: next.id, from: styleAnchor, app: app, reduce: reduce)
-                            }
-                        ),
-                        dark: dark,
-                        compact: true,
-                        title: { $0.title }
-                    )
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { styleAnchor = $0 }
-
-                    if !ax { Spacer(minLength: 4) }
-
-                    wallpaperButton
-                }
-
-                DSSegmentedControl(
-                    items: [ThemeMode.light, .dark, .system].map { StudioSegmentOption(id: $0, title: $0.label) },
-                    selection: Binding(
-                        get: { StudioSegmentOption(id: app.theme, title: app.theme.label) },
-                        set: { next in
-                            TactileEngine.shared.beadClick()
-                            withAnimation(.easeInOut(duration: 0.26)) {
-                                app.theme = next.id
-                            }
-                        }
-                    ),
-                    dark: dark,
-                    compact: ax,
-                    title: { $0.title },
-                    dotColor: { opt in
-                        switch opt.id {
-                        case .light: Crayon.sunflower
-                        case .dark: Palette.amber
-                        case .system: Crayon.teal
-                        }
+                    VStack(alignment: .leading, spacing: 8) {
+                        themeLabel
+                        themePills
                     }
-                )
+                }
+                Divider().opacity(0.42)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        langLabel
+                        Spacer(minLength: 4)
+                        langPills
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        langLabel
+                        langPills
+                    }
+                }
+                Divider().opacity(0.42)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        styleLabel
+                        Spacer(minLength: 4)
+                        stylePills
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        styleLabel
+                        stylePills
+                    }
+                }
             }
-
-            Divider().opacity(0.32)
-
-            CompanionPicker()
         }
-        .padding(LayoutSpec.cardPad)
+        .padding(.horizontal, LayoutSpec.cardPad)
+        .padding(.vertical, 12)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrame = $0 }
         .printCard(radius: Radius.card)
     }
-}
 
-/// Crisp, effortless unified settings & archive card (`排得利落、好找就够了`).
-private struct StudioUnifiedSettingsCard: View {
-    @Bindable var app: AppModel
-    let face: Bool
-    let dark: Bool
-
-    var body: some View {
-        let nightResting = app.theme != .system
-        VStack(spacing: 0) {
-            HStack(spacing: LayoutSpec.iconTextGap) {
-                StudioBadge(symbol: "moon.stars.fill", color: Palette.lampTint, active: app.nightLight && !nightResting, dark: dark, size: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("夜间自动暖灯", "Auto Night Lamp"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(nightResting ? Palette.secondaryText : .primary)
-                    Text(nightResting ? L10n.t("外观选「自动」时 19:00–06:00 点亮", "Active 19:00–06:00 when Theme is Auto") : "19:00–06:00")
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                LampBeadToggle(
-                    isOn: $app.nightLight,
-                    tint: Palette.lampTint,
-                    dark: dark,
-                    accessibilityTitle: L10n.t("夜间自动暖灯", "Auto Night Lamp")
-                )
-                .disabled(nightResting)
-                .opacity(nightResting ? 0.5 : 1)
-            }
-            .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, 10)
-
-            Divider().padding(.leading, 56).opacity(0.42)
-
-            HStack(spacing: LayoutSpec.iconTextGap) {
-                StudioBadge(symbol: "hand.tap.fill", color: Crayon.teal, active: app.tactileSounds, dark: dark, size: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("按键轻响与触感", "Gentle Sounds & Haptics"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(app.tactileSounds ? L10n.t("木珠与翻页轻响已开启", "Subtle bead & page sounds on") : L10n.t("当前静音", "Muted"))
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                }
-                Spacer(minLength: 4)
-                LampBeadToggle(
-                    isOn: $app.tactileSounds,
-                    tint: Palette.accentFill,
-                    dark: dark,
-                    accessibilityTitle: L10n.t("按键轻响与触感", "Gentle Sounds & Haptics")
-                )
-            }
-            .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, 10)
-
-            Divider().padding(.leading, 56).opacity(0.42)
-
-            StudioSetupAndDataRows(app: app, face: face, dark: dark)
+    private var themeLabel: some View {
+        HStack(spacing: 8) {
+            StudioBadge(symbol: "paintpalette.fill", color: Crayon.lilac, active: true, dark: dark)
+            Text(L10n.t("外观", "Theme"))
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: true, vertical: false)
         }
-        .dsCard(.reading())
+    }
+
+    private var themePills: some View {
+        let items = [ThemeMode.light, .dark, .system]
+        let pillRow = ForEach(items, id: \.self) { mode in
+            let on = app.theme == mode
+            Button {
+                TactileEngine.shared.beadClick()
+                withAnimation(.snappy) { app.theme = mode }
+            } label: {
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(themeSwatchGradient(mode))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.55), lineWidth: 0.6))
+                        .frame(width: 11, height: 11)
+                    Text(mode.label)
+                        .font(.footnote.weight(on ? .semibold : .medium))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .foregroundStyle(on ? .white : .primary)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 30)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(on ? Palette.accentFill : .clear)
+                )
+                .pillHitTarget()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(mode.label)
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
+
+        return Group {
+            if type.isAccessibilitySize {
+                FlowRow(spacing: 6, lineSpacing: 6) { pillRow }
+            } else {
+                HStack(spacing: 2) { pillRow }
+                    .padding(3)
+                    .background(Capsule(style: .continuous).fill(DS.Surface.warmInset(dark: dark)))
+                    .overlay(Capsule(style: .continuous).strokeBorder(Color(hex: 0xCBB799).opacity(dark ? 0.16 : 0.24), lineWidth: 0.5))
+            }
+        }
+    }
+
+    private func themeSwatchGradient(_ mode: ThemeMode) -> LinearGradient {
+        switch mode {
+        case .light:
+            LinearGradient(colors: [Color(hex: 0xFFF3D4), Crayon.sunflower], startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .dark:
+            LinearGradient(colors: [Color(hex: 0x222B4F), Palette.amber], startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .system:
+            LinearGradient(colors: [Color(hex: 0xFFF0C8), Color(hex: 0x222B4F)], startPoint: .leading, endPoint: .trailing)
+        }
+    }
+
+    private var langLabel: some View {
+        HStack(spacing: 8) {
+            StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark)
+            Text(L10n.t("语言", "Language"))
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    private var langPills: some View {
+        let options = AppLanguage.allCases.map { StudioSegmentOption(id: $0, title: $0.label) }
+        return DSSegmentedControl(
+            items: options,
+            selection: Binding(
+                get: { StudioSegmentOption(id: app.language, title: app.language.label) },
+                set: { app.language = $0.id }
+            ),
+            dark: dark,
+            compact: true,
+            title: { $0.title }
+        )
+        .sensoryFeedback(.selection, trigger: app.language)
+    }
+
+    private var styleLabel: some View {
+        HStack(spacing: 8) {
+            StudioBadge(symbol: "paintbrush.pointed.fill", color: Crayon.tangerine, active: true, dark: dark)
+            Text(L10n.t("画风", "Art Style"))
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    private var stylePills: some View {
+        let options = [
+            StudioSegmentOption(id: ArtStyle.vinyl, title: L10n.t("3D 软陶", "3D Clay")),
+            StudioSegmentOption(id: ArtStyle.flat, title: L10n.t("2D 水彩", "2D Watercolor")),
+        ]
+        let currentTitle = app.artStyle == .flat ? L10n.t("2D 水彩", "2D Watercolor") : L10n.t("3D 软陶", "3D Clay")
+        return DSSegmentedControl(
+            items: options,
+            selection: Binding(
+                get: { StudioSegmentOption(id: app.artStyle, title: currentTitle) },
+                set: { next in
+                    guard next.id != app.artStyle else { return }
+                    TactileEngine.shared.beadClick()
+                    StyleShift.shared.transition(to: next.id, from: cardFrame, app: app, reduce: reduce)
+                }
+            ),
+            dark: dark,
+            compact: true,
+            title: { $0.title }
+        )
+        .sensoryFeedback(.selection, trigger: app.artStyle)
     }
 }
 
-/// Low-frequency one-time settings (`语言`, `喂奶与睡眠记录`, `面容 ID`) unified cleanly with Local Backup & Pediatric Sources.
-private struct StudioSetupAndDataRows: View {
+/// Compact 2×2 Control-Center Preference Tile Grid (halving vertical height vs. 4 full-width rows while keeping 1-tap toggles).
+private struct PreferenceStudioCard: View {
     @Bindable var app: AppModel
     let face: Bool
     let dark: Bool
     @Environment(\.dynamicTypeSize) private var type
 
-    private func shortLanguageTitle(_ lang: AppLanguage) -> String {
-        switch lang {
-        case .system: L10n.t("自动", "Auto")
-        case .zh: "中文"
-        case .en: "EN"
-        }
-    }
-
     var body: some View {
-        let langOptions = AppLanguage.allCases.map { StudioSegmentOption(id: $0, title: shortLanguageTitle($0)) }
+        let nightResting = app.theme != .system
+        let nightStatus = nightResting ? L10n.t("需选自动", "Auto only") : (app.nightLight ? "19:00–06:00" : L10n.t("已关闭", "Off"))
+        let soundStatus = app.tactileSounds ? L10n.t("已开启", "On") : L10n.t("静音", "Muted")
+        let logStatus = app.journal ? L10n.t("已显示", "Shown") : L10n.t("已隐藏", "Hidden")
+        let lockStatus = app.lock ? L10n.t("已锁定", "Locked") : L10n.t("未开启", "Off")
+        let ax = type.isAccessibilitySize
+        let cols = ax
+            ? [GridItem(.flexible())]
+            : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
 
-        VStack(spacing: 0) {
-            // 1. Inline Dual-World Language Switcher (Zero stock iOS Menu popover)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: LayoutSpec.iconTextGap) {
-                    StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark, size: 28)
-                    Text(L10n.t("语言", "Language"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: 6)
-                    DSSegmentedControl(
-                        items: langOptions,
-                        selection: Binding(
-                            get: { StudioSegmentOption(id: app.language, title: shortLanguageTitle(app.language)) },
-                            set: { app.language = $0.id }
-                        ),
-                        dark: dark,
-                        compact: true,
-                        title: { $0.title }
-                    )
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: LayoutSpec.iconTextGap) {
-                        StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark, size: 28)
-                        Text(L10n.t("语言", "Language"))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                    }
-                    DSSegmentedControl(
-                        items: langOptions,
-                        selection: Binding(
-                            get: { StudioSegmentOption(id: app.language, title: shortLanguageTitle(app.language)) },
-                            set: { app.language = $0.id }
-                        ),
-                        dark: dark,
-                        compact: true,
-                        title: { $0.title }
-                    )
+        LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+            preferenceTile(
+                title: L10n.t("夜间自动灯", "Auto Lamp"),
+                status: nightStatus,
+                symbol: "moon.stars.fill",
+                color: Palette.lampTint,
+                isOn: app.nightLight,
+                resting: nightResting
+            ) {
+                TactileEngine.shared.beadClick()
+                withAnimation(.snappy) { app.nightLight.toggle() }
+            }
+
+            preferenceTile(
+                title: L10n.t("手感音效", "Tactile Audio"),
+                status: soundStatus,
+                symbol: "hand.tap.fill",
+                color: Crayon.teal,
+                isOn: app.tactileSounds,
+                resting: false
+            ) {
+                withAnimation(.snappy) { app.tactileSounds.toggle() }
+                if app.tactileSounds { TactileEngine.shared.beadClick() }
+            }
+
+            preferenceTile(
+                title: L10n.t("台灯下记录", "Care Log"),
+                status: logStatus,
+                symbol: "list.bullet.clipboard.fill",
+                color: Crayon.tangerine,
+                isOn: app.journal,
+                resting: false
+            ) {
+                let next = !app.journal
+                if !next || app.mayKeep() {
+                    TactileEngine.shared.beadClick()
+                    withAnimation(.snappy) { app.journal = next }
                 }
             }
-            .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, 10)
-
-            Divider().padding(.leading, 56).opacity(0.45)
-
-            // 2. Low-frequency Care Log visibility switch (Otto Lamp-Bead Toggle)
-            HStack(spacing: LayoutSpec.iconTextGap) {
-                StudioBadge(symbol: "list.bullet.clipboard.fill", color: Crayon.tangerine, active: app.journal, dark: dark, size: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("喂奶与睡眠记录", "Care Log"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(L10n.t("在「台灯」页点亮日常喂养与睡眠轻记", "Light up feed, sleep & diaper quick log under Lamp"))
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                LampBeadToggle(
-                    isOn: Binding(
-                        get: { app.journal },
-                        set: { next in
-                            if !next || app.mayKeep() {
-                                app.journal = next
-                            }
-                        }
-                    ),
-                    tint: Crayon.buttonFill(Crayon.tangerine),
-                    dark: dark,
-                    accessibilityTitle: L10n.t("喂奶与睡眠记录", "Care Log")
-                )
-            }
-            .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, 10)
 
             if face {
-                Divider().padding(.leading, 56).opacity(0.45)
-
-                // 3. Low-frequency Biometric Lock switch (Otto Lamp-Bead Toggle)
-                HStack(spacing: LayoutSpec.iconTextGap) {
-                    StudioBadge(symbol: Biometry.symbol, color: Crayon.leaf, active: app.lock, dark: dark, size: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Biometry.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(L10n.t("切到后台时自动守护家庭隐私画面", "Guard screen privacy when app leaves foreground"))
-                            .font(.caption)
-                            .foregroundStyle(Palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 4)
-                    LampBeadToggle(
-                        isOn: Binding(
-                            get: { app.lock },
-                            set: { want in
-                                Biometry.turn(want) { app.lock = $0 }
-                            }
-                        ),
-                        tint: Palette.accentFill,
-                        dark: dark,
-                        accessibilityTitle: Biometry.name
-                    )
+                preferenceTile(
+                    title: Biometry.name,
+                    status: lockStatus,
+                    symbol: Biometry.symbol,
+                    color: Crayon.leaf,
+                    isOn: app.lock,
+                    resting: false
+                ) {
+                    TactileEngine.shared.beadClick()
+                    Biometry.turn(!app.lock) { app.lock = $0 }
                 }
-                .padding(.horizontal, LayoutSpec.cardPad)
-                .padding(.vertical, 10)
             }
+        }
+    }
 
-            Divider().padding(.leading, 56).opacity(0.45)
+    private func preferenceTile(
+        title: String,
+        status: String,
+        symbol: String,
+        color: Color,
+        isOn: Bool,
+        resting: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        let active = isOn && !resting
+        let ax = type.isAccessibilitySize
+        let ink = dark ? (color == Palette.lampTint ? Palette.amber : color) : Crayon.ink(color)
 
-            // 4. Local Offline Backup & Export
-            NavigationLink(value: StudioRoute.data) {
+        return Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    StudioBadge(symbol: symbol, color: color, active: active, dark: dark, size: 26)
+                    Spacer(minLength: 2)
+                    Circle()
+                        .fill(active ? ink : Palette.outline.opacity(0.28))
+                        .frame(width: 7, height: 7)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(resting ? Palette.secondaryText : .primary)
+                        .lineLimit(ax ? nil : 1)
+                        .minimumScaleFactor(0.84)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(status)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(active ? ink : Palette.secondaryText)
+                        .monospacedDigit()
+                        .lineLimit(ax ? nil : 1)
+                        .minimumScaleFactor(0.86)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: ax ? 78 : 74, alignment: .topLeading)
+            .printCard(radius: Radius.inner)
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                    .strokeBorder(active ? ink.opacity(dark ? 0.48 : 0.34) : .clear, lineWidth: 1.0)
+            )
+            .opacity(resting ? 0.60 : 1.0)
+        }
+        .buttonStyle(.toy)
+        .disabled(resting)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .accessibilityValue(status)
+    }
+}
+
+/// Grouped Headspace-style single PrintCard housing Sources, Local Data, Privacy & What's New with calm hairline rows.
+private struct StudioPortalGrid: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var type
+    let dark: Bool
+
+    var body: some View {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
+        let ax = type.isAccessibilitySize
+
+        VStack(spacing: 0) {
+            NavigationLink(value: StudioRoute.sources) {
                 portalRow(
-                    title: L10n.t("本地离线备份与导出", "Offline Backup & Export"),
-                    subtitle: L10n.t("所有记录只存在本机，随时一键导出年鉴或备份", "Stored strictly on this iPhone, export anytime"),
-                    badge: L10n.t("纯本机", "Offline"),
-                    symbol: "externaldrive.fill",
-                    color: Crayon.teal
+                    title: L10n.t("循证来源", "Sources"),
+                    badge: "\(app.content.sources.count + 1)",
+                    symbol: "books.vertical.fill",
+                    color: Crayon.caramel,
+                    ax: ax
                 )
             }
             .buttonStyle(.toy)
 
-            Divider().padding(.leading, 56).opacity(0.45)
+            Divider().padding(.leading, 54).opacity(0.45)
 
-            // 5. Pediatric Sources & Evidence
-            NavigationLink(value: StudioRoute.sources) {
+            NavigationLink(value: StudioRoute.data) {
                 portalRow(
-                    title: L10n.t("科学依据与参考文献", "Pediatric Sources"),
-                    subtitle: L10n.t("WHO、CDC、AAP、NHS 与中国卫健委指南", "WHO, CDC, AAP, NHS & NHC guidelines"),
-                    badge: L10n.t("\(app.content.sources.count + 3) 项", "\(app.content.sources.count + 3)"),
-                    symbol: "books.vertical.fill",
-                    color: Crayon.caramel
+                    title: L10n.t("离线备份", "Local Data"),
+                    badge: L10n.t("纯本机", "Offline"),
+                    symbol: "externaldrive.fill",
+                    color: Crayon.teal,
+                    ax: ax
+                )
+            }
+            .buttonStyle(.toy)
+
+            Divider().padding(.leading, 54).opacity(0.45)
+
+            NavigationLink(value: StudioRoute.doc("PRIVACY")) {
+                portalRow(
+                    title: L10n.t("隐私保护", "Privacy"),
+                    badge: L10n.t("零上传", "Zero Data"),
+                    symbol: "hand.raised.fill",
+                    color: Crayon.sky,
+                    ax: ax
+                )
+            }
+            .buttonStyle(.toy)
+
+            Divider().padding(.leading, 54).opacity(0.45)
+
+            NavigationLink(value: StudioRoute.releaseNotes) {
+                portalRow(
+                    title: L10n.t("更新志", "What's New"),
+                    badge: "v\(v)",
+                    symbol: "sparkles.rectangle.stack.fill",
+                    color: Crayon.lilac,
+                    ax: ax
                 )
             }
             .buttonStyle(.toy)
         }
+        .printCard(radius: Radius.card)
     }
 
-    private func portalRow(title: String, subtitle: String, badge: String, symbol: String, color: Color) -> some View {
-        HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
+    private func portalRow(title: String, badge: String, symbol: String, color: Color, ax: Bool) -> some View {
+        HStack(spacing: LayoutSpec.iconTextGap) {
             StudioBadge(symbol: symbol, color: color, active: true, dark: dark, size: 28)
 
-            VStack(alignment: .leading, spacing: 2) {
-                FlowRow(spacing: 6, lineSpacing: 4) {
+            if ax {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     if !badge.isEmpty {
                         Text(badge)
-                            .font(.caption2.weight(.semibold))
+                            .font(.footnote)
                             .foregroundStyle(Palette.secondaryText)
                             .monospacedDigit()
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Palette.fill.opacity(dark ? 0.5 : 0.85)))
-                            .fixedSize(horizontal: !type.isAccessibilitySize, vertical: true)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(1.5)
-                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+            } else {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
                     .fixedSize(horizontal: false, vertical: true)
-            }
 
-            Spacer(minLength: 4)
+                Spacer(minLength: 4)
+
+                Text(badge)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondaryText)
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
 
             Image(systemName: "chevron.right")
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(.tertiary)
         }
         .padding(.horizontal, LayoutSpec.cardPad)
-        .padding(.vertical, 12)
+        .padding(.vertical, 13)
         .contentShape(Rectangle())
     }
 }
 
-/// Official Mosto Works (`磨石工坊`) Brand Colophon Card with genuine adaptive `MostoWorksMark`,
-/// quick `v2.0` release-notes pill, and 1-tap `条款与关于` categorized sheet.
-private struct StudioColophonCard: View {
+/// Compact Colophon bar preserving the 3-tap Duo Easter egg, version string, ICP link, and 1-tap `Legal & More` sheet.
+private struct StudioColophonBar: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var type
     let dark: Bool
+    let openStory: () -> Void
     let openLegal: () -> Void
+    @State private var hops = 0
+    @State private var lampLit = false
 
     var body: some View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
-        let brandBlock = HStack(alignment: .center, spacing: 10) {
-            Image("MostoWorksMark")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 34, height: 34)
-                .clipShape(RoundedRectangle(cornerRadius: 8.5, style: .continuous))
-                .accessibilityHidden(true)
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text("v\(v)")
-                        .font(.caption2.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.accent)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-
-                Text(L10n.t("独立离线软件工坊 · 纯本机零追踪", "Independent offline-first studio"))
-                    .font(.caption2)
-                    .foregroundStyle(Palette.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-
-        let legalButton = Button {
-            TactileEngine.shared.beadClick()
-            openLegal()
-        } label: {
-            Label(L10n.t("条款与关于", "Legal & About"), systemImage: "doc.text.magnifyingglass")
-                .dsPill(.secondary, height: 34, horizontalPadding: 13)
-        }
-        .buttonStyle(.toy)
-
-        ViewThatFits(in: .horizontal) {
+        layout {
             HStack(alignment: .center, spacing: 10) {
-                brandBlock
+                Duo(primary: app.companion, size: 36, cheer: hops, lit: lampLit)
+                    .storyKnock(hops: $hops, lamp: $lampLit) { openStory() }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.t("\(L10n.appName) · v\(v)", "Moss & Otto · v\(v)"))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Palette.secondaryText)
+                        .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Image("MostoWorksMark")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 22, height: 22)
+                            .clipShape(RoundedRectangle(cornerRadius: 5.5, style: .continuous))
+                        Text(L10n.t("磨石工坊出品", "By Mosto Works"))
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(Palette.secondaryText)
+                    }
+                    if let icp = Bundle.main.infoDictionary?["MosslingICP"] as? String, !icp.isEmpty {
+                        Link(destination: URL(string: "https://beian.miit.gov.cn/")!) {
+                            HStack(spacing: 3) {
+                                Text(L10n.t("ICP备案：\(icp)", "ICP: \(icp)"))
+                                Image(systemName: "arrow.up.right")
+                                    .imageScale(.small)
+                            }
+                            .font(.caption2.weight(.semibold))
+                            .pillHitTarget()
+                        }
+                    }
+                }
+            }
+
+            if !type.isAccessibilitySize {
                 Spacer(minLength: 4)
-                legalButton
             }
-            VStack(alignment: .leading, spacing: 10) {
-                brandBlock
-                legalButton
+
+            Button(action: {
+                TactileEngine.shared.beadClick()
+                openLegal()
+            }) {
+                Label(L10n.t("条款与帮助", "Legal & Help"), systemImage: "doc.text.magnifyingglass")
+                    .dsPill(.secondary, height: 34, horizontalPadding: 13)
             }
+            .buttonStyle(.toy)
         }
-        .padding(LayoutSpec.cardPadCompact)
-        .dsCard(.reading())
+        .padding(.horizontal, 4)
+        .padding(.top, 2)
     }
 }
 
-/// Categorized `条款与关于` sheet organized into 3 logical chapters:
-/// 1) 关于磨石工坊与四个坚持 (`Mosto Works` & `CraftPillarsShowcaseCard`),
-/// 2) 帮助、版本与支持 (`更新志`, `重播提示`, `摸索台灯官网`, `在线支持`, `反馈问题`),
-/// 3) 法律与隐私合规 (`隐私政策`, `使用条款`, `免责声明`, `许可与致谢`, optional `ICP`).
+/// Self-contained NavigationStack sheet housing legal docs, credits, tips replay, feedback & collapsible craft principles
+/// so the Studio root stays crisp inside a single viewport with zero duplicated links.
 struct StudioLegalSheet: View {
     let dark: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var replay = false
-    @State private var duoCheer = 0
+    @State private var pillarsExpanded = false
 
     var body: some View {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
-
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    // Beloved Airy Moss & Otto Titlepiece (`IMG_8512` soul)
-                    HStack(alignment: .center, spacing: 16) {
-                        Duo(primary: .moss, size: 68, cheer: duoCheer, lit: dark)
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(spacing: 0) {
+                        NavigationLink(value: StudioRoute.doc("PRIVACY")) {
+                            DataRow(title: L10n.t("隐私政策", "Privacy Policy"), symbol: "hand.raised.fill", color: Crayon.teal)
+                        }
+                        .buttonStyle(.toy)
+
+                        Divider().padding(.leading, 52).opacity(0.45)
+
+                        NavigationLink(value: StudioRoute.doc("TERMS")) {
+                            DataRow(title: L10n.t("使用条款", "Terms of Use"), symbol: "doc.text.fill", color: Crayon.pebble)
+                        }
+                        .buttonStyle(.toy)
+
+                        Divider().padding(.leading, 52).opacity(0.45)
+
+                        NavigationLink(value: StudioRoute.doc("DISCLAIMER")) {
+                            DataRow(title: L10n.t("免责声明", "Disclaimer"), symbol: "exclamationmark.shield.fill", color: Crayon.tangerine)
+                        }
+                        .buttonStyle(.toy)
+
+                        Divider().padding(.leading, 52).opacity(0.45)
+
+                        NavigationLink(value: StudioRoute.licenses) {
+                            DataRow(title: L10n.t("许可与致谢", "Licenses & Credits"), symbol: "checkmark.seal.fill", color: Crayon.aqua)
+                        }
+                        .buttonStyle(.toy)
+
+                        Divider().padding(.leading, 52).opacity(0.45)
+
+                        Button {
+                            TactileEngine.shared.beadClick()
+                            Guide.replayNextLaunch()
+                            replay = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                IconTile(symbol: "lightbulb.fill", color: Crayon.sunflower, size: 28, round: true)
+                                Text(replay
+                                     ? L10n.t("下次打开时将重新显示提示", "Tips will appear on next launch")
+                                     : L10n.t("重新显示使用提示", "Replay Tips"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(replay ? Palette.accent : .primary)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
                             .contentShape(Rectangle())
-                            .onTapGesture {
-                                TactileEngine.shared.beadClick()
-                                duoCheer += 1
-                            }
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.t("摸索台灯", "Moss & Otto"))
-                                .font(Typeface.label(22, relativeTo: .title2, weight: .bold))
-                                .foregroundStyle(.primary)
-                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(Palette.accent)
-                            Text(L10n.t("Moss & Otto · 版本 \(v)", "Moss & Otto · Version \(v)"))
-                                .font(.caption)
-                                .foregroundStyle(Palette.secondaryText)
-                                .monospacedDigit()
                         }
-                        Spacer(minLength: 0)
+                        .buttonStyle(.toy)
+                        .disabled(replay)
+
+                        if let productSite = Owner.productURL {
+                            Divider().padding(.leading, 52).opacity(0.45)
+                            Link(destination: productSite) {
+                                DataRow(title: L10n.t("摸索台灯官网", "Moss & Otto Website"), symbol: "globe", color: Crayon.teal, external: true)
+                            }
+                            .buttonStyle(.toy)
+                        }
+
+                        if let support = Owner.supportURL {
+                            Divider().padding(.leading, 52).opacity(0.45)
+                            Link(destination: support) {
+                                DataRow(title: L10n.t("在线支持与帮助", "Online Support & FAQ"), symbol: "questionmark.circle.fill", color: Crayon.sky, external: true)
+                            }
+                            .buttonStyle(.toy)
+                        }
+
+                        if let url = Owner.contactURL {
+                            Divider().padding(.leading, 52).opacity(0.45)
+                            Link(destination: url) {
+                                DataRow(title: L10n.t("反馈问题", "Send Feedback"), symbol: "envelope.fill", color: Crayon.leaf, external: true)
+                            }
+                            .buttonStyle(.toy)
+                        }
                     }
-                    .padding(.top, 6)
-                    .padding(.horizontal, 4)
+                    .printCard(radius: Radius.card)
 
-                    // Category 1: Studio Brand & Four Craft Commitments
-                    VStack(alignment: .leading, spacing: 12) {
-                        SectionTitle(
-                            title: L10n.t("关于磨石工坊", "About Mosto Works"),
-                            detail: L10n.t("创作初心与坚持", "Studio & Craft")
-                        )
-
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(alignment: .center, spacing: 8) {
-                                Image("MostoWorksLockup")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(height: 28, alignment: .leading)
-                                    .accessibilityLabel(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
-                                Spacer(minLength: 4)
-                                if let studioSite = Owner.websiteURL {
-                                    Link(destination: studioSite) {
-                                        HStack(spacing: 3) {
-                                            Text(L10n.t("工坊总站", "Studio Site"))
-                                            Image(systemName: "arrow.up.right").imageScale(.small)
-                                        }
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(Palette.accent)
-                                        .padding(.horizontal, 9)
-                                        .padding(.vertical, 4)
-                                        .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
-                                        .pillHitTarget()
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .center, spacing: 8) {
+                            Image("MostoWorksLockup")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 30, alignment: .leading)
+                                .accessibilityLabel(L10n.t("磨石工坊 · Mosto Works", "Mosto Works"))
+                            Spacer(minLength: 0)
+                            if let studioSite = Owner.websiteURL {
+                                Link(destination: studioSite) {
+                                    HStack(spacing: 3) {
+                                        Text(L10n.t("磨石工坊总站", "Studio Home"))
+                                        Image(systemName: "arrow.up.right").imageScale(.small)
                                     }
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Palette.accent)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(Palette.accent.opacity(dark ? 0.20 : 0.12)))
                                 }
-                            }
-
-                            Text(L10n.t(
-                                "磨石工坊专注打磨纯本机运行、零追踪边界、能陪伴家庭很多年的安静小工具。",
-                                "Mosto Works crafts calm, 100% offline-first iOS tools with zero tracking and enduring tactile warmth."
-                            ))
-                            .font(.caption)
-                            .foregroundStyle(Palette.secondaryText)
-                            .lineSpacing(2)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                            FlowRow(spacing: 10, lineSpacing: 8) {
-                                ForEach([
-                                    ("CanonicalMossOtto25D", L10n.t("摸索台灯", "Moss & Otto")),
-                                    ("CanonicalMosto25D", L10n.t("Mosto 键盘", "Mosto")),
-                                    ("CanonicalMiemou25D", L10n.t("咩哞", "Mie & Mou"))
-                                ], id: \.0) { asset, name in
-                                    HStack(spacing: 6) {
-                                        Image(asset)
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(width: 26, height: 26)
-                                            .clipShape(RoundedRectangle(cornerRadius: 6.5, style: .continuous))
-                                        Text(name)
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(.primary)
-                                    }
-                                    .padding(.trailing, 4)
-                                }
+                            } else {
+                                Text(L10n.t("出品厂牌", "Studio"))
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Palette.secondaryText)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(DS.Surface.warmInset(dark: dark)))
                             }
                         }
-                        .padding(14)
-                        .printCard(radius: Radius.card)
+                        Text(L10n.t(
+                            "独立离线软件工坊，专注纯本机运行、零追踪边界与温柔耐用的交互细节。同门作品包括《Mosto键盘》与《咩哞》。",
+                            "An independent offline-first iOS studio crafting private, zero-tracking companions alongside Mosto Keyboard and Mie & Mou (miemou)."
+                        ))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(14)
+                    .printCard(radius: Radius.card)
 
+                    CalmAccordion(isExpanded: $pillarsExpanded, spacing: 10) { open in
+                        HStack(spacing: 10) {
+                            IconTile(symbol: "sparkles", color: Palette.bead, size: 28, round: true)
+                            Text(L10n.t("设计工艺四柱", "Four Principles of Craft"))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.down")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.tertiary)
+                                .rotationEffect(.degrees(open ? 180 : 0))
+                        }
+                    } content: {
                         CraftPillarsShowcaseCard(dark: dark)
                     }
-
-                    // Category 2: Help, Version & Support
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionTitle(
-                            title: L10n.t("帮助与支持", "Help & Support"),
-                            detail: "v\(v)"
-                        )
-
-                        VStack(spacing: 0) {
-                            NavigationLink(value: StudioRoute.releaseNotes) {
-                                DataRow(
-                                    title: L10n.t("版本更新志", "What's New"),
-                                    detail: L10n.t("查看 v\(v) 改进细节", "Version \(v) highlights"),
-                                    symbol: "sparkles.rectangle.stack.fill",
-                                    color: Crayon.lilac
-                                )
-                            }
-                            .buttonStyle(.toy)
-
-                            Divider().padding(.leading, 52).opacity(0.45)
-
-                            Button {
-                                TactileEngine.shared.beadClick()
-                                Guide.replayNextLaunch()
-                                replay = true
-                            } label: {
-                                HStack(spacing: 10) {
-                                    IconTile(symbol: "lightbulb.fill", color: Crayon.sunflower, size: 28, round: true)
-                                    Text(replay
-                                         ? L10n.t("下次打开时将重新显示提示", "Tips will appear on next launch")
-                                         : L10n.t("重新显示使用提示", "Replay Tips"))
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(replay ? Palette.accent : .primary)
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 11)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.toy)
-                            .disabled(replay)
-
-                            if let productSite = Owner.productURL {
-                                Divider().padding(.leading, 52).opacity(0.45)
-                                Link(destination: productSite) {
-                                    DataRow(title: L10n.t("摸索台灯官网", "Moss & Otto Website"), symbol: "globe", color: Crayon.teal, external: true)
-                                }
-                                .buttonStyle(.toy)
-                            }
-
-                            if let support = Owner.supportURL {
-                                Divider().padding(.leading, 52).opacity(0.45)
-                                Link(destination: support) {
-                                    DataRow(title: L10n.t("在线支持与常见问题", "Online Support & FAQ"), symbol: "questionmark.circle.fill", color: Crayon.sky, external: true)
-                                }
-                                .buttonStyle(.toy)
-                            }
-
-                            if let url = Owner.contactURL {
-                                Divider().padding(.leading, 52).opacity(0.45)
-                                Link(destination: url) {
-                                    DataRow(title: L10n.t("反馈建议与问题", "Send Feedback"), symbol: "envelope.fill", color: Crayon.leaf, external: true)
-                                }
-                                .buttonStyle(.toy)
-                            }
-                        }
-                        .printCard(radius: Radius.card)
-                    }
-
-                    // Category 3: Legal, Privacy & Compliance
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionTitle(
-                            title: L10n.t("法律与隐私合规", "Legal & Privacy"),
-                            detail: L10n.t("条款与致谢", "Compliance")
-                        )
-
-                        VStack(spacing: 0) {
-                            NavigationLink(value: StudioRoute.doc("PRIVACY")) {
-                                DataRow(
-                                    title: L10n.t("隐私政策", "Privacy Policy"),
-                                    detail: L10n.t("零网络访问、零收集、本机随时清空", "Zero network, zero data collection"),
-                                    symbol: "hand.raised.fill",
-                                    color: Crayon.teal
-                                )
-                            }
-                            .buttonStyle(.toy)
-
-                            Divider().padding(.leading, 52).opacity(0.45)
-
-                            NavigationLink(value: StudioRoute.doc("TERMS")) {
-                                DataRow(title: L10n.t("使用条款", "Terms of Use"), symbol: "doc.text.fill", color: Crayon.pebble)
-                            }
-                            .buttonStyle(.toy)
-
-                            Divider().padding(.leading, 52).opacity(0.45)
-
-                            NavigationLink(value: StudioRoute.doc("DISCLAIMER")) {
-                                DataRow(
-                                    title: L10n.t("医疗与养育免责声明", "Medical Disclaimer"),
-                                    detail: L10n.t("家庭陪伴参考，不能替代医生诊断", "Home guidance, not medical advice"),
-                                    symbol: "exclamationmark.shield.fill",
-                                    color: Crayon.tangerine
-                                )
-                            }
-                            .buttonStyle(.toy)
-
-                            Divider().padding(.leading, 52).opacity(0.45)
-
-                            NavigationLink(value: StudioRoute.licenses) {
-                                DataRow(title: L10n.t("数据与框架许可致谢", "Licenses & Credits"), symbol: "checkmark.seal.fill", color: Crayon.aqua)
-                            }
-                            .buttonStyle(.toy)
-                        }
-                        .printCard(radius: Radius.card)
-
-                        if let icp = Bundle.main.infoDictionary?["MosslingICP"] as? String, !icp.isEmpty {
-                            Link(destination: URL(string: "https://beian.miit.gov.cn/")!) {
-                                HStack(spacing: 4) {
-                                    Text(L10n.t("ICP备案：\(icp)", "ICP: \(icp)"))
-                                    Image(systemName: "arrow.up.right").imageScale(.small)
-                                }
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(Palette.secondaryText)
-                                .padding(.horizontal, 6)
-                                .pillHitTarget()
-                            }
-                        }
-                    }
+                    .padding(12)
+                    .printCard(radius: Radius.card)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
+                .padding(16)
             }
             .scrollBounceBehavior(.basedOnSize)
             .pageBackground(tone: Crayon.lilac)
-            .navigationTitle(L10n.t("条款与关于", "Legal & About"))
+            .navigationTitle(L10n.t("条款、工艺与帮助", "Legal, Craft & Help"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    DSIconButton(symbol: "xmark", accessibilityLabel: L10n.t("关闭", "Close"), visualSize: 32, dark: dark) {
-                        dismiss()
-                    }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.t("完成", "Done"), systemImage: "checkmark") { dismiss() }
                 }
             }
             .studioRoutes()
         }
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large])
     }
 }
 
@@ -1088,7 +1007,7 @@ private struct DataRow: View {
     var body: some View {
         HStack(spacing: 10) {
             IconTile(symbol: symbol, color: color, size: 28, round: true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
@@ -1105,7 +1024,7 @@ private struct DataRow: View {
             Spacer(minLength: 0)
             Image(systemName: external ? "arrow.up.right" : "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
-        .padding(.horizontal, 14).padding(.vertical, 11).contentShape(Rectangle())
+        .padding(.horizontal, 14).padding(.vertical, 10).contentShape(Rectangle())
     }
 }
 
@@ -1114,240 +1033,71 @@ struct ProfileSheet: View {
     var focusBirth: Bool = false
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var nickname = ""
     @State private var sex: String? = nil
     @State private var gestationalWeeks: Int? = nil
     @State private var date = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
     @State private var hasBirth = false
-    @State private var portraitGiggle = 0
-
-    private struct SexOption: Identifiable, Equatable {
-        let id: String
-        let title: String
-    }
-
-    private var sexOptions: [SexOption] {
-        [
-            SexOption(id: "", title: L10n.t("不填", "Unset")),
-            SexOption(id: "boy", title: L10n.t("男孩", "Boy")),
-            SexOption(id: "girl", title: L10n.t("女孩", "Girl"))
-        ]
-    }
-
-    private var gestationalLabel: String {
-        if let gw = gestationalWeeks, Age.isPreterm(gw) {
-            return L10n.t("\(gw) 周（早产矫正）", "\(gw) wks (Preterm)")
-        }
-        return L10n.t("足月（37 周+）", "Full term (37w+)")
-    }
-
     var body: some View {
-        let dark = lamp || scheme == .dark
-        let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
-        let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
-
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
-                    // 1. Storybook Portrait & Companion Motivation Card
-                    HStack(spacing: 14) {
-                        BabyPortrait(month: app.babyMonth ?? 0, sex: sex ?? app.sex, giggle: portraitGiggle)
-                            .frame(width: 78, height: 78)
-                            .contentShape(Circle())
-                            .onTapGesture { portraitGiggle += 1 }
-                            .calmSensoryFeedback(.impact(weight: .light), trigger: portraitGiggle)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light."))
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(Palette.accent)
-                            Text(nickname.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L10n.t("孩子的小档案", "Baby's Keepsake Profile") : nickname)
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(.primary)
-                            Text(L10n.t("所有资料只保存在这台 iPhone 上，按孩子的节奏匹配每月陪玩与生长参考。", "Kept strictly offline on this iPhone to pace monthly play and growth guides."))
-                                .font(.caption)
-                                .foregroundStyle(Palette.secondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
+            Form {
+                // the child's own portrait at the head of the sheet, as on 我的
+                Section {
+                    HStack { Spacer(); BabyPortrait(month: app.babyMonth ?? 0, sex: sex ?? app.sex, giggle: 0).frame(width: 92, height: 92); Spacer() }
+                        .listRowBackground(Color.clear)
+                }
+                Section {
+                    LabeledContent(L10n.t("小名", "Nickname")) {
+                        TextField(L10n.t("小名", "Nickname"), text: Binding(get: { nickname }, set: { nickname = String($0.prefix(12)) })).multilineTextAlignment(.trailing)
                     }
-                    .padding(LayoutSpec.cardPad)
-                    .background(
-                        LinearGradient(
-                            colors: [Crayon.lilac.opacity(dark ? 0.16 : 0.11), Palette.bead.opacity(dark ? 0.08 : 0.06)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                    let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
+                    let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
+                    Toggle(L10n.t("记录出生日期", "Set Birthday"), isOn: $hasBirth)
+                    if hasBirth {
+                        DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: minDate...Date(), displayedComponents: .date)
+                    }
+                    Picker(L10n.t("性别", "Sex"), selection: Binding(get: { sex ?? "" }, set: { sex = $0.isEmpty ? nil : $0 })) {
+                        Text(L10n.t("不填", "Not set")).tag(""); Text(L10n.t("男孩", "Boy")).tag("boy"); Text(L10n.t("女孩", "Girl")).tag("girl")
+                    }
+                    Picker(
+                        L10n.t("出生孕周", "Gestational Age"),
+                        selection: Binding(
+                            get: { gestationalWeeks ?? 0 },
+                            set: { gestationalWeeks = Age.isPreterm($0) ? $0 : nil }
                         )
-                    )
-                    .printCard(radius: Radius.card)
-
-                    // 2. Crafted Profile Fields Card (Zero Stock Form)
-                    VStack(alignment: .leading, spacing: 14) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 8) {
-                                IconTile(symbol: "face.smiling.inverse", color: Crayon.pink, size: 26, round: true)
-                                Text(L10n.t("宝宝小名", "Nickname"))
-                                    .font(.subheadline.weight(.semibold))
-                            }
-                            TextField(
-                                L10n.t("例如：小薄荷、芽芽（选填）", "e.g. Little Mint (Optional)"),
-                                text: Binding(get: { nickname }, set: { nickname = String($0.prefix(12)) })
-                            )
-                            .font(.body)
-                            .dsField(dark: dark, tint: Crayon.lilac)
-                        }
-
-                        Divider().opacity(0.45)
-
-                        HStack(spacing: 10) {
-                            IconTile(symbol: "calendar", color: Palette.bead, size: 26, round: true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L10n.t("点亮出生日期", "Set Birthday"))
-                                    .font(.subheadline.weight(.semibold))
-                                Text(L10n.t("开启 0–3 岁 37 站串珠成长小路", "Unlocks the 37-station Montessori bead path"))
-                                    .font(.caption)
-                                    .foregroundStyle(Palette.secondaryText)
-                            }
-                            Spacer(minLength: 4)
-                            LampBeadToggle(
-                                isOn: $hasBirth,
-                                tint: Palette.accentFill,
-                                dark: dark,
-                                accessibilityTitle: L10n.t("记录出生日期", "Set Birthday")
-                            )
-                        }
-
-                        if hasBirth {
-                            DatePicker(
-                                L10n.t("出生日期", "Birthday"),
-                                selection: $date,
-                                in: minDate...Date(),
-                                displayedComponents: .date
-                            )
-                            .font(.subheadline.weight(.semibold))
-                            .dsField(dark: dark, tint: Palette.bead, horizontalPadding: 12, verticalPadding: 8)
-                        }
-
-                        Divider().opacity(0.45)
-
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                IconTile(symbol: "person.2.fill", color: Crayon.sky, size: 26, round: true)
-                                Text(L10n.t("性别参考", "Sex for Growth Curves"))
-                                    .font(.subheadline.weight(.semibold))
-                            }
-                            DSSegmentedControl(
-                                items: sexOptions,
-                                selection: Binding(
-                                    get: {
-                                        let code = sex ?? ""
-                                        return sexOptions.first { $0.id == code } ?? sexOptions[0]
-                                    },
-                                    set: { sex = $0.id.isEmpty ? nil : $0.id }
-                                ),
-                                dark: dark,
-                                title: { $0.title }
-                            )
-                        }
-
-                        Divider().opacity(0.45)
-
-                        let gestationalLayout = dynamicTypeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                            : AnyLayout(HStackLayout(spacing: 10))
-                        gestationalLayout {
-                            HStack(spacing: 10) {
-                                IconTile(symbol: "leaf.fill", color: Crayon.leaf, size: 26, round: true)
-                                Text(L10n.t("出生孕周", "Gestational Age"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 4) }
-                            Menu {
-                                Button {
-                                    TactileEngine.shared.beadClick()
-                                    gestationalWeeks = nil
-                                } label: {
-                                    if gestationalWeeks == nil {
-                                        Label(L10n.t("足月（37 周及以上）", "Full term (37+ wks)"), systemImage: "checkmark")
-                                    } else {
-                                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)"))
-                                    }
-                                }
-                                Divider()
-                                ForEach(Array((22...36).reversed()), id: \.self) { wk in
-                                    Button {
-                                        TactileEngine.shared.beadClick()
-                                        gestationalWeeks = wk
-                                    } label: {
-                                        if gestationalWeeks == wk {
-                                            Label(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)"), systemImage: "checkmark")
-                                        } else {
-                                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)"))
-                                        }
-                                    }
-                                }
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Text(gestationalLabel)
-                                    Image(systemName: "chevron.up.chevron.down")
-                                        .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
-                                }
-                                .dsPill(.tinted(Crayon.leaf), height: 34, horizontalPadding: 12)
-                            }
+                    ) {
+                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)")).tag(0)
+                        ForEach(Array((22...36).reversed()), id: \.self) { wk in
+                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)")).tag(wk)
                         }
                     }
-                    .padding(LayoutSpec.cardPad)
-                    .printCard(radius: Radius.card)
-
-                    // 3. Gentle Pediatric Explanation Note
-                    VStack(alignment: .leading, spacing: 6) {
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(L10n.t("性别只用于选择 WHO 生长曲线、称呼（她 / 他）与默认宝宝头像。", "Used only for WHO growth curves and default baby portrait."))
                         if let gw = gestationalWeeks, Age.isPreterm(gw) {
-                            Text(L10n.t("按早产 \(gw) 周自动计算矫正月龄（截至 24 月龄前用于共玩推荐与 WHO 生长曲线参考）。", "Automatically applies AAP corrected age up to 24 months for play pacing and WHO growth reference (\(gw) wks)."))
-                                .foregroundStyle(Palette.accent)
+                            Text(L10n.t("按早产 \(gw) 周自动计算矫正月龄（截至 24 月龄前用于共玩推荐与 WHO 生长曲线评估）。", "Automatically applies AAP corrected age up to 24 months for play pacing and WHO growth curves (\(gw) wks)."))
                         } else {
                             Text(L10n.t("若宝宝为 37 周前早产，选择出生孕周后将自动双轨显示「矫正月龄」与「实际月龄」。", "If born before 37 weeks, selecting gestational age enables dual corrected and actual age tracking."))
                         }
                     }
-                    .font(.caption)
-                    .foregroundStyle(Palette.secondaryText)
-                    .padding(.horizontal, 6)
-
-                    Button {
-                        saveProfile()
-                    } label: {
-                        Label(L10n.t("保存宝宝档案", "Save Baby Profile"), systemImage: "checkmark")
-                    }
-                    .buttonStyle(.ds(.primary, fullWidth: true, height: 50))
                 }
-                .padding(.horizontal, LayoutSpec.sheetH)
-                .padding(.top, 10)
-                .padding(.bottom, 28)
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .scrollContentBackground(.hidden)
             .pageBackground(tone: Crayon.lilac)
-            .navigationTitle(L10n.t("宝宝档案", "Baby Profile"))
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L10n.t("宝宝", "Baby")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    DSIconButton(
-                        symbol: "xmark",
-                        accessibilityLabel: L10n.t("取消", "Cancel"),
-                        visualSize: 32,
-                        dark: dark
-                    ) { dismiss() }
+                    Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        saveProfile()
-                    } label: {
-                        Text(L10n.t("完成", "Done"))
+                    Button(L10n.t("完成", "Done"), systemImage: "checkmark") {
+                        guard app.mayKeep() else { return }
+                        app.nickname = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+                        app.sex = sex
+                        app.gestationalWeeks = gestationalWeeks
+                        app.birth = hasBirth ? Day(date) : nil
+                        dismiss()
                     }
-                    .buttonStyle(.ds(.primary, height: 32))
                 }
             }
             .onAppear {
@@ -1360,16 +1110,6 @@ struct ProfileSheet: View {
         }
         .presentationDetents([.large])
         .localConsentSheet()
-    }
-
-    private func saveProfile() {
-        guard app.mayKeep() else { return }
-        TactileEngine.shared.beadClick()
-        app.nickname = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
-        app.sex = sex
-        app.gestationalWeeks = gestationalWeeks
-        app.birth = hasBirth ? Day(date) : nil
-        dismiss()
     }
 }
 
@@ -1456,6 +1196,8 @@ struct StoryView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
+                // Interactive Theater Stage wrapped in StyleDoor (10 taps -> 2D paper world; 3s finger loop -> 3D world)
+                // Act 1 mounts Otto's tactile Golden Bulb pull-cord cleanly at top-trailing outside StyleDoor's gesture zone.
                 ZStack(alignment: .topTrailing) {
                     StyleDoor(radius: Radius.card) {
                         StoryMicroTheaterStage(
@@ -1489,6 +1231,7 @@ struct StoryView: View {
                 }
                 .printCard(radius: Radius.card)
 
+                // Chapter Bead Selector & Act-Coupled Prop Controls (placed cleanly outside StyleDoor to avoid gesture conflict)
                 VStack(alignment: .leading, spacing: 8) {
                     actSelectorBar(dark: dark)
 
@@ -1511,6 +1254,7 @@ struct StoryView: View {
                         .foregroundStyle(Palette.secondaryText)
                 }
 
+                // Moss & Otto dual interactive TurnCards
                 Group {
                     if type.isAccessibilitySize {
                         VStack(spacing: 8) {
@@ -1524,6 +1268,7 @@ struct StoryView: View {
                     }
                 }
 
+                // Three Silent Promises visual strip (replaces verbose prose + 3 stacked cards)
                 promisesStrip(dark: dark)
 
                 StoryGoesOn(primary: app.companion)
@@ -1608,10 +1353,7 @@ struct StoryView: View {
     private func actPropControls(month: Int, dark: Bool) -> some View {
         switch act {
         case .lamp:
-            let lampLayout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 10))
-            lampLayout {
+            HStack(spacing: 10) {
                 Button {
                     TactileEngine.shared.beadClick()
                     withAnimation(reduce ? nil : .spring(response: 0.42, dampingFraction: 0.78)) {
@@ -1622,34 +1364,30 @@ struct StoryView: View {
                         lampLit ? L10n.t("轻拉灯绳 · 关灯", "Pull Cord · Dim") : L10n.t("轻拉灯绳 · 点亮", "Pull Cord · Light"),
                         systemImage: lampLit ? "lightbulb.fill" : "lightbulb.slash"
                     )
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .lineLimit(1)
                     .minimumScaleFactor(0.82)
                 }
-                .buttonStyle(.vinyl(lampLit ? Palette.lampTint : (dark ? Crayon.sky : Palette.rod)))
+                .buttonStyle(.vinyl(lampLit ? Palette.lampTint : Palette.rod))
 
-                if !type.isAccessibilitySize { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
 
                 Text(lampLit ? L10n.t("暖光已点亮", "Warm lamp on") : L10n.t("轻歇息中", "Resting dim"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(lampLit ? (dark ? Palette.amber : Crayon.ink(Palette.amberDeep)) : Palette.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
         case .explore:
-            let exploreLayout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 10))
-            exploreLayout {
+            HStack(spacing: 10) {
                 Button {
                     triggerStackerWobble()
                 } label: {
                     Label(L10n.t("轻碰木套环", "Tap Ring Stacker"), systemImage: "hand.tap.fill")
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.82)
                 }
                 .buttonStyle(.vinyl(Crayon.teal, prominent: true))
 
-                if !type.isAccessibilitySize { Spacer(minLength: 4) }
+                Spacer(minLength: 4)
 
                 if exploreTaps > 0 {
                     Text(L10n.t("摸索了 \(exploreTaps) 次", "Explored \(exploreTaps)×"))
@@ -1662,27 +1400,21 @@ struct StoryView: View {
         case .grow:
             let land = StoryTheaterAct.land(for: month)
             VStack(alignment: .leading, spacing: 6) {
-                let growthBarLayout = type.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                    : AnyLayout(HStackLayout(spacing: 8))
-                growthBarLayout {
-                    HStack(spacing: 8) {
-                        Label(land.name, systemImage: land.symbol)
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(land.crayon.opacity(dark ? 0.22 : 0.14)))
-                        if !type.isAccessibilitySize { Spacer() }
-                    }
+                HStack(spacing: 8) {
+                    Label(land.name, systemImage: land.symbol)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(land.crayon.opacity(dark ? 0.22 : 0.14)))
+                    Spacer()
                     Text(month == 0 ? L10n.t("出生 · 第 1 站", "Birth · Station 1") : L10n.t("满 \(month) 个月 · 第 \(month + 1) / 37 站", "Month \(month) · Station \(month + 1)/37"))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Palette.accent)
                         .monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                LampBeadSlider(
+                Slider(
                     value: Binding(
                         get: { Double(month) },
                         set: { next in
@@ -1693,12 +1425,11 @@ struct StoryView: View {
                             }
                         }
                     ),
-                    range: 0...36,
-                    step: 1,
-                    tint: Palette.bead,
-                    dark: dark,
-                    accessibilityLabelText: L10n.t("拖动预览 0 至 36 个月成长舞台", "Scrub 0 to 36 months growth stage")
+                    in: 0...36,
+                    step: 1
                 )
+                .tint(Palette.bead)
+                .accessibilityLabel(L10n.t("拖动预览 0 至 36 个月成长舞台", "Scrub 0 to 36 months growth stage"))
 
                 HStack {
                     Text(L10n.t("出生", "0m"))
@@ -1763,15 +1494,13 @@ struct StoryView: View {
                 Text(it.title)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                    .fixedSize(horizontal: false, vertical: true)
                 Text(it.detail)
                     .font(.caption2)
                     .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .lineLimit(1)
                     .minimumScaleFactor(0.78)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
@@ -1783,7 +1512,7 @@ struct StoryView: View {
             let dark = envLamp || scheme == .dark
             VStack(spacing: 6) {
                 Creature(kind: k, look: CGPoint(x: k == .moss ? 0.6 : -0.6, y: 0.2), alive: true)
-                    .frame(width: 56 * k.scale, height: 56 * k.scale).frame(height: 60, alignment: .bottom)
+                    .frame(width: 54 * k.scale, height: 54 * k.scale).frame(height: 84, alignment: .bottom)
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(word).font(.title3.weight(.bold)).foregroundStyle(dark ? c.mix(with: .white, by: 0.35) : Crayon.ink(c))
                     Text(L10n.t("属于" + who, "for " + who)).font(.caption).foregroundStyle(Palette.secondaryText)
@@ -1811,7 +1540,6 @@ private struct StoryMicroTheaterStage: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.scrolling) private var scrolling
-    @State private var stageVisible = false
 
     var body: some View {
         GeometryReader { g in
@@ -1864,8 +1592,8 @@ private struct StoryMicroTheaterStage: View {
                         )
                     }
 
-                    if isLit && !reduce && !Perf.still && stageVisible {
-                        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: scenePhase != .active || scrolling.moving || !stageVisible)) { tl in
+                    if isLit && !reduce && !Perf.still {
+                        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: scenePhase != .active || scrolling.moving)) { tl in
                             Canvas { ctx, size in
                                 let t = tl.date.timeIntervalSinceReferenceDate
                                 for i in 0..<8 {
@@ -1915,8 +1643,6 @@ private struct StoryMicroTheaterStage: View {
             }
         }
         .clipped()
-        .onAppear { stageVisible = true }
-        .onDisappear { stageVisible = false }
     }
 
     private func eveningRoomBackdrop(w: CGFloat, h: CGFloat, deskY: CGFloat) -> some View {
@@ -2021,6 +1747,7 @@ private struct StoryMicroTheaterStage: View {
 
         return Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [skyTop, skyBot]), startPoint: .zero, endPoint: CGPoint(x: 0, y: deskY)))
+            // Warm sun
             let sunPt = CGPoint(x: w * 0.82, y: h * 0.18)
             ctx.fill(Path(ellipseIn: CGRect(x: sunPt.x - 24, y: sunPt.y - 24, width: 48, height: 48)), with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE39A), Color(hex: 0xFFE39A).opacity(0)]), center: sunPt, startRadius: 4, endRadius: 24))
 
@@ -2036,6 +1763,7 @@ private struct StoryMicroTheaterStage: View {
             front.addLine(to: CGPoint(x: w, y: h)); front.addLine(to: CGPoint(x: 0, y: h)); front.closeSubpath()
             ctx.fill(front, with: .color(hillFront))
 
+            // 37-station bead path across the meadow horizon with live month marker bead
             var dotPath = Path()
             dotPath.move(to: CGPoint(x: 20, y: deskY + 14))
             dotPath.addLine(to: CGPoint(x: w - 20, y: deskY + 14))
@@ -2050,7 +1778,8 @@ private struct StoryMicroTheaterStage: View {
     }
 }
 
-/// A card that turns over when tapped: a picture and a line on its face, the whole of it on the back.
+/// A card that turns over when tapped: a picture and a line on its face, the whole of it on the back — the page says
+/// little until it is touched. Both faces take the size of the larger; under Reduce Motion it simply changes face.
 struct TurnCard<Front: View, Back: View>: View {
     let label: String
     var radius: CGFloat = 22
@@ -2070,13 +1799,14 @@ struct TurnCard<Front: View, Back: View>: View {
         .rotation3DEffect(.degrees(turned && !reduce ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
         .contentShape(Rectangle())
         .onTapGesture { withAnimation(reduce ? nil : .spring(duration: 0.55, bounce: 0.2)) { turned.toggle() } }
-        .calmSensoryFeedback(.selection, trigger: turned)
+        .sensoryFeedback(.selection, trigger: turned)
         .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(label)
         .accessibilityHint(L10n.t("点一下翻面", "Tap to flip"))
     }
 }
+
+// `DocView` and `SourcesView` moved to `EditorialViews.swift` with structured privacy & citation cards.
 
 struct LicensesView: View {
     var body: some View {
@@ -2093,7 +1823,7 @@ struct LicensesView: View {
                         row(L10n.appName,
                             L10n.t("由磨石工坊 · Mosto Works 独立构思与持续打磨，专注安静、离线、以孩子节奏为本的家庭陪伴体验。",
                                    "Independently designed and crafted by Mosto Works as a quiet, offline companion paced to your child."),
-                            L10n.t("© 2026 磨石工坊 · Mosto Works", "© 2026 Mosto Works"))
+                            "© 2026 磨石工坊 · Mosto Works")
                     }
                 }
                 sectionCard(title: L10n.t("数据", "Data")) {
@@ -2192,7 +1922,9 @@ enum Biometry {
     }
 }
 
-/// Who stands behind the app, from the build settings (MOSSLING_DEVELOPER, MOSSLING_EMAIL).
+/// Who stands behind the app, from the build settings (MOSSLING_DEVELOPER, MOSSLING_EMAIL): named in the documents
+/// and reached by 反馈问题. Until they are set, the documents point to what every App Store page has — the
+/// developer's name and its 「App 支持」 link — never a placeholder, and never a site that needs an account.
 enum Owner {
     private static func value(_ key: String) -> String {
         (Bundle.main.infoDictionary?[key] as? String ?? "").trimmingCharacters(in: .whitespaces)
@@ -2207,19 +1939,12 @@ enum Owner {
     static var termsURL: URL? { websiteURL?.appendingPathComponent("terms.html") }
     static var licensesURL: URL? { websiteURL?.appendingPathComponent("licenses.html") }
     static var websiteDisplay: String { website.isEmpty ? L10n.t("本应用 App Store 页面", "the App Store page") : website }
+    /// How to reach the developer, as the documents say it.
     static var contact: String { email.isEmpty ? L10n.t("本应用 App Store 页面上的「App 支持」链接", "the App Support link on the App Store page") : L10n.t("电子邮件 ", "email ") + email }
+    /// 反馈问题 opens mail; with no address yet there is no button (the documents name the App Store page instead).
     static var contactURL: URL? { email.isEmpty ? nil : URL(string: "mailto:" + email) }
-    static func englishDeveloperName(from raw: String) -> String {
-        raw
-            .replacingOccurrences(of: "温树垚（磨石工坊 · Mosto Works）", with: "WEN ShuYao (Mosto Works)")
-            .replacingOccurrences(of: "温树垚", with: "WEN ShuYao")
-    }
-    static var developerName: String {
-        guard !developer.isEmpty else {
-            return L10n.t("本应用 App Store 页面上显示的开发者", "the developer listed on the App Store page")
-        }
-        return L10n.isEnglish ? englishDeveloperName(from: developer) : developer
-    }
+    static var developerName: String { developer.isEmpty ? L10n.t("本应用 App Store 页面上显示的开发者", "the developer listed on the App Store page") : developer }
+    /// A document with the developer, contact, and official website put in.
     static func fill(_ text: String) -> String {
         text
             .replacingOccurrences(of: "{{DEVELOPER}}", with: developerName)

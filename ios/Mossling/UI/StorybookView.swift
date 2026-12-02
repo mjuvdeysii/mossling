@@ -213,37 +213,20 @@ struct StorybookView: View {
 
             Menu {
                 let exportBlocked = j.loadFailed || (foodStore ?? .shared).loadFailed || CapsuleStore.shared.loadFailed
-                if app.consented {
-                    ShareLink(
-                        item: exportPoster,
-                        preview: SharePreview(L10n.t("摸索台灯 · 成长绘本页", "Moss & Otto · Storybook Page"))
-                    ) {
-                        Label(L10n.t("导出当前这一页（图片）", "Export This Spread (Image)"), systemImage: "photo")
-                    }
-                    .disabled(exportBlocked)
-                } else {
-                    Button {
-                        _ = app.mayKeep()
-                    } label: {
-                        Label(L10n.t("导出当前这一页（图片）", "Export This Spread (Image)"), systemImage: "photo")
-                    }
-                    .disabled(exportBlocked)
+                ShareLink(
+                    item: exportPoster,
+                    preview: SharePreview(L10n.t("摸索台灯 · 成长绘本页", "Moss & Otto · Storybook Page"))
+                ) {
+                    Label(L10n.t("导出当前这一页（图片）", "Export This Spread (Image)"), systemImage: "photo")
                 }
-                if app.consented {
-                    ShareLink(
-                        item: yearbookTransfer,
-                        preview: SharePreview(L10n.t("\(who) · 三岁成长年鉴 PDF", "\(who) · 3-Year Yearbook PDF"))
-                    ) {
-                        Label(L10n.t("导出完整成长年鉴（多页 PDF）", "Export 3-Year Yearbook (PDF)"), systemImage: "book.closed.fill")
-                    }
-                    .disabled(exportBlocked)
-                } else {
-                    Button {
-                        _ = app.mayKeep()
-                    } label: {
-                        Label(L10n.t("导出完整成长年鉴（多页 PDF）", "Export 3-Year Yearbook (PDF)"), systemImage: "book.closed.fill")
-                    }
+                .disabled(exportBlocked)
+                ShareLink(
+                    item: yearbookTransfer,
+                    preview: SharePreview(L10n.t("\(who) · 三岁成长年鉴 PDF", "\(who) · 3-Year Yearbook PDF"))
+                ) {
+                    Label(L10n.t("导出完整成长年鉴（多页 PDF）", "Export 3-Year Yearbook (PDF)"), systemImage: "book.closed.fill")
                 }
+                .disabled(exportBlocked)
             } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.subheadline.weight(.bold))
@@ -818,36 +801,20 @@ private struct StorybookEpilogueSpread: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                     let exportBlocked = j.loadFailed || (foodStore ?? .shared).loadFailed || CapsuleStore.shared.loadFailed
-                    if app.consented {
-                        ShareLink(
-                            item: yearbookTransfer,
-                            preview: SharePreview(L10n.t("\(who) · 三岁成长年鉴 PDF", "\(who) · 3-Year Yearbook PDF"))
-                        ) {
-                            Label(L10n.t("导出完整《成长年鉴》多页 PDF", "Export Full 3-Year Yearbook PDF"), systemImage: "book.closed.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 10)
-                                .frame(minHeight: 44)
-                                .background(Capsule().fill(Palette.accentFill))
-                        }
-                        .buttonStyle(.toy)
-                        .disabled(exportBlocked)
-                    } else {
-                        Button {
-                            _ = app.mayKeep()
-                        } label: {
-                            Label(L10n.t("导出完整《成长年鉴》多页 PDF", "Export Full 3-Year Yearbook PDF"), systemImage: "book.closed.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 10)
-                                .frame(minHeight: 44)
-                                .background(Capsule().fill(Palette.accentFill))
-                        }
-                        .buttonStyle(.toy)
-                        .disabled(exportBlocked)
+                    ShareLink(
+                        item: yearbookTransfer,
+                        preview: SharePreview(L10n.t("\(who) · 三岁成长年鉴 PDF", "\(who) · 3-Year Yearbook PDF"))
+                    ) {
+                        Label(L10n.t("导出完整《成长年鉴》多页 PDF", "Export Full 3-Year Yearbook PDF"), systemImage: "book.closed.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 10)
+                            .frame(minHeight: 44)
+                            .background(Capsule().fill(Palette.accentFill))
                     }
+                    .buttonStyle(.toy)
+                    .disabled(exportBlocked)
 
                     if exportBlocked {
                         Text(L10n.t("记录、辅食或时光胶囊暂未完整读取，年鉴导出已暂停以免遗漏内容。", "Journal, First Foods, or Time Capsules did not finish loading — export is paused to protect completeness."))

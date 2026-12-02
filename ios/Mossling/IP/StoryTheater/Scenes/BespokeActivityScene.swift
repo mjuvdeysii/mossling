@@ -819,7 +819,7 @@ struct AtelierWallpaperFraming: View {
                 }
 
                 // 2. Whisper-soft upper corner botanical foliage or cozy alcove valance
-                if biome == .gardenMeadowSky {
+                if biome == .gardenMeadowSky || biome == .sunlitNurseryWindow {
                     let leafColor = (dark ? Color(hex: 0x4E746C) : Color(hex: 0x6F8F69)).opacity(dark ? 0.16 : 0.14)
                     for i in 0..<4 {
                         let t = CGFloat(i) / 3.0
@@ -914,6 +914,21 @@ enum BespokeStageHelpers {
                 Path(ellipseIn: CGRect(x: -w * 0.1, y: h * 0.42, width: w * 1.2, height: h * 0.26)),
                 with: .color(mistColor)
             )
+        } else {
+            // Whisper-soft Scandinavian vertical linen wall flutes + gentle dado molding
+            let fluteColor = (dark ? Color(hex: 0x627DAE) : Color(hex: 0xA8926D)).opacity(dark ? 0.045 : 0.055)
+            let count = biome == .cozyReadingAlcove ? 8 : 6
+            for i in 1..<count {
+                let x = w * CGFloat(i) / CGFloat(count)
+                var line = Path()
+                line.move(to: CGPoint(x: x, y: 0))
+                line.addLine(to: CGPoint(x: x, y: h * 0.62))
+                ctx.stroke(line, with: .color(fluteColor), lineWidth: 1.0)
+            }
+            var dado = Path()
+            dado.move(to: CGPoint(x: 0, y: h * 0.62))
+            dado.addLine(to: CGPoint(x: w, y: h * 0.62))
+            ctx.stroke(dado, with: .color(fluteColor.opacity(1.5)), lineWidth: 1.1)
         }
     }
 

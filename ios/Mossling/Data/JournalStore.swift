@@ -495,13 +495,13 @@ final class JournalStore {
         }) else { return false }
         onEvent?(.recordPersistSuccess)
         if isNew {
-            toast = Toast(type: LogType.note, text: L10n.t("记下了第一次：", "Logged first: ") + Firsts.displayTitle(f) + " · " + whenLabelDay(f.date), restore: before, deltaUndo: .restoreFirst(prev: prev, currentID: f.id))
+            toast = Toast(type: LogType.note, text: L10n.t("记下了第一次：", "Logged first: ") + f.title + " · " + whenLabelDay(f.date), restore: before, deltaUndo: .restoreFirst(prev: prev, currentID: f.id))
         }
         return true
     }
     func deleteFirst(_ f: First) {
         guard let before = edit({ $0.firsts.removeAll { $0.id == f.id } }) else { return }
-        say(LogType.note, L10n.t("已删除第一次：", "Deleted first: ") + Firsts.displayTitle(f), undo: before, op: .restoreFirst(prev: f, currentID: f.id))
+        say(LogType.note, L10n.t("已删除第一次：", "Deleted first: ") + f.title, undo: before, op: .restoreFirst(prev: f, currentID: f.id))
     }
     @discardableResult func replaceAll(_ body: JournalFile.Body) -> Bool {
         guard JournalFile.write(body) else { failed(L10n.t("备份数据", "backup data")); return false }

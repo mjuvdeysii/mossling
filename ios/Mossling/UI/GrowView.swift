@@ -80,7 +80,8 @@ struct MonthView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 if let b = app.birth {
-                                    let d = app.stationAnchorDate(forMonth: m) ?? b.plus(months: m)
+                                    let baseBirth = (app.isUsingCorrectedAge && m < 24) ? (app.developmentalBirth ?? b) : b
+                                    let d = baseBirth.plus(months: m)
                                     let dateStr = L10n.isEnglish ? "\(d.m)/\(d.d)" : d.md
                                     Label(dateStr + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Current chapter") : ""), systemImage: "calendar")
                                         .font(.caption).foregroundStyle(Palette.secondaryText)
@@ -108,7 +109,8 @@ struct MonthView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                                 if let b = app.birth {
-                                    let d = app.stationAnchorDate(forMonth: m) ?? b.plus(months: m)
+                                    let baseBirth = (app.isUsingCorrectedAge && m < 24) ? (app.developmentalBirth ?? b) : b
+                                    let d = baseBirth.plus(months: m)
                                     let dateStr = L10n.isEnglish ? "\(d.m)/\(d.d)" : d.md
                                     Label(dateStr + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Current chapter") : ""), systemImage: "calendar")
                                         .font(.caption).foregroundStyle(Palette.secondaryText)
@@ -118,8 +120,8 @@ struct MonthView: View {
                         }
                     }
                 }
-                .padding(.horizontal, LayoutSpec.pageH).padding(.top, 4)
-                MonthBody(month: m).padding(.horizontal, LayoutSpec.pageH).padding(.top, 14)
+                .padding(.horizontal, 16).padding(.top, 4)
+                MonthBody(month: m).padding(.horizontal, 16).padding(.top, 14)
             }
             .padding(.bottom, 40)
         }
@@ -138,12 +140,10 @@ struct MonthView: View {
                     }
                 } label: { Image(systemName: "calendar") }
                 .accessibilityLabel(L10n.t("选一个月", "Choose month"))
-                Button(L10n.t("下个月", "Next"), systemImage: "chevron.right") {
-                    TactileEngine.shared.beadClick()
-                    withAnimation(.snappy) { month += 1 }
-                }.disabled(m >= 36)
+                Button(L10n.t("下个月", "Next"), systemImage: "chevron.right") { withAnimation(.snappy) { month += 1 } }.disabled(m >= 36)
             }
         }
+        .sensoryFeedback(.selection, trigger: month)
     }
 }
 
@@ -199,8 +199,6 @@ private struct MonthBody: View {
     var body: some View {
         let c = app.content, m = month
         VStack(alignment: .leading, spacing: 18) {
-            MonthKeepsakeEchoCard(month: m)
-
             MonthPoints(month: m, folded: false)
 
             let plays = c.plays(of: m)
@@ -219,101 +217,6 @@ private struct MonthBody: View {
             Topics()
 
             if m == 36 { StoryGoesOn(primary: app.companion) }
-        }
-    }
-}
-
-/// Surfaces the family's saved photos, child quotes, and Firsts recorded during Month `month` right at the top of `MonthView`,
-/// completing the emotional bead-trail return from `留念` (`顺着月龄珠回到那一天`).
-private struct MonthKeepsakeEchoCard: View {
-    @Environment(AppModel.self) private var app
-    @Environment(JournalStore.self) private var j
-    @Environment(\.lamp) private var lamp
-    @Environment(\.colorScheme) private var scheme
-    @State private var photoVersion = FirstPhotoVersion.shared
-    let month: Int
-
-    var body: some View {
-        let _ = photoVersion.tick
-        let dark = lamp || scheme == .dark
-        let items: [First] = {
-            guard app.birth != nil else {
-                return month == 0 ? j.firsts : []
-            }
-            return j.firsts.filter { f in
-                app.developmentalBookMonth(on: Day(f.date)) == month
-            }
-        }()
-
-        if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    GoldBead(size: 9)
-                    Text(L10n.t("这一站留下的照片与话语", "Memories Kept in This Month"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                    Spacer(minLength: 4)
-                    NavigationLink(value: KeepsakesRoute.firsts) {
-                        Text(L10n.t("全部留念", "All Firsts"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Palette.accent)
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                VStack(spacing: 10) {
-                    ForEach(items.prefix(3)) { f in
-                        let photo = FirstPhotoStore.load(for: f.id)
-                        let rawNote = (f.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                        let dayStr = app.birth.map { Firsts.age(from: $0, to: Day(f.date)) + " · " + Day(f.date).md } ?? Day(f.date).md
-
-                        NavigationLink(value: KeepsakesRoute.firsts) {
-                            HStack(alignment: .center, spacing: 12) {
-                                if let photo {
-                                    Image(uiImage: photo)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: 56, height: 56)
-                                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                                        .padding(3)
-                                        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(dark ? Color(hex: 0xF5EFE4) : .white))
-                                        .shadow(color: .black.opacity(0.14), radius: 3, y: 1.5)
-                                } else {
-                                    FirstCharmBadge(key: f.key, color: Firsts.color(f), size: 34, active: true)
-                                }
-
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(rawNote.isEmpty ? Firsts.displayTitle(f) : L10n.t("「\(rawNote)」", "“\(rawNote)”"))
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                        .lineLimit(2)
-                                        .multilineTextAlignment(.leading)
-                                    Text((!rawNote.isEmpty ? Firsts.displayTitle(f) + " · " : "") + dayStr)
-                                        .font(.caption)
-                                        .foregroundStyle(Palette.secondaryText)
-                                        .monospacedDigit()
-                                }
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.right")
-                                    .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .padding(11)
-                            .background(
-                                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                                    .fill(dark ? Color.white.opacity(0.06) : Color(hex: 0xFFFDF8))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                                    .strokeBorder(Palette.bead.opacity(dark ? 0.30 : 0.24), lineWidth: 0.8)
-                            )
-                        }
-                        .buttonStyle(.toy)
-                    }
-                }
-            }
-            .padding(LayoutSpec.cardPadCompact)
-            .dsCard(.reading())
         }
     }
 }
@@ -450,9 +353,10 @@ struct MonthTile<Accessory: View>: View {
     }
 }
 
-/// A play tile that pushes `PlayView` in-stack within Keepsakes so Back returns straight to the Month chapter.
+/// A play tile that switches cleanly to its canonical Explore home (`Tab 0`) with context.
 struct PlayTileLink: View {
     @Environment(AppModel.self) private var app
+    @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(JournalStore.self) private var j
     @Environment(\.aloneInRow) private var alone
     let play: Play, month: Int
@@ -460,7 +364,10 @@ struct PlayTileLink: View {
     var body: some View {
         // alone across a row: the wide form (picture beside the words), not a tile pulled out of shape
         let f: PlayTile.Form = alone && (form == .cell || form == .mini) ? .row : form
-        NavigationLink(value: KeepsakesRoute.play(play.code, month)) {
+        Button {
+            TactileEngine.shared.beadClick()
+            router?.openExplore(.play(play.code, month))
+        } label: {
             PlayTile(play: play, times: app.record(play, j).count, form: f)
         }
         .buttonStyle(.toy)
@@ -809,7 +716,10 @@ struct AreasView: View {
                         .foregroundStyle(dark ? col : Crayon.ink(col))
 
                     ForEach(linkedPlays.prefix(2)) { p in
-                        NavigationLink(value: KeepsakesRoute.play(p.code, month)) {
+                        Button {
+                            TactileEngine.shared.beadClick()
+                            router?.openExplore(.play(p.code, month))
+                        } label: {
                             HStack(spacing: 10) {
                                 ActivityPreviewThumb(play: p, color: col, flat: ArtStyle.current == .flat)
                                     .frame(width: 44, height: 33)
@@ -1109,7 +1019,7 @@ struct CareView: View {
                         .printCard(radius: Radius.card)
                 } else if region == .cn && (monthTotal > 0 || !earlier.isEmpty) && filteredEarlier.isEmpty && filteredVaccines.isEmpty && filteredCheckups.isEmpty {
                     Text(filter == .done
-                         ? L10n.t("还没有勾完的项目，轻点上方状态切换到待完成查看。", "Nothing logged yet — switch filter above to see items due.")
+                         ? L10n.t("还没有勾完的项目，轻点下方状态切换到待完成查看。", "Nothing logged yet — switch filter to see items due.")
                          : L10n.t("本月项目均已记下。", "All items for this month are checked off."))
                         .font(.subheadline)
                         .foregroundStyle(Palette.secondaryText)
@@ -1291,7 +1201,7 @@ struct PlayTile: View {
                 // in a few lines of the page, not a screen of pictures)
                 HStack(alignment: .top, spacing: 8) {
                     ZStack(alignment: .topTrailing) {
-                        if LivingBookCatalog.hasScript(for: play.code) || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
+                        if LivingBookCatalog.script(for: play.code) != nil || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
                             ActivityPreviewThumb(play: play, color: Palette.area(key), flat: ArtStyle.current == .flat)
                                 .aspectRatio(4 / 3, contentMode: .fill)
                         } else if let pic {
@@ -1319,7 +1229,7 @@ struct PlayTile: View {
             case .row:
                 // compact: the tray of materials at the left, the words at the right
                 HStack(spacing: 12) {
-                    if LivingBookCatalog.hasScript(for: play.code) || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
+                    if LivingBookCatalog.script(for: play.code) != nil || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
                         ActivityPreviewThumb(play: play, color: Palette.area(key), flat: ArtStyle.current == .flat)
                             .frame(width: 92, height: 69)
                     } else {
@@ -1333,9 +1243,9 @@ struct PlayTile: View {
             default:
                 VStack(alignment: .leading, spacing: 0) {
                     ZStack(alignment: .topTrailing) {
-                        if LivingBookCatalog.hasScript(for: play.code) || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
-                            ActivityPreviewThumb(play: play, color: Palette.area(key), flat: ArtStyle.current == .flat, cornerRadius: 0)
-                                .aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fill)
+                        if LivingBookCatalog.script(for: play.code) != nil || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
+                            ActivityPreviewThumb(play: play, color: Palette.area(key), flat: ArtStyle.current == .flat)
+                                .aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fit)
                         } else if let pic {
                             ArtFill(name: pic).aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fit)
                         } else {
@@ -1486,9 +1396,9 @@ struct ObserveView: View {
                                 dark: dark,
                                 last: ii == g.items.count - 1
                             ) { nextState in
-                                TactileEngine.shared.beadClick()
                                 app.setObservationState(month, "\(gi)-\(ii)", t, to: nextState)
                             }
+                            .sensoryFeedback(.selection, trigger: st)
                         }
                     }
                 }

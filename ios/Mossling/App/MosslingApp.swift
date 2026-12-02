@@ -1,6 +1,4 @@
 import SwiftUI
-import UIKit
-import ImageIO
 import LocalAuthentication
 import TipKit
 
@@ -39,12 +37,10 @@ struct RootView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var locked = UserDefaults.standard.bool(forKey: "lock")
     @State private var lockRecoveryMessage: String? = nil
-    @State private var canDisableLockForNoPasscode = false
     @State private var unlocking = false
     @State private var unlockAttemptedForCurrentLock = false
     @State private var pendingURL: URL?
     @State private var handledInitialURL = false
-    @State private var deepLinkTask: Task<Void, Never>? = nil
     @Namespace private var zoomToday
     @Namespace private var zoomJourney
     @Namespace private var zoomJournal
@@ -52,16 +48,11 @@ struct RootView: View {
 
     private var isLocked: Bool { app.lock && locked }
 
-    private var effective3AMDark: Bool {
-        app.is3AMSanctuaryActive && app.theme != .light
-    }
-
     private var resolvedDark: Bool {
-        if effective3AMDark { return true }
         switch app.theme {
-        case .light: return false
-        case .dark: return true
-        case .system: return (app.nightLight && night) || scheme == .dark
+        case .light: false
+        case .dark: true
+        case .system: app.is3AMSanctuaryActive || (app.nightLight && night) || scheme == .dark
         }
     }
 
@@ -120,7 +111,7 @@ struct RootView: View {
                     companion: app.companion,
                     lockRecoveryMessage: lockRecoveryMessage,
                     unlock: { unlock() },
-                    onDisablePasscodeLock: canDisableLockForNoPasscode ? { disablePasscodeLock() } : nil
+                    onDisablePasscodeLock: lockRecoveryMessage == nil ? nil : { disablePasscodeLock() }
                 )
                 .transition(.opacity)
                 .zIndex(100)
@@ -135,7 +126,6 @@ struct RootView: View {
                 locked = false
                 unlockAttemptedForCurrentLock = false
                 lockRecoveryMessage = nil
-                canDisableLockForNoPasscode = false
                 app.appLocked = isLocked
                 app.appSheetLocked = isLocked
             }
@@ -143,11 +133,6 @@ struct RootView: View {
                 if !stillLocked, let u = pendingURL { pendingURL = nil; open(u) }
             }
             .onChange(of: isLocked, initial: true) { _, nowLocked in
-                if nowLocked {
-                    deepLinkTask?.cancel()
-                    deepLinkTask = nil
-                    router.cancelPendingRoute()
-                }
                 app.appLocked = nowLocked
                 app.appSheetLocked = nowLocked
                 app.publish(journal)
@@ -212,7 +197,7 @@ struct RootView: View {
                     companion: app.companion,
                     lockRecoveryMessage: lockRecoveryMessage,
                     unlock: unlock,
-                    onDisablePasscodeLock: canDisableLockForNoPasscode ? { disablePasscodeLock() } : nil
+                    onDisablePasscodeLock: lockRecoveryMessage == nil ? nil : { disablePasscodeLock() }
                 )
             }
             .task {
@@ -249,39 +234,19 @@ struct RootView: View {
                 syncQuietNight()
                 if resolvedDark { mascot.send(.nightmodeEnabled) }
                 journal.onEvent = { [mascot, weak journal] e in mascot.timing = !(journal?.timers.isEmpty ?? true); mascot.send(e) }
-                journal.onExternalChange = { [app] in
-                    app.syncWidgetPick()
-                    Task { await LiveTimers.sync() }
-                }
+                journal.onExternalChange = { [app] in app.syncWidgetPick() }
             }
             .onChange(of: router.selectedTab) { _, next in savedTab = next }
             .onChange(of: app.onboarded) { _, onboarded in
                 if !onboarded {
                     router.resetToRoot()
                     savedTab = AppTab.explore.rawValue
-                } else if !isLocked, let u = pendingURL {
-                    pendingURL = nil
-                    open(u)
-                }
-            }
-            .onChange(of: app.consent) { _, next in
-                if next == Consent.version, app.onboarded, !isLocked, let u = pendingURL {
-                    pendingURL = nil
-                    open(u)
-                } else if next == "declined", let u = pendingURL, Self.deepLinkRequiresConsent(u) {
-                    pendingURL = nil
-                }
-            }
-            .onChange(of: app.askConsent) { _, shown in
-                if !shown && !app.consented, let u = pendingURL, Self.deepLinkRequiresConsent(u) {
-                    pendingURL = nil
                 }
             }
             .onChange(of: resolvedDark) { _, dark in
                 mascot.send(dark ? .nightmodeEnabled : .nightmodeDisabled)
                 syncQuietNight()
             }
-            .onChange(of: app.manual3AMOverride) { _, _ in syncQuietNight() }
             .onChange(of: router.showingBedsideLamp) { _, _ in syncQuietNight() }
             .onChange(of: app.isBedsideLampOpen) { _, _ in syncQuietNight() }
             .onChange(of: journal.timers) { _, _ in syncQuietNight() }
@@ -330,13 +295,13 @@ struct RootView: View {
             // links from the widget: mossling://care/nurse opens a feed's page, mossling://log/diaper a nappy's
             .onOpenURL { url in open(url) }
             .modifier(LampScope(on: resolvedDark))
-            // 3AM OLED sanctuary keeps system bars/sheets/toasts dark unless the user explicitly chose Daylight; otherwise obey theme.
-            .preferredColorScheme(effective3AMDark ? .dark : (app.theme == .light ? .light : ((app.theme == .system && app.nightLight && night) ? .dark : app.theme.scheme)))
+            // 日光 and 夜灯 are what they say at any hour; only 自动 follows the night (when 晚上自动开夜灯 is on) or the phone; 3AM sanctuary keeps OLED dark when theme is automatic or dark
+            .preferredColorScheme(app.theme == .light ? .light : ((app.is3AMSanctuaryActive || (app.theme == .system && app.nightLight && night)) ? .dark : app.theme.scheme))
     }
 
-    /// Above the tab bar, a feed or sleep being timed, on non-Lamp tabs; LampHubView renders its own integrated one-handed bottom dock.
+    /// Above the tab bar, a feed or sleep being timed, on every tab; it appears only while one runs.
     @ViewBuilder private var tabs: some View {
-        let timerAccessoryActive = app.consented && app.journal && !journal.timers.isEmpty && router.selectedTab != AppTab.lamp.rawValue
+        let timerAccessoryActive = app.consented && app.journal && !journal.timers.isEmpty
         if #available(iOS 26.1, *) {
             tabView.tabViewBottomAccessory(isEnabled: timerAccessoryActive) {
                 if let t = journal.timers.first { TimerAccessory(timer: t, also: journal.timers.dropFirst().first) }
@@ -360,8 +325,7 @@ struct RootView: View {
         }
     }
 
-    /// Clean native iOS 26 Liquid Glass SF Symbol tab labels across all 4 tabs (`摸索 · 台灯 · 成长 · 工坊`),
-    /// eliminating legacy pink-blush sticker assets from the tab bar.
+    /// Crisp unified SF Symbol mark for the 4-Screen Pure-Blood Narrative Tab Bar: 摸索 · 台灯 · 留念 · 工坊.
     private func tabLabel(_ title: String, symbol: String, selectedSymbol: String, value: Int) -> Label<Text, Image> {
         Label(title, systemImage: router.selectedTab == value ? selectedSymbol : symbol)
     }
@@ -397,7 +361,7 @@ struct RootView: View {
                 .environment(\.zoomNS, zoomYou)
             } label: { tabLabel(L10n.t("工坊", "Studio"), symbol: "square.grid.2x2", selectedSymbol: "square.grid.2x2.fill", value: AppTab.studio.rawValue) }
         }
-        .environment(\.night, effective3AMDark ? true : (app.theme == .light ? false : (night || resolvedDark)))
+        .environment(\.night, app.theme == .light ? false : (night || resolvedDark))
         // a light tick as the chosen tab changes, like turning to a tabbed page
         .calmSensoryFeedback(.selection, trigger: router.selectedTab)
         // a change of drawing style or language redraws every view immediately
@@ -418,50 +382,22 @@ struct RootView: View {
         }
     }
 
-    private static func deepLinkRequiresConsent(_ url: URL) -> Bool {
-        guard let host = url.host() else { return false }
-        return ["journal", "care", "log"].contains(host)
-    }
-
     private func open(_ url: URL) {
         guard url.scheme == "mossling" else { return }
         handledInitialURL = true
         if isLocked { pendingURL = url; return }
-        guard app.onboarded else {
-            pendingURL = url
-            return
-        }
-        deepLinkTask?.cancel()
-        deepLinkTask = nil
-        router.cancelPendingRoute()
+        guard app.onboarded else { return }
         // Always pull fresh writes from widgets / Control Center / Live Activities before routing
         journal.reload()
         app.syncWidgetPick()
-        let host = url.host()
         let arg = url.pathComponents.dropFirst().first
-        if Self.deepLinkRequiresConsent(url) && !app.consented {
-            pendingURL = url
-            _ = app.mayKeep()
-            return
-        }
-        let hadOpenCover = (journal.focus != nil) || router.showingBedsideLamp || router.showingStorybook
-        router.dismissTabModalsToken &+= 1
-        if host != "lamp" { router.showingBedsideLamp = false }
-        if host != "book" { router.showingStorybook = false }
-        if host != "care" { journal.focus = nil }
-        switch host {
+        if url.host() != "lamp" { router.showingBedsideLamp = false }
+        if url.host() != "book" { router.showingStorybook = false }
+        switch url.host() {
         case "lamp":
             journal.focus = nil
             journal.ask = nil
-            if hadOpenCover && !router.showingBedsideLamp {
-                deepLinkTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(320))
-                    guard !Task.isCancelled, !isLocked else { return }
-                    router.openBedsideLamp()
-                }
-            } else {
-                router.openBedsideLamp()
-            }
+            router.openBedsideLamp()
         case "today":
             router.openExplore()
         case "settings":
@@ -477,17 +413,7 @@ struct RootView: View {
             let mo = arg.flatMap(Int.init) ?? (app.babyMonth ?? 0)
             router.openKeepsakes(.month(max(0, min(mo, 36))))
         case "book":
-            journal.focus = nil
-            journal.ask = nil
-            if hadOpenCover && !router.showingStorybook {
-                deepLinkTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(320))
-                    guard !Task.isCancelled, !isLocked else { return }
-                    router.openStorybook()
-                }
-            } else {
-                router.openStorybook()
-            }
+            router.openStorybook()
         case "toybox":
             let mode = arg.flatMap(ToyboxMode.init(rawValue:)) ?? .xylophone
             router.openExplore(.toybox(mode))
@@ -506,25 +432,26 @@ struct RootView: View {
         case "care":
             guard let type = arg, LogType.timed.contains(type), app.mayKeep() else { return }
             guard app.journal else { router.openLamp(); return }
+            let needsSwitch = router.selectedTab != AppTab.lamp.rawValue
             router.selectedTab = AppTab.lamp.rawValue
             journal.ask = nil
-            if journal.focus != type { journal.focus = nil }
-            deepLinkTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(220))
-                guard !Task.isCancelled, !isLocked, router.selectedTab == AppTab.lamp.rawValue else { return }
+            journal.focus = nil
+            Task { @MainActor in
+                if needsSwitch { try? await Task.sleep(for: .milliseconds(120)) }
+                else { await Task.yield() }
                 journal.focus = type
             }
         case "log":
             guard let type = arg, LogType.buttons.contains(type), type != LogType.growth, app.mayKeep() else { return }
             guard app.journal else { router.openLamp(); return }
-            router.lampPath = NavigationPath()
+            let needsSwitch = router.selectedTab != AppTab.lamp.rawValue
             router.selectedTab = AppTab.lamp.rawValue
             journal.focus = nil
             journal.ask = nil
             journal.jumpToToday &+= 1
-            deepLinkTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(220))
-                guard !Task.isCancelled, !isLocked, router.selectedTab == AppTab.lamp.rawValue else { return }
+            Task { @MainActor in
+                if needsSwitch { try? await Task.sleep(for: .milliseconds(140)) }
+                else { await Task.yield() }
                 journal.ask = type
             }
         default: break
@@ -542,27 +469,18 @@ struct RootView: View {
             guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &evalError) else {
                 let code = (evalError as? LAError)?.code
                 if code == .passcodeNotSet {
-                    canDisableLockForNoPasscode = true
                     lockRecoveryMessage = L10n.t(
                         "系统当前未设置锁屏密码，无法进行面容或密码解锁。请前往系统设置开启密码，或先关闭应用锁以继续使用。",
                         "Device authentication is unavailable because the system passcode is turned off. Enable a device passcode in Settings or turn off App Lock to continue."
-                    )
-                } else {
-                    canDisableLockForNoPasscode = false
-                    lockRecoveryMessage = L10n.t(
-                        "系统暂时无法唤起面容或锁屏密码验证，请轻点下方按钮重试解锁。",
-                        "System authentication is temporarily unavailable. Please tap below to retry unlocking."
                     )
                 }
                 return
             }
             lockRecoveryMessage = nil
-            canDisableLockForNoPasscode = false
             if (try? await ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: L10n.t("确认是你本人", "Confirm it's you"))) == true {
                 locked = false
                 unlockAttemptedForCurrentLock = false
                 lockRecoveryMessage = nil
-                canDisableLockForNoPasscode = false
                 app.appLocked = false
                 app.publish(journal)
                 await LiveTimers.sync()
@@ -571,12 +489,10 @@ struct RootView: View {
     }
 
     private func disablePasscodeLock() {
-        guard canDisableLockForNoPasscode else { return }
         app.lock = false
         locked = false
         unlockAttemptedForCurrentLock = false
         lockRecoveryMessage = nil
-        canDisableLockForNoPasscode = false
         app.appLocked = false
         app.appSheetLocked = false
         app.publish(journal)
@@ -606,7 +522,8 @@ private struct LockView: View {
                             .padding(.horizontal, 12)
                         if let onDisablePasscodeLock {
                             Button(L10n.t("关闭应用锁并继续", "Turn Off App Lock"), role: .destructive, action: onDisablePasscodeLock)
-                                .buttonStyle(.ds(.destructive, fullWidth: true, height: 48))
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.large)
                         }
                     }
                     Button(L10n.t("解锁", "Unlock"), systemImage: Biometry.symbol, action: unlock)
@@ -848,12 +765,7 @@ private struct ExploreRouteDestinationView: View {
             if let play = app.content.play(code) {
                 PlayView(play: play, month: month).zoomDestination(route)
             } else {
-                LanternEmptyState(
-                    title: L10n.t("这一页玩法还在草地上", "Activity Not Found"),
-                    subtitle: L10n.t("Moss 和 Otto 没在这里找到它，可以先回今日陪玩看看。", "Moss and Otto couldn't find this activity — head back to Today's Play."),
-                    companion: app.companion,
-                    actionTitle: L10n.t("回到摸索首页", "Back to Explore")
-                ) { path = NavigationPath() }
+                ContentUnavailableView(L10n.t("找不到这个玩法", "Activity Not Found"), systemImage: "leaf")
             }
         case .plan:
             PlanView(path: $path)
@@ -875,16 +787,6 @@ private struct KeepsakesRouteDestinationView: View {
         switch route {
         case let .month(month):
             MonthView(month: month).zoomDestination(route)
-        case let .play(code, month):
-            if let play = app.content.play(code) {
-                PlayView(play: play, month: month)
-            } else {
-                LanternEmptyState(
-                    title: L10n.t("这一页玩法还在草地上", "Activity Not Found"),
-                    subtitle: L10n.t("可以先回这一月龄继续翻看其他共玩活动。", "Return to this month chapter to browse other activities."),
-                    companion: app.companion
-                )
-            }
         case let .observe(month):
             ObserveView(month: month)
         case let .areas(month):
@@ -897,11 +799,7 @@ private struct KeepsakesRouteDestinationView: View {
             if let topic = app.content.topics.first(where: { $0.id == id }) {
                 TopicView(topic: topic)
             } else {
-                LanternEmptyState(
-                    title: L10n.t("这篇手记暂时没翻到", "Guide Not Found"),
-                    subtitle: L10n.t("可以先回成长页翻看其他月龄与养育专题。", "Return to Growth to browse monthly guides and parenting topics."),
-                    companion: app.companion
-                )
+                ContentUnavailableView(L10n.t("找不到这篇内容", "Guide Not Found"), systemImage: "book.closed")
             }
         case .firsts:
             FirstsView()
@@ -1034,350 +932,3 @@ struct OnboardingView: View {
 }
 
 private struct DocName: Identifiable { let id: String }
-
-/// Renders and caches saucer-free, white-rimmed die-cut 30pt `@3x` `.alwaysOriginal` 3D soft-vinyl & 2D watercolor
-/// tab bar icons across all 4 tabs (`摸索` sprout pot · `台灯` Otto lamp keeper · `留念` 3-bead notebook · `工坊` rosy Moss),
-/// reproducing the exact `tools/tab_icons3d.py` & `tools/tab_icons2d.py` die-cut sticker rim and unselected quietening.
-@MainActor
-final class TabBarIconCache {
-    static let shared = TabBarIconCache()
-    private var cache: [String: UIImage] = [:]
-
-    func icon(sticker: String, style: ArtStyle, selected: Bool) -> UIImage? {
-        let key = "\(sticker)|\(style.rawValue)|\(selected ? 1 : 0)"
-        if let hit = cache[key] { return hit }
-
-        // 1. Original saucer-free white-rimmed die-cut assets in Assets.xcassets (`TabMonth*`, `TabJournal*`, `TabMe*`)
-        if let assetName = Self.catalogAssetName(for: sticker, style: style, selected: selected),
-           let catalogImg = UIImage(named: assetName)?.withRenderingMode(.alwaysOriginal) {
-            cache[key] = catalogImg
-            return catalogImg
-        }
-
-        // 2. Saucer-free white-rimmed die-cut Otto companion for `台灯` (`ic_lamp_desk_fill.webp`)
-        if sticker == "ic_lamp_desk_fill.webp" {
-            if let ottoCG = Self.loadOttoCG(style: style),
-               let rendered = Self.renderDieCutStickerTabCG(from: ottoCG, quiet: !selected) {
-                let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
-                cache[key] = img
-                return img
-            }
-        }
-
-        // 3. Saucer-free white-rimmed die-cut open storybook + golden bead for `留念` (`ic_book_pages_fill.webp`)
-        if sticker == "ic_book_pages_fill.webp" {
-            if let bookCG = Self.loadKeepsakesBookCG(style: style),
-               let rendered = Self.renderDieCutStickerTabCG(from: bookCG, quiet: !selected) {
-                let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
-                cache[key] = img
-                return img
-            }
-        }
-
-        // 4. Blush-free canonical Moss companion for `工坊` (`ic_square_grid_2x2_fill.webp`), never loading legacy rosy `TabMe*`
-        if sticker == "ic_square_grid_2x2_fill.webp" {
-            if let mossCG = Self.loadMossCG(style: style),
-               let rendered = Self.renderDieCutStickerTabCG(from: mossCG, quiet: !selected) {
-                let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
-                cache[key] = img
-                return img
-            }
-        }
-
-        // 5. Fallback for any custom bundled sticker
-        let fileName = style == .flat ? ("2d_" + sticker) : sticker
-        guard let url = Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: "art"),
-              let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let rawCG = CGImageSourceCreateImageAtIndex(src, 0, nil),
-              let rendered = Self.renderDieCutStickerTabCG(from: rawCG, quiet: !selected) else { return nil }
-        let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
-        cache[key] = img
-        return img
-    }
-
-    private static func catalogAssetName(for sticker: String, style: ArtStyle, selected: Bool) -> String? {
-        guard sticker == "ic_leaf_fill.webp" else { return nil }
-        let base = "TabMonth"
-        switch (style, selected) {
-        case (.vinyl, true):  return base + "On"
-        case (.vinyl, false): return base
-        case (.flat, true):   return base + "2DOn"
-        case (.flat, false):  return base + "2D"
-        }
-    }
-
-    private static func loadMossCG(style: ArtStyle) -> CGImage? {
-        if style == .flat {
-            let view = FlatCreature(kind: .moss, mood: .open, alive: false)
-                .frame(width: 26, height: 26)
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = 3.0
-            renderer.isOpaque = false
-            if let cg = renderer.cgImage { return cg }
-        }
-        guard let url = Bundle.main.url(forResource: "ip_moss_idle.webp", withExtension: nil, subdirectory: "art"),
-              let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(src, 0, nil)
-    }
-
-    private static func loadOttoCG(style: ArtStyle) -> CGImage? {
-        if style == .flat {
-            let view = FlatCreature(kind: .otto, mood: .open, alive: false, glow: true)
-                .frame(width: 26, height: 26)
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = 3.0
-            renderer.isOpaque = false
-            if let cg = renderer.cgImage { return cg }
-        }
-        guard let url = Bundle.main.url(forResource: "ip_otto_idle.webp", withExtension: nil, subdirectory: "art"),
-              let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(src, 0, nil)
-    }
-
-    private static func loadKeepsakesBookCG(style: ArtStyle) -> CGImage? {
-        let flat = (style == .flat)
-        let view = ZStack {
-            // Soft outer warm terracotta book cover board
-            RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: flat
-                            ? [Color(hex: 0xD98B68), Color(hex: 0xBA6848)]
-                            : [Color(hex: 0xE69A76), Color(hex: 0xC66F4D)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                        .strokeBorder(flat ? Color(hex: 0x6A4331).opacity(0.65) : Color.white.opacity(0.28), lineWidth: flat ? 1.1 : 0.8)
-                )
-                .frame(width: 23, height: 17)
-                .offset(y: 1.5)
-
-            // Twin cream open storybook spreads
-            HStack(spacing: 1.4) {
-                UnevenRoundedRectangle(
-                    topLeadingRadius: 2.5,
-                    bottomLeadingRadius: 2.5,
-                    bottomTrailingRadius: 4,
-                    topTrailingRadius: 4,
-                    style: .continuous
-                )
-                .fill(
-                    LinearGradient(
-                        colors: [Color(hex: 0xFFFDF8), Color(hex: 0xF3E6CE)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .overlay(alignment: .leading) {
-                    VStack(spacing: 2.2) {
-                        Capsule().fill(Color(hex: 0xC7B49B).opacity(0.75)).frame(width: 6, height: 1.2)
-                        Capsule().fill(Color(hex: 0xC7B49B).opacity(0.55)).frame(width: 5, height: 1.2)
-                    }
-                    .padding(.leading, 2.2)
-                }
-
-                UnevenRoundedRectangle(
-                    topLeadingRadius: 4,
-                    bottomLeadingRadius: 4,
-                    bottomTrailingRadius: 2.5,
-                    topTrailingRadius: 2.5,
-                    style: .continuous
-                )
-                .fill(
-                    LinearGradient(
-                        colors: [Color(hex: 0xF5E9D3), Color(hex: 0xFFFDF8)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .overlay(alignment: .trailing) {
-                    VStack(spacing: 2.2) {
-                        Capsule().fill(Color(hex: 0x7BA58B).opacity(0.85)).frame(width: 5.5, height: 1.2)
-                        Capsule().fill(Color(hex: 0xC7B49B).opacity(0.55)).frame(width: 6, height: 1.2)
-                    }
-                    .padding(.trailing, 2.2)
-                }
-            }
-            .frame(width: 19.5, height: 14.5)
-            .overlay {
-                Rectangle()
-                    .fill(Color(hex: 0xA88D6E).opacity(0.38))
-                    .frame(width: 0.9, height: 14)
-            }
-            .overlay {
-                if flat {
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .strokeBorder(Color(hex: 0x6A4331).opacity(0.42), lineWidth: 0.8)
-                }
-            }
-
-            // Signature golden milestone bead crest at upper book spine
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: flat
-                            ? [Color(hex: 0xFCE08B), Color(hex: 0xDDA018)]
-                            : [Color(hex: 0xFFF7CE), Color(hex: 0xF3BE38), Color(hex: 0xB87708)],
-                        center: UnitPoint(x: 0.35, y: 0.30),
-                        startRadius: 0.3,
-                        endRadius: 4.5
-                    )
-                )
-                .overlay(
-                    Circle().strokeBorder(flat ? Color(hex: 0x6A4331).opacity(0.55) : Color.white.opacity(0.65), lineWidth: 0.7)
-                )
-                .frame(width: 6.8, height: 6.8)
-                .offset(y: -5.5)
-        }
-        .frame(width: 26, height: 26)
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 3.0
-        renderer.isOpaque = false
-        return renderer.cgImage
-    }
-
-    private static func renderDieCutStickerTabCG(from cg: CGImage, quiet: Bool) -> CGImage? {
-        let sw = cg.width, sh = cg.height
-        guard sw > 0, sh > 0 else { return nil }
-        let cs = CGColorSpaceCreateDeviceRGB()
-        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
-        var srcBuf = [UInt8](repeating: 0, count: sw * sh * 4)
-        guard let srcCtx = CGContext(
-            data: &srcBuf,
-            width: sw,
-            height: sh,
-            bitsPerComponent: 8,
-            bytesPerRow: sw * 4,
-            space: cs,
-            bitmapInfo: bitmapInfo
-        ) else { return nil }
-        srcCtx.draw(cg, in: CGRect(x: 0, y: 0, width: sw, height: sh))
-
-        var minX = sw, minY = sh, maxX = -1, maxY = -1
-        for y in 0..<sh {
-            let row = y * sw * 4
-            for x in 0..<sw {
-                if srcBuf[row + x * 4 + 3] > 8 {
-                    if x < minX { minX = x }
-                    if x > maxX { maxX = x }
-                    if y < minY { minY = y }
-                    if y > maxY { maxY = y }
-                }
-            }
-        }
-        let cropRect: CGRect = (maxX >= minX && maxY >= minY)
-            ? CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
-            : CGRect(x: 0, y: 0, width: sw, height: sh)
-        let cropped = cg.cropping(to: cropRect) ?? cg
-
-        let side = 90 // 30pt @3x
-        let pad: CGFloat = 8 // leaves room for 4px white die-cut sticker rim + 2px contact shadow
-        let avail = CGFloat(side) - pad * 2
-        let cw = CGFloat(cropped.width), ch = CGFloat(cropped.height)
-        let scale = min(avail / max(1, cw), avail / max(1, ch))
-        let dw = cw * scale, dh = ch * scale
-        let drawRect = CGRect(x: (CGFloat(side) - dw) * 0.5, y: (CGFloat(side) - dh) * 0.5, width: dw, height: dh)
-
-        // Render cropped subject once into subjectBuf
-        var subjBuf = [UInt8](repeating: 0, count: side * side * 4)
-        guard let subjCtx = CGContext(
-            data: &subjBuf,
-            width: side,
-            height: side,
-            bitsPerComponent: 8,
-            bytesPerRow: side * 4,
-            space: cs,
-            bitmapInfo: bitmapInfo
-        ) else { return nil }
-        subjCtx.interpolationQuality = .high
-        subjCtx.draw(cropped, in: drawRect)
-
-        if quiet {
-            for i in stride(from: 0, to: subjBuf.count, by: 4) {
-                let a = subjBuf[i + 3]
-                guard a > 0 else { continue }
-                let af = Double(a) / 255.0
-                let r = min(255.0, Double(subjBuf[i]) / af)
-                let g = min(255.0, Double(subjBuf[i + 1]) / af)
-                let b = min(255.0, Double(subjBuf[i + 2]) / af)
-                let lum = 0.299 * r + 0.587 * g + 0.114 * b
-                let r1 = lum + (r - lum) * 0.35
-                let g1 = lum + (g - lum) * 0.35
-                let b1 = lum + (b - lum) * 0.35
-                let r2 = r1 * 0.82 + 236.0 * 0.18
-                let g2 = g1 * 0.82 + 232.0 * 0.18
-                let b2 = b1 * 0.82 + 226.0 * 0.18
-                subjBuf[i] = UInt8(min(255, max(0, Int((r2 * af).rounded()))))
-                subjBuf[i + 1] = UInt8(min(255, max(0, Int((g2 * af).rounded()))))
-                subjBuf[i + 2] = UInt8(min(255, max(0, Int((b2 * af).rounded()))))
-            }
-        }
-        guard let subjCG = subjCtx.makeImage() else { return nil }
-
-        // Build white die-cut sticker silhouette (dilated radius = 4px @3x) matching TabMonth / TabMe
-        var rimBuf = [UInt8](repeating: 0, count: side * side * 4)
-        let rad = 4
-        let radSq = rad * rad
-        for y in 0..<side {
-            for x in 0..<side {
-                var maxA: UInt8 = 0
-                let y0 = max(0, y - rad), y1 = min(side - 1, y + rad)
-                let x0 = max(0, x - rad), x1 = min(side - 1, x + rad)
-                for ny in y0...y1 {
-                    let dy = ny - y
-                    let rowOff = ny * side * 4
-                    for nx in x0...x1 {
-                        let dx = nx - x
-                        if dx * dx + dy * dy <= radSq {
-                            let a = subjBuf[rowOff + nx * 4 + 3]
-                            if a > maxA { maxA = a }
-                            if maxA == 255 { break }
-                        }
-                    }
-                    if maxA == 255 { break }
-                }
-                if maxA > 12 {
-                    let idx = (y * side + x) * 4
-                    let af = Double(maxA) / 255.0
-                    rimBuf[idx] = UInt8((255.0 * af).rounded())
-                    rimBuf[idx + 1] = UInt8((253.0 * af).rounded())
-                    rimBuf[idx + 2] = UInt8((249.0 * af).rounded())
-                    rimBuf[idx + 3] = maxA
-                }
-            }
-        }
-
-        var outBuf = [UInt8](repeating: 0, count: side * side * 4)
-        guard let outCtx = CGContext(
-            data: &outBuf,
-            width: side,
-            height: side,
-            bitsPerComponent: 8,
-            bytesPerRow: side * 4,
-            space: cs,
-            bitmapInfo: bitmapInfo
-        ), let rimCtx = CGContext(
-            data: &rimBuf,
-            width: side,
-            height: side,
-            bitsPerComponent: 8,
-            bytesPerRow: side * 4,
-            space: cs,
-            bitmapInfo: bitmapInfo
-        ), let rimCG = rimCtx.makeImage() else { return nil }
-
-        outCtx.saveGState()
-        outCtx.setShadow(
-            offset: CGSize(width: 0, height: -2.0),
-            blur: 3.5,
-            color: UIColor(red: 0.42, green: 0.31, blue: 0.20, alpha: quiet ? 0.10 : 0.16).cgColor
-        )
-        outCtx.draw(rimCG, in: CGRect(x: 0, y: 0, width: side, height: side))
-        outCtx.restoreGState()
-        outCtx.draw(subjCG, in: CGRect(x: 0, y: 0, width: side, height: side))
-        return outCtx.makeImage()
-    }
-}

@@ -252,7 +252,6 @@ struct RhythmDialCard: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var spanDays: Int = 7
     @State private var filter: RhythmFilter = .all
@@ -310,60 +309,30 @@ struct RhythmDialCard: View {
         }
 
         VStack(alignment: .leading, spacing: 14) {
-            // Card Header + Segmented 7d/14d Toggle + Share Button (stacks cleanly in AX sizes)
-            let headerTitle = HStack(spacing: 6) {
-                GoldBead(size: 9)
-                Text(L10n.t("昼夜节律盘", "24h Rhythm Dial"))
-                    .font(DS.TypeScale.cardTitle)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            let headerActions = HStack(spacing: 8) {
+            // Card Header + Segmented 7d/14d Toggle + Share Button
+            HStack(alignment: .center, spacing: 8) {
+                HStack(spacing: 6) {
+                    GoldBead(size: 9)
+                    Text(L10n.t("昼夜节律盘", "24h Rhythm Dial"))
+                        .font(DS.TypeScale.cardTitle)
+                        .foregroundStyle(.primary)
+                }
+                Spacer(minLength: 4)
                 spanPicker(dark: dark)
-                if app.consented {
-                    ShareLink(
-                        item: exportItem,
-                        preview: SharePreview(L10n.t("摸索台灯 · 昼夜节律印画", "Moss & Otto · Rhythm Print"))
-                    ) {
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Palette.accent)
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
-                            .overlay(Circle().strokeBorder(Palette.accent.opacity(dark ? 0.34 : 0.20), lineWidth: 0.5))
-                            .frame(minWidth: LayoutSpec.hitMin, minHeight: LayoutSpec.hitMin)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.toy)
-                    .accessibilityLabel(L10n.t("分享昼夜节律印画", "Share Rhythm Print"))
-                } else {
-                    Button {
-                        _ = app.mayKeep()
-                    } label: {
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Palette.accent)
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
-                            .overlay(Circle().strokeBorder(Palette.accent.opacity(dark ? 0.34 : 0.20), lineWidth: 0.5))
-                            .frame(minWidth: LayoutSpec.hitMin, minHeight: LayoutSpec.hitMin)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.toy)
-                    .accessibilityLabel(L10n.t("分享昼夜节律印画", "Share Rhythm Print"))
+                ShareLink(
+                    item: exportItem,
+                    preview: SharePreview(L10n.t("摸索台灯 · 昼夜节律印画", "Moss & Otto · Rhythm Print"))
+                ) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Palette.accent.opacity(dark ? 0.22 : 0.12)))
+                        .overlay(Circle().strokeBorder(Palette.accent.opacity(dark ? 0.34 : 0.20), lineWidth: 0.5))
+                        .contentShape(Circle().inset(by: -6))
                 }
-            }
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    headerTitle
-                    headerActions
-                }
-            } else {
-                HStack(alignment: .center, spacing: 8) {
-                    headerTitle
-                    Spacer(minLength: 4)
-                    headerActions
-                }
+                .buttonStyle(.toy)
+                .accessibilityLabel(L10n.t("分享昼夜节律印画", "Share Rhythm Print"))
             }
 
             // Interactive 24-Hour Astrolabe Canvas
@@ -467,9 +436,7 @@ struct RhythmDialCard: View {
             let metrics = summaryMetrics(model.summary)
             if !metrics.isEmpty {
                 LazyVGrid(
-                    columns: typeSize.isAccessibilitySize
-                        ? [GridItem(.flexible())]
-                        : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                    columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
                     spacing: 8
                 ) {
                     ForEach(Array(metrics.enumerated()), id: \.offset) { _, m in
@@ -566,26 +533,14 @@ struct RhythmDialCard: View {
             if let h = inspectedHour {
                 let info = model.inspect(hour: h)
                 let nextH = (h + 1) % 24
-                VStack(spacing: typeSize.isAccessibilitySize ? 2 : 3) {
-                    if typeSize.isAccessibilitySize {
-                        Text(String(format: "%02d:00–%02d:00", h, nextH))
-                            .font(Typeface.numerals(15, relativeTo: .headline, weight: .bold))
-                            .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amberDeep))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.50)
-                    } else {
-                        Text(String(format: "%02d:00", h))
-                            .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
-                            .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amberDeep))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.60)
-                        Text(String(format: "– %02d:00", nextH))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Palette.secondaryText)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.60)
-                    }
+                VStack(spacing: 3) {
+                    Text(String(format: "%02d:00", h))
+                        .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
+                        .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amberDeep))
+                    Text(String(format: "– %02d:00", nextH))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Palette.secondaryText)
+                        .monospacedDigit()
 
                     VStack(spacing: 2) {
                         if info.sleepDays > 0 {
@@ -610,45 +565,39 @@ struct RhythmDialCard: View {
                         }
                     }
                     .lineLimit(1)
-                    .minimumScaleFactor(0.50)
+                    .minimumScaleFactor(0.75)
                 }
-                .padding(typeSize.isAccessibilitySize ? 4 : 8)
+                .padding(8)
                 .multilineTextAlignment(.center)
                 .onTapGesture {
                     withAnimation(reduce ? nil : .snappy) { inspectedHour = nil }
                 }
             } else {
                 VStack(spacing: 3) {
-                    if !typeSize.isAccessibilitySize {
-                        Image(systemName: currentHour >= 19 || currentHour < 6 ? "moon.stars.fill" : "sun.max.fill")
-                            .font(.callout.weight(.semibold))
-                            .foregroundStyle(dark ? Palette.bead : Crayon.ink(Palette.bead))
-                    }
+                    Image(systemName: currentHour >= 19 || currentHour < 6 ? "moon.stars.fill" : "sun.max.fill")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(dark ? Palette.bead : Crayon.ink(Palette.bead))
                     Text(L10n.t("近 \(spanDays) 天", "Last \(spanDays)d"))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.58)
                     if let hrs = model.summary.avgSleepHours {
                         Text(L10n.t("日均 \(String(format: "%.1f", hrs))h", "\(String(format: "%.1f", hrs)) hr / d"))
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amberDeep))
                             .monospacedDigit()
                             .lineLimit(1)
-                            .minimumScaleFactor(0.58)
                     } else {
                         Text(L10n.t("滑动盘面查看", "Drag to inspect"))
                             .font(.caption2)
                             .foregroundStyle(Palette.secondaryText)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.58)
+                            .minimumScaleFactor(0.75)
                     }
                 }
                 .padding(8)
                 .multilineTextAlignment(.center)
             }
         }
-        .clipShape(Circle())
     }
 
     private func legendDot(_ color: Color, _ label: String) -> some View {

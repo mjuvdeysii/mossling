@@ -87,14 +87,7 @@ final class AppModel {
     private let d: UserDefaults
     var birth: Day? { didSet { d.set(birth?.epochDay, forKey: "birth"); if birth != nil { onboarded = true } } }
     var companion: Kind { didSet { d.set(companion.rawValue, forKey: "companion") } }
-    var theme: ThemeMode {
-        didSet {
-            d.set(theme.rawValue, forKey: "theme")
-            if theme == .light && manual3AMOverride == true {
-                manual3AMOverride = nil
-            }
-        }
-    }
+    var theme: ThemeMode { didSet { d.set(theme.rawValue, forKey: "theme") } }
     /// In-app language preference (shared with widgets & controls via App Group).
     var language: AppLanguage {
         didSet {
@@ -106,7 +99,7 @@ final class AppModel {
             if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         }
     }
-    /// Dual-world visual style across the entire app: 3D soft vinyl or 2D picture-book paper.
+    /// How the pictures and icons are drawn: 立体 (3D vinyl, the default) or 平面 (the picture book's 2D drawings).
     var artStyle: ArtStyle { didSet { d.set(artStyle.rawValue, forKey: "artStyle"); ArtStyle.current = artStyle } }
     var onboarded: Bool { didSet { d.set(onboarded, forKey: "onboarded") } }
     /// Today's play when the parent chose another with 换一个: "<epoch day>|CODE", good for that day only.
@@ -129,11 +122,7 @@ final class AppModel {
     /// Live reactive 3AM sanctuary window (00:00–04:59) + optional parent manual override within the current session.
     var isLateNightWindow: Bool = CircadianDutyPhase.isLateNight3AM()
     var manual3AMOverride: Bool? = nil
-    var is3AMSanctuaryActive: Bool {
-        guard journal else { return false }
-        if let manual3AMOverride { return manual3AMOverride }
-        return theme != .light && isLateNightWindow
-    }
+    var is3AMSanctuaryActive: Bool { journal && (manual3AMOverride ?? isLateNightWindow) }
     var journal: Bool { didSet { d.set(journal, forKey: "journal") } }
     /// 夜灯: from 7 pm to 6 am the records and the timer turn into Otto's lamp — dim warm light on deep blue.
     var nightLight: Bool { didSet { d.set(nightLight, forKey: "nightLight") } }
@@ -203,9 +192,9 @@ final class AppModel {
         companion = Kind(rawValue: d.string(forKey: "companion") ?? "") ?? .moss
         theme = ThemeMode(rawValue: d.string(forKey: "theme") ?? "") ?? .system
         language = L10n.preference
-        let savedStyle = ArtStyle(rawValue: d.string(forKey: "artStyle") ?? "") ?? .vinyl
-        artStyle = savedStyle
-        ArtStyle.current = savedStyle
+        let style = ArtStyle(rawValue: d.string(forKey: "artStyle") ?? "") ?? .vinyl
+        artStyle = style
+        ArtStyle.current = style
         onboarded = d.bool(forKey: "onboarded")
         pick = d.string(forKey: "todayPick") ?? ""
         // old keys nothing reads any more (they were never in the record file)
@@ -253,38 +242,6 @@ final class AppModel {
     }
     var age: Age? { isUsingCorrectedAge ? correctedAge : actualAge }
     var babyMonth: Int? { age?.bookMonth }
-
-    /// Per-event developmental birth anchor: uses corrected 40-week birth when `eventDay` falls before 24 chronological months for preterm infants, even after today exceeds 24m.
-    func developmentalBirth(on eventDay: Day) -> Day? {
-        guard let birth else { return nil }
-        guard let gw = gestationalWeeks, Age.isPreterm(gw), Age.on(birth: birth, today: eventDay).months < 24 else {
-            return birth
-        }
-        return Age.correctedBirth(birth: birth, gestationalWeeks: gw)
-    }
-
-    /// Clamped 0...36 developmental chapter month for an event date, preserving preterm alignment under 24 chronological months.
-    func developmentalBookMonth(on eventDay: Day) -> Int? {
-        guard let birth else { return nil }
-        let refBirth = developmentalBirth(on: eventDay) ?? birth
-        return max(0, min(36, Age.on(birth: refBirth, today: eventDay).bookMonth))
-    }
-
-    /// Calendar anchor date for developmental station `m` (Station 0 always anchors at actual birth; preterm months 1..<24 anchor from corrected birth with monotonic transition at 24m).
-    func stationAnchorDate(forMonth m: Int) -> Day? {
-        guard let birth else { return nil }
-        guard m > 0 else { return birth }
-        if m < 24, let gw = gestationalWeeks, Age.isPreterm(gw) {
-            return Age.correctedBirth(birth: birth, gestationalWeeks: gw).plus(months: m)
-        }
-        let chrono = birth.plus(months: m)
-        if m >= 24, let gw = gestationalWeeks, Age.isPreterm(gw) {
-            let prev23 = Age.correctedBirth(birth: birth, gestationalWeeks: gw).plus(months: 23)
-            let minDay = prev23.plus(days: (m - 23) * 7)
-            return chrono.epochDay < minDay.epochDay ? minDay : chrono
-        }
-        return chrono
-    }
 
     /// Warm age label honoring preterm Pre-EDD stage and dual corrected/actual display when active.
     func displayAgeText(includeActualWhenCorrected: Bool = false) -> String {

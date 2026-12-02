@@ -128,32 +128,9 @@ private struct FoodVectorCanvas: View {
     }
 
     private func drawFood(_ ctx: inout GraphicsContext, kind: String, p: Color, s: Color, d: Color) {
-        if flat {
-            // 2D picture-book die-cut watercolor sticker disc matching `2d_ic_*.webp` (tools/stickers.py)
-            let outer = Path(ellipseIn: CGRect(x: 4, y: 4, width: 92, height: 92))
-            let inner = Path(ellipseIn: CGRect(x: 9, y: 9, width: 82, height: 82))
-            ctx.fill(outer, with: .color(.white))
-            ctx.stroke(outer, with: .color(Color(hex: 0xCECAC2)), lineWidth: 1.8)
-            ctx.fill(inner, with: .color(p.mix(with: .white, by: 0.80)))
-            ctx.translateBy(x: 16, y: 15)
-            ctx.scaleBy(x: 0.68, y: 0.68)
-        } else {
-            // 3D soft-vinyl round pedestal + fine white die-cut rim matching `ic_*.webp` (tools/icons3d.py)
-            let pedColor = p.mix(with: .white, by: 0.36)
-            ctx.fill(Path(ellipseIn: CGRect(x: 8, y: 69, width: 84, height: 25)), with: .color(.black.opacity(0.14)))
-            ctx.fill(Path(ellipseIn: CGRect(x: 7, y: 65, width: 86, height: 26)), with: .color(.white.opacity(0.92)))
-            ctx.fill(Path(ellipseIn: CGRect(x: 10, y: 68, width: 80, height: 20)), with: .color(pedColor.mix(with: .black, by: 0.16)))
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: 10, y: 64, width: 80, height: 20)),
-                with: .linearGradient(
-                    Gradient(colors: [pedColor.mix(with: .white, by: 0.22), pedColor]),
-                    startPoint: CGPoint(x: 30, y: 64),
-                    endPoint: CGPoint(x: 70, y: 84)
-                )
-            )
-            ctx.fill(Path(ellipseIn: CGRect(x: 24, y: 69, width: 52, height: 9)), with: .color(.black.opacity(0.12)))
-            ctx.translateBy(x: 16, y: 6)
-            ctx.scaleBy(x: 0.68, y: 0.68)
+        // Subtle soft ground shadow under every ingredient
+        if !flat {
+            ctx.fill(Path(ellipseIn: CGRect(x: 20, y: 82, width: 60, height: 10)), with: .color(Palette.ink.opacity(0.08)))
         }
         switch kind {
         case "pumpkin":
@@ -599,37 +576,12 @@ struct ToolArtBadge: View {
     var flat: Bool = (ArtStyle.current == .flat)
     @Environment(\.colorScheme) private var scheme
 
-    private static func bundledStickerKey(for toolId: String, flat: Bool) -> String? {
-        let base: String? = switch toolId {
-        case "bedside_lamp": "ic_lamp_desk_fill.webp"
-        case "sensory_toybox": "ic_puzzlepiece_fill.webp"
-        case "first_foods": "ic_fork_knife.webp"
-        case "rhythm_dial": "ic_sun_and_horizon_fill.webp"
-        case "storybook": "ic_book_pages_fill.webp"
-        case "journey": "ic_circle_hexagongrid_fill.webp"
-        case "time_capsules": "ic_envelope_fill.webp"
-        default: nil
-        }
-        guard let base else { return nil }
-        let file = flat ? ("2d_" + base) : base
-        return ArtIndex.shared.size[file] == nil ? nil : ("3d:" + file)
-    }
-
     var body: some View {
         let spec = IconAssetResolver.shared.toolSpec(for: toolId)
         if let spec, let custom = IconAssetResolver.shared.bundledImage(asset3D: spec.asset3D, asset2D: spec.asset2D, maxPixel: Int(size * 3)) {
             Image(uiImage: custom)
                 .resizable()
                 .scaledToFit()
-                .frame(width: size, height: size)
-                .accessibilityHidden(true)
-        } else if let stickerKey = Self.bundledStickerKey(for: toolId, flat: flat),
-                  let stickerImg = ArtCache.shared.image(stickerKey, maxPixel: max(256, Int(size * 4))) {
-            let k: CGFloat = flat ? 1.20 : 1.38
-            Image(uiImage: stickerImg)
-                .resizable()
-                .scaledToFit()
-                .frame(width: size * k, height: size * k)
                 .frame(width: size, height: size)
                 .accessibilityHidden(true)
         } else {

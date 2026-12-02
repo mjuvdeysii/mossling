@@ -206,24 +206,14 @@ struct FoodAtlasView: View {
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if app.consented {
-                    ShareLink(
-                        item: passportPoster,
-                        preview: SharePreview(L10n.t("\(who)的百味护照", "\(who)'s First Foods Passport"))
-                    ) {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                    .disabled(store.loadFailed)
-                    .accessibilityLabel(L10n.t("分享百味护照", "Share First Foods Passport"))
-                } else {
-                    Button {
-                        _ = app.mayKeep()
-                    } label: {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                    .disabled(store.loadFailed)
-                    .accessibilityLabel(L10n.t("分享百味护照", "Share First Foods Passport"))
+                ShareLink(
+                    item: passportPoster,
+                    preview: SharePreview(L10n.t("\(who)的百味护照", "\(who)'s First Foods Passport"))
+                ) {
+                    Image(systemName: "square.and.arrow.up")
                 }
+                .disabled(store.loadFailed)
+                .accessibilityLabel(L10n.t("分享百味护照", "Share First Foods Passport"))
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -363,13 +353,11 @@ struct FoodAtlasView: View {
                 Text(subtitle)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(isRetry ? Crayon.ink(Crayon.sunflower) : (candidate.isCommonAllergen ? (dark ? Palette.amber : Crayon.ink(Palette.amber)) : Palette.secondaryText))
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
                 Text(candidate.name)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
             }
             .contentShape(Rectangle())
             .onTapGesture {
@@ -624,13 +612,11 @@ struct FoodAtlasView: View {
                     Text(item.name)
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                     Text(statusLine)
                         .font(.caption2)
                         .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if rec != nil {
@@ -820,7 +806,6 @@ private struct FoodSpecimenChip: View {
     var justStamped: Bool = false
     let tap: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         let tasted = record != nil
@@ -892,20 +877,20 @@ private struct FoodSpecimenChip: View {
                         Text(times >= 2 ? L10n.t("留意·×\(times)", "Watch·×\(times)") : L10n.t("留意", "Watch"))
                             .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                             .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amber))
-                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                            .lineLimit(1)
                             .minimumScaleFactor(0.78)
                     } else {
                         Text(times >= 2 ? "×\(times)" : rec.firstTastedDay.md)
                             .font(Typeface.label(11, relativeTo: .caption2, weight: .medium))
                             .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                            .lineLimit(1)
                             .minimumScaleFactor(0.78)
                     }
                 } else if item.isCommonAllergen {
                     Text(L10n.t("致敏", "Allergen"))
                         .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                         .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amber))
-                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
             }
@@ -1146,21 +1131,14 @@ private struct FoodTasteSheet: View {
 
                         Divider().padding(.leading, 14)
 
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 2) {
+                        Toggle(isOn: $watchSkin) {
+                            VStack(alignment: .leading, spacing: 1) {
                                 Text(L10n.t("需留意皮肤或肠胃反应", "Watch for skin or tummy reaction"))
                                     .font(.subheadline.weight(.semibold))
                                 Text(L10n.t("仅作日常观察标记，不适请咨询医生", "Personal note only — consult your doctor if concerned"))
                                     .font(.caption2)
                                     .foregroundStyle(Palette.secondaryText)
                             }
-                            Spacer(minLength: 4)
-                            LampBeadToggle(
-                                isOn: $watchSkin,
-                                tint: Crayon.buttonFill(Crayon.tangerine),
-                                dark: dark,
-                                accessibilityTitle: L10n.t("需留意皮肤或肠胃反应", "Watch for skin or tummy reaction")
-                            )
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
@@ -1172,35 +1150,37 @@ private struct FoodTasteSheet: View {
                                     .font(.subheadline.weight(.semibold))
                                 Spacer()
                                 HStack(spacing: 12) {
-                                    DSIconButton(
-                                        symbol: "minus",
-                                        accessibilityLabel: L10n.t("减少次数", "Decrease times"),
-                                        visualSize: 30,
-                                        dark: dark,
-                                        tint: times > 1 ? Palette.accent : Palette.secondaryText.opacity(0.35)
-                                    ) {
+                                    Button {
                                         if times > 1 {
                                             TactileEngine.shared.beadClick()
                                             times -= 1
                                         }
+                                    } label: {
+                                        Image(systemName: "minus.circle.fill")
+                                            .font(.title3)
+                                            .foregroundStyle(times > 1 ? Palette.accent : Palette.secondaryText.opacity(0.35))
+                                            .hitTarget()
                                     }
+                                    .buttonStyle(.plain)
                                     .disabled(times <= 1)
+                                    .accessibilityLabel(L10n.t("减少次数", "Decrease times"))
 
                                     Text("\(times)")
                                         .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
                                         .frame(minWidth: 24)
                                         .multilineTextAlignment(.center)
 
-                                    DSIconButton(
-                                        symbol: "plus",
-                                        accessibilityLabel: L10n.t("增加一次", "Increase times"),
-                                        visualSize: 30,
-                                        dark: dark,
-                                        tint: Palette.accent
-                                    ) {
+                                    Button {
                                         TactileEngine.shared.beadClick()
                                         times += 1
+                                    } label: {
+                                        Image(systemName: "plus.circle.fill")
+                                            .font(.title3)
+                                            .foregroundStyle(Palette.accent)
+                                            .hitTarget()
                                     }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(L10n.t("增加一次", "Increase times"))
                                 }
                             }
                             .padding(.horizontal, 14)
@@ -1209,16 +1189,9 @@ private struct FoodTasteSheet: View {
 
                         if app.journal && existing == nil {
                             Divider().padding(.leading, 14)
-                            HStack(spacing: 10) {
+                            Toggle(isOn: $alsoLogJournal) {
                                 Text(L10n.t("同时记入今日「辅食」记录", "Also add to today's Care Journal"))
                                     .font(.subheadline.weight(.semibold))
-                                Spacer(minLength: 4)
-                                LampBeadToggle(
-                                    isOn: $alsoLogJournal,
-                                    tint: Palette.accentFill,
-                                    dark: dark,
-                                    accessibilityTitle: L10n.t("同时记入今日辅食记录", "Also add to today's Care Journal")
-                                )
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
@@ -1238,13 +1211,22 @@ private struct FoodTasteSheet: View {
                                     note = note.isEmpty ? chip : "\(note)·\(chip)"
                                 } label: {
                                     Text(chip)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.primary)
                                         .frame(maxWidth: .infinity)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 6)
+                                        .background(Capsule().fill(dark ? Palette.lampCard : Palette.card))
+                                        .overlay(Capsule().strokeBorder(Palette.outline.opacity(0.3), lineWidth: 0.75))
                                 }
-                                .buttonStyle(.ds(.secondary, fullWidth: true, height: 32))
+                                .pillHitTarget()
+                                .buttonStyle(.plain)
                             }
                         }
                         TextField(L10n.t("例如：蒸熟压泥拌了一勺母乳", "e.g. Steamed and mashed warm"), text: $note)
-                            .dsField(dark: dark, tint: item.category.color)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous).fill(dark ? Palette.lampCard : Palette.card))
                     }
 
                     if existing != nil {
@@ -1252,8 +1234,11 @@ private struct FoodTasteSheet: View {
                             confirmingRemoval = true
                         } label: {
                             Text(L10n.t("清除这项初尝印章", "Remove Tasting Stamp"))
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
                         }
-                        .buttonStyle(.ds(.destructive, fullWidth: true, height: 44))
+                        .pillHitTarget()
                     }
                 }
                 .padding(16)
@@ -1263,7 +1248,7 @@ private struct FoodTasteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    DSIconButton(symbol: "xmark", accessibilityLabel: L10n.t("取消", "Cancel"), visualSize: 32, dark: dark) { dismiss() }
+                    Button(L10n.t("取消", "Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.t("盖章保存", "Save")) {

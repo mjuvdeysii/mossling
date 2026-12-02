@@ -1,9 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The family's record file: `json()` writes the canonical iOS nested schema (`"app": "mossling"`, `"mossling": {...}`),
-/// while `load()` imports both iOS nested and Android flat exports (`root["mossling"] == nil`). Also exports readable
-/// summaries (`summary()`) and spreadsheet CSV (`csv()`).
+/// The family's record file: everything recorded, in the same format as the Android app ("app": "mossling"), so it
+/// moves between the two. Also a table of entries and measurements for a spreadsheet or the doctor.
 enum RecordFile {
     private static func safeInt64(_ v: Double) -> Int64 {
         guard v.isFinite else { return 0 }
@@ -32,7 +31,6 @@ enum RecordFile {
             if let v = e.end { o["end"] = safeInt64(v) }; if let v = e.amount { o["amount"] = v }; if let v = e.side { o["side"] = v }; if let v = e.detail { o["detail"] = v }
             return o
         }
-        let logIds = j.logs.map(\.id.uuidString)
         let measures = j.measures.map { m -> [String: Any] in
             var o: [String: Any] = ["at": safeInt64(m.at)]
             if let v = m.weightG { o["weightG"] = v }; if let v = m.lengthMm { o["lengthMm"] = v }; if let v = m.headMm { o["headMm"] = v }
@@ -46,8 +44,6 @@ enum RecordFile {
         let timers = j.timers.map { t -> [String: Any] in
             var o: [String: Any] = ["type": t.type, "start": safeInt64(t.start), "pausedTotal": safeInt64(t.pausedTotal), "carried": safeInt64(t.carried), "carriedPause": safeInt64(t.carriedPause)]
             if let v = t.side { o["side"] = v }; if let v = t.pausedAt { o["pausedAt"] = safeInt64(v) }
-            if !t.sessionEntryIDs.isEmpty { o["sessionEntryIDs"] = t.sessionEntryIDs.map(\.uuidString) }
-            if t.detached { o["detached"] = true }
             return o
         }
         let foodsPayload: [[String: Any]] = foods.sorted { $0.foodId < $1.foodId }.map { f -> [String: Any] in
@@ -61,7 +57,7 @@ enum RecordFile {
             if let op = c.openedAt { o["openedAt"] = safeInt64(op) }
             return o
         }
-        let payload: [String: Any] = ["v": 1, "settings": settings, "ticks": ticks, "logs": logs, "logIds": logIds, "measures": measures, "firsts": firsts, "timers": timers, "foods": foodsPayload, "capsules": capsulesPayload]
+        let payload: [String: Any] = ["v": 1, "settings": settings, "ticks": ticks, "logs": logs, "measures": measures, "firsts": firsts, "timers": timers, "foods": foodsPayload, "capsules": capsulesPayload]
         let root: [String: Any] = ["app": "mossling", "v": 1, "at": ISO8601DateFormatter().string(from: Date()), "mossling": payload]
         return (try? JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])) ?? Data()
     }
@@ -71,30 +67,8 @@ enum RecordFile {
     /// Reads a record file and replaces what is on the phone with it.
     @MainActor
     static func load(_ data: Data, into app: AppModel, journal: JournalStore, foodStore: FoodAtlasStore? = nil, capsuleStore: CapsuleStore? = nil) throws {
-        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let rawApp = root["app"] as? String,
-              rawApp.caseInsensitiveCompare("mossling") == .orderedSame else { throw Failure.notOurs }
-        let isAndroidFlat = (root["mossling"] as? [String: Any]) == nil
-        let m: [String: Any]
-        if let nested = root["mossling"] as? [String: Any] {
-            m = nested
-        } else if rawApp == "Mossling"
-                    || root["logs"] != nil
-                    || root["ticks"] != nil
-                    || root["settings"] != nil
-                    || root["measures"] != nil
-                    || root["firsts"] != nil {
-            m = root
-        } else {
-            throw Failure.notOurs
-        }
-        func normCR(_ raw: String) -> String {
-            raw.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-        }
-        func validSex(_ raw: Any?) -> String? {
-            guard let v = raw as? String, v == "girl" || v == "boy" else { return nil }
-            return v
-        }
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any], root["app"] as? String == "mossling",
+              let m = root["mossling"] as? [String: Any] else { throw Failure.notOurs }
         func num(_ v: Any?) -> Double? {
             guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
             let x = n.doubleValue
@@ -116,9 +90,8 @@ enum RecordFile {
             return d
         }
         let s = m["settings"] as? [String: Any] ?? [:]
-        func setting(_ key: String) -> Any? { s[key] ?? m[key] }
         var parsedBirth: Day? = nil
-        if let b = setting("birth") as? String {
+        if let b = s["birth"] as? String {
             let p = b.split(separator: "-").compactMap { Int($0) }
             if p.count == 3, (1900...2100).contains(p[0]), (1...12).contains(p[1]), (1...Day.daysIn(p[0], p[1])).contains(p[2]) {
                 parsedBirth = Day(y: p[0], m: p[1], d: p[2])
@@ -135,78 +108,38 @@ enum RecordFile {
             }
             return out
         }
-        let validTickKinds: Set<String> = [TickKind.did, TickKind.observed, TickKind.vaccine, TickKind.checkup]
-        let validLogTypes: Set<String> = Set(LogType.buttons).union([LogType.play]).subtracting([LogType.growth])
-        func mappedTickKind(_ raw: String) -> String {
-            guard isAndroidFlat else { return raw }
-            switch raw {
-            case "o": return TickKind.observed
-            case "c": return TickKind.checkup
-            default: return raw
-            }
-        }
-        func mappedTickKey(_ rawKey: String, mappedKind: String) -> String {
-            guard isAndroidFlat else { return rawKey }
-            let parts = rawKey.split(separator: ":", maxSplits: 2, omittingEmptySubsequences: false)
-            guard parts.count == 3 else { return rawKey }
-            return "\(parts[0]):\(mappedKind):\(parts[2])"
-        }
-        func validSide(_ raw: Any?) -> String? {
-            guard let side = raw as? String, side == "l" || side == "r" else { return nil }
-            return side
-        }
         let ticks = (try dictArray(m["ticks"]) ?? []).compactMap { t -> Tick? in
-            guard let rawKey = t["key"] as? String, let mo = safeInt(t["month"]), (0...60).contains(mo),
-                  let rawKind = t["kind"] as? String else { return nil }
-            let kind = mappedTickKind(rawKind)
-            guard validTickKinds.contains(kind) else { return nil }
-            let key = mappedTickKey(rawKey, mappedKind: kind)
-            return Tick(key: key, month: mo, kind: kind, label: normCR(t["label"] as? String ?? ""), at: validMs(t["at"]) ?? 0)
+            guard let key = t["key"] as? String, let mo = safeInt(t["month"]), (0...60).contains(mo),
+                  let kind = t["kind"] as? String else { return nil }
+            return Tick(key: key, month: mo, kind: kind, label: t["label"] as? String ?? "", at: validMs(t["at"]) ?? 0)
         }
         var body = JournalFile.Body()
-        let savedLogIds = (m["logIds"] as? [Any])?.map { ($0 as? String) ?? "" } ?? []
-        var seenLogIDs: Set<UUID> = []
-        body.logs = (try dictArray(m["logs"]) ?? []).enumerated().compactMap { idx, o in
-            guard let type = o["type"] as? String, validLogTypes.contains(type), let start = validMs(o["start"]) else { return nil }
+        body.logs = (try dictArray(m["logs"]) ?? []).compactMap { o in
+            guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
             let rawEnd = validMs(o["end"])
             let clampedEnd = rawEnd.flatMap { $0 >= start ? $0 : nil }
-            let lid = (idx < savedLogIds.count ? UUID(uuidString: savedLogIds[idx]) : nil)
-                ?? (o["id"] as? String).flatMap(UUID.init(uuidString:))
-                ?? UUID()
-            guard seenLogIDs.insert(lid).inserted else { return nil }
-            let rawAmt = safeInt(o["amount"])
-            let boundedAmt: Int? = switch type {
-            case LogType.bottle: rawAmt.flatMap { (1...1_000).contains($0) ? $0 : nil }
-            case LogType.temp: rawAmt.flatMap { (300...450).contains($0) ? $0 : nil }
-            default: rawAmt.flatMap { (0...100_000).contains($0) ? $0 : nil }
-            }
-            return LogEntry(id: lid, type: type, start: start, end: clampedEnd, amount: boundedAmt, side: validSide(o["side"]), detail: (o["detail"] as? String).map(normCR))
+            return LogEntry(type: type, start: start, end: clampedEnd, amount: safeInt(o["amount"]), side: o["side"] as? String, detail: o["detail"] as? String)
         }
         body.measures = (try dictArray(m["measures"]) ?? []).compactMap { o in
             guard let at = validMs(o["at"]) else { return nil }
-            let w = posInt(o["weightG"]).flatMap { (400...30_000).contains($0) ? $0 : nil }
-            let l = posInt(o["lengthMm"]).flatMap { (250...1_300).contains($0) ? $0 : nil }
-            let h = posInt(o["headMm"]).flatMap { (200...650).contains($0) ? $0 : nil }
+            let w = posInt(o["weightG"]).flatMap { (200...45_000).contains($0) ? $0 : nil }
+            let l = posInt(o["lengthMm"]).flatMap { (200...1_500).contains($0) ? $0 : nil }
+            let h = posInt(o["headMm"]).flatMap { (150...700).contains($0) ? $0 : nil }
             guard w != nil || l != nil || h != nil else { return nil }
             return Measure(at: at, weightG: w, lengthMm: l, headMm: h)
         }
         let rawFirsts: [First] = (try dictArray(m["firsts"]) ?? []).compactMap { o in
-            guard let at = validMs(o["at"]), let rawTitle = o["title"] as? String else { return nil }
-            let title = normCR(rawTitle)
-            guard !title.isEmpty else { return nil }
+            guard let at = validMs(o["at"]), let title = o["title"] as? String, !title.isEmpty else { return nil }
             let fid = (o["id"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
-            return First(id: fid, at: at, key: o["key"] as? String, title: title, note: (o["note"] as? String).map(normCR))
+            return First(id: fid, at: at, key: o["key"] as? String, title: title, note: o["note"] as? String)
         }
         var seenFirstIDs: Set<UUID> = []
         body.firsts = rawFirsts.filter { seenFirstIDs.insert($0.id).inserted }
         let rawTimers: [RunningTimer] = (try dictArray(m["timers"]) ?? []).compactMap { o in
-            guard let type = o["type"] as? String, LogType.timed.contains(type), let start = validMs(o["start"]) else { return nil }
+            guard let type = o["type"] as? String, let start = validMs(o["start"]) else { return nil }
             let pausedAt = validMs(o["pausedAt"]).flatMap { $0 >= start ? $0 : nil }
-            let sessionIDs = (o["sessionEntryIDs"] as? [String])?.compactMap(UUID.init(uuidString:)) ?? []
-            let detached = o["detached"] as? Bool ?? false
-            return RunningTimer(type: type, start: start, side: validSide(o["side"]), pausedAt: pausedAt, pausedTotal: max(0, min(7 * 86_400_000, num(o["pausedTotal"]) ?? 0)),
-                                carried: max(0, min(7 * 86_400_000, num(o["carried"]) ?? 0)), carriedPause: max(0, min(7 * 86_400_000, num(o["carriedPause"]) ?? 0)),
-                                sessionEntryIDs: sessionIDs, detached: detached)
+            return RunningTimer(type: type, start: start, side: o["side"] as? String, pausedAt: pausedAt, pausedTotal: max(0, min(7 * 86_400_000, num(o["pausedTotal"]) ?? 0)),
+                                carried: max(0, min(7 * 86_400_000, num(o["carried"]) ?? 0)), carriedPause: max(0, min(7 * 86_400_000, num(o["carriedPause"]) ?? 0)))
         }
         var seenTimerTypes: Set<String> = []
         body.timers = rawTimers.filter { seenTimerTypes.insert($0.type).inserted }
@@ -225,17 +158,15 @@ enum RecordFile {
                 foodId: foodId,
                 firstTastedEpochDay: epochDay,
                 reaction: reaction,
-                note: normCR(o["note"] as? String ?? ""),
+                note: o["note"] as? String ?? "",
                 watchSkin: o["watchSkin"] as? Bool ?? false,
                 times: max(1, safeInt(o["times"]) ?? 1)
             )
         }
         let rawCapsules = try dictArray(m["capsules"])
         let decodedCapsules: [TimeCapsule]? = rawCapsules?.compactMap { o in
-            guard let rawTitle = o["title"] as? String, let rawCapBody = o["body"] as? String else { return nil }
-            let title = normCR(rawTitle)
-            let capBody = normCR(rawCapBody)
-            guard !title.isEmpty, !capBody.isEmpty,
+            guard let title = o["title"] as? String, !title.isEmpty,
+                  let capBody = o["body"] as? String, !capBody.isEmpty,
                   let writtenAt = validMs(o["writtenAt"]) else { return nil }
             let unlockEpoch: Int?
             if let rawUnlock = o["unlockEpochDay"], !(rawUnlock is NSNull) {
@@ -252,7 +183,7 @@ enum RecordFile {
                 title: title,
                 body: capBody,
                 writtenAt: writtenAt,
-                writtenAgeLabel: normCR(o["writtenAgeLabel"] as? String ?? ""),
+                writtenAgeLabel: o["writtenAgeLabel"] as? String ?? "",
                 unlockEpochDay: unlockEpoch,
                 openedAt: opened,
                 seal: seal
@@ -283,9 +214,6 @@ enum RecordFile {
                 }
             }
         }
-        // Optional modern modules (`foods`, `capsules`):
-        // - Backups explicitly containing `"foods": [...]` or `"capsules": [...]` replace (or clear if empty `[]`).
-        // - Legacy backups omitting those keys preserve existing iOS First Foods & Time Capsules.
         if let parsedFoods, let foodStore {
             guard foodStore.replaceAll(parsedFoods, pruneStickers: false) else { throw Failure.saveFailed }
             wroteFoods = true
@@ -310,25 +238,23 @@ enum RecordFile {
             }
         }
         app.birth = parsedBirth
-        app.sex = validSex(setting("sex"))
-        app.nickname = normCR(setting("nickname") as? String ?? "")
-        app.companion = (setting("companion") as? String).flatMap { raw in
-            Kind.allCases.first { $0.rawValue.caseInsensitiveCompare(raw) == .orderedSame }
-        } ?? .moss
-        app.look = validSex(setting("look"))
-        app.theme = (setting("theme") as? String).flatMap { ThemeMode(rawValue: $0.lowercased()) } ?? .system
-        app.nightLight = setting("nightLight") as? Bool ?? true
-        app.tactileSounds = setting("tactileSounds") as? Bool ?? true
-        app.artStyle = (setting("artStyle") as? String).flatMap(ArtStyle.init(rawValue:)) ?? .vinyl
-        app.shelf = normCR(setting("shelf") as? String ?? "")
+        app.sex = s["sex"] as? String
+        app.nickname = s["nickname"] as? String ?? ""
+        app.companion = (s["companion"] as? String).flatMap(Kind.init(rawValue:)) ?? .moss
+        app.look = s["look"] as? String
+        app.theme = (s["theme"] as? String).flatMap(ThemeMode.init(rawValue:)) ?? .system
+        app.nightLight = s["nightLight"] as? Bool ?? true
+        app.tactileSounds = s["tactileSounds"] as? Bool ?? true
+        app.artStyle = (s["artStyle"] as? String).flatMap(ArtStyle.init(rawValue:)) ?? .vinyl
+        app.shelf = s["shelf"] as? String ?? ""
         app.pick = ""
         app.session = ""
-        app.gestationalWeeks = safeInt(setting("gestationalWeeks")).flatMap { Age.isPreterm($0) ? $0 : nil }
-        app.graduatedModules = Set(setting("graduatedModules") as? [String] ?? [])
+        app.gestationalWeeks = safeInt(s["gestationalWeeks"]).flatMap { Age.isPreterm($0) ? $0 : nil }
+        app.graduatedModules = Set(s["graduatedModules"] as? [String] ?? [])
         app.dismissedGraduations = []
-        app.careModeActive = setting("careModeActive") as? Bool ?? false
-        app.healthRegionRaw = (setting("healthRegion") as? String).flatMap { HealthRegion(rawValue: $0)?.rawValue } ?? ""
-        let obsRaw = setting("observationStates") as? [String: String] ?? [:]
+        app.careModeActive = s["careModeActive"] as? Bool ?? false
+        app.healthRegionRaw = (s["healthRegion"] as? String).flatMap { HealthRegion(rawValue: $0)?.rawValue } ?? ""
+        let obsRaw = s["observationStates"] as? [String: String] ?? [:]
         var obsMap: [String: ObservationState] = [:]
         for (k, raw) in obsRaw {
             if let st = ObservationState(rawValue: raw) { obsMap[k] = st }
@@ -337,7 +263,7 @@ enum RecordFile {
         app.replaceTicks(filteredTicks)
         app.replaceObservationStates(obsMap)
         let hasRecords = !body.logs.isEmpty || !body.measures.isEmpty || !body.firsts.isEmpty
-        app.journal = (setting("journal") as? Bool ?? false) || hasRecords
+        app.journal = (s["journal"] as? Bool ?? false) || hasRecords
     }
 
     /// Everything recorded, as a document a paediatrician can read, or that a parent can hand to an AI assistant to look
@@ -349,12 +275,7 @@ enum RecordFile {
         var o = L10n.t("# 摸索台灯 · 成长与照护记录\n\n", "# Moss & Otto · Growth & care record\n\n")
         o += L10n.t("导出时间：\(date(JournalFile.now())) \(time(JournalFile.now()))\n\n", "Exported: \(date(JournalFile.now())) \(time(JournalFile.now()))\n\n")
         o += L10n.t("## 孩子\n\n", "## Child\n\n")
-        let cleanName = app.nickname
-            .replacingOccurrences(of: "\r\n", with: " ")
-            .replacingOccurrences(of: "\r", with: " ")
-            .replacingOccurrences(of: "\n", with: " ")
-            .replacingOccurrences(of: "|", with: L10n.t("／", "/"))
-        o += L10n.t("- 小名：\(cleanName.isEmpty ? "未填写" : cleanName)\n", "- Name: \(cleanName.isEmpty ? "Not set" : cleanName)\n")
+        o += L10n.t("- 小名：\(app.nickname.isEmpty ? "未填写" : app.nickname)\n", "- Name: \(app.nickname.isEmpty ? "Not set" : app.nickname)\n")
         let sexText = app.sex == "girl" ? L10n.t("女", "Girl") : app.sex == "boy" ? L10n.t("男", "Boy") : L10n.t("未填写", "Not set")
         o += L10n.t("- 性别：\(sexText)\n", "- Sex: \(sexText)\n")
         if let b = app.birth, let actual = app.actualAge {
@@ -402,13 +323,13 @@ enum RecordFile {
             for r in sortedFoods {
                 let d = r.firstTastedDay
                 let item = FoodItem.item(id: r.foodId)
-                let name = mdCell(item?.name ?? r.foodId)
-                let cat = mdCell(item?.category.title ?? "")
+                let name = item?.name ?? r.foodId
+                let cat = item?.category.title ?? ""
                 var flags: [String] = []
                 if item?.isCommonAllergen == true { flags.append(L10n.t("常见致敏", "Allergen")) }
                 if r.watchSkin { flags.append(L10n.t("留意反应", "Watch")) }
-                let note = mdCell(r.note)
-                o += "| " + String(format: "%04d-%02d-%02d", d.y, d.m, d.d) + " | " + name + " | " + cat + " | " + mdCell(r.reaction.title) + " | \(max(1, r.times)) | " + mdCell(flags.joined(separator: listSep)) + " | " + note + " |\n"
+                let note = r.note.replacingOccurrences(of: "|", with: pipe).replacingOccurrences(of: "\n", with: " ")
+                o += "| " + String(format: "%04d-%02d-%02d", d.y, d.m, d.d) + " | " + name + " | " + cat + " | " + r.reaction.title + " | \(max(1, r.times)) | " + flags.joined(separator: listSep) + " | " + note + " |\n"
             }
         }
 
@@ -487,17 +408,17 @@ enum RecordFile {
         let playLogs = j.logs.filter { $0.type == LogType.play }.sorted { $0.start < $1.start }
         let codeOf = { (l: LogEntry) in (l.detail ?? "").split(separator: " ").first.map(String.init) ?? "" }
         var playedIn: [Int: [String]] = [:]
-        if app.birth != nil {
+        if let b = app.birth {
             for l in playLogs {
-                guard let m = app.developmentalBookMonth(on: Day(l.startDate)) else { continue }
-                let name = mdCell(app.content.play(codeOf(l))?.name ?? String((l.detail ?? "").drop { $0 != " " }.dropFirst()))
-                if !name.isEmpty && !(playedIn[m] ?? []).contains(name) { playedIn[m, default: []].append(name) }
+                guard let m = (0...60).first(where: { l.startDate >= b.plus(months: $0).date && l.startDate < b.plus(months: $0 + 1).date }) else { continue }
+                let name = app.content.play(codeOf(l))?.name ?? String((l.detail ?? "").drop { $0 != " " }.dropFirst())
+                if !(playedIn[m] ?? []).contains(name) { playedIn[m, default: []].append(name) }
             }
         }
         let logged = Set(playLogs.map(codeOf))
         for t in ticks where t.kind == TickKind.did {
             let code = String(t.key.split(separator: ":").last ?? "")
-            let name = mdCell(t.label.isEmpty ? code : t.label)
+            let name = t.label.isEmpty ? code : t.label
             if !logged.contains(code) && !(playedIn[t.month] ?? []).contains(name) { playedIn[t.month, default: []].append(name) }
         }
         let months = Set(ticks.filter { $0.kind != TickKind.did }.map(\.month)).union(playedIn.keys).sorted()
@@ -507,7 +428,7 @@ enum RecordFile {
                 o += "\n### \(m == 0 ? L10n.t("出生", "Birth") : L10n.t("满 \(m) 个月", m == 1 ? "1 month" : "\(m) months"))\n\n"
                 for (k, name) in kinds {
                     let items = ticks.filter { $0.month == m && $0.kind == k }
-                    let labels: [String] = items.map { (t: Tick) -> String in mdCell(t.label.isEmpty ? t.key : t.label) }
+                    let labels: [String] = items.map { (t: Tick) -> String in t.label.isEmpty ? t.key : t.label }
                     if !items.isEmpty { o += L10n.t("- \(name)：\(labels.joined(separator: listSep))\n", "- \(name): \(labels.joined(separator: listSep))\n") }
                 }
                 if let p = playedIn[m], !p.isEmpty { o += L10n.t("- 一起玩过的活动：\(p.joined(separator: listSep))\n", "- Activities played: \(p.joined(separator: listSep))\n") }
@@ -542,7 +463,7 @@ enum RecordFile {
         func t(_ ms: Double) -> String { hm(Date(timeIntervalSince1970: ms / 1000)) }
         func q(_ v: String) -> String {
             let clean = v.replacingOccurrences(of: "\r\n", with: " ").replacingOccurrences(of: "\r", with: " ")
-            let trimmedFirst = clean.drop(while: { $0 == " " || $0 == "\n" }).first
+            let trimmedFirst = clean.drop(while: { $0.isWhitespace || $0.isNewline }).first
             let safe: String
             if let first = trimmedFirst, first == "=" || first == "+" || first == "-" || first == "@" || first == "\t" {
                 safe = "'" + clean

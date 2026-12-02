@@ -112,8 +112,7 @@ struct LivingMonthCoverStage: View {
                         leanDegrees: ottoLean,
                         flat: isFlat
                     )
-                    let targetWorld = CGPoint(x: w * 0.50, y: floorY - 2)
-                    let mossLooksRight = s.mossX < 0.50
+                    let targetWorld = CGPoint(x: w * 0.46, y: floorY + 2)
                     let shaderOn = !exportSafe && !compact && w >= 80 && h >= 60
 
                     ZStack {
@@ -135,16 +134,6 @@ struct LivingMonthCoverStage: View {
                             layer: .floorPool
                         )
 
-                        DualWorldFootShadowCanvas(
-                            mossFoot: CGPoint(x: mossCenter.x, y: floorY),
-                            mossWidth: ms * 0.62,
-                            ottoFoot: CGPoint(x: ottoCenter.x, y: floorY),
-                            ottoWidth: os * 0.52,
-                            lampX: beadWorld.x,
-                            dark: dark,
-                            flat: isFlat
-                        )
-
                         MonthMilestonePropCanvas(
                             script: s,
                             phase: phase,
@@ -157,8 +146,8 @@ struct LivingMonthCoverStage: View {
                         companionFigure(
                             kind: .otto,
                             mood: .happy,
-                            look: CGPoint(x: s.ottoX > 0.50 ? -0.82 : 0.82, y: 0.36),
-                            lid: dark ? 0.42 : nil,
+                            look: CGPoint(x: -0.90, y: 0.25),
+                            lid: dark ? 0.45 : nil,
                             lean: ottoLean,
                             hopping: false,
                             size: os,
@@ -170,9 +159,9 @@ struct LivingMonthCoverStage: View {
                         companionFigure(
                             kind: .moss,
                             mood: mossMoodNow,
-                            look: CGPoint(x: mossLooksRight ? 0.64 : -0.64, y: 0.56),
+                            look: CGPoint(x: 0.85, y: -0.05),
                             lid: tapJump > 0.1 ? nil : s.mossLid,
-                            lean: (mossLooksRight ? 4.8 : -4.8) + sway * 0.45,
+                            lean: 2.0 + sway * 0.45,
                             hopping: tapJump > 0.35,
                             size: ms,
                             now: now,
@@ -223,6 +212,7 @@ struct LivingMonthCoverStage: View {
             TactileEngine.shared.vinylPop()
         }
         .allowsHitTesting(interactive)
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: giggles)
     }
 
     @ViewBuilder
@@ -251,8 +241,7 @@ struct LivingMonthCoverStage: View {
             flat: isFlat,
             compact: compact || exportSafe,
             lightDirection: CGPoint(x: 0.78, y: -0.62),
-            secondaryLagDegrees: -lean * 0.35,
-            showGroundShadow: false
+            secondaryLagDegrees: -lean * 0.35
         )
     }
 }
@@ -555,21 +544,12 @@ private struct MonthMilestonePropCanvas: View {
     }
 
     private func shadow(in ctx: inout GraphicsContext, x: CGFloat, floorY: CGFloat, rx: CGFloat, unit: CGFloat) {
-        let ry = max(2.8, unit * 0.018)
-        if flat {
-            let puddle = Path(ellipseIn: CGRect(x: x - rx * 1.08, y: floorY - ry * 0.35, width: rx * 2.16, height: ry * 1.65))
-            ctx.fill(puddle, with: .color(Color(hex: dark ? 0x293B56 : 0xB8C5A8).opacity(dark ? 0.30 : 0.28)))
-            ctx.stroke(puddle, with: .color(Color(hex: dark ? 0x476184 : 0x8EA07D).opacity(0.28)), lineWidth: 0.8)
-        } else {
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: x - rx * 1.12, y: floorY - ry * 0.35, width: rx * 2.24, height: ry * 1.7)),
-                with: .color(Color(hex: 0x3D2A18).opacity(dark ? 0.42 : 0.18))
-            )
-            ctx.fill(
-                Path(ellipseIn: CGRect(x: x - rx * 0.72, y: floorY - ry * 0.25, width: rx * 1.44, height: ry * 0.95)),
-                with: .color(Color(hex: 0x24170B).opacity(dark ? 0.52 : 0.24))
-            )
-        }
+        guard !flat else { return }
+        let ry = max(2.5, unit * 0.016)
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: x - rx, y: floorY - ry * 0.4, width: rx * 2, height: ry * 1.4)),
+            with: .color(Color.black.opacity(dark ? 0.34 : 0.14))
+        )
     }
 
     private func drawProp(_ kind: MonthMilestoneProp, in ctx: inout GraphicsContext, centerX px: CGFloat, floorY: CGFloat, unit: CGFloat, isSecondary: Bool) {
@@ -814,99 +794,6 @@ private struct MonthMilestonePropCanvas: View {
             ctx.fill(body, with: flat ? .color(Palette.amber) : .radialGradient(Gradient(colors: [Color(hex: 0xFFF7DB), Palette.amber, Crayon.tangerine]), center: CGPoint(x: px, y: cy), startRadius: 1, endRadius: lw * 0.7))
             ctx.fill(Path(roundedRect: CGRect(x: px - lw * 0.34, y: cy - lh * 0.54, width: lw * 0.68, height: lh * 0.13), cornerRadius: 2), with: .color(Color(hex: 0x8F622F)))
             ctx.fill(Path(roundedRect: CGRect(x: px - lw * 0.34, y: cy + lh * 0.41, width: lw * 0.68, height: lh * 0.13), cornerRadius: 2), with: .color(Color(hex: 0x8F622F)))
-        }
-    }
-}
-
-/// Same-Scene Dual-World Ground Shadow Physics (`软陶立影 ↔ 水彩淡痕`):
-/// - In `3D 软陶` (`flat == false`): sculpted 2-tier warm umber ambient-occlusion crease + directional cast shadow pushed away from Otto's lamp + warm golden rim bounce.
-/// - In `2D 水彩` (`flat == true`): a translucent hand-brushed pigment wash puddle on cotton paper with a wet-edge watercolor ring.
-struct DualWorldFootShadowCanvas: View {
-    let mossFoot: CGPoint
-    let mossWidth: CGFloat
-    let ottoFoot: CGPoint
-    let ottoWidth: CGFloat
-    let lampX: CGFloat
-    let dark: Bool
-    let flat: Bool
-
-    var body: some View {
-        Canvas(rendersAsynchronously: false) { ctx, _ in
-            drawFootShadow(in: &ctx, center: ottoFoot, width: ottoWidth, pushDir: ottoFoot.x >= lampX ? 0.10 : -0.10, isMoss: false)
-            drawFootShadow(in: &ctx, center: mossFoot, width: mossWidth, pushDir: mossFoot.x >= lampX ? 0.22 : -0.22, isMoss: true)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private func drawFootShadow(
-        in ctx: inout GraphicsContext,
-        center: CGPoint,
-        width: CGFloat,
-        pushDir: CGFloat,
-        isMoss: Bool
-    ) {
-        let rx = max(10, width * 0.58)
-        let ry = max(3.5, width * 0.14)
-        let shiftX = width * pushDir
-
-        if flat {
-            let mainRect = CGRect(
-                x: center.x - rx * 1.12 + shiftX * 0.45,
-                y: center.y - ry * 0.65,
-                width: rx * 2.24,
-                height: ry * 1.95
-            )
-            let washPath = Path(ellipseIn: mainRect)
-            let washTint = isMoss
-                ? (dark ? Color(hex: 0x2B474A) : Color(hex: 0xAEC29B))
-                : (dark ? Color(hex: 0x253658) : Color(hex: 0xB3BED1))
-            ctx.fill(washPath, with: .color(washTint.opacity(dark ? 0.36 : 0.34)))
-            ctx.stroke(
-                washPath,
-                with: .color(washTint.mix(with: .black, by: 0.28).opacity(dark ? 0.42 : 0.36)),
-                lineWidth: 1.05
-            )
-        } else {
-            let castRect = CGRect(
-                x: center.x - rx * 1.18 + shiftX,
-                y: center.y - ry * 0.72,
-                width: rx * 2.36,
-                height: ry * 2.15
-            )
-            ctx.fill(
-                Path(ellipseIn: castRect),
-                with: .radialGradient(
-                    Gradient(colors: [
-                        Color(hex: 0x3A2817).opacity(dark ? 0.56 : 0.28),
-                        Color(hex: 0x3A2817).opacity(dark ? 0.24 : 0.11),
-                        .clear
-                    ]),
-                    center: CGPoint(x: castRect.midX, y: castRect.midY),
-                    startRadius: 1,
-                    endRadius: rx * 1.25
-                )
-            )
-
-            let aoRect = CGRect(
-                x: center.x - rx * 0.72,
-                y: center.y - ry * 0.48,
-                width: rx * 1.44,
-                height: ry * 1.05
-            )
-            ctx.fill(
-                Path(ellipseIn: aoRect),
-                with: .color(Color(hex: 0x21150A).opacity(dark ? 0.68 : 0.38))
-            )
-
-            if isMoss {
-                let rimX = center.x - shiftX * 0.42
-                let rimRect = CGRect(x: rimX - rx * 0.45, y: center.y - ry * 0.55, width: rx * 0.90, height: ry * 0.52)
-                ctx.fill(
-                    Path(ellipseIn: rimRect),
-                    with: .color(Palette.amber.opacity(dark ? 0.32 : 0.20))
-                )
-            }
         }
     }
 }

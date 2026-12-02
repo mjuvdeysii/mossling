@@ -136,10 +136,13 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(st(.otto, .open, CGPoint(x: 0, y: -0.8), 0, false, false), "up")
         XCTAssertEqual(st(.otto, .open, CGPoint(x: 0.1, y: 1), 0, false, false), "down")
         XCTAssertEqual(st(.moss, .open, .zero, 1, false, false), "blink")
-        XCTAssertEqual(st(.otto, .open, .zero, 0, false, true), "yawn")
+        XCTAssertEqual(st(.otto, .open, .zero, 0, false, true), "blink", "Otto stays eyes-only (no mouthed yawn)")
+        XCTAssertEqual(st(.otto, .happy, .zero, 0, false, false), "idle", "Otto stays eyes-only (no mouthed glee)")
         XCTAssertEqual(st(.moss, .open, .zero, 0, false, true), "idle", "only Otto yawns")
         XCTAssertEqual(st(.moss, .happy, .zero, 0, true, false), "hop")
         XCTAssertEqual(st(.otto, .sleep, .zero, 0, false, false), "sleep")
+        XCTAssertFalse((Creature.states[.otto] ?? []).contains("glee"))
+        XCTAssertFalse((Creature.states[.otto] ?? []).contains("yawn"))
         for (kind, names) in Creature.states {
             for n in names {
                 let file = "ip_\(kind == .moss ? "moss" : "otto")_\(n).webp"
