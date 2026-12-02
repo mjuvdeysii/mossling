@@ -259,7 +259,6 @@ struct FlatCreature: View {
         ctx.fill(Shapes.mossTufts, with: .color(Palette.mossLight.opacity(0.70)))
         eye(&ctx, 43, 55, 6.4, 7.4, look, lid, Palette.moss, face)
         eye(&ctx, 58, 55, 6.4, 7.4, look, lid, Palette.moss, face)
-        mouth(&ctx, CGPoint(x: 50.5, y: 68), face)
     }
 
     private func drawOtto(_ ctx: inout GraphicsContext, _ look: CGPoint, _ lid: Double, _ face: Mood, swing: Double, yawning: Double, now: Date) {
@@ -280,7 +279,7 @@ struct FlatCreature: View {
         eye(&ctx, 51, 44, 12.5, 11.5, look, face == .wow ? 0 : lid, Palette.rod, face)
         if yawning > 0.02 {
             ctx.fill(Path(ellipseIn: CGRect(x: 51 - 2.6 * yawning, y: 63 - 4 * yawning, width: 5.2 * yawning, height: 9 * yawning)), with: .color(Palette.ink))
-        } else { mouth(&ctx, CGPoint(x: 51, y: 64), face) }
+        }
     }
 }
 

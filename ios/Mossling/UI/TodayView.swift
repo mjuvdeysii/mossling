@@ -417,7 +417,7 @@ struct ExploreGreetingStrip: View {
                     festive: month == baby && !app.isPreEDD && app.age?.days == 0 && app.age != nil,
                     night: isNight,
                     width: type.isAccessibilitySize ? 60 : 50,
-                    pinned: true
+                    pinned: false
                 )
 
                 VStack(alignment: .leading, spacing: 5) {

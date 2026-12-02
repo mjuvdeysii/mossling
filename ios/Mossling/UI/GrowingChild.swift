@@ -16,11 +16,19 @@ struct GrowingChild: View {
     var body: some View {
         let st = Self.stage(month)
         let a = Self.starts[st], b = Self.starts[st + 1]
-        let grow = 0.94 + 0.06 * Double(month - a) / Double(max(1, b - a - 1))
+        let stageScale = 0.80 + 0.032 * Double(st)
+        let grow = (0.94 + 0.06 * Double(month - a) / Double(max(1, b - a - 1))) * stageScale
         ZStack {
-            Figure(name: "child_\(st).webp")
-                .id(st)
-                .transition(reduce ? .opacity : .scale(scale: 0.8, anchor: .bottom).combined(with: .opacity))
+            // Canonical blush-free, mouth-free Moss across both 3D soft-vinyl and 2D watercolor worlds
+            Creature(
+                kind: .moss,
+                mood: st == 0 ? .sleep : .open,
+                look: CGPoint(x: 0.15, y: -0.05),
+                alive: false,
+                poke: false
+            )
+            .id(st)
+            .transition(reduce ? .opacity : .scale(scale: 0.8, anchor: .bottom).combined(with: .opacity))
         }
         .scaleEffect(grow, anchor: .bottom)
         .animation(reduce ? nil : .spring(response: 0.5, dampingFraction: 0.62), value: month)

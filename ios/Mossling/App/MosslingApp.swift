@@ -360,18 +360,10 @@ struct RootView: View {
         }
     }
 
-    /// Original 3D soft-vinyl / 2D watercolor dual-state mark for the 4-Tab Bar (`摸索 · 台灯 · 留念 · 工坊`),
-    /// following `ArtStyle` with full colour when selected and quietened `0.35` saturation + `0.18` warm stone blend when unselected.
-    private func tabLabel(_ title: String, sticker: String, fallbackSymbol: String, value: Int) -> Label<Text, Image> {
-        let selected = (router.selectedTab == value)
-        if let uiImg = TabBarIconCache.shared.icon(sticker: sticker, style: app.artStyle, selected: selected) {
-            return Label {
-                Text(title)
-            } icon: {
-                Image(uiImage: uiImg)
-            }
-        }
-        return Label(title, systemImage: fallbackSymbol)
+    /// Clean native iOS 26 Liquid Glass SF Symbol tab labels across all 4 tabs (`摸索 · 台灯 · 成长 · 工坊`),
+    /// eliminating legacy pink-blush sticker assets from the tab bar.
+    private func tabLabel(_ title: String, symbol: String, selectedSymbol: String, value: Int) -> Label<Text, Image> {
+        Label(title, systemImage: router.selectedTab == value ? selectedSymbol : symbol)
     }
 
     private var tabView: some View {
@@ -382,28 +374,28 @@ struct RootView: View {
                     TodayView(path: $r.explorePath).exploreRoutes(path: $r.explorePath)
                 }
                 .environment(\.zoomNS, zoomToday)
-            } label: { tabLabel(L10n.t("摸索", "Explore"), sticker: "ic_leaf_fill.webp", fallbackSymbol: "leaf.fill", value: AppTab.explore.rawValue) }
+            } label: { tabLabel(L10n.t("摸索", "Explore"), symbol: "leaf", selectedSymbol: "leaf.fill", value: AppTab.explore.rawValue) }
 
             Tab(value: AppTab.lamp.rawValue) {
                 NavigationStack(path: $r.lampPath) {
                     LampHubView(path: $r.lampPath).lampRoutes()
                 }
                 .environment(\.zoomNS, zoomJournal)
-            } label: { tabLabel(L10n.t("台灯", "Lamp"), sticker: "ic_lamp_desk_fill.webp", fallbackSymbol: "lamp.desk.fill", value: AppTab.lamp.rawValue) }
+            } label: { tabLabel(L10n.t("台灯", "Lamp"), symbol: "lamp.desk", selectedSymbol: "lamp.desk.fill", value: AppTab.lamp.rawValue) }
 
             Tab(value: AppTab.keepsakes.rawValue) {
                 NavigationStack(path: $r.keepsakesPath) {
                     JourneyHubView(isRootTab: true).keepsakesRoutes()
                 }
                 .environment(\.zoomNS, zoomJourney)
-            } label: { tabLabel(L10n.t("成长", "Growth"), sticker: "ic_book_pages_fill.webp", fallbackSymbol: "book.pages.fill", value: AppTab.keepsakes.rawValue) }
+            } label: { tabLabel(L10n.t("成长", "Growth"), symbol: "book.pages", selectedSymbol: "book.pages.fill", value: AppTab.keepsakes.rawValue) }
 
             Tab(value: AppTab.studio.rawValue) {
                 NavigationStack(path: $r.studioPath) {
                     YouView(path: $r.studioPath).studioRoutes()
                 }
                 .environment(\.zoomNS, zoomYou)
-            } label: { tabLabel(L10n.t("工坊", "Studio"), sticker: "ic_square_grid_2x2_fill.webp", fallbackSymbol: "square.grid.2x2.fill", value: AppTab.studio.rawValue) }
+            } label: { tabLabel(L10n.t("工坊", "Studio"), symbol: "square.grid.2x2", selectedSymbol: "square.grid.2x2.fill", value: AppTab.studio.rawValue) }
         }
         .environment(\.night, effective3AMDark ? true : (app.theme == .light ? false : (night || resolvedDark)))
         // a light tick as the chosen tab changes, like turning to a tabbed page
@@ -1082,7 +1074,17 @@ final class TabBarIconCache {
             }
         }
 
-        // 3. Fallback for any custom bundled sticker
+        // 4. Blush-free canonical Moss companion for `工坊` (`ic_square_grid_2x2_fill.webp`), never loading legacy rosy `TabMe*`
+        if sticker == "ic_square_grid_2x2_fill.webp" {
+            if let mossCG = Self.loadMossCG(style: style),
+               let rendered = Self.renderDieCutStickerTabCG(from: mossCG, quiet: !selected) {
+                let img = UIImage(cgImage: rendered, scale: 3.0, orientation: .up).withRenderingMode(.alwaysOriginal)
+                cache[key] = img
+                return img
+            }
+        }
+
+        // 5. Fallback for any custom bundled sticker
         let fileName = style == .flat ? ("2d_" + sticker) : sticker
         guard let url = Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: "art"),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil),
@@ -1094,21 +1096,28 @@ final class TabBarIconCache {
     }
 
     private static func catalogAssetName(for sticker: String, style: ArtStyle, selected: Bool) -> String? {
-        let base: String
-        switch sticker {
-        case "ic_leaf_fill.webp":
-            base = "TabMonth"
-        case "ic_square_grid_2x2_fill.webp":
-            base = "TabMe"
-        default:
-            return nil
-        }
+        guard sticker == "ic_leaf_fill.webp" else { return nil }
+        let base = "TabMonth"
         switch (style, selected) {
         case (.vinyl, true):  return base + "On"
         case (.vinyl, false): return base
         case (.flat, true):   return base + "2DOn"
         case (.flat, false):  return base + "2D"
         }
+    }
+
+    private static func loadMossCG(style: ArtStyle) -> CGImage? {
+        if style == .flat {
+            let view = FlatCreature(kind: .moss, mood: .open, alive: false)
+                .frame(width: 26, height: 26)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3.0
+            renderer.isOpaque = false
+            if let cg = renderer.cgImage { return cg }
+        }
+        guard let url = Bundle.main.url(forResource: "ip_moss_idle.webp", withExtension: nil, subdirectory: "art"),
+              let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(src, 0, nil)
     }
 
     private static func loadOttoCG(style: ArtStyle) -> CGImage? {

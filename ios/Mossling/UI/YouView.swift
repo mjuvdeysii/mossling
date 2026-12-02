@@ -120,7 +120,7 @@ struct YouView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .calmWhileScrolling()
-        .pageBackground(tone: Crayon.teal)
+        .pageBackground(tone: Crayon.lilac)
         .navigationTitle(L10n.t("工坊", "Studio"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -317,7 +317,6 @@ private struct StudioUnfoldedSpreadHero: View {
         let land = Land.of(baby)
         let stretchTitle = app.content.month(baby).title
         let flat = app.artStyle == .flat
-        let outerShape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
         let artShape = RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
 
         let bookplateButton = Button {
@@ -375,55 +374,27 @@ private struct StudioUnfoldedSpreadHero: View {
         .accessibilityLabel(L10n.t("打开壁纸画室，带走这张月龄原画", "Open Wallpaper Studio to save this painting"))
 
         VStack(alignment: .leading, spacing: 14) {
-            // 1. Full-width unfolded painting with subtle peek-out sheets underneath
+            // 1. Clean full-width monthly living painting framed straight inside a single crisp card
             ZStack {
-                artShape
-                    .fill(dark ? Color(hex: 0x1E294D) : Color(hex: 0xF3EAD9))
-                    .overlay(artShape.strokeBorder(dark ? Color.white.opacity(0.08) : Color(hex: 0xDFD1BC), lineWidth: 0.8))
-                    .padding(.horizontal, 12)
-                    .rotationEffect(.degrees(2.1))
-                    .offset(x: 4, y: 7)
-                    .allowsHitTesting(false)
-
-                artShape
-                    .fill(dark ? Color(hex: 0x222E54) : Color(hex: 0xFAF3E5))
-                    .overlay(artShape.strokeBorder(dark ? Color.white.opacity(0.10) : Color(hex: 0xE6DAC7), lineWidth: 0.8))
-                    .padding(.horizontal, 5)
-                    .rotationEffect(.degrees(-1.2))
-                    .offset(x: -2, y: 3.5)
-                    .allowsHitTesting(false)
-
-                ZStack {
-                    LivingMonthCoverStage(
-                        month: baby,
-                        dark: dark,
-                        festive: !app.isPreEDD && app.age?.days == 0 && app.age != nil,
-                        posterPhase: nil,
-                        interactive: true,
-                        compact: false,
-                        forceFlat: flat
-                    )
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L10n.t("第 \(baby) 月工坊原画，\(stretchTitle)，轻点互动", "Month \(baby) studio painting, \(stretchTitle), tap to interact"))
-                    .clipShape(artShape)
-                    .overlay(
-                        artShape.strokeBorder(
-                            dark ? Color.white.opacity(0.16) : Color.white.opacity(0.95),
-                            lineWidth: 2.4
-                        )
-                        .allowsHitTesting(false)
-                    )
-                }
-                // Top-Left Sky Corner Bookplate sits over open sky at normal sizes and steps below at AX sizes.
-                // Wallpaper Studio pill lives in the control bar below so Moss & Otto are never occluded in any month.
-                .overlay(alignment: .topLeading) {
-                    if !ax {
-                        bookplateButton
-                            .padding(10)
-                    }
+                LivingMonthCoverStage(
+                    month: baby,
+                    dark: dark,
+                    festive: !app.isPreEDD && app.age?.days == 0 && app.age != nil,
+                    posterPhase: nil,
+                    interactive: true,
+                    compact: false,
+                    forceFlat: flat
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L10n.t("第 \(baby) 月工坊原画，\(stretchTitle)，轻点互动", "Month \(baby) studio painting, \(stretchTitle), tap to interact"))
+                .clipShape(artShape)
+            }
+            .overlay(alignment: .topLeading) {
+                if !ax {
+                    bookplateButton
+                        .padding(10)
                 }
             }
-            .padding(.bottom, 4)
 
             if ax {
                 bookplateButton
@@ -520,8 +491,7 @@ private struct StudioUnfoldedSpreadHero: View {
             CompanionPicker()
         }
         .padding(LayoutSpec.cardPad)
-        .background(outerShape.fill(dark ? Palette.lampCard : Palette.card))
-        .dsCard(.hero(accent: land.crayon))
+        .printCard(radius: Radius.card)
     }
 }
 
@@ -1093,7 +1063,7 @@ struct StudioLegalSheet: View {
                 .padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .pageBackground(tone: Crayon.teal)
+            .pageBackground(tone: Crayon.lilac)
             .navigationTitle(L10n.t("条款与关于", "Legal & About"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

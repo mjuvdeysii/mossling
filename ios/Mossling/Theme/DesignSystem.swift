@@ -20,9 +20,9 @@ enum DS {
 
         static func warmInset(dark: Bool) -> Color {
             if ArtStyle.current == .flat {
-                return dark ? Color(hex: 0x1A2444) : Color(hex: 0xF7F0E3)
+                return dark ? Color(hex: 0x1E284B) : Color(hex: 0xF5EFE4)
             }
-            return dark ? Color.white.opacity(0.09) : Color(hex: 0xF3ECE1)
+            return dark ? Color.white.opacity(0.08) : Color(hex: 0xF2EBE0)
         }
 
         /// Soft picture-book pastel inset well (rose for nursing, lavender for sleep, sky for diaper, sage for play).
@@ -109,61 +109,38 @@ struct DSCraftCapsuleSurface: View {
         let shape = Capsule(style: .continuous)
         if ArtStyle.current == .flat {
             if isProminent {
-                // 2D Watercolor Prominent: rich pigment wash framed by a crisp cream die-cut sticker border & pencil rim
-                let dieCutRim = dark ? Color(hex: 0x28345C) : Color(hex: 0xFFFDF8)
                 ZStack {
                     shape
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    baseFill.mix(with: .white, by: 0.03),
-                                    baseFill,
-                                    baseFill.mix(with: Palette.bead, by: 0.06)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .shadow(color: Color(hex: 0x5E442A).opacity(dark ? 0.30 : 0.14), radius: pressed ? 1.5 : 4, y: pressed ? 1 : 2)
-                    Grain(dark: true, strength: 0.10).clipShape(shape)
-                    shape.strokeBorder(dieCutRim, lineWidth: 2.0)
-                    shape.strokeBorder(pencilAccent.mix(with: .black, by: 0.22).opacity(dark ? 0.55 : 0.40), lineWidth: 0.8)
+                        .fill(baseFill)
+                        .shadow(color: Color(hex: 0x5E442A).opacity(dark ? 0.24 : 0.10), radius: pressed ? 1.5 : 3.5, y: pressed ? 1 : 2)
+                    Grain(dark: true, strength: 0.08).clipShape(shape)
                 }
             } else {
-                // 2D Watercolor Soft/Secondary: cotton-paper slip with colored-pencil contour & watercolor wash
-                let paperBase = dark ? Color(hex: 0x1A2444) : Color(hex: 0xFFFDF8)
                 ZStack {
-                    shape.fill(paperBase)
                     shape.fill(baseFill)
-                    Grain(dark: dark, strength: 0.08).clipShape(shape)
-                    shape.inset(by: 1.0).strokeBorder(Color.white.opacity(dark ? 0.06 : 0.72), lineWidth: 0.9)
-                    shape.strokeBorder(
-                        pencilAccent.opacity(dark ? 0.52 : 0.48),
-                        lineWidth: 1.25
-                    )
+                    Grain(dark: dark, strength: 0.06).clipShape(shape)
+                    shape.strokeBorder(pencilAccent.opacity(dark ? 0.35 : 0.25), lineWidth: 0.9)
                 }
             }
         } else {
-            // 3D Soft-Vinyl Keycap: top-lit studio sheen, porcelain rim, and physical bottom lip shadow
             let rimTop: Color = dark
-                ? (isProminent ? Palette.amber.opacity(0.28) : Color.white.opacity(0.20))
-                : Color.white.opacity(isProminent ? 0.80 : 0.92)
-            let rimBot: Color = Color.black.opacity(dark ? 0.36 : (isProminent ? 0.20 : 0.08))
+                ? (isProminent ? Palette.amber.opacity(0.24) : Color.white.opacity(0.16))
+                : Color.white.opacity(isProminent ? 0.72 : 0.88)
             let shadowColor: Color = dark
-                ? Color.black.opacity(isProminent ? 0.40 : 0.22)
-                : (isProminent ? pencilAccent.mix(with: .black, by: 0.15).opacity(0.28) : Color(hex: 0x1E3D35).opacity(0.10))
+                ? Color.black.opacity(isProminent ? 0.34 : 0.18)
+                : (isProminent ? pencilAccent.mix(with: .black, by: 0.15).opacity(0.22) : Color(hex: 0x7A5230).opacity(0.08))
 
             ZStack {
                 shape
                     .fill(baseFill)
-                    .shadow(color: shadowColor, radius: pressed ? 1.5 : (isProminent ? 6 : 3.5), y: pressed ? 0.8 : (isProminent ? 3.5 : 2))
+                    .shadow(color: shadowColor, radius: pressed ? 1.5 : (isProminent ? 5 : 3), y: pressed ? 0.8 : (isProminent ? 2.5 : 1.5))
                 shape
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(isProminent ? (dark ? 0.06 : 0.07) : (dark ? 0.07 : 0.58)),
+                                Color.white.opacity(isProminent ? 0.08 : (dark ? 0.05 : 0.35)),
                                 Color.clear,
-                                Color.black.opacity(isProminent ? 0.14 : 0.04)
+                                Color.black.opacity(isProminent ? 0.08 : 0.02)
                             ],
                             startPoint: .top,
                             endPoint: .bottom
@@ -171,8 +148,8 @@ struct DSCraftCapsuleSurface: View {
                     )
                 shape
                     .strokeBorder(
-                        LinearGradient(colors: [rimTop, .clear, rimBot], startPoint: .top, endPoint: .bottom),
-                        lineWidth: 1.15
+                        LinearGradient(colors: [rimTop, .clear], startPoint: .top, endPoint: .bottom),
+                        lineWidth: 0.9
                     )
             }
         }
@@ -997,45 +974,14 @@ struct DSFilterChip: View {
 
 // MARK: - Picture-Book Multi-Plane Depth & Childlike Craft Primitives
 
-/// Von Restorff Focal Hero Card (`#58 雷斯多夫效应`): places two physical peek-out picture-book leaves
-/// (a softly tinted endpaper + a warm cotton flyleaf) beneath the primary focal card of a screen so
-/// the eye immediately distinguishes the 1 main interactive stage from supporting cards.
+/// Clean single-sheet card modifier preserving Build 417 picture-book purity (zero stacked peek-out paper clutter).
 struct StackedBookHeroModifier: ViewModifier {
     var radius: CGFloat = Radius.card
     var accent: Color = Palette.moss
     var fill: Color = Palette.card
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
 
     func body(content: Self.Content) -> some View {
-        let dark = lamp || scheme == .dark
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        content
-            .printCard(radius: radius, fill: fill)
-            .background {
-                ZStack {
-                    // Bottom tinted endpaper leaf
-                    shape
-                        .fill(dark ? accent.opacity(0.20) : accent.opacity(0.17))
-                        .overlay {
-                            shape.strokeBorder(dark ? Color.white.opacity(0.08) : accent.opacity(0.24), lineWidth: 0.75)
-                        }
-                        .padding(.horizontal, 12)
-                        .offset(y: 9)
-                        .shadow(color: dark ? .clear : Color(hex: 0x6A4E32).opacity(0.06), radius: 8, y: 4)
-
-                    // Middle warm cream flyleaf
-                    shape
-                        .fill(dark ? Color(hex: 0x1D284A) : Color(hex: 0xF7EFE2))
-                        .overlay {
-                            shape.strokeBorder(dark ? Color.white.opacity(0.09) : Color(hex: 0xE2D5C1).opacity(0.85), lineWidth: 0.8)
-                        }
-                        .padding(.horizontal, 6)
-                        .offset(y: 4.5)
-                }
-                .allowsHitTesting(false)
-            }
-            .padding(.bottom, 7)
+        content.printCard(radius: radius, fill: fill)
     }
 }
 
@@ -1045,16 +991,11 @@ extension View {
     }
 }
 
-/// Semantic surface role visually separating interactive action pads from calm reading/archive paper cards
-/// across both 3D Soft-Vinyl (`3D 软陶`) and 2D Watercolor (`2D 水彩`) worlds.
+/// Semantic surface role keeping Build 417's pure crisp white `PrintCard` aesthetic across both 3D and 2D worlds.
 enum DSCardRole {
-    /// Focal primary stage of a screen with two peek-out picture-book leaves beneath.
     case hero(accent: Color = Palette.moss, fill: Color = Palette.card)
-    /// Pure warm ivory / cotton paper card for reading, logs, summaries, and settings.
     case reading(fill: Color = Palette.card)
-    /// Tactile pastel-tinted interactive pad/tile clearly signaling a 1-tap action or navigation portal.
     case actionPad(tint: Color, active: Bool = false)
-    /// Recessed inset slip nested inside a card (e.g., CuriosityPeekSlip, rhythm insight, checkup cue).
     case insetNote(tint: Color, dashed: Bool = false)
 }
 
@@ -1067,47 +1008,34 @@ struct DSCardSurfaceModifier: ViewModifier {
     @ViewBuilder
     func body(content: Self.Content) -> some View {
         let dark = lamp || scheme == .dark
-        let flat = ArtStyle.current == .flat
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
 
         switch role {
-        case .hero(let accent, let fill):
-            content.stackedHeroCard(radius: radius, accent: accent, fill: fill)
+        case .hero(_, let fill):
+            content.printCard(radius: radius, fill: fill)
 
         case .reading(let fill):
             content.printCard(radius: radius, fill: fill)
 
         case .actionPad(let tint, let active):
-            let washTop = tint.opacity(active ? (dark ? 0.28 : 0.20) : (dark ? 0.16 : 0.115))
-            let washBot = tint.opacity(active ? (dark ? 0.14 : 0.09) : (dark ? 0.05 : 0.03))
-            let borderCol = tint.opacity(active ? (dark ? 0.68 : 0.56) : (flat ? (dark ? 0.42 : 0.36) : (dark ? 0.28 : 0.24)))
-            content
-                .background(
-                    LinearGradient(
-                        colors: [washTop, washBot],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .printCard(radius: radius)
-                .overlay {
-                    shape.strokeBorder(borderCol, lineWidth: active ? 1.4 : (flat ? 1.05 : 0.9))
-                        .allowsHitTesting(false)
-                }
-
-        case .insetNote(let tint, let dashed):
-            let fillCol = dark ? tint.opacity(0.14) : tint.opacity(0.085)
-            let strokeCol = dark ? tint.opacity(0.32) : tint.opacity(0.28)
-            content
-                .background(shape.fill(fillCol))
-                .overlay {
-                    if dashed {
-                        shape.strokeBorder(strokeCol, style: StrokeStyle(lineWidth: 0.9, dash: [4, 3]))
-                            .allowsHitTesting(false)
-                    } else {
-                        shape.strokeBorder(strokeCol, lineWidth: 0.85)
+            if active {
+                content
+                    .background(tint.opacity(dark ? 0.16 : 0.08))
+                    .printCard(radius: radius)
+                    .overlay {
+                        shape.strokeBorder(tint.opacity(0.45), lineWidth: 1.2)
                             .allowsHitTesting(false)
                     }
+            } else {
+                content.printCard(radius: radius)
+            }
+
+        case .insetNote(let tint, _):
+            content
+                .background(shape.fill(dark ? Color.white.opacity(0.06) : Palette.fill.opacity(0.72)))
+                .overlay {
+                    shape.strokeBorder(tint.opacity(dark ? 0.24 : 0.18), lineWidth: 0.8)
+                        .allowsHitTesting(false)
                 }
                 .contentShape(shape)
         }

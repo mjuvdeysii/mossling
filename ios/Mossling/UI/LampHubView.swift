@@ -29,6 +29,7 @@ struct LampHubView: View {
     @State private var touchedPeriods = false
     @State private var expandAllChapters = false
     @State private var editing: LogEntry?
+    @State private var measuring: Measure? = nil
     @State private var quickNight3AM: Bool
     @State private var ledgerFilter: String? = nil
     @State private var lampCardExpanded = false
@@ -127,9 +128,14 @@ struct LampHubView: View {
                     }
 
                     if app.journal {
-                        ottoLampSection(dark: effectiveDark)
+                        let lampLeads = night || effectiveDark || soundscape.isPlaying
+                        if lampLeads {
+                            ottoLampSection(dark: effectiveDark)
+                        }
 
-                        topDualHeroActions(day: activeDay, isToday: isToday, dark: effectiveDark)
+                        careStickerSheet(day: activeDay, isToday: isToday, dark: effectiveDark)
+
+                        careWeekStrip(dark: effectiveDark)
 
                         rhythmCollectionCard(
                             day: activeDay,
@@ -147,6 +153,10 @@ struct LampHubView: View {
                             entryCount: entryCount,
                             dark: effectiveDark
                         )
+
+                        if !lampLeads {
+                            ottoLampSection(dark: effectiveDark)
+                        }
                     } else {
                         ottoLampSection(dark: effectiveDark)
                         enableJournalInvitation(dark: effectiveDark)
@@ -163,7 +173,7 @@ struct LampHubView: View {
             if is3AMOled {
                 Palette.oledBlack.ignoresSafeArea()
             } else {
-                PageBackground(tone: night || dark ? Palette.amber : Crayon.caramel)
+                PageBackground(tone: night || dark ? Palette.amber : Crayon.pink)
             }
         }
         .modifier(LampScope(on: effectiveDark))
@@ -249,6 +259,9 @@ struct LampHubView: View {
         .sheet(item: $editing) { e in
             EntrySheet(entry: e, isNew: !j.logs.contains { $0.id == e.id }, feed: j.feedEntries(containing: e.id)).lampPresented(forceLamp: is3AMOled || lamp)
         }
+        .sheet(item: $measuring) { m in
+            MeasureSheet(measure: m, isNew: true).lampPresented(forceLamp: is3AMOled || lamp)
+        }
         .safeAreaBar(edge: .bottom) {
             if app.journal,
                let active = (selectedTimerType.flatMap { k in j.timers.first { $0.type == k } } ?? j.timers.first) {
@@ -275,6 +288,7 @@ struct LampHubView: View {
             pickingDay = false
             j.ask = nil
             editing = nil
+            measuring = nil
         }
         .onChange(of: router?.expandLampLedgerToken ?? 0) { _, _ in
             _ = router?.consumePendingExpandLampLedger()
@@ -1163,15 +1177,7 @@ struct LampHubView: View {
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .strokeBorder(warmth.primaryGlow.opacity(0.28), lineWidth: 0.9)
         )
-        .background {
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .fill(warmth.primaryGlow.opacity(dark ? 0.14 : 0.20))
-                .padding(.horizontal, 8)
-                .offset(y: 5.5)
-                .allowsHitTesting(false)
-        }
-        .shadow(color: Color.black.opacity(dark ? 0.32 : 0.14), radius: 16, y: 7)
-        .padding(.bottom, 5)
+        .shadow(color: Color.black.opacity(dark ? 0.30 : 0.12), radius: 12, y: 5)
         .onScrollVisibilityChange(threshold: 0.05) { heroOnScreen = $0 }
     }
 
@@ -1394,10 +1400,6 @@ struct LampHubView: View {
             }
         }
         .padding(LayoutSpec.cardPad)
-        .background {
-            DotGridNotebookSurface(dark: dark)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        }
         .dsCard(.reading())
     }
 
@@ -1441,16 +1443,16 @@ struct LampHubView: View {
         .pillHitTarget(LayoutSpec.hitMin)
     }
 
-    // MARK: - Section 3: Top Dual Thumb-Zone CTAs, Quick Care & Handover
+    // MARK: - Section 3: Build 417 Signature Two-Tier Sticker Sheet & 7-Day Week Strip
 
     private static func orderedExtraCareTypes(for month: Int, base: [String]) -> [String] {
         let preferred: [String] = switch month {
         case ..<6:
-            [LogType.bottle, LogType.bath, LogType.temp, LogType.medicine, LogType.note, LogType.solid]
+            [LogType.bath, LogType.temp, LogType.medicine, LogType.growth, LogType.note, LogType.solid]
         case 6..<18:
-            [LogType.solid, LogType.bottle, LogType.bath, LogType.temp, LogType.medicine, LogType.note]
+            [LogType.bath, LogType.temp, LogType.medicine, LogType.growth, LogType.note]
         default:
-            [LogType.solid, LogType.note, LogType.bath, LogType.temp, LogType.medicine, LogType.bottle]
+            [LogType.note, LogType.bath, LogType.temp, LogType.medicine, LogType.growth]
         }
         var out: [String] = []
         for item in preferred where base.contains(item) && !out.contains(item) {
@@ -1462,122 +1464,113 @@ struct LampHubView: View {
         return out
     }
 
-    private func topDualHeroActions(day: Day, isToday: Bool, dark: Bool) -> some View {
-        let baby = max(0, min(app.babyMonth ?? 0, 36))
-        let lastNurseSide = j.logs.filter { $0.type == LogType.nurse }.max { $0.start < $1.start }?.side
-        let suggestedSideText = lastNurseSide == "l" ? L10n.t("上次左侧 · 换右", "Left last · Right") : (lastNurseSide == "r" ? L10n.t("上次右侧 · 换左", "Right last · Left") : L10n.t("亲喂 / 瓶喂", "Nurse / Bottle"))
-        let activeSleep = isToday ? j.timers.first { $0.type == LogType.sleep } : nil
-        let activeNurse = isToday ? j.timers.first { $0.type == LogType.nurse } : nil
-        let rawExtraTypes = LogType.buttons.filter { ![LogType.nurse, LogType.sleep, LogType.diaper, LogType.growth].contains($0) }
-        let extraTypes = Self.orderedExtraCareTypes(for: baby, base: rawExtraTypes)
-        let quickCols: [GridItem] = type.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : (type >= .xLarge
-                ? [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-                : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)])
-        let miniCols: [GridItem] = type.isAccessibilitySize
-            ? [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-            : (type >= .xLarge
-                ? [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
-                : Array(repeating: GridItem(.flexible(), spacing: 4), count: max(1, extraTypes.count)))
-
-        return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(
-                title: isToday ? L10n.t("随手轻记", "Quick Care") : L10n.t("补记 \(day.md)", "Log \(day.md)"),
-                detail: isToday ? L10n.t("轻触即记", "1-Tap") : L10n.t("点选补记", "Tap to log")
-            )
-
-            LazyVGrid(columns: quickCols, spacing: 10) {
-                Button {
-                    TactileEngine.shared.beadClick()
-                    handleTap(LogType.nurse, day: day, isToday: isToday)
-                } label: {
-                    quickBigPad(
-                        symbol: LogType.symbol(LogType.nurse),
-                        title: activeNurse != nil ? L10n.t("喂奶中", "Nursing") : L10n.t("喂奶", "Feed"),
-                        subtitle: activeNurse != nil ? L10n.t("点此换侧/结束", "Switch / Done") : (isToday ? suggestedSideText : L10n.t("补记喂奶记录", "Log past feed")),
-                        color: LogType.color(LogType.nurse),
-                        active: activeNurse != nil,
-                        dark: dark
-                    )
-                }
-                .buttonStyle(.toy)
-
-                Button {
-                    TactileEngine.shared.beadClick()
-                    handleTap(LogType.sleep, day: day, isToday: isToday)
-                } label: {
-                    quickBigPad(
-                        symbol: LogType.symbol(LogType.sleep),
-                        title: activeSleep != nil ? L10n.t("睡觉中", "Sleeping") : L10n.t("睡觉", "Sleep"),
-                        subtitle: activeSleep != nil ? L10n.t("点此记醒来", "Tap when awake") : (isToday ? L10n.t("一键开始计时", "1-tap timer") : L10n.t("补记睡眠时段", "Log past sleep")),
-                        color: LogType.color(LogType.sleep),
-                        active: activeSleep != nil,
-                        dark: dark
-                    )
-                }
-                .buttonStyle(.toy)
-
-                Button {
-                    TactileEngine.shared.beadClick()
-                    handleTap(LogType.diaper, day: day, isToday: isToday)
-                } label: {
-                    quickBigPad(
-                        symbol: LogType.symbol(LogType.diaper),
-                        title: L10n.t("换尿布", "Diaper"),
-                        subtitle: L10n.t("湿 / 便 / 都有", "Wet / Dirty"),
-                        color: LogType.color(LogType.diaper),
-                        active: false,
-                        dark: dark
-                    )
-                }
-                .buttonStyle(.toy)
-            }
-
-            // Beloved `IMG_8515` & `IMG_8508` Miniature 3D/2D Care Sticker Shelf (replaces stock Apple Menu popover)
-            LazyVGrid(columns: miniCols, spacing: 8) {
-                ForEach(extraTypes, id: \.self) { t in
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        handleTap(t, day: day, isToday: isToday)
-                    } label: {
-                        VStack(spacing: 4) {
-                            IconTile(symbol: LogType.symbol(t), color: LogType.color(t), size: 30, round: true)
-                            Text(LogType.name(t))
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .lineLimit(type.isAccessibilitySize ? 2 : 1)
-                                .minimumScaleFactor(0.80)
-                                .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.toy)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 10)
-            .dsCard(.actionPad(tint: Crayon.caramel))
+    @ViewBuilder
+    private func stickerTierRow<C: View>(_ spacing: CGFloat, @ViewBuilder _ content: () -> C) -> some View {
+        if type.isAccessibilitySize {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top), count: 3), spacing: 10, content: content)
+        } else {
+            HStack(alignment: .top, spacing: spacing, content: content)
         }
     }
 
-    private func quickBigPad(symbol: String, title: String, subtitle: String, color: Color, active: Bool, dark: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            IconTile(symbol: symbol, color: color, size: 32, round: true)
-            Text(title)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(subtitle)
-                .font(.caption2)
-                .foregroundStyle(active ? Crayon.ink(color) : Palette.secondaryText)
-                .lineSpacing(1.5)
-                .fixedSize(horizontal: false, vertical: true)
+    /// Build 417 `StickerSheet`: crisp pure-white card with two tiers — high-frequency large stickers
+    /// (with squash press physics + live "how long ago") above a hairline, and low-frequency small stickers below.
+    private func careStickerSheet(day: Day, isToday: Bool, dark: Bool) -> some View {
+        let baby = max(0, min(app.babyMonth ?? 0, 36))
+        let eating = baby >= 6
+        let often = [LogType.nurse, LogType.bottle, LogType.sleep, LogType.diaper] + (eating ? [LogType.solid] : [])
+        let rawRarely = LogType.buttons.filter { !often.contains($0) }
+        let rarely = Self.orderedExtraCareTypes(for: baby, base: rawRarely)
+
+        return TimelineView(.periodic(from: .now, by: 60)) { tl in
+            VStack(spacing: 12) {
+                stickerTierRow(4) {
+                    ForEach(often, id: \.self) { t in
+                        let run = isToday ? j.timers.first { $0.type == t } : nil
+                        let since: String? = run.map { durationValue($0.total(tl.date.timeIntervalSince1970 * 1000)) }
+                            ?? j.last(t).map { ago($0, now: tl.date) }
+                        LampLargeSticker(
+                            type: t,
+                            running: run != nil,
+                            paused: run?.pausedAt != nil,
+                            since: since,
+                            size: often.count > 4 ? 48 : 54
+                        ) {
+                            TactileEngine.shared.beadClick()
+                            handleTap(t, day: day, isToday: isToday)
+                        }
+                    }
+                }
+
+                Rectangle()
+                    .fill(Color.primary.opacity(0.07))
+                    .frame(height: 1)
+                    .padding(.horizontal, 6)
+
+                stickerTierRow(2) {
+                    ForEach(rarely, id: \.self) { t in
+                        LampSmallSticker(type: t) {
+                            TactileEngine.shared.beadClick()
+                            handleTap(t, day: day, isToday: isToday)
+                        }
+                    }
+                }
+            }
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+            .padding(.horizontal, 10)
+            .printCard(radius: Radius.card)
         }
-        .padding(LayoutSpec.cardPadCompact)
-        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-        .dsCard(.actionPad(tint: color, active: active))
+    }
+
+    /// Build 417 `WeekStrip`: seven planner-edge day tabs for effortless 1-tap switching across the week.
+    private func careWeekStrip(dark: Bool) -> some View {
+        let end = min(selectedDay.plus(days: 3), app.today)
+        let days = (0...6).reversed().map { end.plus(days: -$0) }
+        return Group {
+            if type.isAccessibilitySize {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
+                    weekStripCells(days: days, dark: dark)
+                }
+            } else {
+                HStack(spacing: 6) {
+                    weekStripCells(days: days, dark: dark)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func weekStripCells(days: [Day], dark: Bool) -> some View {
+        ForEach(days, id: \.epochDay) { d in
+            let on = d == selectedDay
+            let isToday = d == app.today
+            let canPick = app.birth.map { d.epochDay >= $0.epochDay } ?? true
+            Button {
+                if canPick { moveDay(to: d) }
+            } label: {
+                VStack(spacing: 2) {
+                    Text(String(d.weekday.suffix(1)))
+                        .font(.caption2.weight(.semibold))
+                    Text("\(d.d)")
+                        .font(Typeface.numerals(17, relativeTo: .body, weight: .bold))
+                }
+                .foregroundStyle(on ? Color.white : (isToday ? Crayon.ink(Crayon.pink) : Color.primary))
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background {
+                    if !on {
+                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                            .fill(dark ? Palette.lampCard : Palette.card)
+                    }
+                }
+                .vinylSurface(on ? Crayon.fill(Crayon.pink, dark) : .white, strong: on)
+            }
+            .buttonStyle(.toy)
+            .disabled(!canPick)
+            .opacity(canPick ? 1 : 0.35)
+            .accessibilityLabel("\(d.md) \(d.weekday)")
+            .accessibilityAddTraits(on ? .isSelected : [])
+        }
     }
 
     private func todayLedgerDrawer(day: Day, dayLogs: [LogEntry], entryCount: Int, dark: Bool) -> some View {
@@ -1748,7 +1741,95 @@ struct LampHubView: View {
             _ = j.record(LogEntry(type: t, start: defaultTimeForSelectedDay()))
             return
         }
+        if t == LogType.growth {
+            measuring = Measure(at: defaultTimeForSelectedDay())
+            return
+        }
         j.ask = t
+    }
+}
+
+/// Build 417 large care sticker with soft-vinyl squash-and-bounce press physics and live "how long ago" ticker.
+private struct LampLargeSticker: View {
+    let type: String
+    let running: Bool
+    var paused = false
+    let since: String?
+    var size: CGFloat = 54
+    let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var pops = 0
+
+    var body: some View {
+        let c = LogType.color(type)
+        let on = !reduce
+        Button {
+            pops += 1
+            action()
+        } label: {
+            VStack(spacing: 4) {
+                IconTile(symbol: LogType.symbol(type), color: c, size: size, round: true)
+                    .overlay(Circle().stroke(c.opacity(running ? 0.42 : 0), lineWidth: 3.5).padding(-4))
+                    .keyframeAnimator(initialValue: CGFloat(1), trigger: pops) { v, k in
+                        v.scaleEffect(x: 2 - k, y: k, anchor: .bottom)
+                    } keyframes: { _ in
+                        CubicKeyframe(on ? 0.84 : 1, duration: 0.08)
+                        SpringKeyframe(on ? 1.08 : 1, duration: 0.16, spring: .snappy)
+                        SpringKeyframe(1, duration: 0.3, spring: .bouncy)
+                    }
+                Text(LogType.name(type))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.85)
+                Ticking(
+                    text: running
+                        ? (paused ? L10n.t("已暂停", "Paused") : L10n.t("进行中", "Active"))
+                        : (since ?? L10n.t("未记", "None")),
+                    tint: Crayon.ink(c)
+                )
+                .font(.caption2)
+                .foregroundStyle(Palette.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.toy)
+        .accessibilityLabel(running ? L10n.t("\(LogType.name(type))进行中", "\(LogType.name(type)) running") : LogType.name(type))
+    }
+}
+
+/// Build 417 small secondary care sticker for lower-frequency items below the hairline.
+private struct LampSmallSticker: View {
+    let type: String
+    let action: () -> Void
+    @State private var pops = 0
+
+    var body: some View {
+        let c = LogType.color(type)
+        Button {
+            pops += 1
+            action()
+        } label: {
+            VStack(spacing: 3) {
+                IconTile(symbol: LogType.symbol(type), color: c, size: 30, round: true)
+                    .phaseAnimator([1.0, 0.86, 1.0], trigger: pops) { v, k in
+                        v.scaleEffect(k, anchor: .bottom)
+                    } animation: { _ in .snappy(duration: 0.14) }
+                Text(LogType.name(type))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.82)
+            }
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.toy)
+        .accessibilityLabel(LogType.name(type))
     }
 }
 

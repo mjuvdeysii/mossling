@@ -1291,7 +1291,7 @@ struct PlayTile: View {
                 // in a few lines of the page, not a screen of pictures)
                 HStack(alignment: .top, spacing: 8) {
                     ZStack(alignment: .topTrailing) {
-                        if BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
+                        if LivingBookCatalog.hasScript(for: play.code) || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
                             ActivityPreviewThumb(play: play, color: Palette.area(key), flat: ArtStyle.current == .flat)
                                 .aspectRatio(4 / 3, contentMode: .fill)
                         } else if let pic {
@@ -1316,11 +1316,10 @@ struct PlayTile: View {
                     Spacer(minLength: 0)
                 }
                 .padding(8)
-                .background(Palette.area(key).opacity(0.08))
             case .row:
                 // compact: the tray of materials at the left, the words at the right
                 HStack(spacing: 12) {
-                    if BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
+                    if LivingBookCatalog.hasScript(for: play.code) || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
                         ActivityPreviewThumb(play: play, color: Palette.area(key), flat: ArtStyle.current == .flat)
                             .frame(width: 92, height: 69)
                     } else {
@@ -1331,18 +1330,22 @@ struct PlayTile: View {
                     badge
                 }
                 .padding(10)
-                .background(Palette.area(key).opacity(0.1))
             default:
                 VStack(alignment: .leading, spacing: 0) {
                     ZStack(alignment: .topTrailing) {
-                        if let pic { ArtFill(name: pic).aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fit) }
-                        else { Palette.fill.aspectRatio(4 / 3, contentMode: .fit) }
+                        if LivingBookCatalog.hasScript(for: play.code) || BespokeActivitySceneRegistry.hasBespokeScene(for: play.code) {
+                            ActivityPreviewThumb(play: play, color: Palette.area(key), flat: ArtStyle.current == .flat, cornerRadius: 0)
+                                .aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fill)
+                        } else if let pic {
+                            ArtFill(name: pic).aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fit)
+                        } else {
+                            Palette.fill.aspectRatio(4 / 3, contentMode: .fit)
+                        }
                         badge.padding(8)
                     }
                     words(key, title: form == .lead ? .title3 : .subheadline).padding(form == .lead ? 16 : 12)
                     Spacer(minLength: 0)
                 }
-                .background(Palette.area(key).opacity(form == .lead ? 0.16 : 0.08))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: form == .row ? nil : .infinity, alignment: .topLeading)

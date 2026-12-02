@@ -15,9 +15,9 @@ extension Color {
 /// page is a warm paper white in light mode and a warm near-black in dark; cards and rows are the system's grouped
 /// surfaces. One accent, leaf green (a darker value in light mode so text in it stays legible).
 enum Palette {
-    // brand: sunlit cotton picture-book paper + warm ivory porcelain cards + Moss & Otto pigments
-    static let ink = Color(hex: 0x22201D)
-    static let paper = Color(hex: 0xFAF5EC)
+    // brand, for the companions and small details (Build 417 v1.0 pure picture-book palette)
+    static let ink = Color(hex: 0x1C1D19)
+    static let paper = Color(hex: 0xFBF9F3)
     static let moss = Color(hex: 0x5A7448)
     static let mossDeep = Color(hex: 0x3E5432)
     static let mossLight = Color(hex: 0x84A16D)
@@ -31,17 +31,17 @@ enum Palette {
     static let beadLight = Color(hex: 0xFFD56B)
     static let stone = Color(uiColor: .systemGray4)
 
-    /// Teal: links, tints and controls. Deep enough for small text on warm ivory paper and cards.
-    static let accent = Color.dyn(0x0B6E64, 0x5BE0CE)
+    /// Teal: links, tints and controls. Deep enough for small text on warm paper and crisp white cards.
+    static let accent = Color.dyn(0x08675F, 0x5BE0CE)
     /// The fill behind white text on prominent buttons, in both modes.
-    static let accentFill = Color(hex: 0x0C7E73)
-    /// Sunlit warm cotton picture-book paper in daylight; cozy indigo-slate in nightlight.
-    static let background = Color.dyn(0xFAF5EC, 0x0B1124)
-    static let card = Color.dyn(0xFFFDF9, 0x161F3B)
-    static let fill = Color.dyn(0xF1EAE0, 0x202A4A)
+    static let accentFill = Color(hex: 0x0B7D74)
+    /// Paper: the warm sunlit white of Build 417's picture-book pages; Otto's deep indigo under lamplight.
+    static let background = Color.dyn(0xFBF7F0, 0x0E1430)
+    static let card = Color.dyn(0xFFFFFF, 0x19213F)
+    static let fill = Color.dyn(0xF2EBE0, 0x212A4C)
     static let text = Color.primary
-    /// Warm sepia-charcoal secondary ink: ≥ 7.8:1 on warm ivory cards and sunlit paper; ≥ 6.8:1 by lamplight.
-    static let secondaryText = Color.dyn(0x544E46, 0xB8BED4)
+    /// Crisp high-contrast secondary ink: ≥ 8.3:1 on white cards, ≥ 7.8:1 on warm paper; ≥ 6.8:1 by lamplight.
+    static let secondaryText = Color.dyn(0x4D4E55, 0xB8BED4)
     static let outline = Color(uiColor: .separator)
     static let danger = Crayon.ink(Crayon.cherry)
     /// An area's colour deep enough for text.
@@ -464,7 +464,23 @@ struct PageBackground: View {
             ZStack {
                 ZStack {
                     Palette.background
-                    if !solid { TabCanopyArc(tone: tone) }
+                    if let tone {
+                        LinearGradient(
+                            stops: [
+                                .init(color: tone.opacity(0.16), location: 0),
+                                .init(color: tone.opacity(0.05), location: 0.28),
+                                .init(color: tone.opacity(0), location: 0.55)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        RadialGradient(
+                            colors: [tone.opacity(0.14), tone.opacity(0)],
+                            center: UnitPoint(x: 0.9, y: 0),
+                            startRadius: 0,
+                            endRadius: 360
+                        )
+                    }
                     if !solid { PaperPools(tone: tone ?? Crayon.sunflower) }
                     if !solid { Grain(dark: false) }
                 }
@@ -549,8 +565,8 @@ struct PaperPools: View {
             ]
             for (c, r, col, seed) in pools {
                 let blob = Wash.blob(c, r, seed: seed, wobble: 0.09)
-                ctx.fill(blob, with: .radialGradient(Gradient(colors: [col.opacity(0.028), col.opacity(0.062)]), center: c, startRadius: 0, endRadius: r))
-                ctx.stroke(blob, with: .color(col.opacity(0.09)), lineWidth: 1.1)
+                ctx.fill(blob, with: .radialGradient(Gradient(colors: [col.opacity(0.03), col.opacity(0.07)]), center: c, startRadius: 0, endRadius: r))
+                ctx.stroke(blob, with: .color(col.opacity(0.11)), lineWidth: 1.2)
             }
         }
         .allowsHitTesting(false)
@@ -576,7 +592,7 @@ struct DayAir: View {
                 Canvas { ctx, size in sunDisc(&ctx, size) }
                 // the meadow at the foot of the page: warm and soft so the garden atmosphere stays inviting without fighting text
                 Canvas { ctx, size in meadow(&ctx, size, 0) }
-                    .opacity(0.34).offset(y: 28 * scale)
+                    .opacity(0.40).offset(y: 28 * scale)
             }
             .drawingGroup()
             // the beams breathe as one slow change of opacity, run by the system compositor, not redrawn
@@ -908,53 +924,49 @@ struct PrintCard: ViewModifier {
         let dark = lamp || scheme == .dark
         let base = lamp ? Palette.lampCard : fill
         if ArtStyle.current == .flat || Perf.plainCards {
-            // 2D Hand-Cut Thick Cotton Picture-Book Board: warm paper grain, deckle edge, and stepped card thickness
+            // Build 417 2D paper card: one clean flat sheet with paper tooth and a gentle drop shadow
             content
-                .background { ZStack { base; Grain(dark: dark, strength: 0.10) }.clipShape(shape) }
+                .background { ZStack { base; Grain(dark: dark, strength: 0.6) }.clipShape(shape) }
                 .clipShape(shape)
                 .background {
                     if !dark {
-                        shape.fill(Color(hex: 0xE8DCC8).opacity(0.65))
-                            .offset(y: 2.0)
-                            .shadow(color: Color(hex: 0x6E5032).opacity(0.065), radius: 12, y: 5)
+                        shape.fill(base)
+                            .shadow(color: Color(hex: 0x7A5230).opacity(0.10), radius: 8, y: 3)
                     }
                 }
                 .overlay {
-                    shape.strokeBorder(dark ? .white.opacity(0.11) : Color(hex: 0xDFD3BF).opacity(0.78), lineWidth: 0.85)
-                        .allowsHitTesting(false)
+                    if dark {
+                        shape.strokeBorder(.white.opacity(0.10), lineWidth: 0.75)
+                            .allowsHitTesting(false)
+                    }
                 }
                 .contentShape(shape)
         } else {
-            // 3D Warm Matte Porcelain & Soft-Vinyl Relief: borderless warm ivory card floating over sunlit cream paper
+            // Build 417 3D soft-vinyl card: crisp matte white lit softly from above, one soft warm shadow
             content
                 .background {
                     ZStack {
                         base
                         LinearGradient(
-                            colors: dark
-                                ? [.white.opacity(0.055), .clear, Color.black.opacity(0.16)]
-                                : [.white.opacity(0.92), base, Color(hex: 0xF7EFE2).opacity(0.34)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                            colors: [.white.opacity(dark ? 0.04 : 0.05), .clear, .black.opacity(dark ? 0.10 : 0.03)],
+                            startPoint: .top,
+                            endPoint: .bottom
                         )
                     }
                 }
                 .clipShape(shape)
                 .background {
                     shape.fill(base)
-                        .shadow(color: dark ? .black.opacity(0.34) : Color(hex: 0x6A4E32).opacity(0.082), radius: 18, y: 7)
-                        .shadow(color: dark ? .clear : Color(hex: 0x6A4E32).opacity(0.042), radius: 3, y: 1.5)
+                        .shadow(color: dark ? .black.opacity(0.22) : Color(hex: 0x7A5230).opacity(0.13), radius: 7, y: 4)
                 }
                 .overlay {
                     shape.strokeBorder(
                         LinearGradient(
-                            colors: dark
-                                ? [Palette.amber.opacity(0.22), Color.white.opacity(0.07), Color.black.opacity(0.22)]
-                                : [Color.white.opacity(0.96), Color.white.opacity(0.45), Color(hex: 0xE6D9C6).opacity(0.34)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                            colors: [.white.opacity(dark ? 0.12 : 0.95), .white.opacity(dark ? 0.03 : 0.25), .white.opacity(0)],
+                            startPoint: .top,
+                            endPoint: .bottom
                         ),
-                        lineWidth: 0.95
+                        lineWidth: 1.2
                     )
                     .allowsHitTesting(false)
                 }

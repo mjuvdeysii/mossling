@@ -169,14 +169,7 @@ struct MonthPostcardArt: View {
                     .offset(x: 6, y: 6)
             }
         }
-        .overlay(alignment: .top) {
-            if pinned {
-                WashiTapePin(tint: Color(hex: 0xF5D57A), width: max(28, width * 0.46), height: 11, angle: -2.8)
-                    .offset(y: -5)
-            }
-        }
-        .shadow(color: dark ? .black.opacity(0.28) : Color(hex: 0x7A5230).opacity(0.14), radius: 5, y: 2.5)
-        .rotationEffect(.degrees(-1.2))
+        .shadow(color: dark ? .black.opacity(0.28) : Color(hex: 0x7A5230).opacity(0.12), radius: 5, y: 2.5)
         .accessibilityHidden(true)
     }
 }
@@ -659,27 +652,21 @@ struct JourneyHubView: View {
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
                         : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
                     mediaLayout {
-                        ZStack(alignment: .top) {
-                            VStack(spacing: 5) {
-                                Image(uiImage: photo)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: type.isAccessibilitySize ? 148 : 112, height: type.isAccessibilitySize ? 148 : 112)
-                                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                Text(dayBadge)
-                                    .font(Typeface.label(10, relativeTo: .caption2, weight: .semibold))
-                                    .foregroundStyle(Color(hex: 0x6B5A45))
-                                    .monospacedDigit()
-                            }
-                            .padding(7)
-                            .padding(.bottom, 2)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(dark ? Color(hex: 0xF6EFE3) : .white))
-                            .shadow(color: Color(hex: 0x5C3D20).opacity(dark ? 0.36 : 0.16), radius: 8, y: 4)
-                            .rotationEffect(.degrees(reduce ? 0 : -2.0))
-
-                            WashiTapePin(tint: Firsts.color(f).opacity(0.85), width: 42, height: 11, angle: 2.2)
-                                .offset(y: -5)
+                        VStack(spacing: 5) {
+                            Image(uiImage: photo)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: type.isAccessibilitySize ? 148 : 112, height: type.isAccessibilitySize ? 148 : 112)
+                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            Text(dayBadge)
+                                .font(Typeface.label(10, relativeTo: .caption2, weight: .semibold))
+                                .foregroundStyle(Color(hex: 0x6B5A45))
+                                .monospacedDigit()
                         }
+                        .padding(7)
+                        .padding(.bottom, 2)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(dark ? Color(hex: 0xF6EFE3) : .white))
+                        .shadow(color: Color(hex: 0x5C3D20).opacity(dark ? 0.30 : 0.12), radius: 6, y: 3)
 
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(spacing: 6) {
@@ -717,52 +704,41 @@ struct JourneyHubView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else {
-                    // Spoken quote or cherished First slip pinned onto warm cotton paper
-                    ZStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 6) {
-                                FirstCharmBadge(key: f.key, color: Firsts.color(f), size: 24, active: true)
-                                Text(f.key == "quote" || !rawNote.isEmpty
-                                     ? L10n.t("上回记下的话语", "Last Words Kept")
-                                     : L10n.t("上回记下的第一次", "Last Moment Kept"))
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(dark ? Palette.amber : Crayon.ink(Firsts.color(f)))
-                                Spacer(minLength: 4)
-                                Text(ageBadge + " · " + dayBadge)
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(Palette.secondaryText)
-                                    .monospacedDigit()
-                            }
-
-                            Text(rawNote.isEmpty ? L10n.t("「\(titleText)」", "“\(titleText)”") : L10n.t("「\(rawNote)」", "“\(rawNote)”"))
-                                .font(.title3.weight(.bold))
-                                .tracking(LayoutSpec.titleTracking)
-                                .foregroundStyle(.primary)
-                                .lineSpacing(3)
-                                .fixedSize(horizontal: false, vertical: true)
-
-                            if !rawNote.isEmpty && rawNote != titleText {
-                                Text(titleText)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Palette.secondaryText)
-                            }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 6) {
+                            FirstCharmBadge(key: f.key, color: Firsts.color(f), size: 24, active: true)
+                            Text(f.key == "quote" || !rawNote.isEmpty
+                                 ? L10n.t("上回记下的话语", "Last Words Kept")
+                                 : L10n.t("上回记下的第一次", "Last Moment Kept"))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(dark ? Palette.amber : Crayon.ink(Firsts.color(f)))
+                            Spacer(minLength: 4)
+                            Text(ageBadge + " · " + dayBadge)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Palette.secondaryText)
+                                .monospacedDigit()
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 15)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                                .fill(dark ? Color.white.opacity(0.06) : Color(hex: 0xFFFDF8))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                                .strokeBorder(Firsts.color(f).opacity(dark ? 0.34 : 0.26), lineWidth: 0.9)
-                        )
 
-                        WashiTapePin(tint: Color(hex: 0xF5D57A), width: 48, height: 11, angle: -1.8)
-                            .offset(y: -5)
+                        Text(rawNote.isEmpty ? L10n.t("「\(titleText)」", "“\(titleText)”") : L10n.t("「\(rawNote)」", "“\(rawNote)”"))
+                            .font(.title3.weight(.bold))
+                            .tracking(LayoutSpec.titleTracking)
+                            .foregroundStyle(.primary)
+                            .lineSpacing(3)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        if !rawNote.isEmpty && rawNote != titleText {
+                            Text(titleText)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Palette.secondaryText)
+                        }
                     }
-                    .padding(.top, 4)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 15)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                            .fill(dark ? Color.white.opacity(0.06) : Palette.fill.opacity(0.65))
+                    )
                 }
 
                 // 2. Follow the Montessori month bead right back to that day
@@ -866,14 +842,7 @@ struct JourneyHubView: View {
             }
         }
         .padding(LayoutSpec.cardPadHero)
-        .background(
-            LinearGradient(
-                colors: [Palette.bead.opacity(dark ? 0.14 : 0.10), land.crayon.opacity(dark ? 0.10 : 0.06)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .stackedHeroCard(radius: Radius.card, accent: Palette.bead)
+        .printCard(radius: Radius.card)
     }
 
     private var monthGuidePill: some View {
@@ -1038,14 +1007,10 @@ struct JourneyHubView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                    .fill(Palette.bead.opacity(dark ? 0.12 : 0.08))
-                DotGridNotebookSurface(dark: dark)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
-            }
-        }
+        .background(
+            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                .fill(dark ? Color.white.opacity(0.06) : Palette.fill.opacity(0.65))
+        )
     }
 
     private func digestMetricTile(title: String, value: String, tint: Color, dark: Bool) -> some View {
@@ -1094,7 +1059,7 @@ struct JourneyHubView: View {
                         : L10n.t("填生日开启", "Add birthday"),
                     tint: Crayon.caramel
                 ) {
-                    FannedPicturePlates(primaryMonth: baby, width: 44, height: 34)
+                    IconTile(symbol: "book.pages.fill", color: Crayon.caramel, size: 34, round: true)
                 }
             }
             .buttonStyle(.toy)
