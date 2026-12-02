@@ -1,0 +1,16 @@
+12 issues (measurement not run (no default-size baseline); UICTContentSizeCategoryAccessibilityXXXL, 日光); 5 contrast readings skipped for page text under a bar; decorative motion stilled (as with Reduce Motion)
+
+contrast: Contrast failed — 48 “双手物品传递机会” id= 36,855 310×130 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+clipped: Text clipped — 48 “暖光护眼 · 离线白噪音” id= 96,254 122×102 · Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.  @ 台灯, 台灯 ↓
+contrast: Contrast failed — 48 “当月照护记录与夜灯” id= 72,85 143×19 · Contrast failed for UILabel  @ 台灯, 台灯 ↓
+contrast: Contrast failed — 48 “记尿布” id= 36,872 330×78 · Contrast failed for SwiftUI.AccessibilityNode  @ 台灯, 台灯 ↓
+contrast: Contrast failed — 9 “开夜灯” id= 254,194 111×104 · Contrast failed for SwiftUI.AccessibilityNode  @ 台灯 ↓
+contrast: Contrast failed — 48 “满 6 个月” id= 239,402 126×102 · Contrast failed for SwiftUI.AccessibilityNode  @ 台灯 ↓
+contrast: Contrast failed — 48 “记亲喂” id= 36,517 330×78 · Contrast failed for SwiftUI.AccessibilityNode  @ 台灯 ↓
+contrast: Contrast failed — 48 “记辅食” id= 36,695 330×78 · Contrast failed for SwiftUI.AccessibilityNode  @ 台灯 ↓
+contrast: Contrast failed — 48 “满 6 个月 · 草地” id= 144,85 114×19 · Contrast failed for UILabel  @ 成长, 成长 ↓
+contrast: Contrast failed — 48 “这个月关注：根据专业意见及准备信号开始适龄辅食；尝试不同适龄食物时记录过敏反应、吞咽与饱足信号
+需要留意：满6个月做儿保，可对照发育清单；开始辅食时坐稳进食、食物软烂适口、全程看护，留意过敏与呛咳
+儿保提醒：满 6 月龄儿保窗口就在这几天。” id= 51,693 300×1236 · Contrast failed for SwiftUI.AccessibilityNode  @ 成长
+contrast: Contrast failed — 48 “成长” id= 182,62 38×23 · Contrast failed for UILabel  @ 成长 ↓
+contrast: Contrast failed — 48 “外观选「自动」时生效” id= 92,708 261×102 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓

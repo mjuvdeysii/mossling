@@ -1,0 +1,44 @@
+40 issues (baseline for the measured check; default size, 日光); 20 contrast readings skipped for page text under a bar; decorative motion stilled (as with Reduce Motion)
+
+contrast: Contrast failed — 9 “换一个” id= 289,638 76×48 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索
+contrast: Contrast failed — 48 “开始共玩” id= 36,638 243×48 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索
+contrast: Contrast failed — 48 “满 6 个月 · 草地” id= 157,85 86×14 · Contrast failed for UILabel  @ 摸索 ↓, 成长
+contrast: Contrast failed — 9 “换一个” id= 289,216 76×48 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “本周还可以玩” id= 22,311 77×15 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 9 “换这周” id= 336,296 44×44 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “适龄安静互动” id= 22,575 77×15 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “今日主打 · 精细动作 · 3 步” id= 36,130 141×14 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “双手物品传递机会” id= 36,152 151×23 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “先给一件玩具” id= 36,184 89×18 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “开始共玩” id= 36,216 243×48 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “社交 · 4 步” id= 134,371 58×14 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “安全镜面表情互动” id= 134,390 133×20 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “大人与孩子一起看镜面” id= 134,414 129×15 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “大运动 · 3 步” id= 134,482 70×14 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “安全地面自由探索” id= 134,500 133×20 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “清除障碍” id= 134,524 51×15 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “感官玩具盒 · 亲子轻点共玩” id= 96,618 143×14 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “八音木琴与金珠雨声” id= 96,637 150×20 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “适配抓握敲击与因果声响探索” id= 96,661 168×15 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “百味食盒 · 辅食初尝互动” id= 96,723 131×14 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+contrast: Contrast failed — 48 “今天试一口新味道” id= 96,741 133×20 · Contrast failed for SwiftUI.AccessibilityNode  @ 摸索 ↓
+dynamic type: Dynamic Type font sizes are partially unsupported — 48 “量生长” id= 206,387 160×56 · User will not be able to change the font size of this SwiftUI.AccessibilityNode  @ 台灯, 台灯 ↓
+clipped: Text clipped — 48 “暖光护眼 · 离线白噪音” id= 96,162 119×14 · Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.  @ 台灯, 台灯 ↓
+contrast: Contrast nearly passed — 9 “补记” id= 318,493 48×43 · Contrast is not high enough for SwiftUI.AccessibilityNode unless font size is larger.  @ 台灯, 台灯 ↓
+contrast: Contrast failed — 48 “这个月关注：根据专业意见及准备信号开始适龄辅食；尝试不同适龄食物时记录过敏反应、吞咽与饱足信号
+需要留意：满6个月做儿保，可对照发育清单；开始辅食时坐稳进食、食物软烂适口、全程看护，留意过敏与呛咳
+儿保提醒：满 6 月龄儿保窗口就在这几天。” id= 51,438 313×149 · Contrast failed for SwiftUI.AccessibilityNode  @ 成长
+contrast: Contrast failed — 48 “所有照片、童言与语音只存在本机，慢慢长成一本家庭纪念册。” id= 51,715 298×40 · Contrast failed for SwiftUI.AccessibilityNode  @ 成长
+contrast: Contrast failed — 48 “所有照片、童言与语音只存在本机，慢慢长成一本家庭纪念册。” id= 51,200 298×40 · Contrast failed for SwiftUI.AccessibilityNode  @ 成长 ↓
+contrast: Contrast failed — 48 “首页只聚焦眼下第 6 个月，其余 36 个月龄读本与育儿要点全部安静收在这里。” id= 51,868 310×40 · Contrast failed for SwiftUI.AccessibilityNode  @ 成长 ↓
+contrast: Contrast failed — 9 “软陶” id= 264,522 48×44 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊
+contrast: Contrast failed — 9 “日光” id= 39,634 106×44 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊
+contrast: Contrast failed — 48 “画风与外观” id= 22,-16 64×15 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓
+contrast: Contrast failed — 9 “日光” id= 39,132 106×44 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓
+contrast: Contrast failed — 9 “夜灯” id= 147,132 106×44 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓
+contrast: Contrast failed — 9 “自动” id= 256,132 106×44 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓
+contrast: Contrast failed — 9 “Moss” id= 256,269 55×44 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓
+contrast: Contrast failed — 48 “在「台灯」页启用喂奶、睡眠与尿布记录” id= 76,455 187×30 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓
+contrast: Contrast failed — 9 “自动” id= 237,634 50×43 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓
+contrast: Contrast nearly passed — 9 “EN” id= 237,684 44×44 · Contrast is not high enough for SwiftUI.AccessibilityNode unless font size is larger.  @ 工坊 ↓
+contrast: Contrast failed — 48 “纯本机” id= 312,758 38×15 · Contrast failed for SwiftUI.AccessibilityNode  @ 工坊 ↓

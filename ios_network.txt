@@ -1,0 +1,8 @@
+Network events from the app's processes during the simulator tests (       4 log lines)
+-- connections and requests --
+   1 
+-- every line, deduplicated (timestamps and ids removed) --
+   1 Underlying error (domain=com.apple.SimLaunchHostService.RequestError, code=3):
+   1 Process spawn via launchd failed because device is not booted.
+   1 An error was encountered processing the command (domain=com.apple.CoreSimulator.SimError, code=405):
+   1 	Bad or unknown session: com.apple.CoreSimulator.SimDevice.79C39062-C95E-4A7E-AACE-1D4AE134039F
