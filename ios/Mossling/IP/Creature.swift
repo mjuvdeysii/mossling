@@ -33,6 +33,7 @@ struct Creature: View {
     var alive: Bool = true
     var poke: Bool = false
     var label: String? = nil
+    var arms: Arms = .rest
     /// Otto's bead lit as a lamp (at night).
     var glow: Bool = false
     /// With `glow`: light the lamp only for this many seconds after appearing (a lamp switched on to look in on a
@@ -71,26 +72,18 @@ struct Creature: View {
 
     @Environment(JournalStore.self) private var journal: JournalStore?
     @Environment(\.scrolling) private var scrolling
-    @Environment(\.scenePhase) private var scenePhase
     private var still: Bool { !alive || reduce || Perf.noCreatures || Perf.still }
-    private var paused: Bool { still || !onScreen || scrolling.moving || scenePhase != .active }
 
     var body: some View {
         if ArtStyle.current == .flat {
-            FlatCreature(kind: kind, mood: mood, look: look, lid: lid, lean: lean, alive: alive, poke: poke, label: label, glow: glow, notice: notice)
+            FlatCreature(kind: kind, mood: mood, look: look, lid: lid, lean: lean, alive: alive, poke: poke, label: label, arms: arms, glow: glow, notice: notice)
         } else { vinyl }
     }
 
     @ViewBuilder private var vinyl: some View {
-        Group {
-            if still {
-                stillFigure
-            } else {
-                // 24 frames a second is plenty for a breath, a blink and a hop (all eased); 60 cost the scroll its smoothness
-                TimelineView(.animation(minimumInterval: 1.0 / Motion.creatureFPS, paused: paused)) { tl in
-                    Canvas(rendersAsynchronously: false) { ctx, size in draw(&ctx, size, still ? Date.distantPast : tl.date) }
-                }
-            }
+        // 30 frames a second is plenty for a breath, a blink and a hop (all eased); 60 cost the scroll its smoothness
+        TimelineView(.animation(minimumInterval: 1.0 / Motion.creatureFPS, paused: still || !onScreen || scrolling.moving)) { tl in
+            Canvas(rendersAsynchronously: true) { ctx, size in draw(&ctx, size, still ? Date.distantPast : tl.date) }
         }
         .aspectRatio(1, contentMode: .fit)
         .onScrollVisibilityChange(threshold: 0.01) { onScreen = $0 }
@@ -103,8 +96,8 @@ struct Creature: View {
         .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: taps)
         .sensoryFeedback(.success, trigger: pats)
         .allowsHitTesting(poke)
-        .task(id: still || scenePhase != .active) { await blinks() }
-        .task(id: still || scenePhase != .active) { await glances() }
+        .task(id: still) { await blinks() }
+        .task(id: still) { await glances() }
         .task(id: kind) { await loadSprites() }
         .onChange(of: mood) { old, new in if new == .happy && old != .happy && !still { hopSize = 1; hopAt = Date() } }
         .modifier(CreatureCues(notice: notice, sleeps: journal?.sleepsStarted ?? 0, setbacks: director?.setbacks ?? 0,
@@ -122,72 +115,30 @@ struct Creature: View {
         .onAppear { glowStart = Date() }
     }
 
-    /// Lightweight static path for non-animating creatures (reduces Metal Canvas allocation during scrolls and static cards).
-    @ViewBuilder private var stillFigure: some View {
-        let face: Mood = mood
-        let st = Self.state(kind, face: face, look: look, lid: lid ?? 0, hopping: false, yawning: false)
-        let pool = self.sprites.isEmpty ? (Self.shared[kind] ?? [:]) : self.sprites
-        let prefix = kind == .moss ? "ip_moss_" : "ip_otto_"
-        let img = pool[st] ?? pool["idle"] ?? ArtCache.shared.cached(prefix + "idle.webp", maxPixel: Self.spriteMaxPixel)
-        GeometryReader { g in
-            let side = min(g.size.width, g.size.height)
-            let rx = (kind == .moss ? 30.0 : 22.0) * side / 100.0
-            let bPt = Self.bead[st] ?? Self.bead["idle"] ?? CGPoint(x: 0.29, y: 0.34)
-            let glowR = side * 0.16
-            ZStack {
-                Ellipse()
-                    .fill(RadialGradient(colors: [Palette.ink.opacity(scheme == .dark ? 0.45 : 0.2), Palette.ink.opacity(0)], center: .center, startRadius: 0, endRadius: rx * 1.1))
-                    .frame(width: rx * 2.2, height: rx * 0.44)
-                    .position(x: g.size.width / 2, y: (g.size.height - side) / 2 + side * (feet + 0.5) / 100)
-                ZStack {
-                    if let img {
-                        Image(uiImage: img)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: side, height: side)
-                    }
-                    if kind == .otto && glow {
-                        Circle()
-                            .fill(RadialGradient(colors: [Palette.amber.opacity(0.68), Palette.amber.opacity(0)], center: .center, startRadius: 1, endRadius: glowR))
-                            .frame(width: glowR * 2, height: glowR * 2)
-                            .blendMode(.plusLighter)
-                            .position(x: side * bPt.x, y: side * bPt.y)
-                    }
-                }
-                .frame(width: side, height: side)
-                .rotationEffect(.degrees(lean), anchor: UnitPoint(x: 0.5, y: feet / 100))
-                .position(x: g.size.width / 2, y: g.size.height / 2)
-            }
-        }
-    }
-
     private func tapped() {
         let now = Date()
         taps = now.timeIntervalSince(lastTap) < 0.9 ? taps + 1 : 1
         lastTap = now
         blinkAt = now; doubleBlink = false
         hopSize = 0.7; hopAt = now
-        TactileEngine.shared.vinylPop()
 
         if taps >= 5 { taps = 0; fleckAt = now }   // 小薄荷
     }
 
     /// Irregular blinks, sometimes two.
     private func blinks() async {
-        guard !still, scenePhase == .active else { return }
+        guard !still else { return }
         while !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(2600 + Int.random(in: 0...4200)))
-            guard !Task.isCancelled else { return }
             if mood == .open || mood == .wow { doubleBlink = Int.random(in: 0..<5) == 0; blinkAt = Date() }
         }
     }
     /// A glance away now and then, held, and back.
     private func glances() async {
-        guard !still, scenePhase == .active else { return }
+        guard !still else { return }
         while !Task.isCancelled {
             // Moss can't keep still; Otto can barely be bothered
             try? await Task.sleep(for: kind == .moss ? .milliseconds(3200 + Int.random(in: 0...3800)) : .milliseconds(9000 + Int.random(in: 0...8000)))
-            guard !Task.isCancelled else { return }
             guard mood != .sleep else { continue }
             if kind == .otto && mood == .open && Int.random(in: 0..<4) == 0 { yawnAt = Date(); continue }
             if kind == .moss && mood == .open && Int.random(in: 0..<5) == 0 { hopSize = 0.45; hopAt = Date(); continue }
@@ -230,10 +181,9 @@ struct Creature: View {
     /// to five directions — a designer toy does not slide its pupils, it turns them.
     static func state(_ kind: Kind, face: Mood, look: CGPoint, lid: Double, hopping: Bool, yawning: Bool) -> String {
         if face == .sleep { return "sleep" }
-        // Canonical eyes-only IP: Otto never uses mouthed `glee` or `yawn` sprites
-        if face == .happy { return kind == .moss ? (hopping ? "hop" : "glee") : "idle" }
+        if face == .happy { return kind == .moss && hopping ? "hop" : "glee" }
         if lid >= 0.8 { return "blink" }
-        if kind == .otto && yawning { return "blink" }
+        if kind == .otto && yawning { return "yawn" }
         if face == .wow { return "wide" }
         if kind == .moss && hopping { return "hop" }
         if abs(look.x) >= 0.45 && abs(look.x) >= abs(look.y) { return look.x < 0 ? "left" : "right" }
@@ -243,36 +193,24 @@ struct Creature: View {
     }
     static let states: [Kind: [String]] = [
         .moss: ["idle", "left", "right", "up", "down", "blink", "wide", "glee", "sleep", "hop"],
-        .otto: ["idle", "left", "right", "up", "down", "blink", "wide", "sleep"],
+        .otto: ["idle", "left", "right", "up", "down", "blink", "wide", "glee", "sleep", "yawn"],
     ]
     /// Where Otto's bead sits in each state (fraction of the square, from sprites.json), for the lamp's light.
     static let bead: [String: CGPoint] = Sprites.bead
     /// Feet line in the square (from the renders), where squash and stretch are anchored and the shadow sits.
     private var feet: CGFloat { kind == .moss ? Sprites.mossFeet : Sprites.ottoFeet }
 
-    private static let spriteMaxPixel = 384
-
     /// The decoded states, kept for the life of the app: every companion on every page shares them, so a page never
     /// waits for (or redraws after) its companions' pictures.
     nonisolated(unsafe) private static var shared: [Kind: [String: UIImage]] = [:]
 
     private func loadSprites() async {
-        let names = Self.states[kind] ?? []
-        if let have = Self.shared[kind], have.count == names.count { sprites = have; return }
+        if let have = Self.shared[kind] { sprites = have; return }
         let prefix = kind == .moss ? "ip_moss_" : "ip_otto_"
-        let px = Self.spriteMaxPixel
-        // Publish idle immediately so frame 1 renders with zero pop-in while the remaining expressions warm in background
-        if let warmIdle = Self.shared[kind]?["idle"] ?? ArtCache.shared.cached(prefix + "idle.webp", maxPixel: px) {
-            if sprites["idle"] == nil { sprites["idle"] = warmIdle }
-        } else if let idle = await Task.detached(priority: .userInitiated, operation: { ArtCache.shared.image(prefix + "idle.webp", maxPixel: px) }).value {
-            var base = Self.shared[kind] ?? [:]
-            base["idle"] = idle
-            Self.shared[kind] = base
-            sprites = base
-        }
-        let loaded: [String: UIImage] = await Task.detached(priority: .utility) {
+        let names = Self.states[kind] ?? []
+        let loaded: [String: UIImage] = await Task.detached(priority: .userInitiated) {
             var d: [String: UIImage] = [:]
-            for s in names { if let i = ArtCache.shared.image(prefix + s + ".webp", maxPixel: px) { d[s] = i } }
+            for s in names { if let i = ArtCache.shared.image(prefix + s + ".webp", maxPixel: 512) { d[s] = i } }
             return d
         }.value
         Self.shared[kind] = loaded
@@ -299,20 +237,19 @@ struct Creature: View {
         let sy: Double = (1 + b * amp) * (1 - 0.2 * stone)
         ctx.translateBy(x: 50, y: feet); ctx.scaleBy(x: sx, y: sy); ctx.rotate(by: .degrees(leanNow)); ctx.translateBy(x: -50, y: -feet)
 
-        let patted = !still && now.timeIntervalSince(pattedAt) < 1.6
+        let patted = now.timeIntervalSince(pattedAt) < 1.6
         // the resting lids are part of the figures (Moss half-lidded, Otto heavier); only a real blink or a shut lid swaps
         let l = max(lid ?? 0, !still && blinkValue(now) >= 0.5 ? 1 : 0)
-        let face: Mood = patted ? .happy : mood
+        let face: Mood = patted ? .happy : (arms == .cheer ? .happy : mood)
         let e0 = lookValue(still ? .distantFuture : now), g = still ? .zero : glanceValue(now)
         let e = CGPoint(x: e0.x + g.x, y: e0.y + g.y)
         let squeeze: Double = patted && !still ? 0.04 * sin(min(1.0, now.timeIntervalSince(pattedAt) / 0.3) * Double.pi) : 0
         if squeeze > 0 { ctx.translateBy(x: 50, y: feet); ctx.scaleBy(x: 1 + squeeze, y: 1 - squeeze); ctx.translateBy(x: -50, y: -feet) }
         let yawning = !still && now.timeIntervalSince(yawnAt) < 1.7
-        let st = Self.state(kind, face: face, look: e, lid: patted ? 0 : l, hopping: hop > 0.15, yawning: yawning)
+        let st = Self.state(kind, face: face, look: e, lid: patted ? 0 : l, hopping: hop > 0.15 || (arms == .cheer && !still), yawning: yawning)
         let box = CGRect(x: 0, y: 0, width: 100, height: 100)
         let sprites = self.sprites.isEmpty ? (Self.shared[kind] ?? [:]) : self.sprites
-        let prefix = kind == .moss ? "ip_moss_" : "ip_otto_"
-        if let img = sprites[st] ?? sprites["idle"] ?? ArtCache.shared.cached(prefix + "idle.webp", maxPixel: Self.spriteMaxPixel) {
+        if let img = sprites[st] ?? sprites["idle"] {
             ctx.draw(Image(uiImage: img), in: box)
         }
         if kind == .otto { lamp(&ctx, Self.bead[st] ?? Self.bead["idle"] ?? CGPoint(x: 0.29, y: 0.34), now) }
@@ -381,7 +318,7 @@ struct Duo: View {
     var lid: Double? = nil
     var poke = true
     var together = true
-    /// Change it to make both cheer (a joyful hop) for a moment.
+    /// Change it to make both cheer (arms up, a hop) for a moment.
     var cheer = 0
     /// Night: the pair rests; Otto's bead glows.
     var night = false
@@ -396,7 +333,6 @@ struct Duo: View {
     /// Otto lights his lamp now, by day too (to light the way somewhere).
     var lit = false
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(MascotDirector.self) private var mascot: MascotDirector?
     @State private var beat = 0
     @State private var cheering = false
@@ -422,7 +358,7 @@ struct Duo: View {
 
     var body: some View {
         if ArtStyle.current == .flat {
-            FlatDuo(primary: primary, size: size, mood: mood, look: look, lid: lid, poke: poke, together: together, cheer: cheer, night: night, briefLamp: briefLamp, reacts: reacts, label: label, notice: notice, lit: lit)
+            FlatDuo(primary: primary, size: size, mood: mood, look: look, lid: lid, poke: poke, together: together, cheer: cheer, night: night, notice: notice, lit: lit)
         } else { vinyl }
     }
 
@@ -435,12 +371,12 @@ struct Duo: View {
             Creature(kind: primary.other, mood: asleep ? .sleep : cheering || beat == 2 ? .happy : .open,
                      look: beat >= 1 ? CGPoint(x: -0.9, y: 0.5) : CGPoint(x: -0.7, y: 0.1), lid: night && !cheering ? 0.5 : nil,
                      lean: beat == 1 ? -MascotStyle.of(primary.other).tiltDegrees - (primary.other == .otto ? 6 : 0) : primary.other == .otto && !asleep ? -6 : 0, alive: !reduce, poke: poke,
-                     glow: (night || lit) && primary.other == .otto, glowFor: briefLamp && !lit ? 4.5 : nil, notice: notice)
+                     arms: cheering ? .cheer : .rest, glow: (night || lit) && primary.other == .otto, glowFor: briefLamp && !lit ? 4.5 : nil, notice: notice)
                 .frame(width: small, height: small)
                 .offset(x: Self.apart(primary, size), y: -lift)
             Creature(kind: primary, mood: cheering ? .happy : beat == 2 && mood == .open ? .happy : mood,
                      look: observing ? CGPoint(x: -0.3, y: 1) : beat >= 1 ? CGPoint(x: 0.95, y: -0.35) : look, lid: beat >= 1 ? nil : lid ?? (night && !cheering && mood != .sleep ? 0.5 : nil), poke: poke,
-                     label: label, glow: (night || lit) && primary == .otto, glowFor: briefLamp && !lit ? 4.5 : nil, notice: notice)
+                     label: label, arms: cheering ? .cheer : .rest, glow: (night || lit) && primary == .otto, glowFor: briefLamp && !lit ? 4.5 : nil, notice: notice)
                 .frame(width: size, height: size)
         }
         .frame(width: Self.apart(primary, size) + small, height: max(size, small + lift), alignment: .bottomLeading)
@@ -456,20 +392,19 @@ struct Duo: View {
             let ms = MascotStyle.of(primary).observeMs
             Task { try? await Task.sleep(for: .milliseconds(ms)); observing = false }
         }
-        .task(id: "\(reduce)\(asleep)\(together)\(night)\(scenePhase == .active)") {
+        .task(id: "\(reduce)\(asleep)\(together)\(night)") {
             beat = 0
-            guard !reduce, !asleep, together, !night, scenePhase == .active else { return }
+            guard !reduce, !asleep, together, !night else { return }
             try? await Task.sleep(for: .milliseconds(4000 + Int.random(in: 0...4000)))
-            guard !Task.isCancelled else { return }
             while !Task.isCancelled {
-                beat = 1; try? await Task.sleep(for: .milliseconds(900)); guard !Task.isCancelled else { return }
-                beat = 2; try? await Task.sleep(for: .milliseconds(1200)); guard !Task.isCancelled else { return }
+                beat = 1; try? await Task.sleep(for: .milliseconds(900))
+                beat = 2; try? await Task.sleep(for: .milliseconds(1200))
                 beat = 0; try? await Task.sleep(for: .milliseconds(14000 + Int.random(in: 0...10000)))
             }
         }
     }
 
-    /// The single reply: a joyful hop, for the companion's own short time (≤ 550 ms); nothing under Reduce Motion.
+    /// The single reply: arms up and a hop, for the companion's own short time (≤ 550 ms); nothing under Reduce Motion.
     private func answer() {
         guard !reduce else { return }
         cheering = true
@@ -498,8 +433,8 @@ struct StoryGoesOn: View {
                 Duo(primary: primary, size: 64, look: CGPoint(x: 0.9, y: -0.1)).padding(.leading, 18).padding(.bottom, 12)
             }
             .frame(height: 96)
-            Text(L10n.t("故事仍在继续", "The story goes on")).font(.title2.weight(.bold)).padding(.top, 10)
-            Text(L10n.t("36 个月以后，路还很长，每一天都有新的样子。", "Past 36 months, the road stretches far — every day brings something new.")).font(.subheadline).foregroundStyle(Palette.secondaryText)
+            Text("故事仍在继续").font(.title2.weight(.bold)).padding(.top, 10)
+            Text("36 个月以后，路还很长，每一天都有新的样子。").font(.subheadline).foregroundStyle(Palette.secondaryText)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -9,7 +9,7 @@ import ImageIO
 enum ArtStyle: String, CaseIterable {
     case vinyl = "3d", flat = "2d"
     nonisolated(unsafe) static var current: ArtStyle = .vinyl
-    var title: String { self == .vinyl ? L10n.t("立体", "3D") : L10n.t("平面", "Flat") }
+    var title: String { self == .vinyl ? "立体" : "平面" }
     static func resolve(_ name: String) -> String {
         if name.hasPrefix("3d:") { return String(name.dropFirst(3)) }   // asked for the 3D drawing, whatever the style
         guard current == .flat else { return name }
@@ -19,31 +19,15 @@ enum ArtStyle: String, CaseIterable {
 }
 
 /// Decodes the pictures in art/ at the size they are shown, off the main thread, and keeps a few in memory.
-final class ArtCache: @unchecked Sendable {
+final class ArtCache {
     static let shared = ArtCache()
     private let cache = NSCache<NSString, UIImage>()
-    private let tableLock = NSLock()
-    private var keyLocks: [NSString: NSLock] = [:]
     // enough for a page of pictures and the page behind it, so going back never decodes them again
     init() { cache.totalCostLimit = 160 * 1024 * 1024 }
 
-    private static func bucket(for maxPixel: Int) -> Int {
-        if maxPixel <= 256 { return 256 }
-        if maxPixel <= 384 { return 384 }
-        return 1 << Int(ceil(log2(Double(max(1, maxPixel)))))
-    }
-
     private static func key(_ name: String, _ maxPixel: Int) -> NSString {
-        return "\(name)@\(bucket(for: maxPixel))" as NSString
-    }
-
-    private func lock(for key: NSString) -> NSLock {
-        tableLock.lock()
-        defer { tableLock.unlock() }
-        if let existing = keyLocks[key] { return existing }
-        let l = NSLock()
-        keyLocks[key] = l
-        return l
+        let bucket = max(256, 1 << Int(ceil(log2(Double(max(1, maxPixel))))))
+        return "\(name)@\(bucket)" as NSString
     }
 
     /// What a view's loading task is keyed by: the picture and the size bucket it is drawn at (a view that grows past
@@ -57,13 +41,8 @@ final class ArtCache: @unchecked Sendable {
 
     func image(_ asked: String, maxPixel: Int) -> UIImage? {
         let name = ArtStyle.resolve(asked)
-        let bucket = Self.bucket(for: maxPixel)
+        let bucket = max(256, 1 << Int(ceil(log2(Double(max(1, maxPixel))))))
         let key = Self.key(name, maxPixel)
-        if let i = cache.object(forKey: key) { return i }
-        // Deduplicate concurrent decodes of identical stickers/art (e.g. 15 rows sharing one icon)
-        let kl = lock(for: key)
-        kl.lock()
-        defer { kl.unlock() }
         if let i = cache.object(forKey: key) { return i }
         guard let url = Bundle.main.url(forResource: name, withExtension: nil, subdirectory: "art"),
               let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
@@ -73,21 +52,6 @@ final class ArtCache: @unchecked Sendable {
         let img = UIImage(cgImage: cg)
         cache.setObject(img, forKey: key, cost: cg.width * cg.height * 4)
         return img
-    }
-
-    /// Pre-decodes the small stickers and companion idle sprites off the main thread at launch so the first scroll is hitch-free.
-    func prewarmCommonStickers() {
-        Task.detached(priority: .utility) {
-            for idle in ["ip_moss_idle.webp", "ip_otto_idle.webp"] {
-                _ = ArtCache.shared.image(idle, maxPixel: 384)
-            }
-            let symbols = LogType.buttons.map(LogType.symbol) + ["A", "B", "C", "D", "E", "F"].map(Palette.areaSymbol)
-            for sym in Set(symbols) {
-                if let file = IconTile.sticker(sym) {
-                    _ = ArtCache.shared.image(file, maxPixel: 256)
-                }
-            }
-        }
     }
 }
 
@@ -99,6 +63,43 @@ extension ArtIndex {
         guard girl, false, name.hasSuffix(".webp") else { return name }
         let g = String(name.dropLast(5)) + "_g.webp"
         return shared.size[g] == nil ? name : g
+    }
+}
+
+/// One illustration at its own proportions: a quiet placeholder while it decodes, then a short fade.
+struct ArtView: View {
+    let name: String
+    var label: String = ""
+    var radius: CGFloat = 18
+    @Environment(\.displayScale) private var scale
+    @Environment(\.girlArt) private var girl
+    @State private var img: UIImage?
+
+    var body: some View {
+        let shown = ArtIndex.variant(name, girl: girl)
+        GeometryReader { g in
+            let px = Int(g.size.width * scale)
+            // already decoded (coming back to a page): drawn at once, no placeholder, no fade
+            let ready = Perf.noArt ? nil : img ?? ArtCache.shared.cached(shown, maxPixel: px)
+            ZStack {
+                Palette.fill
+                if let ready { Image(uiImage: ready).resizable().scaledToFill().transition(.opacity) }
+                NightDim()
+            }
+            .frame(width: g.size.width, height: g.size.height)
+            .task(id: ArtCache.token(shown, px)) {
+                // held by the view (see Figure): an evicted cache must not leave the picture blank
+                if let c = ArtCache.shared.cached(shown, maxPixel: px) { img = c; return }
+                let n = shown
+                let i = await Task.detached(priority: .userInitiated) { ArtCache.shared.image(n, maxPixel: px) }.value
+                withAnimation(.easeOut(duration: 0.18)) { img = i }
+            }
+        }
+        .aspectRatio(ArtIndex.shared.ratio(name), contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .accessibilityElement()
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(.isImage)
     }
 }
 
@@ -137,43 +138,21 @@ struct BoxRow<Trailing: View>: View {
     var last = false
     var opens = false
     @ViewBuilder var trailing: Trailing
-    @Environment(\.dynamicTypeSize) private var type
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if type.isAccessibilitySize, let text, !text.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .center, spacing: 12) {
-                        if let symbol { IconTile(symbol: symbol, color: color) }
-                        Text(title).font(.body.weight(.semibold)).foregroundStyle(.primary).multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 4)
-                        trailing
-                        if opens { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
-                    }
-                    Text(rich(text)).font(.subheadline).foregroundStyle(Palette.secondaryText).multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 14) {
+                if let symbol { IconTile(symbol: symbol, color: color) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.body).foregroundStyle(.primary).multilineTextAlignment(.leading)
+                    if let text, !text.isEmpty { Text(rich(text)).font(.subheadline).foregroundStyle(Palette.secondaryText).multilineTextAlignment(.leading) }
                 }
-                .padding(.horizontal, LayoutSpec.rowPadH).padding(.vertical, LayoutSpec.rowPadV)
-                .frame(minHeight: LayoutSpec.hitMin, alignment: .leading)
-                .contentShape(Rectangle())
-                if !last { Divider().padding(.leading, LayoutSpec.rowPadH) }
-            } else {
-                HStack(alignment: .center, spacing: 14) {
-                    if let symbol { IconTile(symbol: symbol, color: color) }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title).font(.body).foregroundStyle(.primary).multilineTextAlignment(.leading)
-                        if let text, !text.isEmpty { Text(rich(text)).font(.subheadline).foregroundStyle(Palette.secondaryText).multilineTextAlignment(.leading) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    trailing
-                    if opens { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
-                }
-                .padding(.horizontal, LayoutSpec.rowPadH).padding(.vertical, LayoutSpec.rowPadV)
-                .frame(minHeight: LayoutSpec.hitMin, alignment: .leading)
-                .contentShape(Rectangle())
-                if !last { Divider().padding(.leading, symbol == nil ? LayoutSpec.rowPadH : 60) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                trailing
+                if opens { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
             }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .contentShape(Rectangle())
+            if !last { Divider().padding(.leading, symbol == nil ? 16 : 60) }
         }
     }
 }
@@ -188,38 +167,22 @@ struct CheckRow: View {
     let text: String
     let on: Bool
     var tag: String? = nil
-    var accent: Color = Palette.accent
     var last = false
     let toggle: () -> Void
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
-
     var body: some View {
-        let dark = lamp || scheme == .dark
         Button(action: toggle) {
             VStack(spacing: 0) {
                 HStack(alignment: .center, spacing: 14) {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title2)
-                        .foregroundStyle(on ? (dark ? accent : Crayon.ink(accent)) : Palette.secondaryText)
+                        .foregroundStyle(on ? Palette.accent : Color(uiColor: .tertiaryLabel))
                         .contentTransition(.symbolEffect(.replace))
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(text).font(.body).foregroundStyle(.primary).multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let tag, !tag.isEmpty {
-                            Text(tag)
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(dark ? accent : Crayon.ink(accent))
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(accent.opacity(dark ? 0.22 : 0.14)))
-                                .fixedSize()
-                        }
+                        if let tag { Text(tag).font(.footnote).foregroundStyle(Palette.secondaryText) }
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, LayoutSpec.rowPadH).padding(.vertical, 12)
-                .frame(minHeight: LayoutSpec.hitMin)
-                .background(on ? accent.opacity(dark ? 0.12 : 0.06) : .clear)
+                .padding(.horizontal, 16).padding(.vertical, 11)
                 if !last { Divider().padding(.leading, 56) }
             }
             .contentShape(Rectangle())
@@ -262,147 +225,53 @@ struct BlocksView: View {
 /// short value share one line.
 struct TableBlock: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
     let head: [String]
     let rows: [[String]]
-    @State private var selectedStage: Int? = nil
+    @State private var open: Set<Int> = []
+    @State private var seeded = false
 
     /// The months an age-group heading covers, or nil when the heading is not an age group.
     static func months(_ t: String) -> ClosedRange<Int>? {
         let ns = t.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
-        let low = t.lowercased()
-        let hasMonth = t.contains("月") || low.contains("month") || low.contains("mo")
-        let hasYear = t.contains("岁") || low.contains("year") || low.contains("yr")
-        guard hasMonth || hasYear, let a = ns.first else { return nil }
-        let k = hasYear && !hasMonth ? 12 : 1
-        if t.contains("起") || t.contains("以上") || t.contains("+") || low.contains("and up") || low.contains("onward") { return (a * k)...999 }
+        guard t.contains("月") || t.contains("岁"), let a = ns.first else { return nil }
+        let k = t.contains("岁") && !t.contains("月") ? 12 : 1
+        if t.contains("起") || t.contains("以上") { return (a * k)...999 }
         return (a * k)...((ns.count > 1 ? ns[1] : a) * k)
     }
 
-    private func metricStyle(for label: String) -> (symbol: String, color: Color)? {
-        let low = label.lowercased()
-        if label.contains("活动") || low.contains("activity") || low.contains("movement") || low.contains("play") {
-            return ("figure.play", Crayon.teal)
-        }
-        if label.contains("睡") || low.contains("sleep") {
-            return ("moon.zzz.fill", Crayon.lilac)
-        }
-        if label.contains("屏") || low.contains("screen") {
-            return ("tv.slash", Crayon.cherry)
-        }
-        if label.contains("受限") || low.contains("restrain") || low.contains("sedentary") {
-            return ("chair.lounge.fill", Crayon.tangerine)
-        }
-        if label.contains("辅食") || label.contains("餐") || low.contains("feed") || low.contains("meal") || low.contains("milk") {
-            return ("fork.knife", Crayon.leaf)
-        }
-        return nil
-    }
-
     var body: some View {
-        let dark = lamp || scheme == .dark
         let ranges = rows.map { Self.months($0.first ?? "") }
         let grouped = rows.count >= 3 && ranges.allSatisfy { $0 != nil }
         let m = app.babyMonth ?? 0
         let mine: Int? = grouped ? (ranges.firstIndex { $0!.contains(m) } ?? 0) : nil
-
-        if grouped, !rows.isEmpty {
-            let active = min(max(0, selectedStage ?? mine ?? 0), rows.count - 1)
-            let row = rows[active]
-            VStack(alignment: .leading, spacing: 12) {
-                // Stage Pill Selector (wrapped cleanly with zero right-edge clipping)
-                WrapLayout(spacing: 7) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
-                        let label = r.first ?? ""
-                        let isOn = (i == active)
-                        let isNow = (i == mine)
-                        Button {
-                            withAnimation(.snappy) { selectedStage = i }
-                        } label: {
-                            HStack(spacing: 5) {
-                                if isNow {
-                                    Circle()
-                                        .fill(isOn ? Palette.beadLight : Palette.bead)
-                                        .frame(width: 6.5, height: 6.5)
-                                }
-                                Text(label)
-                                    .font(.caption.weight(isOn ? .bold : .semibold))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.82)
-                            }
-                            .foregroundStyle(isOn ? .white : .primary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(isOn ? Palette.accentFill : (dark ? Color.white.opacity(0.08) : Palette.card)))
-                            .overlay(Capsule().strokeBorder(isOn ? Color.clear : Palette.outline.opacity(dark ? 0.25 : 0.16), lineWidth: 0.75))
-                            .pillHitTarget()
-                        }
-                        .buttonStyle(.toy)
-                        .accessibilityAddTraits(isOn ? .isSelected : [])
-                    }
-                }
-
-                // Single Focused Visual Stage Card
+        VStack(spacing: 10) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
+                let shown = !grouped || open.contains(i)
                 VStack(alignment: .leading, spacing: 0) {
                     if let first = row.first {
-                        HStack(spacing: 8) {
-                            Text(first).font(.headline).foregroundStyle(.primary)
-                            if active == mine {
-                                Text(L10n.t("宝宝现在", "Now"))
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(Color(hex: 0x4A3300))
-                                    .padding(.horizontal, 7).padding(.vertical, 2)
-                                    .background(Capsule().fill(Palette.bead))
-                            }
-                            Spacer(minLength: 0)
-                            Text("\(active + 1) / \(rows.count)")
-                                .font(Typeface.numerals(11, relativeTo: .caption2, weight: .semibold))
-                                .foregroundStyle(Palette.secondaryText)
-                        }
-                        .padding(.horizontal, 16).padding(.vertical, 12)
-                    }
-
-                    ForEach(Array(row.dropFirst().enumerated()), id: \.offset) { j, cell in
-                        Divider().padding(.leading, 16)
-                        let label = j + 1 < head.count ? head[j + 1] : ""
-                        let icon = metricStyle(for: label)
-                        HStack(alignment: .top, spacing: 11) {
-                            if let icon {
-                                Image(systemName: icon.symbol)
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(dark ? icon.color : Crayon.ink(icon.color))
-                                    .frame(width: 26, height: 26)
-                                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(icon.color.opacity(dark ? 0.20 : 0.14)))
-                                    .padding(.top, 1)
-                            }
-                            ViewThatFits(in: .horizontal) {
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    if !label.isEmpty { Text(label).font(.footnote.weight(.medium)).foregroundStyle(Palette.secondaryText).fixedSize() }
-                                    Spacer(minLength: 8)
-                                    Text(rich(cell)).font(.body).multilineTextAlignment(.trailing).fixedSize()
+                        Button {
+                            guard grouped else { return }
+                            withAnimation(.snappy) { if open.contains(i) { open.remove(i) } else { open.insert(i) } }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Text(first).font(.headline).foregroundStyle(.primary)
+                                if i == mine {
+                                    Text("宝宝现在").font(.caption2.weight(.bold)).foregroundStyle(Color(hex: 0x4A3300))
+                                        .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Palette.bead))
                                 }
-                                VStack(alignment: .leading, spacing: 3) {
-                                    if !label.isEmpty { Text(label).font(.footnote.weight(.medium)).foregroundStyle(Palette.secondaryText) }
-                                    Text(rich(cell)).font(.body).fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                                if grouped {
+                                    Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                                        .rotationEffect(.degrees(shown ? 180 : 0))
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
+                            .padding(.horizontal, 16).padding(.vertical, 12).contentShape(Rectangle())
                         }
-                        .padding(.horizontal, 16).padding(.vertical, 11)
+                        .buttonStyle(.plain)
+                        .disabled(!grouped)
+                        .accessibilityAddTraits(grouped ? .isButton : [])
                     }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .printCard(radius: Radius.card)
-            }
-        } else {
-            VStack(spacing: 10) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let first = row.first {
-                            Text(first).font(.headline).foregroundStyle(.primary)
-                                .padding(.horizontal, 16).padding(.vertical, 12)
-                        }
+                    if shown {
                         ForEach(Array(row.dropFirst().enumerated()), id: \.offset) { j, cell in
                             Divider().padding(.leading, 16)
                             let label = j + 1 < head.count ? head[j + 1] : ""
@@ -421,11 +290,12 @@ struct TableBlock: View {
                             .padding(.horizontal, 16).padding(.vertical, 9)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .printCard(radius: Radius.card)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .printCard(radius: Radius.card)
             }
         }
+        .onAppear { if !seeded, let mine { open = [mine]; seeded = true } }
     }
 }
 
@@ -459,16 +329,13 @@ struct ArtFill: View {
     var body: some View {
         let shown = ArtIndex.variant(name, girl: girl)
         GeometryReader { g in
-            let px = Int(max(g.size.width, g.size.height) * scale)
-            let ready = Perf.noArt ? nil : img ?? ArtCache.shared.cached(shown, maxPixel: px)
             ZStack {
                 Palette.fill
-                if let ready { Image(uiImage: ready).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped().transition(.opacity) }
+                if let img { Image(uiImage: img).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped().transition(.opacity) }
                 NightDim()
             }
-            .frame(width: g.size.width, height: g.size.height)
-            .task(id: ArtCache.token(shown, px)) {
-                if let c = ArtCache.shared.cached(shown, maxPixel: px) { img = c; return }
+            .task(id: shown) {
+                let px = Int(max(g.size.width, g.size.height) * scale)
                 let n = shown
                 let i = await Task.detached(priority: .userInitiated) { ArtCache.shared.image(n, maxPixel: px) }.value
                 withAnimation(.easeOut(duration: 0.18)) { img = i }
@@ -491,20 +358,11 @@ func clock(_ s: TimeInterval) -> String {
 /// A length of time read as one, never as a time of day: "45 秒", "12 分 01 秒", "1 小时 15 分".
 func span(_ s: TimeInterval) -> String {
     let n = Int(max(0, s))
-    if L10n.isEnglish {
-        if n < 60 { return "\(n)s" }
-        if n < 3600 { return String(format: "%dm %02ds", n / 60, n % 60) }
-        return "\(n / 3600)h \(n / 60 % 60)m"
-    }
     if n < 60 { return "\(n) 秒" }
     if n < 3600 { return String(format: "%d 分 %02d 秒", n / 60, n % 60) }
     return "\(n / 3600) 小时 \(n / 60 % 60) 分"
 }
-func minutesText(_ s: TimeInterval) -> String {
-    let m = Int(max(0, s) / 60)
-    if L10n.isEnglish { return m >= 60 ? "\(m / 60) hr \(m % 60) min" : "\(m) min" }
-    return m >= 60 ? "\(m / 60) 小时 \(m % 60) 分" : "\(m) 分钟"
-}
+func minutesText(_ s: TimeInterval) -> String { let m = Int(max(0, s) / 60); return m >= 60 ? "\(m / 60) 小时 \(m % 60) 分" : "\(m) 分钟" }
 
 // MARK: navigation
 
@@ -550,7 +408,7 @@ struct Ring: View {
         }
         .frame(width: size, height: size)
         .animation(.snappy, value: done)
-        .accessibilityElement().accessibilityLabel(L10n.t("已记下 \(done) / \(total)", "\(done) of \(total) completed"))
+        .accessibilityElement().accessibilityLabel("已记下 \(done) / \(total)")
     }
 }
 
@@ -646,197 +504,12 @@ struct Afterimage: ViewModifier {
     static let none = Afterimage(fade: 0, rise: 0, blur: 0, scale: 1, tint: nil)
     func body(content: Self.Content) -> some View {
         // one structure in every state (switching between a tinted and an untinted branch mid-transition left the
-        // text dimmed); omit dynamic per-glyph Gaussian blur to keep live timer ticks offscreen-pass free
+        // text dimmed); the ghost keeps the text's own colour
         content
         .scaleEffect(scale)
+        .blur(radius: blur)
         .offset(y: -rise)
         // the glyph is gone by a little under half the way, before the new one starts to show
         .opacity(Double(max(CGFloat(0), 1 - fade * 2.2)))
-    }
-}
-
-/// Chips laid out in lines that wrap left to right without horizontal scrolling.
-struct FlowRow: Layout {
-    var spacing: CGFloat = 6
-    var lineSpacing: CGFloat = 6
-    private func fittedSize(for v: LayoutSubview, maxWidth: CGFloat?) -> CGSize {
-        let natural = v.sizeThatFits(.unspecified)
-        guard let maxWidth, maxWidth.isFinite, maxWidth > 0, natural.width > maxWidth else {
-            return natural
-        }
-        let constrained = v.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
-        return CGSize(width: min(constrained.width, maxWidth), height: constrained.height)
-    }
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let finiteWidth = proposal.width.flatMap { ($0.isFinite && $0 > 0) ? $0 : nil }
-        let w = finiteWidth ?? .infinity
-        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
-        for v in subviews {
-            let s = fittedSize(for: v, maxWidth: finiteWidth)
-            if x > 0 && x + s.width > w { y += line + lineSpacing; x = 0; line = 0 }
-            x += s.width + spacing; line = max(line, s.height); widest = max(widest, x - spacing)
-        }
-        return CGSize(width: finiteWidth ?? widest, height: y + line)
-    }
-    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let maxWidth: CGFloat? = b.width > 0 ? b.width : proposal.width.flatMap { ($0.isFinite && $0 > 0) ? $0 : nil }
-        var x = b.minX, y = b.minY, line: CGFloat = 0
-        for v in subviews {
-            let s = fittedSize(for: v, maxWidth: maxWidth)
-            if x > b.minX && x + s.width > b.maxX { y += line + lineSpacing; x = b.minX; line = 0 }
-            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
-            x += s.width + spacing; line = max(line, s.height)
-        }
-    }
-}
-
-/// Shared interruptible spring & disclosure primitives keeping fold/expand fluid, clipped, and zero-cost when collapsed.
-enum CalmMotion {
-    static let accordionSpring = Animation.spring(response: 0.34, dampingFraction: 0.88)
-}
-
-struct CalmAccordion<Header: View, Content: View>: View {
-    let isExpanded: Bool
-    var spacing: CGFloat = 0
-    var showDivider: Bool = false
-    var dividerHorizontalPadding: CGFloat = 16
-    let onToggle: () -> Void
-    @ViewBuilder let header: (Bool) -> Header
-    @ViewBuilder let content: () -> Content
-
-    @Environment(\.accessibilityReduceMotion) private var reduce
-
-    init(
-        isExpanded: Bool,
-        spacing: CGFloat = 0,
-        showDivider: Bool = false,
-        dividerHorizontalPadding: CGFloat = 16,
-        onToggle: @escaping () -> Void,
-        @ViewBuilder header: @escaping (Bool) -> Header,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.isExpanded = isExpanded
-        self.spacing = spacing
-        self.showDivider = showDivider
-        self.dividerHorizontalPadding = dividerHorizontalPadding
-        self.onToggle = onToggle
-        self.header = header
-        self.content = content
-    }
-
-    init(
-        isExpanded: Binding<Bool>,
-        spacing: CGFloat = 0,
-        showDivider: Bool = false,
-        dividerHorizontalPadding: CGFloat = 16,
-        @ViewBuilder header: @escaping (Bool) -> Header,
-        @ViewBuilder content: @escaping () -> Content
-    ) {
-        self.init(
-            isExpanded: isExpanded.wrappedValue,
-            spacing: spacing,
-            showDivider: showDivider,
-            dividerHorizontalPadding: dividerHorizontalPadding,
-            onToggle: { isExpanded.wrappedValue.toggle() },
-            header: header,
-            content: content
-        )
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
-            Button {
-                TactileEngine.shared.beadClick()
-                withAnimation(reduce ? nil : CalmMotion.accordionSpring) {
-                    onToggle()
-                }
-            } label: {
-                header(isExpanded)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(isExpanded ? L10n.t("已展开", "Expanded") : L10n.t("已折叠", "Collapsed"))
-
-            if isExpanded {
-                VStack(alignment: .leading, spacing: spacing) {
-                    if showDivider {
-                        Divider().padding(.horizontal, dividerHorizontalPadding)
-                    }
-                    content()
-                }
-                .transition(reduce ? .opacity : .opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .clipped()
-        .animation(reduce ? nil : CalmMotion.accordionSpring, value: isExpanded)
-    }
-}
-
-struct CalmDisclosureNote<Content: View>: View {
-    let title: String
-    let symbol: String
-    @ViewBuilder let content: () -> Content
-    @State private var expanded = false
-
-    var body: some View {
-        CalmAccordion(isExpanded: $expanded, spacing: 6) { open in
-            HStack(spacing: 8) {
-                Label(title, systemImage: symbol)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.secondaryText)
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(Palette.accent)
-                    .rotationEffect(.degrees(open ? 180 : 0))
-            }
-            .frame(minHeight: LayoutSpec.hitMin)
-        } content: {
-            content()
-                .padding(.top, 2)
-        }
-        .padding(.horizontal, LayoutSpec.pillPadH)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                .fill(Palette.fill.opacity(0.65))
-        )
-        .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
-    }
-}
-
-/// Deterministic zero-TimelineView thumbnail for scrolling lists: renders bespoke StoryTheater scenes at their
-/// authored poster frame (with Metal shaders bypassed when `compact: true`) and falls back to `TrayTile`.
-struct ActivityPreviewThumb: View {
-    let play: Play
-    let color: Color
-    let flat: Bool
-    var companion: Kind = .moss
-    var cornerRadius: CGFloat = Radius.tile
-
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        if BespokeActivitySceneRegistry.hasBespokeScene(for: play.code),
-           let script = LivingBookCatalog.script(for: play.code),
-           let step0 = script.steps.first {
-            let phase = BespokeActivitySceneRegistry.metadata(for: play.code)?.posterPhases.first ?? step0.posterPhase
-            LivingBookStage(
-                script: script,
-                stepIndex: 0,
-                companion: companion,
-                dark: scheme == .dark,
-                accent: color,
-                posterPhase: phase,
-                interactive: false,
-                compact: true,
-                forceFlat: flat
-            )
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .accessibilityHidden(true)
-        } else {
-            TrayTile(code: play.code, color: color, flat: flat)
-        }
     }
 }

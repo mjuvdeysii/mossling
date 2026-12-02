@@ -525,7 +525,6 @@ struct BedsideLampView: View {
         .lamp(true)
         .preferredColorScheme(.dark)
         .statusBarHidden(false)
-        .localConsentSheet()
         .onAppear {
             bottleMilkKind = MidnightCareSummary.build(logs: j.logs, now: previewClock ?? Date()).defaultMilkKind
             if !countedPresentation {
@@ -1537,7 +1536,7 @@ struct BedsideLampView: View {
 
             Spacer(minLength: 4)
 
-            if toast.restore != nil || toast.deltaUndo != nil {
+            if toast.restore != nil {
                 Button(L10n.t("撤销", "Undo")) {
                     TactileEngine.shared.beadClick()
                     rekindleFromEmber()
@@ -1572,7 +1571,7 @@ struct BedsideLampView: View {
         }
         .task(id: toast.id) {
             UIAccessibility.post(notification: .announcement, argument: toast.text)
-            let wait: Double = UIAccessibility.isVoiceOverRunning ? 15 : (toast.failed ? 6 : ((toast.restore == nil && toast.deltaUndo == nil) ? 2.5 : 5))
+            let wait: Double = UIAccessibility.isVoiceOverRunning ? 15 : (toast.failed ? 6 : (toast.restore == nil ? 2.5 : 5))
             do {
                 try await Task.sleep(for: .seconds(wait))
             } catch {
@@ -1810,7 +1809,7 @@ struct BedsideLampView: View {
                     rekindleFromEmber()
                     withAnimation(.snappy) {
                         quickCareMode = nil
-                        j.start(LogType.sleep, openFocus: false)
+                        j.start(LogType.sleep)
                     }
                 }
 
@@ -1824,7 +1823,7 @@ struct BedsideLampView: View {
                     rekindleFromEmber()
                     withAnimation(.snappy) {
                         quickCareMode = nil
-                        j.start(LogType.nurse, side: suggestedSide, openFocus: false)
+                        j.start(LogType.nurse, side: suggestedSide)
                     }
                 }
             }
@@ -2119,5 +2118,60 @@ private final class LampTiltObserver {
         guard isRunning else { return }
         isRunning = false
         manager.stopDeviceMotionUpdates()
+    }
+}
+
+
+// MARK: - Self-contained Bedside Lamp helpers (keeps Build 417 Theme.swift untouched)
+
+private enum SmartBottleVolumes {
+    static func suggestions(lastMl: Int?) -> [Int] {
+        guard let last = lastMl, last >= 30 else { return [60, 90, 120] }
+        let rounded = max(30, min(240, Int((Double(last) / 10.0).rounded()) * 10))
+        return [max(30, rounded - 20), rounded, min(260, rounded + 20)]
+    }
+}
+
+@MainActor
+private final class ScreenAwakeCoordinator {
+    static let shared = ScreenAwakeCoordinator()
+    private var owners: Set<String> = []
+    private var savedBrightness: CGFloat?
+    func setWake(active: Bool, owner: String) {
+        if active { owners.insert(owner) } else { owners.remove(owner) }
+        UIApplication.shared.isIdleTimerDisabled = !owners.isEmpty
+    }
+    func applyScreenDimmer(canAdjust: Bool, target: (Double) -> Double) {
+        guard canAdjust, let screen = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first?.screen else { return }
+        if savedBrightness == nil { savedBrightness = screen.brightness }
+        if let base = savedBrightness { screen.brightness = CGFloat(target(Double(base))) }
+    }
+    func restoreBrightnessIfAllowed(canAdjust: Bool) {
+        guard canAdjust, let base = savedBrightness,
+              let screen = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first?.screen else {
+            savedBrightness = nil; return
+        }
+        screen.brightness = base
+        savedBrightness = nil
+    }
+}
+
+enum LayoutSpec {
+    static let hitMin: CGFloat = 44
+}
+
+extension View {
+    func hitTarget(_ minSize: CGFloat = 44) -> some View {
+        frame(minWidth: minSize, minHeight: minSize).contentShape(Rectangle())
+    }
+    func pillHitTarget(_ minHeight: CGFloat = 44) -> some View {
+        frame(minHeight: minHeight).contentShape(Rectangle())
+    }
+}
+
+
+extension Typeface {
+    static func label(_ size: CGFloat, relativeTo style: Font.TextStyle = .caption, weight: Font.Weight = .semibold) -> Font {
+        .system(size: max(12, size), weight: weight, design: .rounded)
     }
 }

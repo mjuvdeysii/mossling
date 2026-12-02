@@ -19,31 +19,6 @@ import SwiftUI
     var frame: CGRect = .zero
     /// Where the colour fell, as a fraction of the picture.
     var impact = CGPoint(x: 0.45, y: 0.5)
-
-    /// Triggers a watercolor wash transition between 3D soft-vinyl and 2D cut-paper styles from an arbitrary screen anchor.
-    @MainActor
-    func toggleArtStyle(from anchorFrame: CGRect, impact: CGPoint = CGPoint(x: 0.5, y: 0.5), app: AppModel, reduce: Bool) {
-        let target: ArtStyle = app.artStyle == .vinyl ? .flat : .vinyl
-        transition(to: target, from: anchorFrame, impact: impact, app: app, reduce: reduce)
-    }
-
-    @MainActor
-    func transition(to target: ArtStyle, from anchorFrame: CGRect, impact: CGPoint = CGPoint(x: 0.5, y: 0.5), app: AppModel, reduce: Bool) {
-        guard phase == .idle else { return }
-        frame = anchorFrame
-        self.impact = impact
-        if reduce {
-            app.artStyle = target
-            return
-        }
-        phase = target == .flat ? .wash(start: Date()) : .bloom(start: Date())
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Int(Wash.covered * 1000) + 20))
-            app.artStyle = target
-            try? await Task.sleep(for: .milliseconds(Int((Wash.length - Wash.covered) * 1000)))
-            self.phase = .idle
-        }
-    }
 }
 
 /// The story page's title picture, as the door.
@@ -91,9 +66,6 @@ struct StyleDoor<Content: View>: View {
                 return new >= Self.crackAt ? .impact(flexibility: .soft, intensity: min(1, 0.4 + Double(new - Self.crackAt) * 0.1)) : nil
             }
             .sensoryFeedback(.selection, trigger: ticks)
-            .accessibilityAction(named: flat ? L10n.t("切换回 3D 软陶画风", "Switch to 3D Clay style") : L10n.t("切换为 2D 水彩画风", "Switch to 2D Watercolor style")) {
-                StyleShift.shared.toggleArtStyle(from: frame, app: app, reduce: reduce)
-            }
     }
 
     private func tapped(at loc: CGPoint) {
@@ -115,7 +87,17 @@ struct StyleDoor<Content: View>: View {
     }
 
     private func run() {
-        StyleShift.shared.transition(to: .flat, from: frame, impact: impact, app: app, reduce: reduce)
+        StyleShift.shared.frame = frame
+        StyleShift.shared.impact = impact
+        if reduce { app.artStyle = .flat; return }
+        StyleShift.shared.phase = .wash(start: Date())
+        // the world changes under the wash once it covers the screen
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(Wash.covered * 1000) + 20))
+            app.artStyle = .flat
+            try? await Task.sleep(for: .milliseconds(Int((Wash.length - Wash.covered) * 1000)))
+            StyleShift.shared.phase = .idle
+        }
     }
 
     private func moved() {
@@ -132,7 +114,16 @@ struct StyleDoor<Content: View>: View {
     private func reset() { held = nil; withAnimation(.easeOut(duration: 0.25)) { progress = 0 } }
 
     private func bloom() {
-        StyleShift.shared.transition(to: .vinyl, from: frame, impact: CGPoint(x: 0.5, y: 0.55), app: app, reduce: reduce)
+        StyleShift.shared.frame = frame
+        StyleShift.shared.impact = CGPoint(x: 0.5, y: 0.55)
+        if reduce { app.artStyle = .vinyl; return }
+        StyleShift.shared.phase = .bloom(start: Date())
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(Wash.covered * 1000) + 20))
+            app.artStyle = .vinyl
+            try? await Task.sleep(for: .milliseconds(Int((Wash.length - Wash.covered) * 1000)))
+            StyleShift.shared.phase = .idle
+        }
     }
 }
 
@@ -218,7 +209,6 @@ struct Wash: View {
     let light: Bool
     /// A fixed moment to draw (for still pictures of it); nil runs it in time.
     var at: Double? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduce
     /// When the wash has covered the screen (the world changes then), and the whole length of it.
     static let covered: Double = 0.62
     static let length: Double = 1.55
@@ -226,7 +216,7 @@ struct Wash: View {
     private static let paper = Color(hex: 0xF7F0E3)
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: at != nil || reduce || Perf.still)) { tl in
+        TimelineView(.animation) { tl in
             let t = at ?? tl.date.timeIntervalSince(start)
             Canvas { ctx, size in draw(&ctx, size, t) }
         }
@@ -367,7 +357,7 @@ private struct StoryKnock: ViewModifier {
             })
             .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: hops)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.t("Moss 和 Otto", "Moss and Otto"))
-            .accessibilityAction(named: L10n.t("他们的故事", "Their story")) { open() }
+            .accessibilityLabel("Moss 和 Otto")
+            .accessibilityAction(named: "他们的故事") { open() }
     }
 }

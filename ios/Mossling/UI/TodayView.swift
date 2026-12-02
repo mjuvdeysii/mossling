@@ -1,684 +1,220 @@
 import SwiftUI
 import TipKit
 
-/// Automatic 3-stage developmental home focus across 0–36 months (zero settings toggles):
-/// - `0–5m` (`infant`): sensory play & gentle care sanctuary first;
-/// - `6–17m` (`solidsExplorer`): First Foods Atlas elevated to the lead discovery slot;
-/// - `18–36m` (`toddlerKeepsake`): 1-tap voice & Firsts keepsake strip surfaced directly on Explore.
-enum TodayAgeStage: String, Equatable, Sendable {
-    case infant
-    case solidsExplorer
-    case toddlerKeepsake
-
-    static func of(month: Int) -> TodayAgeStage {
-        switch month {
-        case ..<6: return .infant
-        case 6..<18: return .solidsExplorer
-        default: return .toddlerKeepsake
-        }
-    }
-}
-
-/// Pure Moss Exploration Home (`摸索 / Explore`):
-/// Holds strictly what helps parent and child explore together right now:
-/// 1) Serene compact `ExploreGreetingStrip` (with cross-tab switch to `留念` Journey when desired),
-/// 2) `TodayPlayCard` (Play together today with live 3D soft-vinyl × 2D watercolor stage + 4 weekly plays),
-/// 3) Two-card `SensoryDiscoveryDock` (Sensory Toybox + First Foods Atlas).
-/// Sleep/feeds/lamp/rhythm live on `台灯 (Lamp)`, keepsakes/month guide/growth/due checkups live on `留念 (Keepsakes)`.
+/// The home holds only what is needed every day, in that order: who the child is now (the month card — tapping it
+/// opens the month's own page, where everything read once lives: its points, its parts, all its plays, the topics,
+/// and the way to other months); what is due this month, only while something is; what is happening now, from the
+/// records; and 今天一起玩, the everyday reason to open the app. It reads in about one screen.
 struct TodayView: View {
     @Environment(AppModel.self) private var app
-    @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(JournalStore.self) private var j
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
     @Environment(\.night) private var night
-    @Environment(\.dynamicTypeSize) private var type
     @Binding var path: NavigationPath
     @State private var askBirth = false
     @State private var arranging = false
-    @State private var foods = FoodAtlasStore.shared
+    @State private var showingBedsideLamp = false
     private let shelfTip = ShelfTip()
+    private let recordsTip = RecordsTip()
 
     var body: some View {
         let baby = app.babyMonth ?? 0
-        let stage = TodayAgeStage.of(month: baby)
-        let dark = lamp || scheme == .dark
-        let careWatch = app.journal ? CareWatchSummary.recent24h(in: j.logs) : nil
-
         ScrollView {
-            VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
+            VStack(alignment: .leading, spacing: 14) {
                 if app.age == nil {
-                    Button { if app.mayKeep() { askBirth = true } } label: { Label(L10n.t("填写出生日期，从宝宝这个月开始", "Add baby's birthday to begin"), systemImage: "calendar.badge.plus").frame(maxWidth: .infinity) }
+                    Button { if app.mayKeep() { askBirth = true } } label: { Label("填写出生日期，从宝宝这个月开始", systemImage: "calendar.badge.plus").frame(maxWidth: .infinity) }
                         .buttonStyle(.vinyl(Palette.accentFill, prominent: true, large: true))
                 }
-                ExploreGreetingStrip(month: baby, baby: baby, isNight: night || lamp) {
-                    TactileEngine.shared.beadClick()
-                    router?.openKeepsakes(.month(baby))
-                }
-                if let careWatch, app.careModeActive || careWatch.hasFever || careWatch.latestMed != nil {
-                    careSanctuaryCard(watch: careWatch, dark: dark)
+                // a feed or a sleep being timed is what matters most while it runs: it leads the page
+                let running = !j.timers.isEmpty || night
+                if running && app.journal && app.age != nil { NowCard(month: baby) }
+                MonthCard(month: baby, baby: baby) { path.append(Route.month(baby)) }
+                if app.age != nil { DueCard(month: baby) }
+                if !running && app.journal && app.age != nil { NowCard(month: baby) }
+                if app.age != nil {
+                    TipView(recordsTip) { action in
+                        if action.id == "on" && app.mayKeep() { withAnimation(.snappy) { app.journal = true }; recordsTip.invalidate(reason: .actionPerformed) }
+                    }
                 }
                 if app.age != nil { TipView(shelfTip) }
-                TodayPlayCard(
-                    month: baby,
-                    story: { router?.openStudio(.story) },
-                    arrange: { guard app.mayKeep() else { return }; arranging = true }
-                )
-                if stage == .toddlerKeepsake {
-                    toddlerKeepsakeStrip(dark: dark)
-                }
-                sensoryDiscoveryDock(stage: stage, dark: dark)
-                LampCardSpotlightCard(card: LampCardCatalog.spotlight(forMonth: baby, day: app.today), dark: dark)
+                // before the birth date is known too: the same 今天一起玩, from the first month's plays (the week is
+                // chosen anew for the child's month once the date is given)
+                TodayPlayCard(month: baby, story: { path.append(Route.story) }) { arranging = true }
                 if baby >= 36 { StoryGoesOn(primary: app.companion) }
             }
-            .padding(.top, 8)
-            .padding(.horizontal, LayoutSpec.pageH)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 32)
         }
-        .scrollBounceBehavior(.basedOnSize)
         .calmWhileScrolling()
         .pageBackground(tone: Crayon.sunflower)
-        .navigationTitle(app.nickname.isEmpty ? L10n.t("摸索", "Explore") : app.nickname)
-        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: app.journal, initial: true) { _, on in RecordsTip.recordsOff = !on }
+        .navigationTitle(app.nickname.isEmpty ? L10n.appName : app.nickname)
         .navigationSubtitle(app.age == nil ? "\(app.today.md) \(app.today.weekday)" : "")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: ExploreRoute.search) { Image(systemName: "magnifyingglass") }
-                    .accessibilityLabel(L10n.t("搜索", "Search"))
-            }
-        }
-        .sheet(isPresented: $askBirth) { BirthSheet().lampPresented() }
-        .sheet(isPresented: $arranging) { ShelfEditor().lampPresented() }
-    }
-
-    @ViewBuilder
-    private func careSanctuaryCard(watch: CareWatchSummary, dark: Bool) -> some View {
-        let alertColor: Color = watch.hasFever ? Palette.danger : Crayon.teal
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                IconTile(symbol: watch.hasFever ? "thermometer.high" : "cross.case.fill", color: alertColor, size: 28, round: true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(watch.hasFever ? L10n.t("24h 体温与照护看护", "24h Fever & Care Watch") : L10n.t("柔和照护模式", "Care Sanctuary Mode"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                    Text(L10n.t("近期有体温或用药记录，随时单手补记", "Recent fever or medicine logged — quick 1-tap follow-up"))
-                        .font(.caption2)
-                        .foregroundStyle(Palette.secondaryText)
-                }
-                Spacer(minLength: 4)
-                if app.careModeActive {
-                    Button(L10n.t("收起", "Done")) {
-                        TactileEngine.shared.beadClick()
-                        withAnimation(.snappy) { app.careModeActive = false }
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Crayon.ink(Crayon.teal))
-                    .pillHitTarget()
-                    .buttonStyle(.plain)
-                }
-            }
-
-            if let temp = watch.latestTemp {
-                HStack(spacing: 6) {
-                    Circle().fill(watch.hasFever ? Palette.danger : Crayon.tangerine).frame(width: 7, height: 7)
-                    Text(L10n.t("体温 \(hm(temp.startDate)) · \(temp.summary)", "Temp \(hm(temp.startDate)) · \(temp.summary)"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(watch.hasFever ? Palette.danger : .primary)
-                }
-            }
-            if let med = watch.latestMed {
-                let medText = med.summary.isEmpty ? LogType.name(LogType.medicine) : med.summary
-                HStack(spacing: 6) {
-                    Circle().fill(Crayon.teal).frame(width: 7, height: 7)
-                    Text(L10n.t("用药 \(hm(med.startDate)) · \(medText)", "Med \(hm(med.startDate)) · \(medText)"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary)
-                }
-            }
-
-            WrapLayout(spacing: 8) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.beadClick()
-                    router?.openLamp(nil)
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(110))
-                        j.ask = LogType.temp
-                    }
+                    showingBedsideLamp = true
                 } label: {
-                    Label(L10n.t("记体温", "Log Temp"), systemImage: LogType.symbol(LogType.temp))
-                        .dsPill(.tinted(watch.hasFever ? Crayon.cherry : Crayon.tangerine), height: 34)
+                    Image(systemName: "lamp.desk.fill")
                 }
-                .buttonStyle(.toy)
+                .accessibilityLabel(L10n.t("Otto 床头夜灯", "Otto Bedside Lamp"))
 
-                Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.beadClick()
-                    router?.openLamp(nil)
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(110))
-                        j.ask = LogType.medicine
-                    }
-                } label: {
-                    Label(L10n.t("记用药", "Log Med"), systemImage: LogType.symbol(LogType.medicine))
-                        .dsPill(.tinted(Crayon.teal), height: 34)
-                }
-                .buttonStyle(.toy)
+                NavigationLink(value: Route.search) { Image(systemName: "magnifyingglass") }.accessibilityLabel(L10n.t("搜索", "Search"))
             }
         }
-        .padding(LayoutSpec.cardPad)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .printCard(radius: Radius.card, fill: alertColor.opacity(dark ? 0.16 : 0.08))
-    }
-
-    @ViewBuilder
-    private func toddlerKeepsakeStrip(dark: Bool) -> some View {
-        Button {
-            TactileEngine.shared.beadClick()
-            router?.openKeepsakes(.firsts)
-        } label: {
-            HStack(spacing: 12) {
-                IconTile(symbol: "waveform.and.mic", color: Crayon.tangerine, size: 36, round: true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("记一句童言或第一次", "Capture a Quote or First"))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(L10n.t("1 秒录声音或贴照片，自动收入月度成长册", "1-tap local voice or photo keepsake into this month's storybook"))
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin, alignment: .leading)
-            .printCard(radius: Radius.card)
-        }
-        .buttonStyle(.toy)
-        .accessibilityLabel(L10n.t("记一句童言或第一次，前往成长记录声音或照片", "Capture a quote or first in Growth"))
-    }
-
-    @ViewBuilder
-    private func sensoryDiscoveryDock(stage: TodayAgeStage, dark: Bool) -> some View {
-        let cols = type.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
-        let foodsTasted = foods.tastedCount
-        let toyTodayCount = ToyboxUsage.todayCount(on: app.today)
-
-        let toyboxLink = NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
-            discoveryTile(
-                color: Crayon.teal,
-                title: L10n.t("感官玩具盒", "Toybox"),
-                subtitle: toyTodayCount > 0
-                    ? L10n.t("今日玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
-                    : L10n.t("5 种感官玩具", "5 sensory toys"),
-                dark: dark
-            ) {
-                MiniXylophoneArt(dark: dark)
-                    .scaleEffect(0.76)
-                    .frame(width: 40, height: 34)
-            }
-        }
-        .buttonStyle(.toy)
-
-        let foodAtlasLink = NavigationLink(value: ExploreRoute.foodAtlas) {
-            discoveryTile(
-                color: Crayon.leaf,
-                title: L10n.t("百味食盒", "First Foods"),
-                subtitle: foodsTasted > 0
-                    ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count)", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
-                    : L10n.t("60 种辅食图鉴", "60 foods atlas"),
-                dark: dark
-            ) {
-                MiniFoodsWreathCanvas(foods: foods, dark: dark)
-                    .scaleEffect(0.76)
-                    .frame(width: 38, height: 38)
-            }
-        }
-        .buttonStyle(.toy)
-
-        LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-            if stage == .solidsExplorer {
-                foodAtlasLink
-                toyboxLink
-            } else {
-                toyboxLink
-                foodAtlasLink
-            }
-        }
-    }
-
-    private func discoveryTile<Art: View>(
-        color: Color,
-        title: String,
-        subtitle: String,
-        dark: Bool,
-        @ViewBuilder art: () -> Art
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(color.opacity(dark ? 0.22 : 0.12))
-                    art()
-                }
-                .frame(width: 44, height: 44)
-
-                Spacer(minLength: 4)
-
-                Image(systemName: "chevron.right")
-                    .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.subheadline.weight(.bold))
-                    .tracking(LayoutSpec.titleTracking)
-                    .foregroundStyle(.primary)
-                    .lineLimit(type.isAccessibilitySize ? nil : 2)
-                    .minimumScaleFactor(type.isAccessibilitySize ? 1.0 : 0.88)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(type.isAccessibilitySize ? nil : 2)
-                    .minimumScaleFactor(type.isAccessibilitySize ? 1.0 : 0.88)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-        .background(
-            LinearGradient(
-                colors: [color.opacity(dark ? 0.20 : 0.14), color.opacity(dark ? 0.05 : 0.04)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .printCard(radius: Radius.card)
-    }
-}
-
-/// Pure 24h circadian geometry helper for the Home Atelier Rhythm Dial preview.
-enum AtelierDockMetrics {
-    struct RhythmSlice: Equatable, Sendable {
-        let startFrac: Double
-        let endFrac: Double
-    }
-
-    static func sleepSlices(in logs: [LogEntry], on day: Day) -> [RhythmSlice] {
-        let dayStart = day.date.timeIntervalSince1970 * 1000
-        let dayEnd = day.plus(days: 1).date.timeIntervalSince1970 * 1000
-        let dayLen = max(1.0, dayEnd - dayStart)
-        return logs
-            .filter { $0.type == LogType.sleep && $0.end != nil }
-            .compactMap { entry -> RhythmSlice? in
-                let end = entry.end ?? entry.start
-                let clippedStart = max(dayStart, entry.start)
-                let clippedEnd = min(dayEnd, end)
-                guard clippedEnd > clippedStart else { return nil }
-                let s = min(1.0, max(0.0, (clippedStart - dayStart) / dayLen))
-                let e = min(1.0, max(0.0, (clippedEnd - dayStart) / dayLen))
-                guard e > s else { return nil }
-                return RhythmSlice(startFrac: s, endFrac: e)
-            }
-            .sorted { $0.startFrac < $1.startFrac }
-    }
-
-    static func feedFractions(in logs: [LogEntry], on day: Day) -> [Double] {
-        let dayStart = day.date.timeIntervalSince1970 * 1000
-        let dayEnd = day.plus(days: 1).date.timeIntervalSince1970 * 1000
-        let dayLen = max(1.0, dayEnd - dayStart)
-        return logs
-            .feeds()
-            .filter { $0.start >= dayStart && $0.start < dayEnd }
-            .map { min(1.0, max(0.0, ($0.start - dayStart) / dayLen)) }
-            .sorted()
-    }
-}
-
-/// Compact greeting strip at the top of `Explore` linking cleanly across tabs to `留念 (Keepsakes)` without cloning `MonthView` on Tab 0.
-struct ExploreGreetingStrip: View {
-    @Environment(AppModel.self) private var app
-    @Environment(JournalStore.self) private var j
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
-    @Environment(\.dynamicTypeSize) private var type
-    let month: Int
-    let baby: Int
-    let isNight: Bool
-    let openKeepsakes: () -> Void
-
-    private var foods: FoodAtlasStore { FoodAtlasStore.shared }
-    private var stickerVersion: FoodStickerVersion { FoodStickerVersion.shared }
-
-    private func todayTastedFoods() -> [FoodItem] {
-        let todayEpoch = app.today.epochDay
-        return FoodItem.catalog.filter { item in
-            foods.record(for: item.id)?.firstTastedEpochDay == todayEpoch
-        }
-    }
-
-    var body: some View {
-        let dark = lamp || scheme == .dark
-        let land = Land.of(month)
-        let mo = app.content.month(month)
-        let _ = stickerVersion.tick
-        let todayFoods = !isNight ? Array(todayTastedFoods().prefix(2)) : []
-        let hasPlayToday = !isNight && j.logs(on: app.today).contains(where: { $0.type == LogType.play })
-
-        Button(action: openKeepsakes) {
-            let layout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: LayoutSpec.iconTextGap))
-            layout {
-                MonthPostcardArt(
-                    month: month,
-                    festive: month == baby && !app.isPreEDD && app.age?.days == 0 && app.age != nil,
-                    night: isNight,
-                    width: type.isAccessibilitySize ? 58 : 48
-                )
-
-                VStack(alignment: .leading, spacing: 5) {
-                    FlowRow(spacing: 6, lineSpacing: 4) {
-                        Label(land.name, systemImage: land.symbol)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(dark ? land.crayon : Crayon.ink(land.crayon))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(land.crayon.opacity(dark ? 0.22 : 0.16)))
-                            .fixedSize(horizontal: true, vertical: false)
-
-                        if app.age != nil {
-                            Text(app.displayAgeText(includeActualWhenCorrected: true))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .monospacedDigit()
-                                .fixedSize(horizontal: false, vertical: true)
-                        } else {
-                            Text(L10n.t("0–3 岁旅程", "0–3y Journey"))
-                                .font(.footnote)
-                                .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(1)
-                        }
-
-                        if !todayFoods.isEmpty || hasPlayToday {
-                            HStack(spacing: -4) {
-                                ForEach(todayFoods) { food in
-                                    FoodEmblemArt(food: food, size: 15)
-                                        .frame(width: 17, height: 17)
-                                        .background(Circle().fill(dark ? Palette.lampCard : .white))
-                                        .overlay(Circle().strokeBorder(food.category.color.opacity(0.45), lineWidth: 0.8))
-                                }
-                                if hasPlayToday {
-                                    GoldBead(size: 10)
-                                        .frame(width: 17, height: 17)
-                                        .background(Circle().fill(dark ? Palette.lampCard : .white))
-                                        .overlay(Circle().strokeBorder(Palette.amber.opacity(0.45), lineWidth: 0.8))
-                                }
-                            }
-                            .accessibilityHidden(true)
-                        }
-                    }
-
-                    Text(mo.title)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if !type.isAccessibilitySize {
-                    Spacer(minLength: 4)
-                }
-
-                HStack(spacing: 3) {
-                    Text(L10n.t("旅程", "Journey"))
-                    Image(systemName: "chevron.right")
-                        .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
-                }
-                .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 10)
-            }
-            .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, 14)
-            .background(
-                LinearGradient(
-                    colors: [land.crayon.opacity(dark ? 0.14 : 0.10), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .printCard(radius: Radius.card)
-        }
-        .buttonStyle(.toy)
-        .accessibilityLabel(L10n.t("当前月龄第 \(month) 站，\(mo.title)，前往留念查看月龄指南与成长足迹", "Station \(month), \(mo.title), switch to Keepsakes tab"))
-    }
-}
-
-struct MiniRhythmDialCanvas: View {
-    let sleepSlices: [AtelierDockMetrics.RhythmSlice]
-    let feedFractions: [Double]
-    let dark: Bool
-
-    var body: some View {
-        ZStack {
-            Canvas(rendersAsynchronously: false) { ctx, size in
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let r = min(size.width, size.height) / 2 - 4
-                let track = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
-                ctx.stroke(track, with: .color(Crayon.lilac.opacity(dark ? 0.24 : 0.20)), lineWidth: 5)
-
-                let arcs: [AtelierDockMetrics.RhythmSlice] = sleepSlices.isEmpty
-                    ? [
-                        .init(startFrac: 0.0, endFrac: 0.27),
-                        .init(startFrac: 0.54, endFrac: 0.61),
-                        .init(startFrac: 0.85, endFrac: 1.0)
-                    ]
-                    : sleepSlices
-                let arcOpacity: Double = sleepSlices.isEmpty ? 0.34 : 0.92
-                for s in arcs {
-                    var p = Path()
-                    p.addArc(
-                        center: center,
-                        radius: r,
-                        startAngle: .degrees(-90 + s.startFrac * 360),
-                        endAngle: .degrees(-90 + s.endFrac * 360),
-                        clockwise: false
-                    )
-                    ctx.stroke(p, with: .color(Crayon.lilac.opacity(arcOpacity)), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                }
-
-                // Cardinal hour ticks (00, 06, 12, 18)
-                for q in 0..<4 {
-                    let a = CGFloat(q) * .pi / 2 - .pi / 2
-                    let pt = CGPoint(x: center.x + cos(a) * (r - 6), y: center.y + sin(a) * (r - 6))
-                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 1, y: pt.y - 1, width: 2, height: 2)), with: .color(Palette.secondaryText.opacity(0.45)))
-                }
-
-                // Feed event pips along inner track
-                for f in feedFractions {
-                    let a = CGFloat(f * 2 * .pi - .pi / 2)
-                    let pt = CGPoint(x: center.x + cos(a) * (r - 6.5), y: center.y + sin(a) * (r - 6.5))
-                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 2.3, y: pt.y - 2.3, width: 4.6, height: 4.6)), with: .color(Crayon.pink))
-                }
-            }
-            Text("24h")
-                .font(Typeface.numerals(11, relativeTo: .caption2, weight: .bold))
-                .foregroundStyle(Palette.secondaryText)
-        }
-        .frame(width: 48, height: 48)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct MiniFoodsWreathCanvas: View {
-    let foods: FoodAtlasStore
-    let dark: Bool
-
-    var body: some View {
-        let count = foods.tastedCount
-        ZStack {
-            Canvas(rendersAsynchronously: false) { ctx, size in
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let r = min(size.width, size.height) / 2 - 4
-                let cats = FoodCategory.allCases
-                let span = 360.0 / Double(cats.count)
-                let gap = 10.0
-                for (i, cat) in cats.enumerated() {
-                    let startDeg = -90.0 + Double(i) * span + gap / 2
-                    let fullEnd = -90.0 + Double(i + 1) * span - gap / 2
-                    var bg = Path()
-                    bg.addArc(center: center, radius: r, startAngle: .degrees(startDeg), endAngle: .degrees(fullEnd), clockwise: false)
-                    ctx.stroke(bg, with: .color(cat.color.opacity(dark ? 0.24 : 0.22)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-
-                    let done = foods.tastedCount(in: cat)
-                    let total = max(1, foods.totalCount(in: cat))
-                    if done > 0 {
-                        let frac = min(1.0, Double(done) / Double(total))
-                        let activeEnd = startDeg + (fullEnd - startDeg) * frac
-                        var fg = Path()
-                        fg.addArc(center: center, radius: r, startAngle: .degrees(startDeg), endAngle: .degrees(activeEnd), clockwise: false)
-                        ctx.stroke(fg, with: .color(cat.color), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-                    }
-                }
-            }
-            Text("\(count)")
-                .font(Typeface.numerals(13, relativeTo: .caption, weight: .bold))
-                .foregroundStyle(.primary)
-        }
-        .frame(width: 48, height: 48)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct MiniXylophoneArt: View {
-    let dark: Bool
-
-    var body: some View {
-        Canvas(rendersAsynchronously: false) { ctx, size in
-            let w = size.width, h = size.height
-            // Birch side rails
-            let leftRail = Path(roundedRect: CGRect(x: 9, y: 4, width: 3.5, height: h - 8), cornerRadius: 1.5)
-            let rightRail = Path(roundedRect: CGRect(x: w - 12.5, y: 4, width: 3.5, height: h - 8), cornerRadius: 1.5)
-            let birch = Color(hex: dark ? 0xC69C6D : 0xD6AC7A)
-            ctx.fill(leftRail, with: .color(birch))
-            ctx.fill(rightRail, with: .color(birch))
-
-            let colors: [Color] = [Crayon.pink, Crayon.lilac, Crayon.sky, Crayon.teal, Crayon.sunflower]
-            let barH: CGFloat = 5.4
-            let spacing: CGFloat = 2.0
-            let totalH = CGFloat(colors.count) * barH + CGFloat(colors.count - 1) * spacing
-            let startY = (h - totalH) / 2
-            for (idx, c) in colors.enumerated() {
-                let inset = CGFloat(colors.count - 1 - idx) * 2.1
-                let rect = CGRect(x: 4 + inset, y: startY + CGFloat(idx) * (barH + spacing), width: w - 8 - inset * 2, height: barH)
-                ctx.fill(Path(roundedRect: rect, cornerRadius: barH / 2), with: .color(c))
-                // Tiny brass rivets
-                let rivetColor = Palette.beadLight
-                ctx.fill(Path(ellipseIn: CGRect(x: rect.minX + 4, y: rect.midY - 0.9, width: 1.8, height: 1.8)), with: .color(rivetColor))
-                ctx.fill(Path(ellipseIn: CGRect(x: rect.maxX - 5.8, y: rect.midY - 0.9, width: 1.8, height: 1.8)), with: .color(rivetColor))
-            }
-        }
-        .frame(width: 52, height: 42)
-        .accessibilityHidden(true)
+        .fullScreenCover(isPresented: $showingBedsideLamp) { BedsideLampView() }
+        .sheet(isPresented: $askBirth) { BirthSheet() }
+        .sheet(isPresented: $arranging) { ShelfEditor() }
     }
 }
 
 /// What is due this month and not yet done — vaccines and check-ups — as one line that opens them; shown only while
 /// something is left, so the home is quiet when nothing is.
-struct DueCard: View {
+private struct DueCard: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var lamp
-    @Environment(\.dynamicTypeSize) private var type
     let month: Int
     var body: some View {
-        let dark = lamp || scheme == .dark
-        let region = app.healthRegion
         let mo = app.content.month(month)
-        let regItems = region == .cn ? [] : HealthRegion.schedule(for: region, month: month)
-        let total = region == .cn ? (mo.vaccines.count + mo.checkups.count) : regItems.count
-        let done = region == .cn
-            ? (mo.vaccines.indices.filter { app.ticked(month, TickKind.vaccine, "\($0)") }.count
-                + mo.checkups.indices.filter { app.ticked(month, TickKind.checkup, "\($0)") }.count)
-            : regItems.filter { item in
-                let kind = item.kind == "vaccine" ? TickKind.vaccine : TickKind.checkup
-                return app.ticked(month, kind, "reg-\(region.rawValue)-\(item.id)")
-            }.count
-        let earlier = region == .cn ? app.duePending(before: month).count : 0
-        let dotsCount = max(1, min(total, 8))
+        let total = mo.vaccines.count + mo.checkups.count
+        let done = app.count(month, TickKind.vaccine) + app.count(month, TickKind.checkup)
+        let earlier = app.duePending(before: month).count
         if total > done || earlier > 0 {
-            NavigationLink(value: KeepsakesRoute.care(month)) {
+            NavigationLink(value: Route.care(month)) {
                 HStack(spacing: 12) {
                     IconTile(symbol: "syringe.fill", color: Crayon.pink, size: 34)
-                    VStack(alignment: .leading, spacing: 5) {
-                        if type.isAccessibilitySize {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(L10n.t("本月接种与儿保", "Vaccines & Check-ups"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if earlier > 0 {
-                                    dueBadge(earlier, dark: dark)
-                                }
-                            }
-                        } else {
-                            HStack(spacing: 6) {
-                                Text(L10n.t("本月接种与儿保", "Vaccines & Check-ups"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(1)
-                                Spacer(minLength: 4)
-                                if earlier > 0 {
-                                    dueBadge(earlier, dark: dark)
-                                }
-                            }
-                        }
-
-                        HStack(spacing: 6) {
-                            HStack(spacing: 4) {
-                                ForEach(0..<dotsCount, id: \.self) { idx in
-                                    Circle()
-                                        .fill(idx < done ? Crayon.pink : Color.clear)
-                                        .overlay(
-                                            Circle().strokeBorder(Crayon.pink.opacity(idx < done ? 0 : 0.45), lineWidth: 1.2)
-                                        )
-                                        .frame(width: 7, height: 7)
-                                }
-                            }
-                            Text("\(done) / \(total)")
-                                .font(.caption2.weight(.bold))
-                                .monospacedDigit()
-                                .foregroundStyle(Palette.secondaryText)
-                        }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("这个月的接种与儿保").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        Text("中国大陆程序").font(.caption2).foregroundStyle(Palette.secondaryText)
+                        Text("本月 \(done) / \(total)" + (earlier > 0 ? " · 另有 \(earlier) 项之前没勾" : "")).font(.caption).foregroundStyle(Palette.secondaryText).monospacedDigit()
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
                 }
-                .padding(12)
-                .printCard(radius: Radius.card)
+                .padding(12).printCard(radius: Radius.card)
             }
             .buttonStyle(.toy)
         }
     }
+}
 
-    @ViewBuilder
-    private func dueBadge(_ earlier: Int, dark: Bool) -> some View {
-        Text(L10n.t("待补 \(earlier)", "+\(earlier) due"))
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(dark ? Palette.amber : Crayon.ink(Crayon.tangerine))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(Capsule().fill(Crayon.tangerine.opacity(dark ? 0.22 : 0.16)))
+/// Now: what the baby is doing, from the parent's own records, and what that means for play — the one place where
+/// the care log and the picture book meet. Asleep: the companions sleep too, and one tap says the baby woke. Feeding:
+/// how long, and the timer. Awake: said in 今天一起玩's own header (醒了 40 分钟 · 一起玩), not in a card of its own.
+/// At night, the last feed, waking and nappy. Only facts from the records; no predictions. Hidden when there is
+/// nothing to say.
+private struct NowCard: View {
+    @Environment(AppModel.self) private var app
+    @Environment(JournalStore.self) private var j
+    @Environment(\.night) private var night
+    @Environment(\.lamp) private var lamp
+    let month: Int
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { tl in
+            let now = tl.date.timeIntervalSince1970 * 1000
+            if let sleep = j.timers.first(where: { $0.type == LogType.sleep }) {
+                // waking is recorded on the sleep's own page (one place to start and end a timer)
+                Button { j.focus = LogType.sleep } label: {
+                    card(tint: Crayon.lilac) {
+                        Duo(primary: app.companion, size: 44, mood: .sleep, night: true)
+                        words(sleep.pausedAt != nil ? timerState(LogType.sleep, side: nil, paused: true) : "宝宝在睡觉", "已经睡了 " + durationValue(sleep.total(now)) + " · 醒了点这里记下")
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.toy)
+            } else if let feed = j.timers.first(where: { $0.type == LogType.nurse }) {
+                Button { j.focus = LogType.nurse } label: {
+                    card(tint: Crayon.pink) {
+                        IconTile(symbol: LogType.symbol(LogType.nurse), color: Crayon.pink, size: 40)
+                        words(feed.pausedAt != nil ? timerState(LogType.nurse, side: feed.side, paused: true) : "正在亲喂" + (feed.side == "r" ? " · 右侧" : " · 左侧"), "已经 " + durationValue(feed.total(now)))
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                    }
+                }
+                .buttonStyle(.toy)
+            } else if night && !j.logs.isEmpty {
+                // at night, with nothing running: the three things asked at 2 a.m. — when the last feed was, when the
+                // baby last woke, the last nappy — each one tap from recording the next
+                HStack(spacing: 8) {
+                    fact(LogType.nurse, "care/nurse", tl.date)
+                    fact(LogType.sleep, "care/sleep", tl.date)
+                    fact(LogType.diaper, "log/diaper", tl.date)
+                }
+            }
+        }
+    }
+    @Environment(\.openURL) private var openURL
+    private func fact(_ type: String, _ link: String, _ now: Date) -> some View {
+        let f = LastLine.fact(type, in: j.logs)
+        let c = LogType.color(type)
+        return Button { if let u = URL(string: "mossling://" + link) { openURL(u) } } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    IconTile(symbol: LogType.symbol(type), color: c, size: 20, round: true)
+                    Text(f?.label ?? ("上次" + LogType.name(type))).font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                Text(f.map { ago($0.at, now: now) } ?? "—").font(Typeface.numerals(17, relativeTo: .headline, weight: .bold)).foregroundStyle(Crayon.ink(c))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .background(c.opacity(0.14)).printCard(radius: Radius.inner)
+        }
+        .buttonStyle(.toy)
+        .accessibilityHint("记下一次" + LogType.name(type))
+    }
+    private func words(_ a: String, _ b: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(a).font(.headline).foregroundStyle(.primary)
+            Text(b).font(.subheadline).foregroundStyle(Palette.secondaryText).lineLimit(2).multilineTextAlignment(.leading)
+        }
+    }
+    private func card<C: View>(tint: Color, @ViewBuilder _ c: () -> C) -> some View {
+        HStack(spacing: 12) { c() }
+            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            .background(tint.opacity(0.16)).printCard(radius: Radius.card)
+    }
+}
+
+/// The month: the child at this age on a small patch of sky, the month and its title, the way to the next. Tapping it
+/// opens the month's own page.
+private struct MonthCard: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.night) private var night
+    @Environment(\.dynamicTypeSize) private var type
+    let month: Int, baby: Int
+    let open: () -> Void
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 14) {
+                // the map in small: the child's hill and path, Moss on his stone (by night, home asleep)
+                MapVignette(month: month, baby: baby, festive: month == baby && app.age?.days == 0 && app.age != nil)
+                .frame(width: 104, height: 112)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .white.opacity(0)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(month == 0 ? "出生" : "\(month)").font(Typeface.numerals(38, relativeTo: .largeTitle, weight: .bold))
+                        if month > 0 { Text("个月").font(.subheadline.weight(.semibold)) }
+                        if month == baby, let d = app.age?.days, d > 0 { Text("\(d)").font(Typeface.numerals(19, relativeTo: .headline, weight: .bold)).padding(.leading, 2); Text("天").font(.subheadline.weight(.semibold)) }
+                        if month != baby { Text(month < baby ? "· 走过的一站" : "· 以后的一站").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText) }
+                    }
+                    Text(app.content.month(month).title).font(.subheadline).foregroundStyle(Palette.secondaryText).lineLimit(type.isAccessibilitySize ? nil : 2).multilineTextAlignment(.leading)
+                    // the way through this month to the next, and how many days are left
+                    if month == baby, let a = app.age, a.days + a.toNext > 0 {
+                        MonthProgress(days: a.days, toNext: a.toNext, next: month + 1).padding(.top, 2)
+                    }
+                }
+                .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+            }
+            .padding(10).padding(.trailing, 6)
+            .background(LinearGradient(colors: [Crayon.sunflower.opacity(night ? 0.06 : 0.12), Crayon.sky.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .printCard(radius: Radius.card)
+        }
+        .buttonStyle(.toy)
+        .accessibilityLabel("\(month == 0 ? "出生" : "\(month) 个月")，\(app.content.month(month).title)")
+        .accessibilityHint("打开这个月的全部内容")
     }
 }
 
@@ -759,11 +295,11 @@ struct Topics: View {
     var body: some View {
         let items = app.content.topics.enumerated().map { TopicItem(i: $0.offset, t: $0.element) }
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: L10n.t("专题", "Guides"), detail: L10n.t("照护参考", "Care Reference"))
+            SectionTitle(title: "专题", detail: "照护参考")
             // one card of rows: each title whole on its line, nothing wrapped mid-word, no row half filled
             Box {
                 ForEach(items) { x in
-                    NavigationLink(value: KeepsakesRoute.topic(x.t.id)) {
+                    NavigationLink(value: Route.topic(x.t.id)) {
                         BoxRow(symbol: topicMarks[x.i % topicMarks.count].0, color: topicMarks[x.i % topicMarks.count].1, title: x.t.title, last: x.i == items.count - 1, opens: true)
                     }
                     .buttonStyle(.plain)
@@ -780,21 +316,20 @@ private struct TopicItem: Identifiable { let i: Int; let t: Topic; var id: Strin
 /// last played — and under it the week's others (「这周还有」), each a tray and its gold beads for the times played
 /// this week (a count, never a score). The week turns by itself; 换一个 takes the next of the week for the rest of the
 /// day; 调整 changes the week. When the records say the baby is awake the header says so — 醒了 40 分钟 · 一起玩 — and
-/// while a sleep is being timed, 醒来后一起玩: facts from the records, no predictions. At night Otto's lamp throws a
-/// warm pool over the card cleanly without cluttering the artwork.
+/// while a sleep is being timed, 醒来后一起玩: facts from the records, no predictions. Moss and Otto sit on the card's
+/// top edge (not while the sleep card above already has them); at night Otto's lamp throws a warm pool over it.
 struct TodayPlayCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.night) private var night
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.lamp) private var envLamp
     @Environment(\.dynamicTypeSize) private var size
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(JournalStore.self) private var j
     let month: Int
-    var soundscapeActive: Bool = false
-    var openLamp: () -> Void = {}
-    var story: () -> Void = {}
+    /// Their story: nothing says there is more — tap the two on the card's edge and they hop; keep tapping and on the
+    /// third they take you into it.
+    let story: () -> Void
     let arrange: () -> Void
+    @State private var hops = 0
+    @State private var lamp = false
     private var flat: Bool { ArtStyle.current == .flat }
 
     var body: some View {
@@ -803,303 +338,189 @@ struct TodayPlayCard: View {
         let rest = week.filter { $0.code != today?.code }
         let asleep = j.timers.contains { $0.type == LogType.sleep }
         if let p = today {
-            VStack(alignment: .leading, spacing: LayoutSpec.sectionHeaderGap) {
-                HStack(alignment: .center, spacing: 8) {
-                    GoldBead(size: 9)
-                    TimelineView(.periodic(from: .now, by: 60)) { tl in
-                        Text(title(asleep: asleep, now: tl.date))
-                            .font(DS.TypeScale.sectionHeader)
-                            .tracking(LayoutSpec.sectionTracking)
-                            .accessibilityAddTraits(.isHeader)
+            let noticed: Int = (week.firstIndex(of: p) ?? 0) + week.count * 10
+            TimelineView(.periodic(from: .now, by: 60)) { tl in
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center, spacing: 8) {
+                        GoldBead(size: 10)
+                        Text(title(asleep: asleep, now: tl.date)).font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
                             .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .onTapGesture(count: 3) {
-                        TactileEngine.shared.beadClick()
-                        story()
-                    }
-                    Spacer(minLength: 4)
-                    if week.count > 1 {
-                        Button {
-                            guard app.mayKeep() else { return }
-                            withAnimation(reduce ? nil : .spring(response: 0.38, dampingFraction: 0.84)) {
-                                app.anotherToday(month, j)
+                        Spacer(minLength: 4)
+                        if week.count > 1 {
+                            Button { withAnimation(.snappy) { app.anotherToday(month, j) } } label: {
+                                // the words stay small; the place to tap is a full 44 points (HIG: hit targets)
+                                Text("换一个").padding(.horizontal, 8).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                             }
-                        } label: {
-                            Text(L10n.t("换一个", "Swap"))
-                                .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 11)
+                            .font(.subheadline.weight(.semibold)).padding(.vertical, -12).padding(.trailing, -8)
+                            .accessibilityHint("在这周的几个活动里换一个")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityHint(L10n.t("在这周的几个活动里换一个", "Swap to another play this week"))
                     }
+                    .padding(.horizontal, 4).padding(.top, 20)
+                    if !asleep { slogan }
+                    VStack(spacing: 0) {
+                        lead(p)
+                        if !rest.isEmpty {
+                            Divider().padding(.horizontal, 14)
+                            HStack {
+                                Text("这周还有").font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondaryText).accessibilityAddTraits(.isHeader)
+                                Spacer(minLength: 4)
+                                Button(action: arrange) { Text("调整").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                                    .font(.footnote.weight(.semibold)).padding(.vertical, -12)
+                                    .accessibilityHint("换这周的活动")
+                            }
+                            .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 2)
+                            ForEach(rest) { other($0) }
+                        } else {
+                            Button(action: arrange) { Text("调整这周的活动").font(.footnote.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44) }
+                        }
+                    }
+                    .padding(.bottom, 4)
+                    .background(alignment: .top) { if night { LampPool() } }
+                    .printCard(radius: Radius.card)
+                    .overlay(alignment: .topTrailing) {
+                        // the two of them on the card's top edge; when today's play changes (换一个, a new week)
+                        // Moss blinks twice and looks at it — the change said without a word. One pair to a screen:
+                        // while the sleep card above has them, they are not here.
+                        if !asleep {
+                            Duo(primary: app.companion, size: 44, look: CGPoint(x: -0.6, y: 0.6), cheer: hops, night: night,
+                                reacts: true, notice: noticed, lit: lamp)
+                                .storyKnock(hops: $hops, lamp: $lamp, open: story)
+                                .offset(x: -16, y: -40)
+                        }
+                    }
+                    // room above the card for the pair on its edge comes from the line beside them; while they are on the
+                    // sleep card, neither
                 }
-                .padding(.horizontal, 2).padding(.top, 2)
-                VStack(spacing: 0) {
-                    lead(p)
-                        .id(p.code)
-                        .transition(reduce ? .identity : .asymmetric(
-                            insertion: .opacity.combined(with: .scale(scale: 0.97)).combined(with: .offset(y: 6)),
-                            removal: .opacity.combined(with: .scale(scale: 0.985))
-                        ))
-                    if !rest.isEmpty {
-                        Divider().padding(.horizontal, LayoutSpec.cardPadHero)
-                        HStack(alignment: .center) {
-                            Text(L10n.t("这周还有", "Also this week"))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.secondaryText)
-                                .accessibilityAddTraits(.isHeader)
-                            Spacer(minLength: 4)
-                            Button(action: arrange) {
-                                Text(L10n.t("调整", "Edit"))
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(Palette.accent)
-                                    .lineLimit(1)
-                                    .fixedSize()
-                                    .padding(.horizontal, 10)
-                                    .frame(minHeight: 30)
-                                    .pillHitTarget()
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(L10n.t("换这周的活动", "Adjust this week's plays"))
-                        }
-                        .padding(.horizontal, LayoutSpec.cardPadHero)
-                        .padding(.top, 10)
-                        .padding(.bottom, 2)
-
-                        VStack(spacing: 0) {
-                            ForEach(Array(rest.enumerated()), id: \.element.id) { idx, item in
-                                other(item, isLast: idx == rest.count - 1)
-                            }
-                        }
-                        .padding(.bottom, 6)
-                    } else {
-                        Button(action: arrange) {
-                            Text(L10n.t("调整这周的活动", "Adjust this week's plays"))
-                                .font(.footnote.weight(.semibold))
-                                .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin)
-                                .contentShape(Rectangle())
-                        }
-                    }
-                }
-                .background(alignment: .top) { if night { LampPool() } }
-                .printCard(radius: Radius.card)
             }
-            .calmSensoryFeedback(.selection, trigger: p.code)
         }
+    }
+
+    /// 孩子摸索，大人点灯, to the left of the two on the card's edge, resting on the card's top line.
+    /// A row of its own (it grows with the text size), as tall as the room the pair needs above the card.
+    private var slogan: some View {
+        Text("孩子摸索，大人点灯").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText)
+            .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 20, alignment: .bottomTrailing)
+            .padding(.trailing, 16 + 88)   // clear of the widest pair (Moss in front, about 87 pt)
     }
 
     /// 今天一起玩; 醒了 40 分钟 · 一起玩 while the records say the baby woke within six hours (by day, records on);
     /// 醒来后一起玩 while a sleep is being timed.
     private func title(asleep: Bool, now: Date) -> String {
-        guard app.journal else { return L10n.t("今天一起玩", "Today's Play") }
-        if asleep { return L10n.t("醒来后一起玩", "Play After Nap") }
+        guard app.journal else { return "今天一起玩" }
+        if asleep { return "醒来后一起玩" }
         if !night, let woke = j.logs.first(where: { $0.type == LogType.sleep && $0.end != nil })?.end {
             let s = (now.timeIntervalSince1970 * 1000 - woke) / 1000
-            if s >= 0 && s < 6 * 3600 { return L10n.t("醒了 " + durationValue(s) + " · 一起玩", "Awake " + L10n.duration(s) + " · Play") }
+            if s >= 0 && s < 6 * 3600 { return "醒了 " + durationValue(s) + " · 一起玩" }
         }
-        return L10n.t("今天一起玩", "Today's Play")
+        return "今天一起玩"
     }
 
-    private func route(_ p: Play) -> ExploreRoute { ExploreRoute.play(p.code, month) }
+    private func route(_ p: Play) -> Route { Route.play(p.code, month) }
 
-    /// Today's play — clean crisp 4:3 picture-book hero stage with bold title & Step 1 cue below (zero stray floating orbs).
+    /// Today's play: the picture of its first step, and what to know before starting.
     private func lead(_ p: Play) -> some View {
         let big = size.isAccessibilitySize
         let times: Int = app.thisWeek(p, j)
         let last: String = lastPlayed(p)
-        let label: String = L10n.t("今天一起玩", "Today's Play") + ", " + p.name + ", " + (p.domains.first ?? "") + ", " + L10n.t("\(p.steps.count) 步", "\(p.steps.count) steps") + ", " + last
+        let label: String = "今天一起玩，" + p.name + "，" + (p.domains.first ?? "") + "，\(p.steps.count) 步，" + last + (times > 0 ? "，这周玩过 \(times) 次" : "")
+        let layout = big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         return NavigationLink(value: route(p)) {
-            VStack(alignment: .leading, spacing: 0) {
+            layout {
                 leadArt(p, big: big)
                 leadWords(p, last: last, times: times, big: big)
-                    .padding(.horizontal, LayoutSpec.cardPadHero)
-                    .padding(.top, 16)
-                    .padding(.bottom, 18)
             }
+            .padding(14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.toy)
         .contextMenu { PlayActions(play: p, month: month) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
-        .accessibilityHint(L10n.t("打开，一步步跟着图玩", "Open step-by-step guide"))
+        .accessibilityHint("打开，一步步跟着图玩")
     }
 
     private func lastPlayed(_ p: Play) -> String {
         let rec = app.record(p, j)
         // a play ticked done before plays were dated: played, but when is not known
-        guard let d = rec.last else { return rec.count > 0 ? L10n.t("玩过", "Played") : L10n.t("第一次玩", "First time") }
-        return Day(d) == app.today ? L10n.t("今天玩过", "Played today") : L10n.t("上次 " + Day(d).md, "Last \(Day(d).m)/\(Day(d).d)")
+        guard let d = rec.last else { return rec.count > 0 ? "玩过" : "第一次玩" }
+        return Day(d) == app.today ? "今天玩过" : "上次 " + Day(d).md
     }
 
     @ViewBuilder private func leadArt(_ p: Play, big: Bool) -> some View {
         let key = Palette.areaKey(of: p)
-        let darkStage = night || envLamp || scheme == .dark
-        let toneInk = darkStage ? Palette.area(key).mix(with: .white, by: 0.25) : Palette.areaInk(key)
-
-        if let livingScript = LivingBookCatalog.script(for: p.code) {
-            LivingBookStage(
-                script: livingScript,
-                stepIndex: 0,
-                companion: app.companion,
-                dark: darkStage,
-                accent: Palette.area(key),
-                posterPhase: nil,
-                interactive: false,
-                compact: false,
-                edgeToEdge: true
-            )
-            .zoomSource(route(p))
-        } else {
-            let action = StepKineticAction.infer(
-                stepText: p.steps.first ?? ActivityMotionIndex.spec(for: p).cue,
-                stepIndex: 0,
-                stepCount: p.steps.count,
-                template: ActivityMotionIndex.spec(for: p).template
-            )
-            let firstStepArt = ArtIndex.shared.steps(p.code).first
-            let shownName = firstStepArt.map { ArtIndex.variant($0, girl: app.drawsGirl) }
-            let readyImg = shownName.flatMap { name in
-                Perf.noArt ? nil : (ArtCache.shared.cached(name, maxPixel: 800) ?? ArtCache.shared.image(name, maxPixel: 800))
-            }
-
-            ZStack(alignment: .bottomLeading) {
-                Color(hex: darkStage ? 0x161E3D : 0xFAF4E8)
-
-                if let readyImg {
-                    Image(uiImage: readyImg)
-                        .resizable()
-                        .scaledToFit()
-                } else if let art = firstStepArt {
-                    ArtFill(name: art, label: p.name)
-                } else {
-                    TrayTile(code: p.code, color: Palette.area(key), flat: flat)
-                }
-
-                if darkStage {
-                    Color(hex: 0x0A1026).opacity(0.22)
-                }
-
-                StepKineticOverlay(
-                    action: action,
+        Group {
+            if let livingScript = LivingBookCatalog.script(for: p.code) {
+                LivingBookStage(
+                    script: livingScript,
+                    stepIndex: 0,
+                    companion: app.companion,
+                    dark: night,
                     accent: Palette.area(key),
-                    dark: darkStage,
-                    pulseAt: .distantPast,
-                    pulseOrigin: nil,
-                    reduce: reduce
+                    posterPhase: nil,
+                    interactive: false,
+                    compact: true,
+                    edgeToEdge: true
                 )
-                .allowsHitTesting(false)
-
-                HStack(spacing: 5) {
-                    Image(systemName: action.symbol)
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(toneInk)
-                    Text(action.label)
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(darkStage ? Palette.lampInk : Palette.text)
-                }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(Capsule().fill((darkStage ? Palette.lampCard : .white).opacity(0.90)))
-                .overlay(Capsule().strokeBorder(Palette.area(key).opacity(darkStage ? 0.42 : 0.32), lineWidth: 0.75))
-                .padding(10)
+            } else if let art = ArtIndex.shared.steps(p.code).first {
+                ArtView(name: art, radius: Radius.tile).aspectRatio(4 / 3, contentMode: .fit)
+            } else {
+                TrayTile(code: p.code, color: Palette.area(key), flat: flat)
             }
-            .frame(maxWidth: .infinity)
-            .aspectRatio(firstStepArt.map { ArtIndex.shared.ratio($0) } ?? (4.0 / 3.0), contentMode: .fit)
-            .clipped()
-            .zoomSource(route(p))
         }
+        .frame(width: big ? 200 : 112, height: big ? 150 : 84)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
+        .zoomSource(route(p))
     }
 
     private func leadWords(_ p: Play, last: String, times: Int, big: Bool) -> some View {
         let key = Palette.areaKey(of: p)
-        let area: String = (p.domains.first ?? "") + " · " + L10n.t("\(p.steps.count) 步", "\(p.steps.count) steps")
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        let area: String = (p.domains.first ?? "") + " · \(p.steps.count) 步"
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
                 IconTile(symbol: Palette.areaSymbol(key), color: Palette.area(key), size: 16)
-                Text(area)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Palette.areaInk(key))
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Text(last)
-                    .font(.footnote)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineLimit(1)
+                Text(area).font(.caption.weight(.semibold)).foregroundStyle(Palette.areaInk(key)).lineLimit(1)
+            }
+            Text(p.name).font(.headline).foregroundStyle(.primary)
+                .lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            if let step = p.steps.first {
+                Text("第 1 步 · " + step).font(.caption).foregroundStyle(Palette.secondaryText)
+                    .lineLimit(big ? 4 : 2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 6) {
+                Text(last).font(.caption2.weight(.semibold)).foregroundStyle(Palette.secondaryText)
                 if times > 0 { BeadCount(times: times) }
             }
-            Text(p.name)
-                .font(.title3.weight(.bold))
-                .tracking(LayoutSpec.titleTracking)
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            if let step = p.steps.first {
-                Text(L10n.t("第 1 步 · ", "Step 1 · ") + step)
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.secondaryText)
-                    .lineSpacing(2)
-                    .lineLimit(big ? 3 : 1)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .padding(.top, 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// One of the week's others: clean hairline list row with artwork thumb, title, domain metadata & gold beads.
-    private func other(_ p: Play, isLast: Bool = false) -> some View {
+    /// One of the week's others: its tray, its name, its beads this week (nothing while there are none).
+    private func other(_ p: Play) -> some View {
         let key = Palette.areaKey(of: p), times = app.thisWeek(p, j)
-        return VStack(spacing: 0) {
-            NavigationLink(value: route(p)) {
-                HStack(spacing: 12) {
-                    ActivityPreviewThumb(play: p, color: Palette.area(key), flat: flat, cornerRadius: Radius.chip)
-                        .frame(width: 52, height: 39)
-                        .zoomSource(route(p))
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(p.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(size.isAccessibilitySize ? 2 : 1)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let d = p.domains.first {
-                            Text(d)
-                                .font(.footnote)
-                                .foregroundStyle(Palette.secondaryText)
-                                .lineLimit(1)
-                        }
-                    }
-
-                    Spacer(minLength: 4)
-
-                    if times > 0 { BeadCount(times: times) }
-
-                    Image(systemName: "chevron.right")
-                        .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(.horizontal, LayoutSpec.cardPadHero)
-                .padding(.vertical, 10)
-                .frame(minHeight: 60)
-                .contentShape(Rectangle())
+        return NavigationLink(value: route(p)) {
+            HStack(spacing: 12) {
+                TrayTile(code: p.code, color: Palette.area(key), flat: flat)
+                    .frame(width: 44, height: 33)
+                    .zoomSource(route(p))
+                Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    .lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                if times > 0 { BeadCount(times: times) }
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
             }
-            .buttonStyle(.toy)
-            .contextMenu { PlayActions(play: p, month: month) }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(otherLabel(p, times))
-
-            if !isLast {
-                Divider()
-                    .padding(.leading, LayoutSpec.cardPadHero + 64)
-                    .padding(.trailing, LayoutSpec.cardPadHero)
-            }
+            .padding(.horizontal, 14).padding(.vertical, 7)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.toy)
+        .contextMenu { PlayActions(play: p, month: month) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(otherLabel(p, times))
     }
     private func otherLabel(_ p: Play, _ times: Int) -> String {
         let area: String = p.domains.first ?? ""
-        return p.name + ", " + area + (times > 0 ? L10n.t("，这周玩过 \(times) 次", ", \(times)x this week") : "")
+        return p.name + "，" + area + (times > 0 ? "，这周玩过 \(times) 次" : "")
     }
 }
 
@@ -1138,7 +559,7 @@ private struct BeadCount: View {
                     Circle().fill(RadialGradient(colors: [Palette.beadLight, Palette.bead], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 6))
                         .frame(width: 9, height: 9)
                 }
-                Text(L10n.t("\(times) 次", "\(times)x")).font(Typeface.numerals(11, relativeTo: .caption2, weight: .semibold)).foregroundStyle(Crayon.ink(Palette.bead)).padding(.leading, 2)
+                Text("\(times) 次").font(Typeface.numerals(11, relativeTo: .caption2, weight: .semibold)).foregroundStyle(Palette.lampTint).padding(.leading, 2)
             }
         }
         .accessibilityHidden(true)
@@ -1157,16 +578,14 @@ private struct LampPool: View {
 /// Arranging the shelf, as a sheet.
 struct ShelfEditor: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var sheetPath = NavigationPath()
     var body: some View {
-        NavigationStack(path: $sheetPath) {
-            PlanView(path: $sheetPath)
-                .exploreRoutes(path: $sheetPath)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.t("完成", "Done"), systemImage: "checkmark") { dismiss() } } }
+        NavigationStack {
+            PlanView(path: .constant(NavigationPath()))
+                .routes(path: .constant(NavigationPath()))
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成", systemImage: "checkmark") { dismiss() } } }
                 .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
-        .localConsentSheet()
     }
 }
 
@@ -1174,94 +593,29 @@ struct ShelfEditor: View {
 struct BirthSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var date = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
-    @State private var gestationalWeeks: Int? = nil
-    /// Asked the first time only: whether to keep the day's records too (under 台灯), so a parent of a newborn has
+    @State private var date = Calendar.current.date(byAdding: .month, value: -3, to: Date())!
+    /// Asked the first time only: whether to keep the day's records too (the 记录 tab), so a parent of a newborn has
     /// the feeds, sleeps and nappies from the start rather than finding them later behind a switch.
     @State private var first = false
     @State private var records = true
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    HStack(spacing: 12) {
-                        Duo(primary: app.companion, size: 46)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.t("孩子的第一天", "Baby's Day One"))
-                                .font(.headline)
-                            Text(L10n.t("我们从这一天开始，一月一站陪着长大。", "Your 37-month journey starts from this gentle date."))
-                                .font(.caption)
-                                .foregroundStyle(Palette.secondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                    .listRowBackground(Color.clear)
-                }
-                Section {
-                    let defaultMin = Calendar.current.date(byAdding: .year, value: -4, to: Date()) ?? Date(timeIntervalSinceNow: -4 * 365 * 86_400)
-                    let minDate = min(app.birth?.date ?? defaultMin, defaultMin)
-                    DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: minDate...Date(), displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                }
-                Section {
-                    Picker(
-                        L10n.t("出生孕周", "Gestational Age"),
-                        selection: Binding(
-                            get: { gestationalWeeks ?? 0 },
-                            set: { gestationalWeeks = Age.isPreterm($0) ? $0 : nil }
-                        )
-                    ) {
-                        Text(L10n.t("足月（37 周及以上）", "Full term (37+ wks)")).tag(0)
-                        ForEach(Array((22...36).reversed()), id: \.self) { wk in
-                            Text(L10n.t("\(wk) 周（早产）", "\(wk) wks (Preterm)")).tag(wk)
-                        }
-                    }
-                } footer: {
-                    if let gw = gestationalWeeks, Age.isPreterm(gw) {
-                        Text(L10n.t("按早产 \(gw) 周自动计算矫正月龄（24 月龄前用于共玩与生长评估）。", "Applies AAP corrected age until 24 months for play pacing and WHO growth (\(gw) wks)."))
-                    } else {
-                        Text(L10n.t("如宝宝早于 37 周出生，可填写孕周启用双轨矫正月龄。", "If born before 37 weeks, select gestational age for dual corrected-age pacing."))
-                    }
-                }
+                DatePicker("出生日期", selection: $date, in: Calendar.current.date(byAdding: .year, value: -4, to: Date())!...Date(), displayedComponents: .date)
+                    .datePickerStyle(.graphical)
                 if first {
                     Section {
-                        Toggle(L10n.t("也记录喂奶、睡眠、尿布", "Also track feeds, sleep & diapers"), isOn: $records)
-                    } footer: { Text(L10n.t("打开后会在「台灯」下方显示喂睡与尿布轻记；以后在「工坊」里随时可以开关。", "Enables feeding, sleep & diaper quick logs under Lamp; toggle anytime in Studio.")) }
+                        Toggle("也记录喂奶、睡眠、尿布", isOn: $records)
+                    } footer: { Text("打开后多一个「记录」页；以后在「我的」里随时可以开关。") }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .pageBackground(tone: Palette.bead)
-            .navigationTitle(L10n.t("出生日期", "Birthday")).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("出生日期").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.t("完成", "Done"), systemImage: "checkmark") {
-                        guard app.mayKeep() else { return }
-                        let targetBirth = Day(date)
-                        let targetWeeks = gestationalWeeks
-                        if first { app.journal = records }
-                        if !app.onboarded {
-                            dismiss()
-                            Task { @MainActor in
-                                app.gestationalWeeks = targetWeeks
-                                app.birth = targetBirth
-                            }
-                        } else {
-                            app.gestationalWeeks = targetWeeks
-                            app.birth = targetBirth
-                            dismiss()
-                        }
-                    }
-                }
+                ToolbarItem(placement: .cancellationAction) { Button("取消", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("完成", systemImage: "checkmark") { if first { app.journal = records }; app.birth = Day(date); dismiss() } }
             }
-            .onAppear {
-                if let b = app.birth { date = b.date }
-                gestationalWeeks = app.gestationalWeeks
-                first = !app.onboarded && app.birth == nil
-            }
+            .onAppear { if let b = app.birth { date = b.date }; first = !app.onboarded && app.birth == nil }
         }
         .presentationDetents([.large])
-        .localConsentSheet()
     }
 }

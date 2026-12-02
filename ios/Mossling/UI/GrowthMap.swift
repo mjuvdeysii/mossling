@@ -33,7 +33,7 @@ enum MapGeo {
     static func facing(_ m: Int) -> CGFloat { row(m) == 1 ? -1 : 1 }
     /// Where each hill's crest runs (the line between one year's land and the next behind it).
     static func crest(_ band: Int) -> CGFloat { rows[band] - 62 }
-    static var marks: [(Int, String)] { [(0, L10n.t("出生", "Birth")), (12, L10n.t("1 岁", "1 yr")), (24, L10n.t("2 岁", "2 yrs")), (36, L10n.t("3 岁", "3 yrs"))] }
+    static let marks: [(Int, String)] = [(0, "出生"), (12, "1 岁"), (24, "2 岁"), (36, "3 岁")]
 }
 
 /// The palette of a hill, by day and by night, in either world.
@@ -76,7 +76,6 @@ struct MapLand: View, Equatable {
             stones(&ctx, w)
             marks(&ctx, w)
         }
-        .drawingGroup()
         .overlay { if flat { Grain(dark: night, strength: 0.9).blendMode(.multiply).allowsHitTesting(false) } }
         .accessibilityHidden(true)
     }
@@ -332,7 +331,7 @@ struct MapLand: View, Equatable {
 struct MapHome: View {
     let flat: Bool
     var body: some View {
-        Canvas(rendersAsynchronously: false) { ctx, size in
+        Canvas { ctx, size in
             let w = size.width, h = size.height
             let wall = CGRect(x: w * 0.2, y: h * 0.42, width: w * 0.6, height: h * 0.5)
             ctx.fill(Path(roundedRect: wall, cornerRadius: 3), with: flat ? .color(Color(hex: 0x3A4670)) : .linearGradient(Gradient(colors: [Color(hex: 0x4A5A8C), Color(hex: 0x2E3A64)]), startPoint: CGPoint(x: 0, y: wall.minY), endPoint: CGPoint(x: 0, y: wall.maxY)))
@@ -377,7 +376,6 @@ struct GrowthMap: View {
     @Environment(AppModel.self) private var app
     @Environment(\.night) private var nightTab
     @Environment(\.lamp) private var lamp
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduce
     private var night: Bool { nightTab || lamp }
     @Binding var month: Int
@@ -413,9 +411,6 @@ struct GrowthMap: View {
             withAnimation(.spring(response: 0.55, dampingFraction: 0.6)) { preview = baby }
             arrived += 1
         }
-        .onChange(of: preview) { _, _ in TactileEngine.shared.beadClick() }
-        .onChange(of: arrived) { _, _ in TactileEngine.shared.goldChime() }
-        .onChange(of: giggles) { _, _ in TactileEngine.shared.vinylPop() }
         .sensoryFeedback(.selection, trigger: preview)
         // crossing into a new year (出生, 1 岁, 2 岁, 3 岁) is felt more than a month
         .sensoryFeedback(.impact(weight: .medium), trigger: MapGeo.row(preview))
@@ -500,8 +495,8 @@ struct GrowthMap: View {
         .frame(height: MapGeo.height)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 30, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 30, style: .continuous))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.t("成长地图，37 个月", "Growth map, 37 months"))
-        .accessibilityValue((preview == 0 ? L10n.t("出生", "Birth") : L10n.t("满 \(preview) 个月", "Month \(preview)")) + (preview == baby ? L10n.t("，宝宝在这里", ", baby is here") : ""))
+        .accessibilityLabel("成长地图，37 个月")
+        .accessibilityValue((preview == 0 ? "出生" : "满 \(preview) 个月") + (preview == baby ? "，宝宝在这里" : ""))
         .accessibilityAdjustableAction { d in
             switch d {
             case .increment: preview = min(36, preview + 1); month = preview
@@ -518,60 +513,50 @@ struct GrowthMap: View {
         let plays = app.content.plays(of: m)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(m == 0 ? L10n.t("出生", "Birth") : "\(m)").font(Typeface.numerals(m == 0 ? 30 : 40, relativeTo: .largeTitle, weight: .bold))
+                Text(m == 0 ? "出生" : "\(m)").font(Typeface.numerals(m == 0 ? 30 : 40, relativeTo: .largeTitle, weight: .bold))
                     .contentTransition(.numericText(value: Double(m)))
-                if m > 0 { Text(L10n.t("个月", "mo")).font(.headline) }
+                if m > 0 { Text("个月").font(.headline) }
                 if m == baby, let d = app.age?.days, d > 0 {
                     Text("\(d)").font(Typeface.numerals(20, relativeTo: .headline, weight: .bold)).padding(.leading, 2)
-                    Text(L10n.t("天", d == 1 ? "day" : "days")).font(.headline)
+                    Text("天").font(.headline)
                 }
                 Spacer(minLength: 8)
                 Text(verbatim: status(m))
                     .font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(Capsule().fill(m == baby ? Palette.bead.opacity(0.18) : Palette.outline.opacity(0.35)))
-                    .foregroundStyle(m == baby ? ((night || scheme == .dark) ? Palette.amber : Crayon.ink(Palette.bead)) : Palette.secondaryText)
+                    .foregroundStyle(m == baby ? Palette.lampTint : Palette.secondaryText)
                 if let close {
                     Button(action: close) {
                         Image(systemName: "chevron.up").font(.footnote.weight(.bold)).frame(width: 32, height: 32)
                             .background(Palette.outline.opacity(0.35), in: Circle())
-                            .hitTarget()
                     }
                     .foregroundStyle(.primary)
-                    .accessibilityLabel(L10n.t("收起成长地图", "Collapse growth map"))
+                    .accessibilityLabel("收起成长地图")
                 }
             }
             .animation(.snappy, value: m)
-            // the month's own living chapter picture beside what it is about: the month at a glance, without opening it
+            // the month's own picture beside what it is about: the month at a glance, without opening it
             HStack(alignment: .top, spacing: 12) {
-                let mClamped = min(max(m, 0), 36)
-                LivingMonthCoverStage(
-                    month: mClamped,
-                    dark: night || scheme == .dark,
-                    festive: mClamped == 12 || mClamped == 24 || mClamped == 36,
-                    posterPhase: LivingMonthCoverCatalog.script(for: mClamped).posterPhase,
-                    interactive: false,
-                    compact: true
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(m == 0 ? L10n.t("出生", "Birth") : L10n.t("满 \(m) 个月", "Month \(m)"))
-                .frame(width: 92)
-                .id("livingCover-\(m)")
-                .transition(.opacity)
+                if let f = ArtIndex.shared.cover(m) {
+                    ArtView(name: f, label: m == 0 ? "出生" : "满 \(m) 个月", radius: 10)
+                        .frame(width: 92)
+                        .id(f)
+                        .transition(.opacity)
+                }
                 Text(mo.title).font(.headline).lineLimit(4).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .animation(.easeOut(duration: 0.18), value: m)
             if m == baby, let a = app.age, a.days + a.toNext > 0 {
-                MonthProgress(days: a.days, toNext: a.toNext, next: m + 1, preEDD: app.isPreEDD)
+                MonthProgress(days: a.days, toNext: a.toNext, next: m + 1)
             }
             HStack(spacing: 6) {
                 ForEach(Array(plays.prefix(5)), id: \.id) { p in
                     let k = Palette.areaKey(of: p)
                     IconTile(symbol: Palette.areaSymbol(k), color: Palette.area(k), size: 26)
                 }
-                Text(L10n.t("\(plays.count) 个活动", "\(plays.count) \(plays.count == 1 ? "activity" : "activities")")).font(.footnote).foregroundStyle(Palette.secondaryText).padding(.leading, 4)
+                Text("\(plays.count) 个活动").font(.footnote).foregroundStyle(Palette.secondaryText).padding(.leading, 4)
                 Spacer(minLength: 0)
             }
         }
@@ -579,10 +564,10 @@ struct GrowthMap: View {
     }
 
     private func status(_ m: Int) -> String {
-        if m == baby { return night ? L10n.t("宝宝在家睡觉", "Sleeping at home") : L10n.t("宝宝在这里", "Baby is here") }
-        if m < baby { return L10n.t("走过的一站", "Past stop") }
-        if let b = app.birth { let d = b.plus(months: m); return L10n.t("\(d.mdOrYmd) 到这一站", "Arrives \(d.mdOrYmd)") }
-        return L10n.t("以后的一站", "Ahead")
+        if m == baby { return night ? "宝宝在家睡觉" : "宝宝在这里" }
+        if m < baby { return "走过的一站" }
+        if let b = app.birth { let d = b.plus(months: m); return (d.y == Day.today.y ? d.md : "\(d.y)年\(d.md)") + " 到这一站" }
+        return "以后的一站"
     }
 }
 
@@ -590,25 +575,16 @@ struct GrowthMap: View {
 /// the next and Moss's golden bead between them, and how many days are left.
 struct MonthProgress: View {
     let days: Int, toNext: Int, next: Int
-    var preEDD: Bool = false
     private var flat: Bool { ArtStyle.current == .flat }
     private var words: some View {
-        let label = preEDD
-            ? L10n.t("距预产期 \(toNext) 天", "\(toNext)d to 40w EDD")
-            : L10n.t("\(toNext) 天后满 \(next) 个月", "\(toNext)d to month \(next)")
-        return Text(label).font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText).monospacedDigit()
+        Text("\(toNext) 天后满 \(next) 个月").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText).monospacedDigit()
             .lineLimit(1).fixedSize()
     }
     /// Large text: two whole phrases on two lines ("14 天后" / "满 7 个月"), never a break inside 7 个月.
     private var wrappingWords: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if preEDD {
-                Text(L10n.t("距预产期", "\(toNext)d to")).lineLimit(1)
-                Text(L10n.t("\(toNext) 天", "40w EDD")).lineLimit(1)
-            } else {
-                Text(L10n.t("\(toNext) 天后", "\(toNext)d left")).lineLimit(1)
-                Text(L10n.t("满 \(next) 个月", "to month \(next)")).lineLimit(1)
-            }
+            Text("\(toNext) 天后").lineLimit(1)
+            Text("满 \(next) 个月").lineLimit(1)
         }
         .font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText).monospacedDigit()
         .accessibilityElement(children: .combine)
@@ -638,6 +614,130 @@ struct MonthProgress: View {
             VStack(alignment: .leading, spacing: 4) { bar(k); wrappingWords }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(preEDD ? L10n.t("距离预产期还有 \(toNext) 天", "\(toNext) days until 40-week due date") : L10n.t("\(toNext) 天后满 \(next) 个月", "\(toNext) \(toNext == 1 ? "day" : "days") until month \(next)"))
+        .accessibilityLabel("\(toNext) 天后满 \(next) 个月")
+    }
+}
+
+/// The map in small, for the folded month card: the child's own hill and path, Moss on his stone (by night the
+/// house with its lit window and Otto's lamp), in the same world as the map.
+struct MapVignette: View {
+    let month: Int, baby: Int
+    /// The grown-up beside the child by day too (the family on 我的), not only by night.
+    var otto = false
+    var giggle = 0
+    /// The day the child turns another month (满 N 个月): a string of little flags across the sky, by day only.
+    var festive = false
+    @Environment(\.night) private var nightTab
+    @Environment(\.lamp) private var lamp
+    /// Night by the home tab's clock or under the lamp (夜灯) on any page.
+    private var night: Bool { nightTab || lamp }
+    private var flat: Bool { ArtStyle.current == .flat }
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let band = MapGeo.row(month)
+        // dark appearance by day: the same day, at dusk (a bright noon sky on a dark card glared)
+        let dusk = scheme == .dark && !night
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            ZStack {
+                Canvas { ctx, size in
+                    let c = dusk ? Hill.of(band, night: false).dusk : Hill.of(band, night: night)
+                    let top = night ? Color(hex: 0x0E1430) : dusk ? Color(hex: 0x3E4C80) : Color(hex: 0xBFE2F6), low = night ? Color(hex: 0x1D2A55) : dusk ? Color(hex: 0xE8A98A) : Color(hex: 0xEAF6F2)
+                    ctx.fill(Path(CGRect(origin: .zero, size: size)), with: flat ? .color(top.mix(with: low, by: 0.45)) : .linearGradient(Gradient(colors: [top, low]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height * 0.6)))
+                    // the sky's things: the sun and two clouds, or the moon and a few stars
+                    let sun = CGPoint(x: size.width * 0.86, y: size.height * 0.2)
+                    if night {
+                        ctx.fill(Path(ellipseIn: CGRect(x: sun.x - 10, y: sun.y - 10, width: 20, height: 20)), with: .color(Color(hex: 0xFFF1C9)))
+                        ctx.fill(Path(ellipseIn: CGRect(x: sun.x - 4, y: sun.y - 14, width: 20, height: 20)), with: .color(top.mix(with: low, by: flat ? 0.45 : 0.15)))
+                        for (fx, fy) in [(0.12, 0.12), (0.3, 0.26), (0.5, 0.08), (0.66, 0.3)] {
+                            let q = CGPoint(x: size.width * fx, y: size.height * fy)
+                            ctx.fill(Path(ellipseIn: CGRect(x: q.x - 1.4, y: q.y - 1.4, width: 2.8, height: 2.8)), with: .color(.white.opacity(0.85)))
+                        }
+                    } else {
+                        if dusk {
+                            let low = CGPoint(x: sun.x, y: size.height * 0.42)
+                            if !flat { ctx.fill(Path(ellipseIn: CGRect(x: low.x - 40, y: low.y - 40, width: 80, height: 80)), with: .radialGradient(Gradient(colors: [Color(hex: 0xFFC08A).opacity(0.8), Color(hex: 0xFFB27A).opacity(0)]), center: low, startRadius: 8, endRadius: 40)) }
+                            ctx.fill(Path(ellipseIn: CGRect(x: low.x - 13, y: low.y - 13, width: 26, height: 26)), with: .color(Color(hex: 0xFF9F5A)))
+                        }
+                        else if flat { ctx.fill(Path(ellipseIn: CGRect(x: sun.x - 14, y: sun.y - 14, width: 28, height: 28)), with: .color(Color(hex: 0xFFD45E))) }
+                        else {
+                            ctx.fill(Path(ellipseIn: CGRect(x: sun.x - 40, y: sun.y - 40, width: 80, height: 80)), with: .radialGradient(Gradient(colors: [Color(hex: 0xFFF2B8), Color(hex: 0xFFE7A0).opacity(0)]), center: sun, startRadius: 8, endRadius: 40))
+                            ctx.fill(Path(ellipseIn: CGRect(x: sun.x - 14, y: sun.y - 14, width: 28, height: 28)), with: .radialGradient(Gradient(colors: [Color(hex: 0xFFF6CF), Color(hex: 0xFFCF4A)]), center: CGPoint(x: sun.x - 4, y: sun.y - 5), startRadius: 0, endRadius: 17))
+                        }
+                        for (fx, fy, k) in [(0.16, 0.18, 1.0), (0.56, 0.1, 0.75)] {
+                            let cc = CGPoint(x: size.width * fx, y: size.height * fy)
+                            var cl = Path()
+                            for (dx, dy, r) in [(-12.0, 3.0, 8.0), (0.0, -1.0, 11.0), (13.0, 3.0, 8.0)] { cl.addEllipse(in: CGRect(x: cc.x + dx * k - r * k, y: cc.y + dy * k - r * k, width: 2 * r * k, height: 2 * r * k)) }
+                            cl.addRoundedRect(in: CGRect(x: cc.x - 20 * k, y: cc.y, width: 40 * k, height: 10 * k), cornerSize: CGSize(width: 5 * k, height: 5 * k))
+                            ctx.fill(cl, with: .color(dusk ? Color(hex: 0xF6C9B8).opacity(0.75) : .white.opacity(flat ? 1 : 0.92)))
+                        }
+                        // 满月 day: bunting strung across the sky, little flags in the app's colours, nothing said about it
+                        if festive {
+                            let y0 = size.height * 0.1, sag = size.height * 0.12
+                            var line = Path(); line.move(to: CGPoint(x: -4, y: y0)); line.addQuadCurve(to: CGPoint(x: size.width + 4, y: y0), control: CGPoint(x: size.width / 2, y: y0 + sag * 2))
+                            ctx.stroke(line, with: .color(Color(hex: 0x8A6A4A).opacity(0.6)), lineWidth: 1)
+                            let tones: [UInt32] = [0xF29BB0, 0xFFC94A, 0x7CC8A0, 0x8EC5F0]
+                            let n = max(5, Int(size.width / 18))
+                            for f in 0..<n {
+                                let t = (Double(f) + 0.5) / Double(n), x = size.width * t
+                                let y = y0 + sag * 4 * t * (1 - t)
+                                var flag = Path(); flag.move(to: CGPoint(x: x - 4.5, y: y)); flag.addLine(to: CGPoint(x: x + 4.5, y: y)); flag.addLine(to: CGPoint(x: x, y: y + 8)); flag.closeSubpath()
+                                ctx.fill(flag, with: .color(Color(hex: tones[f % tones.count])))
+                            }
+                        }
+                    }
+                    // the next year's hill, far behind
+                    let far = dusk ? Hill.of(min(2, band + 1), night: false).dusk : Hill.of(min(2, band + 1), night: night)
+                    var back = Path()
+                    let yb = size.height * 0.5
+                    back.move(to: CGPoint(x: 0, y: size.height)); back.addLine(to: CGPoint(x: 0, y: yb - 4))
+                    back.addQuadCurve(to: CGPoint(x: size.width, y: yb + 8), control: CGPoint(x: size.width * 0.3, y: yb - 24))
+                    back.addLine(to: CGPoint(x: size.width, y: size.height)); back.closeSubpath()
+                    ctx.fill(back, with: .color(flat ? far.top.mix(with: far.base, by: 0.35) : far.top))
+                    var hill = Path()
+                    let y0 = size.height * 0.62
+                    hill.move(to: CGPoint(x: 0, y: size.height)); hill.addLine(to: CGPoint(x: 0, y: y0 + 6))
+                    hill.addQuadCurve(to: CGPoint(x: size.width, y: y0 - 2), control: CGPoint(x: size.width * 0.5, y: y0 - 16))
+                    hill.addLine(to: CGPoint(x: size.width, y: size.height)); hill.closeSubpath()
+                    if flat {
+                        ctx.fill(hill.offsetBy(dx: 0, dy: -3), with: .color(c.edge)); ctx.fill(hill, with: .color(c.top.mix(with: c.base, by: 0.35)))
+                    } else {
+                        ctx.fill(hill, with: .linearGradient(Gradient(colors: [c.top, c.base]), startPoint: CGPoint(x: 0, y: y0 - 10), endPoint: CGPoint(x: 0, y: size.height)))
+                        var rim = ctx; rim.clip(to: hill)
+                        rim.stroke(hill.offsetBy(dx: 0, dy: 1.5), with: .color(.white.opacity(night ? 0.12 : dusk ? 0.3 : 0.6)), lineWidth: 2)
+                    }
+                    // a piece of the path, with the stone Moss stands on
+                    var road = Path(); road.move(to: CGPoint(x: -6, y: size.height * 0.84)); road.addLine(to: CGPoint(x: size.width + 6, y: size.height * 0.84))
+                    ctx.stroke(road, with: .color(night || dusk ? c.road : Color(hex: 0xFFF6E2)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    let s = CGRect(x: size.width * (otto ? 0.38 : 0.5) - 8, y: size.height * 0.84 - 8, width: 16, height: 16)
+                    ctx.fill(Path(ellipseIn: s.offsetBy(dx: 0, dy: 1.5)), with: .color(.black.opacity(0.15)))
+                    ctx.fill(Path(ellipseIn: s), with: .color(Palette.bead))
+                }
+                .overlay { if flat { Grain(dark: night, strength: 0.9).blendMode(.multiply) } }
+                // the child's stone: in the middle, or a little left of it when Otto stands beside
+                let stone = CGPoint(x: otto ? w * 0.38 : w / 2, y: h * 0.84)
+                let ottoAt = CGPoint(x: min(w - h * 0.36, stone.x + h * 0.92), y: stone.y)
+                if night && month == baby {
+                    let hs = otto ? h * 0.56 : 52
+                    MapHome(flat: flat).frame(width: hs, height: hs).position(x: stone.x - 6, y: stone.y - hs * 0.42)
+                    Creature(kind: .otto, look: CGPoint(x: -0.8, y: 0.4), lid: 0.5, alive: true, glow: true, glowFor: 4.5)
+                        .frame(width: otto ? h * 0.78 : 36, height: otto ? h * 0.78 : 36)
+                        .position(x: otto ? ottoAt.x : w - 18, y: stone.y - (otto ? h * 0.33 : 14))
+                } else {
+                    let d: CGFloat = otto ? h * 0.7 : 78
+                    if otto {
+                        // Otto leans toward the child, his lamp pooling light on the stone
+                        Ellipse().fill(RadialGradient(colors: [Palette.amber.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: h * 0.4))
+                            .frame(width: h * 0.9, height: h * 0.22).position(x: stone.x, y: stone.y)
+                        Creature(kind: .otto, look: CGPoint(x: -0.8, y: 0.45), lean: -8, poke: true, glow: false)
+                            .frame(width: h * 0.88, height: h * 0.88)
+                            .position(x: ottoAt.x, y: stone.y - h * 0.38)
+                    }
+                    GrowingChild(month: month, giggle: giggle).frame(width: d, height: d)
+                        .position(x: stone.x, y: stone.y + 3 - d / 2 + d * 14 / 300)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

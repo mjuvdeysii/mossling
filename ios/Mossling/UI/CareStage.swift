@@ -21,18 +21,6 @@ struct CareStage: View {
                 .fill(LinearGradient(colors: [c.opacity(lamp ? 0.3 : 0.28), c.opacity(lamp ? 0.1 : 0.08)], startPoint: .topTrailing, endPoint: .bottomLeading))
                 .background(lamp ? Palette.lampCard : Color.clear, in: RoundedRectangle(cornerRadius: Radius.stage, style: .continuous))
             Drift(kind: Drift.kind(of: type), color: c, still: reduce)
-                .mask(
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0.0),
-                            .init(color: .white, location: 0.16),
-                            .init(color: .white, location: 0.84),
-                            .init(color: .clear, location: 1.0)
-                        ],
-                        startPoint: .bottom,
-                        endPoint: .top
-                    )
-                )
                 .clipShape(RoundedRectangle(cornerRadius: Radius.stage, style: .continuous))
                 .accessibilityHidden(true)
             HStack(alignment: .bottom, spacing: 0) {
@@ -47,7 +35,7 @@ struct CareStage: View {
                 // beside a sleep; a wave only when tapped
                 Creature(kind: kind, mood: type == LogType.sleep && !lamp ? .sleep : .open,
                          look: CGPoint(x: -0.7, y: -0.1), lid: lamp && !waving ? 0.5 : nil, poke: true,
-                         glow: lamp && kind == .otto)
+                         arms: waving ? .wave : .rest, glow: lamp && kind == .otto)
                     .frame(width: 70, height: 70)
                     .padding(.trailing, 12).padding(.bottom, 2)
                     .onTapGesture { wave() }
@@ -172,19 +160,14 @@ struct LastLine: View {
                 let when = VStack(alignment: .leading, spacing: 1) {
                     Text(f.label).font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText)
                     Text(whenLabel(f.at) + (!compact ? f.note.map { " · " + $0 } ?? "" : ""))
-                        .font(.subheadline.weight(.semibold)).monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(.subheadline.weight(.semibold)).monospacedDigit().fixedSize(horizontal: false, vertical: true)
                 }
                 // more than two days back, the date says it; a count of days is no help
                 let recent = gap < 48 * 3600
                 let since = VStack(alignment: big ? .leading : .trailing, spacing: 0) {
-                    Text(until == nil ? L10n.t("已过", "Ago") : L10n.t("间隔", "Gap"))
-                        .font(.caption2.weight(.semibold)).foregroundStyle(Palette.secondaryText)
+                    Text(until == nil ? "已过" : "间隔").font(.caption2.weight(.semibold)).foregroundStyle(Palette.secondaryText)
                     Ticking(text: durationValue(max(0, gap)), tint: Crayon.ink(c))
-                        .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
-                        .foregroundStyle(Crayon.ink(c))
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                        .fixedSize()
+                        .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold)).foregroundStyle(Crayon.ink(c)).fixedSize()
                 }
                 // large text: the two stack (nothing is cut or squeezed); otherwise one row
                 Group {

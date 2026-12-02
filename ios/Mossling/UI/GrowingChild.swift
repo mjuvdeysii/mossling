@@ -15,19 +15,14 @@ struct GrowingChild: View {
 
     var body: some View {
         let st = Self.stage(month)
-        let stageScale = 0.86 + CGFloat(st) * 0.023
+        let a = Self.starts[st], b = Self.starts[st + 1]
+        let grow = 0.94 + 0.06 * Double(month - a) / Double(max(1, b - a - 1))
         ZStack {
-            Creature(
-                kind: .moss,
-                mood: giggle > 0 ? .happy : .open,
-                look: CGPoint(x: 0.12, y: -0.05),
-                alive: false,
-                poke: false
-            )
-            .id(st)
-            .transition(reduce ? .opacity : .scale(scale: 0.88, anchor: .bottom).combined(with: .opacity))
+            Figure(name: "child_\(st).webp")
+                .id(st)
+                .transition(reduce ? .opacity : .scale(scale: 0.8, anchor: .bottom).combined(with: .opacity))
         }
-        .scaleEffect(stageScale, anchor: .bottom)
+        .scaleEffect(grow, anchor: .bottom)
         .animation(reduce ? nil : .spring(response: 0.5, dampingFraction: 0.62), value: month)
         .modifier(Lively(giggle: giggle))
         .accessibilityHidden(true)

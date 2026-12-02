@@ -518,15 +518,7 @@ final class SoundscapeEngine {
     }
 
     func start(_ kind: SoundscapeKind, preserveTimer: Bool = false) {
-        if !isTestHost && FirstVoiceController.shared.isRecording {
-            return
-        }
         isInterrupted = false
-        ToyboxAudioEngine.shared.stop()
-        if FirstVoiceController.shared.playingID != nil {
-            FirstVoiceController.shared.stopPlayback()
-        }
-        SpeechReader.activeReader?.stop()
         teardownTask?.cancel()
         teardownTask = nil
         didFinishAutoFade = false
@@ -720,10 +712,7 @@ final class SoundscapeEngine {
         dsp.layerKindRaw = -1
         dsp.layerCurrentMix = 0.0
         dsp.currentGain = 0.0
-        if deactivateSession,
-           !ToyboxAudioEngine.shared.isPlaying,
-           !FirstVoiceController.shared.isRecording,
-           FirstVoiceController.shared.playingID == nil {
+        if deactivateSession {
             try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         }
     }

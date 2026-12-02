@@ -47,10 +47,10 @@ enum Palette {
     /// them). A solid grey instead: 8.3:1 on white, 7.8:1 on the paper; by lamplight ≥ 6.8:1.
     static let secondaryText = Color.dyn(0x4D4E55, 0xB8BED4)
     static let outline = Color(uiColor: .separator)
-    static let danger = Crayon.ink(Crayon.cherry)
+    static let danger = Crayon.cherry
     /// An area's colour deep enough for text.
     static func areaInk(_ key: String) -> Color { Crayon.ink(area(key)) }
-    static let caution = Crayon.ink(Crayon.tangerine)
+    static let caution = Crayon.tangerine
 
     /// The six areas of development, each with a system colour and an SF Symbol.
     static func area(_ key: String) -> Color {
@@ -65,25 +65,15 @@ enum Palette {
         case "D": "face.smiling.inverse"; case "E": "house.fill"; default: "cross.case.fill"
         }
     }
-    static func areaShortName(_ key: String) -> String {
-        switch key.prefix(1) {
-        case "A": L10n.t("语言", "Language")
-        case "B": L10n.t("大运动", "Motor")
-        case "C": L10n.t("精细认知", "Fine & Mind")
-        case "D": L10n.t("社交情绪", "Social")
-        case "E": L10n.t("生活自理", "Life")
-        default: L10n.t("照护安全", "Care")
-        }
-    }
     /// The area a play belongs to, from its first domain.
     static func areaKey(of play: Play) -> String {
-        let d = (play.domains.first ?? "").lowercased()
+        let d = play.domains.first ?? ""
         let rules: [(String, [String])] = [
-            ("E", ["生活", "自理", "自主", "文化", "家庭", "practical", "self-care", "independence", "culture", "family"]),
-            ("F", ["安全", "照护", "调节", "safety", "care", "regulation", "soothing"]),
-            ("A", ["语言", "共读", "表达", "多语言", "language", "reading", "communication", "multilingual"]),
-            ("B", ["大运动", "运动", "gross motor", "movement", "mobility"]),
-            ("D", ["社会", "社交", "关系", "情绪", "合作", "轮流", "共同注意", "假装", "规则", "social", "emotional", "relationship", "connection", "turn-taking", "pretend", "cooperation"]),
+            ("F", ["安全", "照护", "调节"]),
+            ("E", ["生活", "自理", "自主", "文化", "家庭"]),
+            ("A", ["语言", "共读", "表达", "多语言"]),
+            ("B", ["大运动", "运动"]),
+            ("D", ["社会", "社交", "关系", "情绪", "合作", "轮流", "共同注意", "假装", "规则"]),
         ]
         return rules.first { _, words in words.contains { d.contains($0) } }?.0 ?? "C"
     }
@@ -95,8 +85,7 @@ enum Typeface {
     private static func scaled(_ size: CGFloat, _ style: Font.TextStyle) -> CGFloat {
         let ui: UIFont.TextStyle = switch style {
         case .largeTitle: .largeTitle; case .title: .title1; case .title2: .title2; case .title3: .title3
-        case .headline: .headline; case .callout: .callout; case .subheadline: .subheadline
-        case .caption: .caption1; case .caption2: .caption2; case .footnote: .footnote
+        case .headline: .headline; case .subheadline: .subheadline; case .caption: .caption1; case .footnote: .footnote
         default: .body }
         return UIFontMetrics(forTextStyle: ui).scaledValue(for: size)
     }
@@ -105,21 +94,11 @@ enum Typeface {
                                                                   (.callout, 16), (.subheadline, 15), (.footnote, 13), (.caption, 12), (.caption2, 11)]
     static func numerals(_ size: CGFloat, relativeTo style: Font.TextStyle = .body, weight: Font.Weight = .semibold) -> Font {
         // a size that is a text style's own is that text style — fully Dynamic Type, as the accessibility audit and
-        // VoiceOver's large content expect; display sizes in between scale with the given style (minimum 12pt HIG floor)
-        let floored = max(12, size)
-        if let match = styleSizes.first(where: { $0.0 == style && $0.1 == floored }) ?? styleSizes.first(where: { $0.1 == floored }) {
+        // VoiceOver's large content expect; display sizes in between scale with the given style
+        if let match = styleSizes.first(where: { $0.0 == style && $0.1 == size }) ?? styleSizes.first(where: { $0.1 == size }) {
             return .system(match.0, design: .rounded, weight: weight).monospacedDigit()
         }
-        return .system(size: scaled(floored, style), weight: weight, design: .rounded).monospacedDigit()
-    }
-
-    /// Dynamic-type rounded label font enforcing a 12pt optical floor across all live interactive controls.
-    static func label(_ size: CGFloat, relativeTo style: Font.TextStyle = .caption, weight: Font.Weight = .semibold) -> Font {
-        let floored = max(12, size)
-        if let match = styleSizes.first(where: { $0.0 == style && $0.1 == floored }) ?? styleSizes.first(where: { $0.1 == floored }) {
-            return .system(match.0, design: .rounded, weight: weight)
-        }
-        return .system(size: scaled(floored, style), weight: weight, design: .rounded)
+        return .system(size: scaled(size, style), weight: weight, design: .rounded).monospacedDigit()
     }
 }
 
@@ -135,30 +114,11 @@ struct IconTile: View {
     var round = false
     @ScaledMetric private var scale: CGFloat = 1
 
-    nonisolated static func sticker(_ symbol: String) -> String? {
+    static func sticker(_ symbol: String) -> String? {
         // a few marks share one object (export and import in one row are still the parcel going out)
         let alias = ["square.and.arrow.up.on.square": "square.and.arrow.up", "list.bullet.clipboard": "list.bullet.clipboard.fill"]
-        let canonical = alias[symbol] ?? symbol
-        // Exclude legacy kawaii-face / blushing icon assets so every category mark stays crisp and blush-free
-        let blockedAlways: Set<String> = [
-            "face.smiling.inverse",
-            "faceid",
-            "lightbulb.fill",
-            "mouth.fill",
-            "person.2.fill",
-            "sun.and.horizon.fill"
-        ]
-        if blockedAlways.contains(canonical) { return nil }
-        if ArtStyle.current == .flat {
-            let blockedFlat: Set<String> = [
-                "moon.zzz.fill",
-                "circle.bottomhalf.filled",
-                "bed.double.fill"
-            ]
-            if blockedFlat.contains(canonical) { return nil }
-        }
-        let n = "ic_" + canonical.replacingOccurrences(of: ".", with: "_") + ".webp"
-        // in the 2D world, only the clean stickers build 417 had; the rest are drawn as crisp symbol tiles
+        let n = "ic_" + (alias[symbol] ?? symbol).replacingOccurrences(of: ".", with: "_") + ".webp"
+        // in the hidden 2D world, only the stickers build 196 had; the rest are drawn as symbol tiles, as then
         if ArtStyle.current == .flat { return ArtIndex.shared.size["2d_" + n] == nil ? nil : n }
         return ArtIndex.shared.size[n] == nil ? nil : n
     }
@@ -178,8 +138,8 @@ struct IconTile: View {
                 .frame(width: s, height: s)
                 .background {
                     shape.fill(LinearGradient(colors: [color.mix(with: .white, by: 0.22), color, color.mix(with: .black, by: 0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .shadow(color: color.opacity(0.22), radius: s * 0.08, y: s * 0.05)
                 }
+                .shadow(color: color.opacity(0.22), radius: s * 0.08, y: s * 0.05)
                 .accessibilityHidden(true)
         }
     }
@@ -192,15 +152,6 @@ struct IconTile: View {
 /// dim red and amber light disturbs a child's (and a parent's) night least (ios/DESIGN.md §1).
 enum Daylight {
     static func isNight(_ d: Date = Date()) -> Bool { let h = Day.cal.component(.hour, from: d); return h >= 19 || h < 6 }
-}
-
-/// Scene duty phase decoupling late-night 3AM one-handed OLED speed logging from daytime cozy studio mode.
-enum CircadianDutyPhase {
-    /// Deep-night window (00:00–04:59) when `LampHubView` defaults to true-black zero-glare one-tap care.
-    static func isLateNight3AM(_ d: Date = Date()) -> Bool {
-        let h = Day.cal.component(.hour, from: d)
-        return h >= 0 && h < 5
-    }
 }
 extension EnvironmentValues {
     @Entry var lamp: Bool = false
@@ -223,7 +174,6 @@ struct CalmScroll: ViewModifier {
     @State private var motion = ScrollMotion()
     func body(content: Self.Content) -> some View {
         content
-            .scrollEdgeEffectStyle(.soft, for: .all)
             .onScrollPhaseChange { (_: ScrollPhase, phase: ScrollPhase) in
                 let m = phase.isScrolling
                 if m != motion.moving { motion.moving = m }
@@ -236,13 +186,11 @@ extension View { func calmWhileScrolling() -> some View { modifier(CalmScroll())
 /// Lights a part of the app with Otto's lamp when `on`: dark appearance, amber tint, the lamp page and cards.
 struct LampScope: ViewModifier {
     let on: Bool
-    @Environment(\.colorScheme) private var scheme
     func body(content: Self.Content) -> some View {
-        content
-            .environment(\.lamp, on)
-            .environment(\.colorScheme, on ? .dark : scheme)
-            .toolbarColorScheme(on ? .dark : nil, for: .navigationBar, .tabBar)
-            .tint(on ? Palette.lampTint : Palette.accent)
+        if on {
+            content.environment(\.lamp, true).environment(\.colorScheme, .dark)
+                .toolbarColorScheme(.dark, for: .navigationBar, .tabBar).tint(Palette.lampTint)
+        } else { content }
     }
 }
 extension View { func lamp(_ on: Bool) -> some View { modifier(LampScope(on: on)) } }
@@ -253,47 +201,23 @@ extension View { func lamp(_ on: Bool) -> some View { modifier(LampScope(on: on)
 /// device, build 156). This lights the presentation itself — `preferredColorScheme` sets the sheet's own appearance,
 /// which UIKit-backed controls follow — and changes nothing by day.
 struct LampPresented: ViewModifier {
-    var sheet: Bool = true
-    var forceLamp: Bool = false
-    @Environment(AppModel.self) private var app: AppModel?
     @Environment(\.lamp) private var lamp
     @ViewBuilder func body(content: Self.Content) -> some View {
-        let activeLamp = forceLamp || lamp
-        let forcedScheme: ColorScheme? = activeLamp
-            ? .dark
-            : (app?.theme == .light ? .light : (app?.theme == .dark ? .dark : nil))
-        let base = content
-            .fontDesign(.rounded)
-            .modifier(LampScope(on: activeLamp))
-            .preferredColorScheme(forcedScheme)
-            .presentationCornerRadius(sheet ? 28 : nil)
-            .presentationDragIndicator(sheet ? .visible : .automatic)
-        if activeLamp && ArtStyle.current == .flat {
+        let lit = content.modifier(LampScope(on: lamp)).preferredColorScheme(lamp ? .dark : nil)
+        if lamp && ArtStyle.current == .flat {
             // in 2D, every sheet at night has the page's night behind it (the fireflies), lists and forms included
-            base.scrollContentBackground(.hidden).presentationBackground { PageBackground().environment(\.lamp, true) }
-        } else {
-            base
-        }
+            lit.scrollContentBackground(.hidden).presentationBackground { PageBackground().environment(\.lamp, true) }
+        } else { lit }
     }
 }
-extension View { func lampPresented(sheet: Bool = true, forceLamp: Bool = false) -> some View { modifier(LampPresented(sheet: sheet, forceLamp: forceLamp)) } }
+extension View { func lampPresented() -> some View { modifier(LampPresented()) } }
 
 extension Crayon {
     /// A fill under white text. Under the lamp the bright kind colours would be the brightest things in a dark room —
     /// the light shone at a waking baby — so there they sink into the lamp's blue (still ≥ 4.5:1 under white, and
     /// darker, so higher) and leave the colour to rings and text.
     static func fill(_ c: Color, _ lamp: Bool) -> Color {
-        let base: Color = switch c {
-        case Palette.accent, Palette.accentFill: Palette.accentFill
-        case Palette.bead, Palette.amber, Palette.lampTint: buttonFill(Crayon.sunflower)
-        case Palette.rod: buttonFill(Crayon.sky)
-        case buttonFill(Crayon.teal), buttonFill(Crayon.pink), buttonFill(Crayon.sunflower),
-             buttonFill(Crayon.cherry), buttonFill(Crayon.leaf), buttonFill(Crayon.sky),
-             buttonFill(Crayon.tangerine), buttonFill(Crayon.lilac):
-            c
-        default: buttonFill(c)
-        }
-        return lamp ? base.mix(with: Palette.lampCard, by: 0.5) : base
+        lamp ? buttonFill(c).mix(with: Palette.lampCard, by: 0.5) : buttonFill(c)
     }
 }
 
@@ -308,41 +232,6 @@ enum Radius {
     static let chip: CGFloat = 10
 }
 
-/// Precision spatial & typographic cadence benchmarked against Headspace, Airbnb, and iOS 26 App Store.
-enum LayoutSpec {
-    static let pageH: CGFloat = 20
-    static let sheetH: CGFloat = 20
-    static let sectionGap: CGFloat = 24
-    static let cardGap: CGFloat = 18
-    static let gridGap: CGFloat = 14
-    static let cardPad: CGFloat = 18
-    static let cardPadHero: CGFloat = 20
-    static let rowPadH: CGFloat = 16
-    static let rowPadV: CGFloat = 13
-    static let pillPadH: CGFloat = 14
-    static let pillPadV: CGFloat = 9
-    static let hitMin: CGFloat = 44
-    static let ctaPrimaryHeight: CGFloat = 52
-    static let ctaSecondaryHeight: CGFloat = 44
-    static let titleDescGap: CGFloat = 5
-    static let iconTextGap: CGFloat = 12
-    static let sectionHeaderGap: CGFloat = 12
-    static let sectionTracking: CGFloat = -0.4
-    static let titleTracking: CGFloat = -0.2
-}
-
-extension View {
-    /// Expands compact circular icon controls to Apple HIG 44x44pt minimum hit geometry without changing visual chrome.
-    func hitTarget(_ minSize: CGFloat = LayoutSpec.hitMin) -> some View {
-        frame(minWidth: minSize, minHeight: minSize).contentShape(Rectangle())
-    }
-
-    /// Expands compact capsule/chip tap regions to Apple HIG 44pt minimum layout height so hit-testing never clips.
-    func pillHitTarget(_ minHeight: CGFloat = LayoutSpec.hitMin) -> some View {
-        frame(minHeight: minHeight).contentShape(Rectangle())
-    }
-}
-
 /// Timing, said once. A tap answers at once; a page settles on one spring; the ambient things (the companions, the
 /// air) move at film rate — smooth enough to read as alive, half the work of 60 frames.
 enum Motion {
@@ -354,12 +243,12 @@ enum Motion {
 extension Palette {
     static let lampPage = Color(hex: 0x0E1430)
     static let lampCard = Color(hex: 0x19213F)
-    static let oledBlack = Color(hex: 0x000000)
-    static let oledSurface = Color(hex: 0x0D1326)
     static let amber = Color(hex: 0xFFB547)
     static let amberDeep = Color(hex: 0x9A5A00)
-    /// Warm amber control tint balanced to satisfy both WCAG AA (>= 4.5:1) on every dark/lamp surface and >= 3.0:1 under white.
-    static let lampTint = Color(hex: 0xCC8418)
+    /// The lamp's tint for controls. The glow (`amber`) is light only — under white text, as system controls draw a
+    /// selected day or a prominent button, it gives 1.8:1. This deeper amber keeps ≥ 3:1 under white (large and bold
+    /// text, controls) and ≥ 4.6:1 as text on every lamp surface (page 6.0, card 5.2, grouped cell 4.6).
+    static let lampTint = Color(hex: 0xCF8420)
     /// Figures under the lamp: a warm cream in place of white — ≥ 9:1 on every lamp fill, a little softer on the eye.
     static let lampInk = Color(hex: 0xF2E2C4)
 }
@@ -368,7 +257,6 @@ extension Palette {
 /// (ios/DESIGN.md §3); hierarchy comes from layout and grouping.
 struct PageBackground: View {
     @Environment(\.lamp) private var lamp
-    @Environment(\.colorScheme) private var scheme
     /// Reduce Transparency: the page becomes plain and opaque — no drifting seeds, motes or grain behind the cards;
     /// only the solid paper (or the lamp's blue) and the still wash of light remain.
     @Environment(\.accessibilityReduceTransparency) private var solid
@@ -376,46 +264,25 @@ struct PageBackground: View {
     /// but each place has its own light, like a room lit by a different window.
     var tone: Color? = nil
     var body: some View {
-        let darkPage = lamp || scheme == .dark
-        if darkPage {
-            // night & dark mode: deep indigo paper, warmed from the top by Otto's lamp (never daytime sunbeams)
+        if lamp {
+            // night: deep blue, warmed from the top by Otto's lamp
             ZStack {
-                ZStack {
-                    Palette.lampPage
-                    if !solid { Grain(dark: true) }
-                }
-                .drawingGroup(opaque: true)
+                Palette.lampPage
                 // the 2D night is the fireflies (in place of the lamp's glow); the 3D night keeps the lamp's light
                 if ArtStyle.current != .flat { LampGlow() }
-                if !solid { Motes() }
+                if !solid { Grain(dark: true); Motes() }
             }
             .ignoresSafeArea().accessibilityHidden(true)
         } else {
             ZStack {
-                ZStack {
-                    Palette.background
-                    if let tone {
-                        LinearGradient(
-                            stops: [
-                                .init(color: tone.opacity(0.16), location: 0),
-                                .init(color: tone.opacity(0.05), location: 0.28),
-                                .init(color: tone.opacity(0), location: 0.55)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        RadialGradient(
-                            colors: [tone.opacity(0.14), tone.opacity(0)],
-                            center: UnitPoint(x: 0.9, y: 0),
-                            startRadius: 0,
-                            endRadius: 360
-                        )
-                    }
-                    if !solid { PaperPools(tone: tone ?? Crayon.sunflower) }
-                    if !solid { Grain(dark: false) }
+                Palette.background
+                if let tone {
+                    LinearGradient(stops: [.init(color: tone.opacity(0.16), location: 0), .init(color: tone.opacity(0.05), location: 0.28), .init(color: tone.opacity(0), location: 0.55)], startPoint: .top, endPoint: .bottom)
+                    RadialGradient(colors: [tone.opacity(0.14), tone.opacity(0)], center: UnitPoint(x: 0.9, y: 0), startRadius: 0, endRadius: 360)
                 }
-                .drawingGroup(opaque: true)
-                if !solid { DayAir(tone: tone ?? Crayon.sunflower) }
+                // two faint pools of watercolour soaked into the paper, their rims a little deeper where the pigment dried
+                if !solid { PaperPools(tone: tone ?? Crayon.sunflower) }
+                if !solid { Grain(dark: false); DayAir(tone: tone ?? Crayon.sunflower) }
             }
             .ignoresSafeArea().accessibilityHidden(true)
         }
@@ -457,14 +324,12 @@ struct DayAir: View {
     @State private var breath = false
     var body: some View {
         ZStack {
-            // the sun, its hill and flowers: drawn once and flattened into one cached Metal texture
-            ZStack {
-                Canvas { ctx, size in sunDisc(&ctx, size) }
-                // the meadow at the foot of the page: warm and soft so the garden atmosphere stays inviting without fighting text
-                Canvas { ctx, size in meadow(&ctx, size, 0) }
-                    .opacity(0.40).offset(y: 28 * scale)
-            }
-            .drawingGroup()
+            // the sun, its hill and flowers: drawn once (nothing in them moves per frame)
+            Canvas { ctx, size in sunDisc(&ctx, size) }
+            // the meadow at the foot of the page: low and quiet, so text that reaches the bottom of a short page stays
+            // easy to read over it
+            Canvas { ctx, size in meadow(&ctx, size, 0) }
+                .opacity(0.4).offset(y: 28 * scale)
             // the beams breathe as one slow change of opacity, run by the system compositor, not redrawn
             Canvas { ctx, size in beams(&ctx, size, 0) }
                 .opacity(breath ? 1 : 0.55)
@@ -599,14 +464,12 @@ struct Grain: View {
 struct Motes: View {
     var scale: Double = 1
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.scrolling) private var scrolling
     var body: some View {
         // the lamp's first fireflies, drawn as they were then (a Canvas, off the main thread): each a warm core in a
         // wide soft halo, rising slowly through the whole page from below to the top and round again, swaying, glowing
         // and dimming as it goes — every one always somewhere on its way, so the page is never left without them
         if ArtStyle.current == .flat {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce || Perf.still || scenePhase != .active || scrolling.moving)) { tl in
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce || Perf.still)) { tl in
                 Canvas(rendersAsynchronously: true) { ctx, size in
                     let t = reduce ? 0 : tl.date.timeIntervalSinceReferenceDate
                     func firefly(_ x: Double, _ y: Double, _ a: Double, _ r: Double) {
@@ -685,7 +548,7 @@ struct Card<Content: View>: View {
             }
             content
         }
-        .padding(LayoutSpec.cardPad)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .printCard(radius: Radius.card)
         .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
@@ -707,48 +570,19 @@ struct ValueText: View {
     }
 }
 
-/// A warm storybook section heading aligned neatly with the page's leading grid.
+/// A heading between cards on a scrolling page.
 struct SectionTitle: View {
-    @Environment(\.dynamicTypeSize) private var type
     let title: String
     var detail: String? = nil
     var body: some View {
-        Group {
-            if type.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
-                        Text(title)
-                            .font(.title3.weight(.bold))
-                            .tracking(LayoutSpec.sectionTracking)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let detail {
-                        Text(detail)
-                            .font(.footnote)
-                            .foregroundStyle(Palette.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.leading, 16)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
-                    Text(title)
-                        .font(.title3.weight(.bold))
-                        .tracking(LayoutSpec.sectionTracking)
-                    Spacer()
-                    if let detail {
-                        Text(detail)
-                            .font(.footnote)
-                            .foregroundStyle(Palette.secondaryText)
-                    }
-                }
-            }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            // every section starts at a golden bead, the same bead as the counts and the growth chain
+            GoldBead(size: 10).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+            Text(title).font(.title3.weight(.bold))
+            Spacer()
+            if let detail { Text(detail).font(.footnote).foregroundStyle(Palette.secondaryText) }
         }
-        .padding(.horizontal, 2)
-        .padding(.top, 16)
+        .padding(.horizontal, 4).padding(.top, 20)
         .accessibilityAddTraits(.isHeader)
     }
 }
@@ -761,14 +595,12 @@ struct GoldBead: View {
         if ArtStyle.current != .flat { bead } else { Circle().fill(Palette.bead).frame(width: size, height: size).accessibilityHidden(true) }
     }
     private var bead: some View {
-        ZStack {
-            Circle()
-                .fill(RadialGradient(colors: [Palette.beadLight, Palette.bead, Color(hex: 0x9C6F08)], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.7))
-                .shadow(color: Color(hex: 0x7A5230).opacity(0.25), radius: 1, y: 1)
-            Circle().fill(.white.opacity(0.7)).frame(width: size * 0.28, height: size * 0.28).offset(x: -size * 0.16, y: -size * 0.18)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        Circle()
+            .fill(RadialGradient(colors: [Palette.beadLight, Palette.bead, Color(hex: 0x9C6F08)], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.7))
+            .overlay(Circle().fill(.white.opacity(0.7)).frame(width: size * 0.28, height: size * 0.28).offset(x: -size * 0.16, y: -size * 0.18))
+            .frame(width: size, height: size)
+            .shadow(color: Color(hex: 0x7A5230).opacity(0.25), radius: 1, y: 1)
+            .accessibilityHidden(true)
     }
 }
 
@@ -789,41 +621,35 @@ struct PrintCard: ViewModifier {
         let dark = lamp || scheme == .dark
         let base = lamp ? Palette.lampCard : fill
         if ArtStyle.current == .flat || Perf.plainCards {
+            // build 196: one flat colour of paper, a soft shadow
             content
-                .background { ZStack { base; Grain(dark: dark, strength: 0.45) }.clipShape(shape) }
+                .background { ZStack { base; Grain(dark: dark, strength: 0.6) }.clipShape(shape) }
                 .clipShape(shape)
-                .overlay {
-                    shape.strokeBorder(dark ? .white.opacity(0.08) : Color.black.opacity(0.04), lineWidth: 0.5)
-                        .allowsHitTesting(false)
-                }
-                .shadow(color: dark ? .clear : Color(hex: 0x7A5230).opacity(0.09), radius: 10, y: 4)
+                .overlay { if scheme == .dark { shape.strokeBorder(.white.opacity(0.07), lineWidth: 1) } }
+                .shadow(color: scheme == .dark ? .clear : Color(hex: 0x7A5230).opacity(0.09), radius: 10, y: 4)
         } else {
         content
             .background {
                 ZStack {
                     base
-                    LinearGradient(
-                        colors: [.white.opacity(dark ? 0.04 : 0.16), .clear, Color(hex: 0x7A5230).opacity(dark ? 0 : 0.025)],
-                        startPoint: .top, endPoint: .bottom
-                    )
-                    Grain(dark: dark, strength: 0.45)
+                    // lit from above: a plain gradient (a blend mode here cost every card an off-screen pass on each frame
+                    // of a scroll)
+                    LinearGradient(colors: [.white.opacity(dark ? 0.04 : 0.2), .white.opacity(0), Color(hex: 0x7A5230).opacity(dark ? 0 : 0.03)],
+                                   startPoint: .top, endPoint: .bottom)
+                    Grain(dark: dark, strength: 0.6)
                 }
             }
             .clipShape(shape)
             .background {
+                // one soft shadow (two blurred passes per card cost every frame of a scroll or a page transition)
                 shape.fill(base)
-                    .shadow(color: dark ? .black.opacity(0.22) : Color(hex: 0x7A5230).opacity(0.12), radius: 8, y: 4)
+                    .shadow(color: dark ? .black.opacity(0.22) : Color(hex: 0x7A5230).opacity(0.13), radius: 7, y: 4)
             }
             .overlay {
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [.white.opacity(dark ? 0.14 : 0.92), .white.opacity(dark ? 0.03 : 0.22), .clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1.0
-                )
-                .allowsHitTesting(false)
+                // the lit rim: light along the top edge fading down the sides, as on a cast vinyl piece
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(dark ? 0.12 : 0.95), .white.opacity(dark ? 0.03 : 0.25), .white.opacity(0)],
+                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1.2)
+                    .allowsHitTesting(false)
             }
             .contentShape(shape)
         }
@@ -841,22 +667,14 @@ extension View {
 
 /// Pressing a card is like pressing a wooden toy: it gives a little and springs back, with a light tap.
 struct ToyPress: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduce
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(!reduce && configuration.isPressed ? 0.975 : 1)
-            .opacity(configuration.isPressed ? 0.96 : 1)
-            .animation(reduce ? nil : .spring(response: 0.24, dampingFraction: 0.62), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.55), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: configuration.isPressed) { _, new in new }
     }
 }
 extension ButtonStyle where Self == ToyPress { static var toy: ToyPress { ToyPress() } }
-
-extension View {
-    /// Fires declarative feedback only outside midnight quiet-night mode so muted nighttime interactions stay calm.
-    func calmSensoryFeedback<T: Equatable>(_ feedback: SensoryFeedback, trigger: T) -> some View {
-        sensoryFeedback(feedback, trigger: trigger) { _, _ in !TactileEngine.shared.quietNight }
-    }
-}
 
 /// A small surface in the same vinyl as the cards and buttons — a chip, a stamp, a day in the week strip: the colour
 /// as a soft tint (or the colour itself when `strong`), lit from above with a lit rim, on a hair of contact shadow.
@@ -873,19 +691,12 @@ struct VinylSurface: ViewModifier {
         if ArtStyle.current == .flat {
             content.background(shape.fill(strong ? tint : tint.opacity(dark ? 0.2 : 0.12)))
         } else {
-            let rimTop: Color = dark ? Palette.amber.opacity(strong ? 0.18 : 0.12) : .white.opacity(0.85)
-            let shadowColor: Color = dark
-                ? Color.black.opacity(strong ? 0.30 : 0.14)
-                : (strong ? tint : Color(hex: 0x7A5230)).opacity(strong ? 0.3 : 0.08)
-            content.background {
-                // Keep .shadow directly on the base shape fill (not after overlays) so Core Animation uses a direct shadowPath with zero off-screen pass
-                ZStack {
-                    shape.fill(strong ? tint : tint.opacity(dark ? 0.22 : 0.14))
-                        .shadow(color: shadowColor, radius: strong ? 5 : 2, y: strong ? 3 : 1)
-                    shape.fill(LinearGradient(colors: [.white.opacity(strong ? (dark ? 0.06 : 0.1) : (dark ? 0.05 : 0.5)), .white.opacity(0)], startPoint: .top, endPoint: .center))
-                    shape.strokeBorder(LinearGradient(colors: [rimTop, .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                }
-            }
+        content.background {
+            shape.fill(strong ? tint : tint.opacity(dark ? 0.22 : 0.14))
+                .overlay(shape.fill(LinearGradient(colors: [.white.opacity(strong ? 0 : (dark ? 0.06 : 0.5)), .white.opacity(0)], startPoint: .top, endPoint: .center)))
+                .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(dark ? 0.14 : 0.85), .white.opacity(0)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                .shadow(color: (strong ? tint : Color(hex: 0x7A5230)).opacity(dark ? 0 : (strong ? 0.3 : 0.08)), radius: strong ? 5 : 2, y: strong ? 3 : 1)
+        }
         }
     }
 }
@@ -904,58 +715,39 @@ struct VinylButton: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
         let dark = lamp || scheme == .dark
-        let pressed = configuration.isPressed
-        let body = prominent ? Crayon.fill(tint, dark) : tint.opacity(dark ? 0.24 : 0.14)
+        let body = prominent ? tint : tint.opacity(dark ? 0.26 : 0.16)
         let ink: Color = prominent ? .white : Crayon.ink(tint)
         let shape = Capsule(style: .continuous)
-        let lines = typeSize.isAccessibilitySize ? 2 : 1
         if ArtStyle.current == .flat {
             // build 196: the system's tinted capsule
             configuration.label
-                .font((large ? Font.callout : Font.subheadline).weight(.semibold))
-                .lineLimit(lines)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.84)
+                .font((large ? Font.body : Font.subheadline).weight(.semibold))
                 .foregroundStyle(ink)
-                .padding(.horizontal, large ? 20 : LayoutSpec.pillPadH).padding(.vertical, large ? 13 : 9)
-                .frame(minHeight: large ? LayoutSpec.ctaPrimaryHeight : 38)
-                .background(shape.fill(body))
-                .contentShape(shape.inset(by: large ? 0 : -4))
-                .opacity(enabled ? (pressed ? 0.6 : 1) : 0.45)
+                .padding(.horizontal, large ? 22 : 14).padding(.vertical, large ? 14 : 8)
+                .frame(minHeight: 44)
+                .background(shape.fill(prominent ? tint : tint.opacity(dark ? 0.22 : 0.14)))
+                .contentShape(shape)
+                .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.45)
         } else {
-            let rimTop: Color = dark ? Palette.amber.opacity(prominent ? 0.22 : 0.15) : .white.opacity(0.75)
-            let shadowColor: Color = dark
-                ? Color.black.opacity(prominent ? 0.34 : 0.18)
-                : (prominent ? tint : Color(hex: 0x7A5230)).opacity(prominent ? 0.28 : 0.10)
-            let shadowR: CGFloat = pressed ? 1.5 : (prominent ? 6 : 3)
-            let shadowY: CGFloat = pressed ? 0.8 : (prominent ? 3 : 2)
-            configuration.label
-                .font((large ? Font.callout : Font.subheadline).weight(.semibold))
-                .lineLimit(lines)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.84)
-                .foregroundStyle(ink)
-                .padding(.horizontal, large ? 20 : LayoutSpec.pillPadH).padding(.vertical, large ? 13 : 9)
-                .frame(minHeight: large ? LayoutSpec.ctaPrimaryHeight : 38)
-                .background {
-                    // Direct shadowPath on base capsule avoids an off-screen alpha render pass on every 3D button
-                    ZStack {
-                        shape.fill(body)
-                            .shadow(color: shadowColor, radius: shadowR, y: shadowY)
-                        shape.fill(LinearGradient(colors: [.white.opacity(prominent ? 0.02 : 0.015), .white.opacity(0)], startPoint: .top, endPoint: .center))
-                        shape.strokeBorder(LinearGradient(colors: [rimTop, .clear], startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                    }
-                }
-                .contentShape(shape.inset(by: large ? 0 : -4))
-                .opacity(enabled ? (pressed && reduce ? 0.78 : 1) : 0.45)
-                .offset(y: !reduce && pressed ? 1.5 : 0)
-                .scaleEffect(x: !reduce && pressed ? 1.025 : 1, y: !reduce && pressed ? 0.94 : 1, anchor: .bottom)
-                .animation(reduce ? nil : .spring(response: 0.22, dampingFraction: 0.55), value: pressed)
+        configuration.label
+            .font((large ? Font.body : Font.subheadline).weight(.semibold))
+            .foregroundStyle(ink)
+            .padding(.horizontal, large ? 22 : 16).padding(.vertical, large ? 14 : 9)
+            .frame(minHeight: 44)
+            .background {
+                shape.fill(body)
+                    .overlay(shape.fill(LinearGradient(colors: [.white.opacity(prominent ? 0.06 : 0.45), .white.opacity(0)], startPoint: .top, endPoint: .center)))
+                    .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(dark ? 0.18 : 0.8), .white.opacity(0)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                    .shadow(color: (prominent ? tint : Color(hex: 0x7A5230)).opacity(dark ? 0 : (prominent ? 0.28 : 0.10)), radius: prominent ? 6 : 3, y: prominent ? 3 : 2)
+            }
+            .contentShape(shape)
+            .opacity(enabled ? 1 : 0.45)
+            .scaleEffect(x: configuration.isPressed ? 1.03 : 1, y: configuration.isPressed ? 0.93 : 1, anchor: .bottom)
+            .animation(.spring(response: 0.22, dampingFraction: 0.5), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: configuration.isPressed) { _, new in new }
         }
     }
 }
