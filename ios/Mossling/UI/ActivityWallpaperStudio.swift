@@ -387,7 +387,7 @@ struct ActivityWallpaperSheet: View {
         let dark = lamp || scheme == .dark
         let monthLand = Land.of(resolvedMonth)
         let monthTitle = app?.content.month(resolvedMonth).title ?? monthLand.name
-        let babyName = (app?.nickname.isEmpty == false) ? (app?.nickname ?? "") : L10n.t("宝宝", "Baby")
+        let babyName = (app?.consented == true && app?.nickname.isEmpty == false) ? (app?.nickname ?? "") : L10n.t("宝宝", "Baby")
         let headerTitle = useMonthSpread
             ? L10n.t("第 \(resolvedMonth) 月原画 · \(monthLand.name)", "Month \(resolvedMonth) Spread · \(monthLand.name)")
             : selected.title

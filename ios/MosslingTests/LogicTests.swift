@@ -5480,10 +5480,10 @@ final class LogicTests: XCTestCase {
         let csvText = String(decoding: RecordFile.csv(csvBody), as: UTF8.self)
         XCTAssertTrue(csvText.contains("'\t=1+1"))
 
-        // 3. SourceCitationClassifier.resolvedURLString fixes WHO-ECD ISBN typo & EN /zh/ path
+        // 3. SourceCitationClassifier.resolvedURLString preserves live WHO-ECD URL (`97892400020986`) & fixes EN /zh/ path
         XCTAssertEqual(
             SourceCitationClassifier.resolvedURLString(from: "https://www.who.int/publications/i/item/97892400020986", isEnglish: true),
-            "https://www.who.int/publications/i/item/9789240002098"
+            "https://www.who.int/publications/i/item/97892400020986"
         )
         XCTAssertEqual(
             SourceCitationClassifier.resolvedURLString(from: "https://www.who.int/zh/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more", isEnglish: true),

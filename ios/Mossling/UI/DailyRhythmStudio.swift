@@ -501,18 +501,20 @@ struct RhythmView: View {
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
                     .minimumScaleFactor(0.70)
             } else {
-                Duo(
-                    primary: app.companion,
-                    size: 46,
-                    mood: sleepingNow || dark ? .sleep : .open,
-                    look: CGPoint(x: 0, y: 0.4),
-                    night: dark
-                )
+                if !typeSize.isAccessibilitySize {
+                    Duo(
+                        primary: app.companion,
+                        size: 46,
+                        mood: sleepingNow || dark ? .sleep : .open,
+                        look: CGPoint(x: 0, y: 0.4),
+                        night: dark
+                    )
+                }
                 Text(selectedStage.sleepRangeText)
                     .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
                     .foregroundStyle(Crayon.ink(LogType.color(LogType.sleep)))
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    .minimumScaleFactor(0.70)
+                    .minimumScaleFactor(0.58)
                 Text(
                     avgSleep.map { L10n.t("实记 \(String(format: "%.1f", $0)) 小时 / 天", "Avg \(String(format: "%.1f", $0)) hr / day") }
                         ?? L10n.t("睡眠 · 含小睡", "Sleep w/ naps")
@@ -520,10 +522,11 @@ struct RhythmView: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(Palette.secondaryText)
                 .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                .minimumScaleFactor(0.70)
+                .minimumScaleFactor(0.58)
             }
         }
         .padding(10)
+        .clipShape(Circle())
     }
 
     private func hourInsight(hour: Int, stage: DailyRhythmStage) -> (title: String, detail: String) {

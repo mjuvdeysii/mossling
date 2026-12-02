@@ -372,12 +372,14 @@ struct LampHubView: View {
                 .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(warmth.primaryGlow.opacity(0.26), lineWidth: 1))
             }
 
-            HStack(spacing: 8) {
+            let lampActionButtons = Group {
                 Button {
                     openBedsideLamp()
                 } label: {
                     Label(L10n.t("全屏夜灯", "Bedside Lamp"), systemImage: "lamp.desk.fill")
                         .font(.caption.weight(.bold))
+                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                        .minimumScaleFactor(0.80)
                         .foregroundStyle(warmth.primaryGlow)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Capsule().fill(Color(hex: 0x161E3B)))
@@ -391,11 +393,18 @@ struct LampHubView: View {
                 } label: {
                     Label(L10n.t("传灯交接", "Handover"), systemImage: "person.2.wave.2.fill")
                         .font(.caption.weight(.bold))
+                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                        .minimumScaleFactor(0.80)
                         .foregroundStyle(Palette.lampInk)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Capsule().fill(Color.white.opacity(0.10)))
                 }
                 .buttonStyle(.toy)
+            }
+            if type.isAccessibilitySize {
+                VStack(spacing: 8) { lampActionButtons }
+            } else {
+                HStack(spacing: 8) { lampActionButtons }
             }
 
             // 3. Thumb-zone 2x1 primary pads + stacked full-width bottle & diaper quick rows
@@ -729,6 +738,7 @@ struct LampHubView: View {
                     Spacer(minLength: 0)
                 }
             }
+            let stackThumbBar = type >= .xxLarge
             let switchPad = Button {
                 guard app.mayKeep() else { return }
                 TactileEngine.shared.beadClick()
@@ -736,12 +746,12 @@ struct LampHubView: View {
             } label: {
                 Label(switchTitle, systemImage: "arrow.left.arrow.right")
                     .font(.subheadline.weight(.bold))
-                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .lineLimit(stackThumbBar ? nil : 1)
                     .minimumScaleFactor(0.85)
-                    .fixedSize(horizontal: !type.isAccessibilitySize, vertical: false)
+                    .fixedSize(horizontal: !stackThumbBar, vertical: false)
                     .foregroundStyle(Palette.lampInk)
                     .padding(.horizontal, 14)
-                    .frame(maxWidth: type.isAccessibilitySize ? .infinity : nil, minHeight: 52)
+                    .frame(maxWidth: stackThumbBar ? .infinity : nil, minHeight: 52)
                     .background(Capsule().fill(Color(hex: 0x202A4F)))
                     .overlay(Capsule().strokeBorder(warmth.primaryGlow.opacity(0.32), lineWidth: 1))
             }
@@ -793,7 +803,7 @@ struct LampHubView: View {
             }
             .buttonStyle(.toy)
 
-            if type.isAccessibilitySize {
+            if stackThumbBar {
                 VStack(spacing: 8) {
                     if isNurse {
                         HStack(spacing: 10) {
@@ -1450,7 +1460,7 @@ struct LampHubView: View {
         return VStack(alignment: .leading, spacing: 10) {
             SectionTitle(
                 title: isToday ? L10n.t("随手轻记", "Quick Care") : L10n.t("补记 \(day.md)", "Log \(day.md)"),
-                detail: L10n.t("轻触即记", "1-Tap")
+                detail: isToday ? L10n.t("轻触即记", "1-Tap") : L10n.t("点选补记", "Tap to log")
             )
 
             LazyVGrid(columns: quickCols, spacing: 10) {
@@ -1476,7 +1486,7 @@ struct LampHubView: View {
                     quickBigPad(
                         symbol: LogType.symbol(LogType.sleep),
                         title: activeSleep != nil ? L10n.t("睡觉中", "Sleeping") : L10n.t("睡觉", "Sleep"),
-                        subtitle: activeSleep != nil ? L10n.t("点此记醒来", "Tap when awake") : L10n.t("一键开始计时", "1-tap timer"),
+                        subtitle: activeSleep != nil ? L10n.t("点此记醒来", "Tap when awake") : (isToday ? L10n.t("一键开始计时", "1-tap timer") : L10n.t("补记睡眠时段", "Log past sleep")),
                         color: LogType.color(LogType.sleep),
                         active: activeSleep != nil,
                         dark: dark

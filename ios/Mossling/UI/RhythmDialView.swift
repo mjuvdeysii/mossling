@@ -607,30 +607,36 @@ struct RhythmDialCard: View {
                 }
             } else {
                 VStack(spacing: 3) {
-                    Image(systemName: currentHour >= 19 || currentHour < 6 ? "moon.stars.fill" : "sun.max.fill")
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(dark ? Palette.bead : Crayon.ink(Palette.bead))
+                    if !typeSize.isAccessibilitySize {
+                        Image(systemName: currentHour >= 19 || currentHour < 6 ? "moon.stars.fill" : "sun.max.fill")
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(dark ? Palette.bead : Crayon.ink(Palette.bead))
+                    }
                     Text(L10n.t("近 \(spanDays) 天", "Last \(spanDays)d"))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.58)
                     if let hrs = model.summary.avgSleepHours {
                         Text(L10n.t("日均 \(String(format: "%.1f", hrs))h", "\(String(format: "%.1f", hrs)) hr / d"))
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amberDeep))
                             .monospacedDigit()
                             .lineLimit(1)
+                            .minimumScaleFactor(0.58)
                     } else {
                         Text(L10n.t("滑动盘面查看", "Drag to inspect"))
                             .font(.caption2)
                             .foregroundStyle(Palette.secondaryText)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.75)
+                            .minimumScaleFactor(0.58)
                     }
                 }
                 .padding(8)
                 .multilineTextAlignment(.center)
             }
         }
+        .clipShape(Circle())
     }
 
     private func legendDot(_ color: Color, _ label: String) -> some View {

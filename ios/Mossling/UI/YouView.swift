@@ -759,8 +759,8 @@ private struct StudioSetupAndDataRows: View {
             NavigationLink(value: StudioRoute.sources) {
                 portalRow(
                     title: L10n.t("科学依据与参考文献", "Pediatric Sources"),
-                    subtitle: L10n.t("CDC、AAP、WHO 与中国卫健委公开指南", "CDC, AAP, WHO & NHC guidelines"),
-                    badge: L10n.t("\(app.content.sources.count + 1) 项", "\(app.content.sources.count + 1)"),
+                    subtitle: L10n.t("WHO、CDC、AAP、NHS 与中国卫健委指南", "WHO, CDC, AAP, NHS & NHC guidelines"),
+                    badge: L10n.t("\(app.content.sources.count + 3) 项", "\(app.content.sources.count + 3)"),
                     symbol: "books.vertical.fill",
                     color: Crayon.caramel
                 )

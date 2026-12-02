@@ -15,7 +15,7 @@ enum SourceCategory: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .all: L10n.t("全部文献", "All")
         case .publicHealth: L10n.t("世界卫生 / 联合国", "WHO & UNICEF")
-        case .pediatricCare: L10n.t("儿科学会 / 疾病预防", "AAP, CDC & ASHA")
+        case .pediatricCare: L10n.t("儿科学会 / 疾病预防", "AAP, CDC, NHS & NIP")
         case .nationalGuidance: L10n.t("国家卫生健康规范", "National Guidelines")
         case .familyResearch: L10n.t("早期发展与研究", "Child Development")
         }
@@ -70,8 +70,6 @@ enum SourceCitationClassifier {
     static func resolvedURLString(from urlString: String?, isEnglish: Bool = L10n.isEnglish) -> String? {
         guard var raw = urlString?.trimmingCharacters(in: .whitespacesAndNewlines),
               !raw.isEmpty else { return nil }
-        // Normalize upstream WHO-ECD ISBN typo (`97892400020986` -> `9789240002098`) without editing locked JSON assets.
-        raw = raw.replacingOccurrences(of: "97892400020986", with: "9789240002098")
         // Route English readers to the English WHO physical-activity news item rather than `/zh/`.
         if isEnglish {
             raw = raw.replacingOccurrences(of: "https://www.who.int/zh/", with: "https://www.who.int/")
