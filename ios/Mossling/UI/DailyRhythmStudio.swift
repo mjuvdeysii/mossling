@@ -489,17 +489,19 @@ struct RhythmView: View {
                 Text(String(format: "%02d:00", hour))
                     .font(Typeface.numerals(22, relativeTo: .title2, weight: .bold))
                     .foregroundStyle(Palette.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.50)
                 Text(info.title)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.primary)
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    .minimumScaleFactor(0.70)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.50)
                 Text(info.detail)
                     .font(.caption2)
                     .foregroundStyle(Palette.secondaryText)
                     .multilineTextAlignment(.center)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
-                    .minimumScaleFactor(0.70)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.50)
             } else {
                 if !typeSize.isAccessibilitySize {
                     Duo(
@@ -525,7 +527,7 @@ struct RhythmView: View {
                 .minimumScaleFactor(0.58)
             }
         }
-        .padding(10)
+        .padding(typeSize.isAccessibilitySize ? 5 : 10)
         .clipShape(Circle())
     }
 

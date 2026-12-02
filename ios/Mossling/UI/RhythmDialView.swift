@@ -566,14 +566,26 @@ struct RhythmDialCard: View {
             if let h = inspectedHour {
                 let info = model.inspect(hour: h)
                 let nextH = (h + 1) % 24
-                VStack(spacing: 3) {
-                    Text(String(format: "%02d:00", h))
-                        .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
-                        .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amberDeep))
-                    Text(String(format: "– %02d:00", nextH))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Palette.secondaryText)
-                        .monospacedDigit()
+                VStack(spacing: typeSize.isAccessibilitySize ? 2 : 3) {
+                    if typeSize.isAccessibilitySize {
+                        Text(String(format: "%02d:00–%02d:00", h, nextH))
+                            .font(Typeface.numerals(15, relativeTo: .headline, weight: .bold))
+                            .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amberDeep))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.50)
+                    } else {
+                        Text(String(format: "%02d:00", h))
+                            .font(Typeface.numerals(17, relativeTo: .headline, weight: .bold))
+                            .foregroundStyle(dark ? Palette.amber : Crayon.ink(Palette.amberDeep))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.60)
+                        Text(String(format: "– %02d:00", nextH))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Palette.secondaryText)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.60)
+                    }
 
                     VStack(spacing: 2) {
                         if info.sleepDays > 0 {
@@ -598,9 +610,9 @@ struct RhythmDialCard: View {
                         }
                     }
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.50)
                 }
-                .padding(8)
+                .padding(typeSize.isAccessibilitySize ? 4 : 8)
                 .multilineTextAlignment(.center)
                 .onTapGesture {
                     withAnimation(reduce ? nil : .snappy) { inspectedHour = nil }

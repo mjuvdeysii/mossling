@@ -372,7 +372,7 @@ struct LampCardSpotlightCard: View {
     @State private var reader = SpeechReader()
 
     var body: some View {
-        let h5URL = CardWebCodec.encodeURL(from: card, babyName: "", month: app.babyMonth ?? card.minMonth)
+        let h5URL = CardWebCodec.encodeURL(from: card, babyName: "", month: app.consented ? (app.babyMonth ?? card.minMonth) : card.minMonth)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 IconTile(symbol: "lightbulb.max.fill", color: Crayon.sunflower, size: 30, round: true)
@@ -492,7 +492,7 @@ struct LampCardDetailSheet: View {
     @State private var reader = SpeechReader()
 
     var body: some View {
-        let h5URL = CardWebCodec.encodeURL(from: card, babyName: "", month: app.babyMonth ?? card.minMonth)
+        let h5URL = CardWebCodec.encodeURL(from: card, babyName: "", month: app.consented ? (app.babyMonth ?? card.minMonth) : card.minMonth)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {

@@ -205,11 +205,12 @@ struct DSButtonStyle: ButtonStyle {
 
         return configuration.label
             .font(labelFont)
-            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+            .lineLimit(type.isAccessibilitySize ? nil : 1)
             .minimumScaleFactor(0.86)
             .fixedSize(horizontal: !fullWidth && !type.isAccessibilitySize, vertical: type.isAccessibilitySize)
             .foregroundStyle(fg)
             .padding(.horizontal, visualH >= 46 ? 18 : 14)
+            .padding(.vertical, type.isAccessibilitySize ? 10 : 0)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: visualH)
             .background {
                 DSCraftCapsuleSurface(role: role, dark: dark, pressed: pressed)
@@ -256,11 +257,12 @@ struct DSPillLabel: ViewModifier {
 
         return content
             .font(labelFont)
-            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+            .lineLimit(type.isAccessibilitySize ? nil : 1)
             .minimumScaleFactor(0.86)
             .fixedSize(horizontal: !fullWidth && !type.isAccessibilitySize, vertical: type.isAccessibilitySize)
             .foregroundStyle(fg)
             .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, type.isAccessibilitySize ? 10 : 0)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: visualH)
             .background {
                 DSCraftCapsuleSurface(role: role, dark: dark, pressed: false)

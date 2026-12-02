@@ -795,7 +795,7 @@ struct BedsideLampView: View {
             }
         }
 
-        let soothingControls = HStack(spacing: 6) {
+        let soothingControls = Group {
             Button {
                 TactileEngine.shared.beadClick()
                 rekindleFromEmber()
@@ -883,7 +883,9 @@ struct BedsideLampView: View {
                     Spacer()
                     clockTitle
                     Spacer()
-                    soothingControls
+                    HStack(spacing: 6) {
+                        soothingControls
+                    }
                 }
             }
         }
@@ -1822,7 +1824,7 @@ struct BedsideLampView: View {
             }
             .layoutPriority(2)
         }
-        let timerControls = HStack(spacing: 8) {
+        let timerControls = Group {
             Button {
                 TactileEngine.shared.beadClick()
                 rekindleFromEmber()
@@ -1915,7 +1917,9 @@ struct BedsideLampView: View {
                 HStack(spacing: 8) {
                     timerReadout
                     Spacer(minLength: 4)
-                    timerControls
+                    HStack(spacing: 8) {
+                        timerControls
+                    }
                 }
             }
 

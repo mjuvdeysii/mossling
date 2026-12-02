@@ -338,7 +338,7 @@ struct HandoverSheet: View {
                         }
 
                         if let webURL {
-                            HStack(spacing: 10) {
+                            let webBeaconButtons = Group {
                                 if app.consented {
                                     ShareLink(
                                         item: webURL,
@@ -370,12 +370,27 @@ struct HandoverSheet: View {
                                         withAnimation(.snappy) { copiedWebLink = false }
                                     }
                                 } label: {
-                                    Image(systemName: copiedWebLink ? "checkmark.circle.fill" : "link")
+                                    if typeSize.isAccessibilitySize {
+                                        Label(
+                                            copiedWebLink ? L10n.t("已复制链接", "Link Copied") : L10n.t("复制网页交接链接", "Copy Browser Link"),
+                                            systemImage: copiedWebLink ? "checkmark.circle.fill" : "link"
+                                        )
                                         .font(.subheadline.weight(.bold))
-                                        .frame(width: 46, height: 44)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 11)
+                                    } else {
+                                        Image(systemName: copiedWebLink ? "checkmark.circle.fill" : "link")
+                                            .font(.subheadline.weight(.bold))
+                                            .frame(width: 46, height: 44)
+                                    }
                                 }
                                 .buttonStyle(.vinyl(copiedWebLink ? Crayon.leaf : Crayon.sky))
                                 .accessibilityLabel(L10n.t("复制免下载网页交接链接", "Copy browser handover link"))
+                            }
+                            if typeSize.isAccessibilitySize {
+                                VStack(spacing: 10) { webBeaconButtons }
+                            } else {
+                                HStack(spacing: 10) { webBeaconButtons }
                             }
                             let hasRedactedText = HandoverWebCodec.containsSensitiveMedicalTerms(snap.extraNote)
                                 || HandoverWebCodec.containsSensitiveMedicalTerms(snap.todayDetail)

@@ -811,11 +811,18 @@ struct LampHubView: View {
                             pausePad
                         }
                     }
-                    HStack(spacing: 10) {
-                        if !isNurse {
+                    if type.isAccessibilitySize && !isNurse {
+                        VStack(spacing: 8) {
                             pausePad
+                            donePad
                         }
-                        donePad
+                    } else {
+                        HStack(spacing: 10) {
+                            if !isNurse {
+                                pausePad
+                            }
+                            donePad
+                        }
                     }
                 }
             } else {
@@ -1471,7 +1478,7 @@ struct LampHubView: View {
                     quickBigPad(
                         symbol: LogType.symbol(LogType.nurse),
                         title: activeNurse != nil ? L10n.t("喂奶中", "Nursing") : L10n.t("喂奶", "Feed"),
-                        subtitle: activeNurse != nil ? L10n.t("点此换侧/结束", "Switch / Done") : suggestedSideText,
+                        subtitle: activeNurse != nil ? L10n.t("点此换侧/结束", "Switch / Done") : (isToday ? suggestedSideText : L10n.t("补记喂奶记录", "Log past feed")),
                         color: LogType.color(LogType.nurse),
                         active: activeNurse != nil,
                         dark: dark
@@ -1664,7 +1671,7 @@ struct LampHubView: View {
                             TactileEngine.shared.beadClick()
                             editing = LogEntry(type: LogType.bottle, start: defaultTimeForSelectedDay(), amount: 120)
                         } label: {
-                            Label(L10n.t("补记这一天", "Add Past Entry"), systemImage: "square.and.pencil")
+                            Label(isToday ? L10n.t("补记一条", "Add Entry") : L10n.t("补记这一天", "Add Past Entry"), systemImage: "square.and.pencil")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(Palette.accent)
                                 .frame(maxWidth: .infinity)
