@@ -643,6 +643,7 @@ struct BedsideLampView: View {
             motion.stop()
             withTransaction(Transaction(animation: nil)) {
                 pulse = false
+                draggingVolume = false
             }
         }
         .task(id: breathingHapticsActive) {
@@ -2093,85 +2094,113 @@ struct BedsideLampView: View {
     }
 
     private var diaperQuickTray: some View {
-        HStack(spacing: 7) {
-            Image(systemName: LogType.symbol(LogType.diaper))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(warmth.primaryGlow)
-
-            ForEach([("wet", L10n.t("湿", "Wet")), ("dirty", L10n.t("便", "Dirty")), ("both", L10n.t("都有", "Both"))], id: \.0) { kind, label in
-                Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.beadClick()
-                    rekindleFromEmber()
-                    let entry = LogEntry(type: LogType.diaper, start: JournalFile.now(), detail: kind)
-                    if j.record(entry) {
-                        withAnimation(reduce ? nil : .snappy) { quickCareMode = nil }
-                    }
-                } label: {
-                    Text(label)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(warmth.onPrimaryInk)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
-                        .background(Capsule().fill(warmth.primaryGlow.opacity(0.92)))
-                        .pillHitTarget()
-                }
-                .buttonStyle(.toy)
-            }
-
+        let diaperButtons = ForEach([("wet", L10n.t("湿", "Wet")), ("dirty", L10n.t("便", "Dirty")), ("both", L10n.t("都有", "Both"))], id: \.0) { kind, label in
             Button {
+                guard app.mayKeep() else { return }
                 TactileEngine.shared.beadClick()
-                withAnimation(reduce ? nil : .snappy) { quickCareMode = nil }
+                rekindleFromEmber()
+                let entry = LogEntry(type: LogType.diaper, start: JournalFile.now(), detail: kind)
+                if j.record(entry) {
+                    withAnimation(reduce ? nil : .snappy) { quickCareMode = nil }
+                }
             } label: {
-                Image(systemName: "xmark")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(Palette.lampInk.opacity(0.75))
-                    .frame(width: 28, height: 28)
-                    .background(Circle().fill(Color(hex: 0x222D54)))
-                    .hitTarget()
+                Text(label)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(warmth.onPrimaryInk)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(warmth.primaryGlow.opacity(0.92)))
+                    .pillHitTarget()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.t("收起尿布选项", "Close diaper options"))
+            .buttonStyle(.toy)
+        }
+        let closeBtn = Button {
+            TactileEngine.shared.beadClick()
+            withAnimation(reduce ? nil : .snappy) { quickCareMode = nil }
+        } label: {
+            Image(systemName: "xmark")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Palette.lampInk.opacity(0.75))
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Color(hex: 0x222D54)))
+                .hitTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.t("收起尿布选项", "Close diaper options"))
+
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: LogType.symbol(LogType.diaper))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(warmth.primaryGlow)
+                        Spacer()
+                        closeBtn
+                    }
+                    diaperButtons
+                }
+            } else {
+                HStack(spacing: 7) {
+                    Image(systemName: LogType.symbol(LogType.diaper))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(warmth.primaryGlow)
+                    diaperButtons
+                    closeBtn
+                }
+            }
         }
     }
 
     private func bottleQuickTray(suggestions: [Int]) -> some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                ForEach([("formula", L10n.t("配方奶", "Formula")), ("breastmilk", L10n.t("母乳", "Breast milk"))], id: \.0) { code, title in
-                    let on = bottleMilkKind == code
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        bottleMilkKind = code
-                    } label: {
-                    Text(title)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(on ? warmth.onPrimaryInk : Palette.lampInk.opacity(0.78))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(on ? warmth.primaryGlow : Color(hex: 0x222D54)))
-                        .pillHitTarget()
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-
-            Spacer(minLength: 4)
-
+        let milkKindButtons = ForEach([("formula", L10n.t("配方奶", "Formula")), ("breastmilk", L10n.t("母乳", "Breast milk"))], id: \.0) { code, title in
+            let on = bottleMilkKind == code
             Button {
                 TactileEngine.shared.beadClick()
-                withAnimation(reduce ? nil : .snappy) { quickCareMode = nil }
+                bottleMilkKind = code
             } label: {
-                Image(systemName: "xmark")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(Palette.lampInk.opacity(0.75))
-                    .frame(width: 28, height: 28)
-                    .background(Circle().fill(Color(hex: 0x222D54)))
-                    .hitTarget()
+                Text(title)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(on ? warmth.onPrimaryInk : Palette.lampInk.opacity(0.78))
+                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(on ? warmth.primaryGlow : Color(hex: 0x222D54)))
+                    .pillHitTarget()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L10n.t("收起瓶喂选项", "Close bottle options"))
+            .accessibilityAddTraits(on ? .isSelected : [])
         }
+        let closeBtn = Button {
+            TactileEngine.shared.beadClick()
+            withAnimation(reduce ? nil : .snappy) { quickCareMode = nil }
+        } label: {
+            Image(systemName: "xmark")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Palette.lampInk.opacity(0.75))
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Color(hex: 0x222D54)))
+                .hitTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.t("收起瓶喂选项", "Close bottle options"))
+
+        return VStack(spacing: 8) {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Spacer()
+                        closeBtn
+                    }
+                    milkKindButtons
+                }
+            } else {
+                HStack(spacing: 6) {
+                    milkKindButtons
+                    Spacer(minLength: 4)
+                    closeBtn
+                }
+            }
 
         let trayCols = typeSize.isAccessibilitySize
             ? [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]

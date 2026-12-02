@@ -252,6 +252,7 @@ struct RhythmDialCard: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var spanDays: Int = 7
     @State private var filter: RhythmFilter = .all
@@ -309,15 +310,15 @@ struct RhythmDialCard: View {
         }
 
         VStack(alignment: .leading, spacing: 14) {
-            // Card Header + Segmented 7d/14d Toggle + Share Button
-            HStack(alignment: .center, spacing: 8) {
-                HStack(spacing: 6) {
-                    GoldBead(size: 9)
-                    Text(L10n.t("昼夜节律盘", "24h Rhythm Dial"))
-                        .font(DS.TypeScale.cardTitle)
-                        .foregroundStyle(.primary)
-                }
-                Spacer(minLength: 4)
+            // Card Header + Segmented 7d/14d Toggle + Share Button (stacks cleanly in AX sizes)
+            let headerTitle = HStack(spacing: 6) {
+                GoldBead(size: 9)
+                Text(L10n.t("昼夜节律盘", "24h Rhythm Dial"))
+                    .font(DS.TypeScale.cardTitle)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            let headerActions = HStack(spacing: 8) {
                 spanPicker(dark: dark)
                 if app.consented {
                     ShareLink(
@@ -350,6 +351,18 @@ struct RhythmDialCard: View {
                     }
                     .buttonStyle(.toy)
                     .accessibilityLabel(L10n.t("分享昼夜节律印画", "Share Rhythm Print"))
+                }
+            }
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    headerTitle
+                    headerActions
+                }
+            } else {
+                HStack(alignment: .center, spacing: 8) {
+                    headerTitle
+                    Spacer(minLength: 4)
+                    headerActions
                 }
             }
 
@@ -454,7 +467,9 @@ struct RhythmDialCard: View {
             let metrics = summaryMetrics(model.summary)
             if !metrics.isEmpty {
                 LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                    columns: typeSize.isAccessibilitySize
+                        ? [GridItem(.flexible())]
+                        : [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
                     spacing: 8
                 ) {
                     ForEach(Array(metrics.enumerated()), id: \.offset) { _, m in

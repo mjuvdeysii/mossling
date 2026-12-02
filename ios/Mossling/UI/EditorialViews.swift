@@ -38,11 +38,11 @@ enum SourceCitationClassifier {
         if lower.contains("who") || lower.contains("world health") || lower.contains("unicef") || lower.contains("卫生组织") || lower.contains("联合国") {
             return .publicHealth
         }
+        if lower.contains("aap") || lower.contains("cdc") || lower.contains("asha") || lower.contains("american") || lower.contains("nhs") || lower.contains("australian") || lower.contains("immunisation") {
+            return .pediatricCare
+        }
         if lower.contains("卫健") || lower.contains("nhc") || lower.contains("疾控") || lower.contains("国家") || lower.contains("全国人大") || lower.contains("china") || lower.contains("中华") {
             return .nationalGuidance
-        }
-        if lower.contains("aap") || lower.contains("cdc") || lower.contains("asha") || lower.contains("american") || lower.contains("nhs") {
-            return .pediatricCare
         }
         return .familyResearch
     }
@@ -54,6 +54,8 @@ enum SourceCitationClassifier {
         if lower.contains("aap") || lower.contains("pediatrics") { return "AAP" }
         if lower.contains("cdc") { return "CDC" }
         if lower.contains("asha") { return "ASHA" }
+        if lower.contains("nhs") { return "NHS" }
+        if lower.contains("australian") || lower.contains("nip") { return "AU-NIP" }
         if lower.contains("卫健") || lower.contains("nhc") { return "NHC" }
         if lower.contains("疾控") || lower.contains("ndcpa") { return "NDCPA" }
         if lower.contains("人大") || lower.contains("congress") { return "LAW" }
@@ -124,6 +126,34 @@ struct SourcesView: View {
                 date: "2006",
                 url: "https://www.who.int/tools/child-growth-standards",
                 checked: L10n.t("用于生长曲线百分位绘图（纯离线内置计算）", "Bundled offline for growth percentile curves")
+            )
+        ))
+        rows.append((
+            rows.count + 1,
+            Source(
+                code: "UK-NHS",
+                org: "UK National Health Service (NHS)",
+                title: L10n.t(
+                    "NHS 常规儿童免疫接种时间表与 Healthy Child Programme 发育访视指南",
+                    "NHS Routine Childhood Vaccinations & Healthy Child Programme Schedule"
+                ),
+                date: "2025",
+                url: "https://www.nhs.uk/vaccinations/nhs-vaccinations-and-when-to-have-them/",
+                checked: L10n.t("用于英国 (NHS) 儿保与免疫日程参考", "Used for UK (NHS) regional immunization & checkup schedule")
+            )
+        ))
+        rows.append((
+            rows.count + 1,
+            Source(
+                code: "AU-NIP",
+                org: "Australian Government Department of Health (NIP)",
+                title: L10n.t(
+                    "澳大利亚国家免疫计划 (National Immunisation Program) 儿童接种时间表",
+                    "Australian National Immunisation Program (NIP) Childhood Schedule"
+                ),
+                date: "2025",
+                url: "https://www.health.gov.au/topics/immunisation/when-to-get-vaccinated/national-immunisation-program-schedule",
+                checked: L10n.t("用于澳大利亚 (NIP) 儿保与免疫日程参考", "Used for Australia (NIP) regional immunization & checkup schedule")
             )
         ))
         return rows

@@ -5498,6 +5498,8 @@ final class LogicTests: XCTestCase {
         XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("Play is vital for growth"))
         XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("Baby drops wooden blocks"))
         XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("下午吃了两颗蓝莓"))
+        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("早餐吃了半片苹果和半片吐司"))
+        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("喂了半片"))
         XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("Ibuprofen 2.5ml"))
         XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("布洛芬混悬液 2ml"))
         XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("耳温 38.5℃"))

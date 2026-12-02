@@ -537,6 +537,7 @@ final class ToyboxAudioEngine {
                 guard let self, let typeVal, let type = AVAudioSession.InterruptionType(rawValue: typeVal) else { return }
                 switch type {
                 case .began:
+                    guard self.engine != nil || self.sessionActivated else { return }
                     self.isInterrupted = true
                     self.idleStopTask?.cancel()
                     self.idleStopTask = nil

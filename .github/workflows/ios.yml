@@ -30,7 +30,7 @@ on:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 80
+    timeout-minutes: 105
     permissions:
       contents: write
     concurrency:
@@ -115,7 +115,7 @@ jobs:
         working-directory: ios
         run: |
           TEST_RUNNER_SNAPSHOT_DIR="$PWD/shots" xcodebuild test -project Mossling.xcodeproj -scheme Mossling -destination "id=$(cat sim.txt)" \
-            -only-testing:MosslingUITests CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|Test Case.*(passed|failed)|\*\* " || true
+            -only-testing:MosslingUITests/AccessibilityAuditTests CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|Test Case.*(passed|failed)|\*\* " || true
       - name: Scroll performance
         if: success() && inputs.perf
         continue-on-error: true

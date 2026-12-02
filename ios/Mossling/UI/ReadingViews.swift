@@ -164,7 +164,7 @@ struct SearchView: View {
         let res = SearchEngine.results(query: t, in: app.content)
         let quick = SearchEngine.quickQueries(for: m)
         let activeScope: SearchScope = (scope == .all || res.count(for: scope) > 0) ? scope : .all
-        let toolCols = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 3)
+        let toolCols = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : (typeSize >= .xLarge ? 2 : 3))
         let topicCols = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
 
         ScrollView {
@@ -447,7 +447,7 @@ struct SearchView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     .minimumScaleFactor(0.8)
             }
             .padding(.vertical, 12)
@@ -924,26 +924,33 @@ struct PlanView: View {
                     .accessibilityLabel(L10n.t("从这周拿掉", "Remove from this week"))
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 4) {
-                        Circle().fill(col).frame(width: 6, height: 6)
-                        Text(Palette.areaShortName(key))
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(dark ? col : Crayon.ink(col))
-                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                Button {
+                    TactileEngine.shared.beadClick()
+                    withAnimation(.snappy) {
+                        expandedCode = isExpanded ? nil : play.code
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 4) {
+                            Circle().fill(col).frame(width: 6, height: 6)
+                            Text(Palette.areaShortName(key))
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(dark ? col : Crayon.ink(col))
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Text(play.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                            .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-
-                    Text(play.name)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
+                .buttonStyle(.plain)
                 .accessibilityValue(isExpanded ? L10n.t("已展开", "Expanded") : L10n.t("已折叠", "Collapsed"))
 
                 Spacer(minLength: 0)

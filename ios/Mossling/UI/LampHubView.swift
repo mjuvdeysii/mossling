@@ -347,20 +347,23 @@ struct LampHubView: View {
                     }
 
                     if !summary.facts.isEmpty {
-                        HStack(spacing: 8) {
-                            ForEach(summary.facts) { item in
-                                HStack(spacing: 4) {
-                                    Image(systemName: item.symbol)
-                                        .font(.caption2.weight(.bold))
-                                        .foregroundStyle(warmth.primaryGlow)
-                                    Text("\(item.label) \(item.agoText)")
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(Palette.lampInk.opacity(0.82))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.75)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                        let factItems = ForEach(summary.facts) { item in
+                            HStack(spacing: 4) {
+                                Image(systemName: item.symbol)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(warmth.primaryGlow)
+                                Text("\(item.label) \(item.agoText)")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Palette.lampInk.opacity(0.82))
+                                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                                    .minimumScaleFactor(0.75)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        if type.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 6) { factItems }
+                        } else {
+                            HStack(spacing: 8) { factItems }
                         }
                     }
                 }
@@ -505,22 +508,25 @@ struct LampHubView: View {
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(Palette.lampInk)
                     }
-                    HStack(spacing: 8) {
-                        ForEach([("wet", L10n.t("湿", "Wet")), ("dirty", L10n.t("便", "Dirty")), ("both", L10n.t("都有", "Both"))], id: \.0) { kind, label in
-                            Button {
-                                guard app.mayKeep() else { return }
-                                TactileEngine.shared.beadClick()
-                                _ = j.record(LogEntry(type: LogType.diaper, start: JournalFile.now(), detail: kind))
-                            } label: {
-                                Text(label)
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(Palette.lampInk)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(Capsule().fill(Crayon.sky.opacity(0.24)))
-                                    .overlay(Capsule().strokeBorder(Crayon.sky.opacity(0.55), lineWidth: 0.9))
-                            }
-                            .buttonStyle(.toy)
+                    let oledDiaperButtons = ForEach([("wet", L10n.t("湿", "Wet")), ("dirty", L10n.t("便", "Dirty")), ("both", L10n.t("都有", "Both"))], id: \.0) { kind, label in
+                        Button {
+                            guard app.mayKeep() else { return }
+                            TactileEngine.shared.beadClick()
+                            _ = j.record(LogEntry(type: LogType.diaper, start: JournalFile.now(), detail: kind))
+                        } label: {
+                            Text(label)
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Palette.lampInk)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(Capsule().fill(Crayon.sky.opacity(0.24)))
+                                .overlay(Capsule().strokeBorder(Crayon.sky.opacity(0.55), lineWidth: 0.9))
                         }
+                        .buttonStyle(.toy)
+                    }
+                    if type.isAccessibilitySize {
+                        VStack(spacing: 8) { oledDiaperButtons }
+                    } else {
+                        HStack(spacing: 8) { oledDiaperButtons }
                     }
                 }
                 .padding(12)
@@ -726,10 +732,13 @@ struct LampHubView: View {
             let switchPad = Button {
                 guard app.mayKeep() else { return }
                 TactileEngine.shared.beadClick()
-                withAnimation(.snappy) { j.switchSide(LogType.nurse) }
+                withAnimation(reduce ? nil : .snappy) { j.switchSide(LogType.nurse) }
             } label: {
                 Label(switchTitle, systemImage: "arrow.left.arrow.right")
                     .font(.subheadline.weight(.bold))
+                    .lineLimit(type.isAccessibilitySize ? nil : 1)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: !type.isAccessibilitySize, vertical: false)
                     .foregroundStyle(Palette.lampInk)
                     .padding(.horizontal, 14)
                     .frame(maxWidth: type.isAccessibilitySize ? .infinity : nil, minHeight: 52)
@@ -766,8 +775,9 @@ struct LampHubView: View {
                     Text(isNurse ? L10n.t("喂完了 · 记下", "Done · Save") : L10n.t("醒了 · 记下", "Awake · Save"))
                         .font(.headline.weight(.bold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.82)
+                        .minimumScaleFactor(0.80)
                 }
+                .padding(.horizontal, 14)
                 .foregroundStyle(warmth.onPrimaryInk)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(
@@ -1423,8 +1433,8 @@ struct LampHubView: View {
     private func topDualHeroActions(day: Day, isToday: Bool, dark: Bool) -> some View {
         let lastNurseSide = j.logs.filter { $0.type == LogType.nurse }.max { $0.start < $1.start }?.side
         let suggestedSideText = lastNurseSide == "l" ? L10n.t("上次左侧 · 换右", "Left last · Right") : (lastNurseSide == "r" ? L10n.t("上次右侧 · 换左", "Right last · Left") : L10n.t("亲喂 / 瓶喂", "Nurse / Bottle"))
-        let activeSleep = j.timers.first { $0.type == LogType.sleep }
-        let activeNurse = j.timers.first { $0.type == LogType.nurse }
+        let activeSleep = isToday ? j.timers.first { $0.type == LogType.sleep } : nil
+        let activeNurse = isToday ? j.timers.first { $0.type == LogType.nurse } : nil
         let extraTypes = LogType.buttons.filter { ![LogType.nurse, LogType.sleep, LogType.diaper, LogType.growth].contains($0) }
         let quickCols: [GridItem] = type.isAccessibilitySize
             ? [GridItem(.flexible())]

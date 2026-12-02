@@ -312,6 +312,7 @@ struct HandoverSheet: View {
                             }
 
                             Button {
+                                guard app.mayKeep() else { return }
                                 UIPasteboard.general.string = snap.plainText
                                 TactileEngine.shared.goldChime()
                                 withAnimation(.snappy) { copied = true }
@@ -360,6 +361,7 @@ struct HandoverSheet: View {
                                 }
 
                                 Button {
+                                    guard app.mayKeep() else { return }
                                     UIPasteboard.general.url = webURL
                                     TactileEngine.shared.beadClick()
                                     withAnimation(.snappy) { copiedWebLink = true }
