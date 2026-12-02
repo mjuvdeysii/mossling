@@ -396,7 +396,7 @@ struct RootView: View {
                     JourneyHubView(isRootTab: true).keepsakesRoutes()
                 }
                 .environment(\.zoomNS, zoomJourney)
-            } label: { tabLabel(L10n.t("成长", "Growth"), sticker: "ic_book_pages_fill.webp", fallbackSymbol: "book.pages.fill", value: AppTab.keepsakes.rawValue) }
+            } label: { tabLabel(L10n.t("留念", "Keepsakes"), sticker: "ic_book_pages_fill.webp", fallbackSymbol: "book.pages.fill", value: AppTab.keepsakes.rawValue) }
 
             Tab(value: AppTab.studio.rawValue) {
                 NavigationStack(path: $r.studioPath) {
@@ -883,8 +883,6 @@ private struct KeepsakesRouteDestinationView: View {
         switch route {
         case let .month(month):
             MonthView(month: month).zoomDestination(route)
-        case .directory:
-            MonthDirectoryView()
         case let .play(code, month):
             if let play = app.content.play(code) {
                 PlayView(play: play, month: month)
@@ -909,7 +907,7 @@ private struct KeepsakesRouteDestinationView: View {
             } else {
                 LanternEmptyState(
                     title: L10n.t("这篇手记暂时没翻到", "Guide Not Found"),
-                    subtitle: L10n.t("可以先回成长页翻看当月读本与养育专题。", "Return to Growth to browse this month's reader and parenting topics."),
+                    subtitle: L10n.t("可以先回留念页翻看其他月龄与养育专题。", "Return to Keepsakes to browse monthly guides and parenting topics."),
                     companion: app.companion
                 )
             }

@@ -148,7 +148,7 @@ final class ScreenshotTests: XCTestCase {
         let v = TabView(selection: .constant(0)) {
             Tab(value: 0) { Palette.background } label: { tabItem("摸索", "ic_leaf_fill.webp", "leaf.fill", true) }
             Tab(value: 1) { Palette.background } label: { tabItem("台灯", "ic_lamp_desk_fill.webp", "lamp.desk.fill", false) }
-            Tab(value: 2) { Palette.background } label: { tabItem("成长", "ic_book_pages_fill.webp", "book.pages.fill", false) }
+            Tab(value: 2) { Palette.background } label: { tabItem("留念", "ic_book_pages_fill.webp", "book.pages.fill", false) }
             Tab(value: 3) { Palette.background } label: { tabItem("工坊", "ic_square_grid_2x2_fill.webp", "square.grid.2x2.fill", false) }
         }
         shot("38_tabbar", height: 300, v.environment(m).environment(journal).tint(Palette.accent).fontDesign(.rounded))
@@ -2355,7 +2355,7 @@ final class ScreenshotTests: XCTestCase {
                 Tab(value: 2) {
                     hostTab(JourneyHubView(isRootTab: true))
                 } label: {
-                    item(L10n.t("成长", "Growth"), "ic_book_pages_fill.webp", "book.pages.fill", selected == 2)
+                    item(L10n.t("留念", "Keepsakes"), "ic_book_pages_fill.webp", "book.pages.fill", selected == 2)
                 }
                 Tab(value: 3) {
                     hostTab(YouView(path: .constant(NavigationPath())))
@@ -2434,138 +2434,5 @@ final class ScreenshotTests: XCTestCase {
                 .environment(m)
                 .environment(store)
                 .fontDesign(.rounded))
-    }
-
-    /// Same-iPhone (393x852) multi-month comparison (2 months vs 8 months) + Night Lamp suite verifying:
-    /// - Law 1: Strict baby-month scoping (2m hides solids & First Foods; 8m unlocks solids & First Foods)
-    /// - Law 2: Pure 4-tab responsibilities (`摸索 · 台灯 · 成长 · 工坊`)
-    /// - Law 3 & 4: One unified layout language per tab & crisp Action vs Reading visual distinction.
-    func test79MonthScopeAndUnifiedLayoutComparison() {
-        Day.testZone = TimeZone(secondsFromGMT: 8 * 3600)
-        L10n.overrideEnglish = false
-        defer {
-            L10n.overrideEnglish = nil
-            Day.testZone = nil
-            SoundscapeEngine.shared.stop()
-        }
-
-        func makeModel(month: Int, name: String, english: Bool = false) -> AppModel {
-            let suite = "shot79-m\(month)-\(english ? "en" : "zh")-\(UUID().uuidString)"
-            let m = AppModel(defaults: UserDefaults(suiteName: suite)!)
-            m.today = Day(y: 2026, m: 12, d: 2)
-            m.birth = m.today.plus(months: -month).plus(days: -6)
-            m.nickname = name
-            m.consent = Consent.version
-            m.onboarded = true
-            m.journal = true
-            m.artStyle = .vinyl
-            m.content = (try? Content.load(english: english)) ?? m.content
-            return m
-        }
-
-        func makeStore(for m: AppModel, includeSolids: Bool, activeSleepTimer: Bool = false) -> JournalStore {
-            let nowMs = (Day.cal.date(bySettingHour: 15, minute: 20, second: 0, of: m.today.date) ?? m.today.date).timeIntervalSince1970 * 1000
-            var body = JournalFile.Body()
-            body.logs = [
-                LogEntry(type: LogType.diaper, start: nowMs - 25 * 60_000, detail: "wet"),
-                LogEntry(type: LogType.sleep, start: nowMs - 150 * 60_000, end: nowMs - 65 * 60_000),
-                LogEntry(type: LogType.nurse, start: nowMs - 185 * 60_000, end: nowMs - 165 * 60_000, side: "l"),
-                LogEntry(type: LogType.bottle, start: nowMs - 340 * 60_000, amount: 120, detail: "formula")
-            ]
-            if includeSolids {
-                body.logs.insert(LogEntry(type: LogType.solid, start: nowMs - 45 * 60_000, detail: "南瓜泥 · 半碗"), at: 1)
-            }
-            if activeSleepTimer {
-                body.timers = [RunningTimer(type: LogType.sleep, start: nowMs - 38 * 60_000)]
-            }
-            body.measures = [
-                Measure(at: nowMs - 7 * 86_400_000, weightG: includeSolids ? 8400 : 5600, lengthMm: includeSolids ? 705 : 590, headMm: includeSolids ? 442 : 395)
-            ]
-            body.firsts = [
-                First(at: nowMs - 5 * 86_400_000, key: includeSolids ? "sit" : "smile", title: includeSolids ? "稳稳独坐" : "对人笑出声", note: includeSolids ? "伸手去抓桌上的小木铃" : "看着床头暖灯笑弯了眼")
-            ]
-            return JournalStore(preview: body)
-        }
-
-        func tabShell(selected: Int, model: AppModel, store: JournalStore, night: Bool = false) -> some View {
-            func item(_ title: String, _ sticker: String, _ fallback: String, _ active: Bool) -> Label<Text, Image> {
-                if let img = TabBarIconCache.shared.icon(sticker: sticker, style: model.artStyle, selected: active) {
-                    return Label { Text(title) } icon: { Image(uiImage: img) }
-                }
-                return Label(title, systemImage: fallback)
-            }
-            func host<V: View>(_ v: V) -> some View {
-                NavigationStack { v }
-                    .environment(model)
-                    .environment(store)
-                    .environment(AppRouter())
-                    .tint(night ? Palette.lampTint : Palette.accent)
-                    .fontDesign(.rounded)
-            }
-            return TabView(selection: .constant(selected)) {
-                Tab(value: 0) {
-                    host(TodayView(path: .constant(NavigationPath())))
-                } label: {
-                    item(L10n.t("摸索", "Explore"), "ic_leaf_fill.webp", "leaf.fill", selected == 0)
-                }
-                Tab(value: 1) {
-                    host(LampHubView(path: .constant(NavigationPath()), initialQuickNight3AM: false))
-                } label: {
-                    item(L10n.t("台灯", "Lamp"), "ic_lamp_desk_fill.webp", "lamp.desk.fill", selected == 1)
-                }
-                Tab(value: 2) {
-                    host(JourneyHubView(isRootTab: true))
-                } label: {
-                    item(L10n.t("成长", "Growth"), "ic_book_pages_fill.webp", "book.pages.fill", selected == 2)
-                }
-                Tab(value: 3) {
-                    host(YouView(path: .constant(NavigationPath())))
-                } label: {
-                    item(L10n.t("工坊", "Studio"), "ic_square_grid_2x2_fill.webp", "square.grid.2x2.fill", selected == 3)
-                }
-            }
-            .environment(model)
-            .environment(store)
-            .environment(AppRouter())
-            .tint(night ? Palette.lampTint : Palette.accent)
-            .fontDesign(.rounded)
-        }
-
-        // A. 2-Month Baby (0-4m pre-solids): zero First Foods, zero solids button, newborn contrast toybox, Month 2 reader
-        let m2 = makeModel(month: 2, name: "小满")
-        let s2 = makeStore(for: m2, includeSolids: false)
-        shot("79_m02_tab0_explore_zh", height: 852, tabShell(selected: 0, model: m2, store: s2))
-        shot("79_m02_tab1_lamp_zh", height: 852, tabShell(selected: 1, model: m2, store: s2))
-        shot("79_m02_tab2_growth_zh", height: 852, tabShell(selected: 2, model: m2, store: s2))
-
-        // B. 8-Month Baby (5-11m solids explorer): First Foods unlocked, solids button in 3x2 console, Month 8 reader, clean Studio
-        let m8 = makeModel(month: 8, name: "小满")
-        let s8 = makeStore(for: m8, includeSolids: true)
-        shot("79_m08_tab0_explore_zh", height: 852, tabShell(selected: 0, model: m8, store: s8))
-        shot("79_m08_tab1_lamp_zh", height: 852, tabShell(selected: 1, model: m8, store: s8))
-        shot("79_m08_tab2_growth_zh", height: 852, tabShell(selected: 2, model: m8, store: s8))
-        shot("79_m08_tab3_studio_zh", height: 852, tabShell(selected: 3, model: m8, store: s8))
-
-        // C. Secondary pages: Month 8 Detail Reader & Month Bookshelf Directory
-        shot("79_m08_month_detail_zh", height: 852,
-             NavigationStack { MonthView(month: 8) }.environment(m8).environment(s8).environment(AppRouter()).tint(Palette.accent).fontDesign(.rounded))
-        shot("79_m08_month_directory_zh", height: 852,
-             NavigationStack { MonthDirectoryView() }.environment(m8).environment(s8).environment(AppRouter()).tint(Palette.accent).fontDesign(.rounded))
-
-        // D. Nighttime Lamp Console (active sleep timer) & Fullscreen Otto Bedside Lamp
-        let sNight = makeStore(for: m8, includeSolids: true, activeSleepTimer: true)
-        shot("79_night_tab1_lamp_zh", dark: true, height: 852, tabShell(selected: 1, model: m8, store: sNight, night: true))
-        SoundscapeEngine.shared.start(.rain)
-        let threeAM = Day.cal.date(bySettingHour: 3, minute: 12, second: 0, of: m8.today.date) ?? m8.today.date
-        shot("79_night_bedside_lamp_zh", dark: true, height: 852,
-             BedsideLampView(initialBrightness: 0.72, previewClock: threeAM).environment(m8).environment(sNight).fontDesign(.rounded))
-        SoundscapeEngine.shared.stop()
-
-        // E. English 393pt verification (Explore 8m & Studio 8m)
-        L10n.overrideEnglish = true
-        let m8En = makeModel(month: 8, name: "Leo", english: true)
-        let s8En = makeStore(for: m8En, includeSolids: true)
-        shot("79_m08_tab0_explore_en", height: 852, tabShell(selected: 0, model: m8En, store: s8En))
-        shot("79_m08_tab3_studio_en", height: 852, tabShell(selected: 3, model: m8En, store: s8En))
     }
 }

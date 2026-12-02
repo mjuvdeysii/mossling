@@ -253,14 +253,6 @@ final class AppModel {
     }
     var age: Age? { isUsingCorrectedAge ? correctedAge : actualAge }
     var babyMonth: Int? { age?.bookMonth }
-    var monthScope: CurrentMonthScope {
-        CurrentMonthScope(
-            developmentalMonth: babyMonth ?? 0,
-            actualMonth: actualAge?.bookMonth ?? (babyMonth ?? 0),
-            daysToNextMonth: age?.toNext,
-            hasBirth: birth != nil
-        )
-    }
 
     /// Per-event developmental birth anchor: uses corrected 40-week birth when `eventDay` falls before 24 chronological months for preterm infants, even after today exceeds 24m.
     func developmentalBirth(on eventDay: Day) -> Day? {

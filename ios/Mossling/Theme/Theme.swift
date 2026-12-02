@@ -366,35 +366,33 @@ extension Crayon {
 /// of these — the eye reads the sameness as care, and a stray 26 beside a 24 as carelessness.
 enum Radius {
     /// The one large surface of a page: the record stage, the timer's pads.
-    static let stage: CGFloat = 28
-    static let card: CGFloat = 20
-    static let inner: CGFloat = 14
+    static let stage: CGFloat = 32
+    static let card: CGFloat = 22
+    static let inner: CGFloat = 18
     static let tile: CGFloat = 14
     static let chip: CGFloat = 10
 }
 
-/// Unified spatial & typographic cadence shared across all 4 tabs and secondary detail screens.
+/// Precision spatial & typographic cadence benchmarked against Headspace, Airbnb, and iOS 26 App Store.
 enum LayoutSpec {
-    static let pageH: CGFloat = 18
-    static let sheetH: CGFloat = 18
-    static let sectionGap: CGFloat = 20
-    static let cardGap: CGFloat = 14
-    static let gridGap: CGFloat = 10
+    static let pageH: CGFloat = 20
+    static let sheetH: CGFloat = 20
+    static let sectionGap: CGFloat = 24
+    static let cardGap: CGFloat = 18
+    static let gridGap: CGFloat = 14
     static let cardPad: CGFloat = 18
-    static let cardPadHero: CGFloat = 18
-    static let rowPadH: CGFloat = 18
-    static let rowPadV: CGFloat = 12
+    static let cardPadHero: CGFloat = 20
+    static let rowPadH: CGFloat = 16
+    static let rowPadV: CGFloat = 13
     static let pillPadH: CGFloat = 14
     static let pillPadV: CGFloat = 9
     static let hitMin: CGFloat = 44
-    static let actionHeight: CGFloat = 56
-    static let settingsRowMinHeight: CGFloat = 54
-    static let ctaPrimaryHeight: CGFloat = 48
+    static let ctaPrimaryHeight: CGFloat = 52
     static let ctaSecondaryHeight: CGFloat = 44
     static let titleDescGap: CGFloat = 5
     static let iconTextGap: CGFloat = 12
-    static let sectionHeaderGap: CGFloat = 10
-    static let sectionTracking: CGFloat = -0.35
+    static let sectionHeaderGap: CGFloat = 12
+    static let sectionTracking: CGFloat = -0.4
     static let titleTracking: CGFloat = -0.2
 }
 
@@ -891,7 +889,7 @@ struct GoldBead: View {
 /// A card of paper on the page: one flat colour and a soft shadow — no gloss, no light edge, no gradient
 /// (ios/DESIGN.md §3). In dark mode a hairline replaces the shadow, which would not show.
 struct PrintCard: ViewModifier {
-    var radius: CGFloat = Radius.card
+    var radius: CGFloat = 24
     var fill: Color = Palette.card
     @Environment(\.colorScheme) private var scheme
     @Environment(\.lamp) private var lamp

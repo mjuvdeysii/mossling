@@ -3643,12 +3643,12 @@ final class LogicTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(LayoutSpec.hitMin, 44)
         XCTAssertGreaterThanOrEqual(LayoutSpec.ctaPrimaryHeight, 48)
         XCTAssertGreaterThanOrEqual(LayoutSpec.ctaSecondaryHeight, 44)
-        XCTAssertEqual(LayoutSpec.pageH, 18)
+        XCTAssertEqual(LayoutSpec.pageH, 20)
         XCTAssertEqual(LayoutSpec.cardPad, 18)
         XCTAssertTrue(
             Radius.stage > Radius.card &&
             Radius.card > Radius.inner &&
-            Radius.inner >= Radius.tile &&
+            Radius.inner > Radius.tile &&
             Radius.tile > Radius.chip
         )
 
@@ -5513,73 +5513,5 @@ final class LogicTests: XCTestCase {
             try RecordFile.load(d, into: compApp, journal: compJournal)
             XCTAssertEqual(compApp.companion, .otto, "companion=\(rawCompanion) should restore .otto")
         }
-    }
-
-    @MainActor
-    func testCurrentMonthScopeFilteringAndTabPurity() throws {
-        let content = try Content.load(english: false)
-
-        // 1. 0-4 months (2-month newborn): strictly excludes solids & First Foods, leads with contrast cards
-        let m2 = CurrentMonthScope(developmentalMonth: 2, actualMonth: 2, daysToNextMonth: 18, hasBirth: true)
-        XCTAssertFalse(m2.isSolidsEligible)
-        XCTAssertFalse(m2.showsFirstFoodsOnExplore)
-        XCTAssertFalse(m2.isInTransitionWeek)
-        let m2Actions = m2.consoleActions()
-        XCTAssertEqual(m2Actions.count, 6)
-        XCTAssertFalse(m2Actions.contains(LogType.solid), "0-4m care console must never expose solids")
-        XCTAssertTrue(m2Actions.contains(LogType.nurse))
-        XCTAssertTrue(m2Actions.contains(LogType.bottle))
-        XCTAssertTrue(m2Actions.contains(LogType.sleep))
-        XCTAssertTrue(m2Actions.contains(LogType.diaper))
-        XCTAssertEqual(m2.primaryToyboxMode, .contrast)
-        XCTAssertTrue(m2.eligibleToyboxModes.contains(.contrast))
-
-        // 2. 4m transition week (toNext <= 7): still hides solids in console, but surfaces next-stage preview play
-        let m4Transition = CurrentMonthScope(developmentalMonth: 4, actualMonth: 4, daysToNextMonth: 5, hasBirth: true)
-        XCTAssertFalse(m4Transition.isSolidsEligible)
-        XCTAssertTrue(m4Transition.isInTransitionWeek)
-        let m4Plays = m4Transition.eligibleWeeklyPlays(from: [], in: content)
-        XCTAssertFalse(m4Plays.current.isEmpty)
-        XCTAssertTrue(m4Plays.current.allSatisfy { $0.from <= 4 && 4 <= $0.to })
-        XCTAssertNotNil(m4Plays.transitionPreview)
-
-        // 3. 5-11 months (8-month solids explorer): unlocks solids & First Foods, hides newborn contrast cards
-        let m8 = CurrentMonthScope(developmentalMonth: 8, actualMonth: 8, daysToNextMonth: 14, hasBirth: true)
-        XCTAssertTrue(m8.isSolidsEligible)
-        XCTAssertTrue(m8.showsFirstFoodsOnExplore)
-        let m8Actions = m8.consoleActions()
-        XCTAssertEqual(m8Actions.count, 6)
-        XCTAssertTrue(m8Actions.contains(LogType.solid), "8m care console must include solids")
-        XCTAssertEqual(m8.primaryToyboxMode, .xylophone)
-        XCTAssertFalse(m8.eligibleToyboxModes.contains(.contrast), "8m toybox must hide newborn 0-4m contrast cards")
-
-        // 4. Stale out-of-range shelf plays are strictly pruned by CurrentMonthScope
-        let olderPlay = content.activities.first { $0.from >= 18 }
-        if let olderPlay {
-            let pruned = m2.eligibleWeeklyPlays(from: [olderPlay], in: content)
-            XCTAssertFalse(pruned.current.contains(where: { $0.code == olderPlay.code }))
-            XCTAssertTrue(pruned.current.allSatisfy { $0.from <= 2 && 2 <= $0.to })
-        }
-
-        // 5. Preterm infant uses corrected developmental month (actual 5m, 32w gestation -> corrected ~3m => no solids yet)
-        let pretermApp = AppModel(defaults: UserDefaults(suiteName: "scope-preterm-\(UUID().uuidString)")!)
-        pretermApp.today = Day(y: 2026, m: 12, d: 2)
-        pretermApp.birth = pretermApp.today.plus(months: -5)
-        pretermApp.gestationalWeeks = 32
-        let pretermScope = pretermApp.monthScope
-        XCTAssertLessThan(pretermScope.developmentalMonth, 5)
-        XCTAssertFalse(pretermScope.isSolidsEligible)
-        XCTAssertFalse(pretermScope.consoleActions().contains(LogType.solid))
-
-        // 6. 24-36m graduated diaper adapts console slot to bath
-        let m30 = CurrentMonthScope(developmentalMonth: 30, actualMonth: 30, daysToNextMonth: 12, hasBirth: true)
-        let m30Graduated = m30.consoleActions(graduatedModules: [CareGearEngine.diaperModule])
-        XCTAssertFalse(m30Graduated.contains(LogType.diaper))
-        XCTAssertTrue(m30Graduated.contains(LogType.bath))
-
-        // 7. CanonicalDestination routes MonthDirectory strictly to Tab 2 (Growth / keepsakes)
-        XCTAssertEqual(CanonicalDestination.owner(of: .monthDirectory), .keepsakes)
-        XCTAssertEqual(CanonicalDestination.monthDirectory.keepsakesRoute, .directory)
-        XCTAssertTrue(CanonicalDestination.ownedFeatureKeysByTab[.keepsakes]?.contains("directory") == true)
     }
 }

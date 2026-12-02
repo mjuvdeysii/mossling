@@ -109,6 +109,7 @@ struct LampHubView: View {
         let feedCount = dayLogs.feedCount(from: startMs)
         let sleepSec = dayLogs.filter { $0.type == LogType.sleep }.reduce(0.0) { $0 + $1.seconds(on: activeDay) }
         let diaperCount = own.filter { $0.type == LogType.diaper }.count
+        let entryCount = dayLogs.rows().count
 
         let want3AM = usesExternal3AMOverride ? quickNight3AM : app.is3AMSanctuaryActive
         let is3AMOled = app.journal && want3AM && isToday
@@ -125,12 +126,12 @@ struct LampHubView: View {
                         }
                     }
 
-                    ottoLampConsoleBar(dark: effectiveDark)
-
                     if app.journal {
-                        monthScopedCareConsole(day: activeDay, isToday: isToday, dark: effectiveDark)
+                        ottoLampSection(dark: effectiveDark)
 
-                        cleanTodayTimeline(
+                        topDualHeroActions(day: activeDay, isToday: isToday, dark: effectiveDark)
+
+                        rhythmCollectionCard(
                             day: activeDay,
                             isToday: isToday,
                             dayLogs: dayLogs,
@@ -139,7 +140,15 @@ struct LampHubView: View {
                             diaperCount: diaperCount,
                             dark: effectiveDark
                         )
+
+                        todayLedgerDrawer(
+                            day: activeDay,
+                            dayLogs: dayLogs,
+                            entryCount: entryCount,
+                            dark: effectiveDark
+                        )
                     } else {
+                        ottoLampSection(dark: effectiveDark)
                         enableJournalInvitation(dark: effectiveDark)
                     }
                 }
@@ -162,7 +171,6 @@ struct LampHubView: View {
         .toolbarColorScheme(is3AMOled ? .dark : nil, for: .navigationBar, .tabBar)
         .environment(\.colorScheme, effectiveDark ? .dark : scheme)
         .navigationTitle(is3AMOled ? L10n.t("夜灯极速", "3AM Lamp") : L10n.t("台灯", "Lamp"))
-        .navigationSubtitle(is3AMOled ? "" : L10n.t("当月照护记录与夜灯", "Care Log & Night Lamp"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -180,24 +188,28 @@ struct LampHubView: View {
                         Image(systemName: is3AMOled ? "sun.max.fill" : "moon.stars.fill")
                             .foregroundStyle(is3AMOled ? Palette.amber : Palette.accent)
                     }
-                    .accessibilityLabel(is3AMOled ? L10n.t("切换回完整台灯与记录视图", "Switch to full Lamp & Care view") : L10n.t("切换到凌晨三点极速护眼模式", "Switch to 3AM one-handed OLED mode"))
+                    .accessibilityLabel(is3AMOled ? L10n.t("切换回完整台灯与节律视图", "Switch to full Lamp & rhythm view") : L10n.t("切换到凌晨三点极速护眼模式", "Switch to 3AM one-handed OLED mode"))
                 }
             }
 
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if app.journal {
-                    NavigationLink(value: LampRoute.stats) {
-                        Image(systemName: "chart.bar.fill")
-                    }
-                    .accessibilityLabel(L10n.t("节律统计与月龄作息", "7-Day Rhythm & Routine"))
-
                     Button {
                         TactileEngine.shared.beadClick()
-                        showingHandover = true
+                        pickingDay = true
                     } label: {
-                        Image(systemName: "person.2.wave.2.fill")
+                        Image(systemName: "calendar")
                     }
-                    .accessibilityLabel(L10n.t("传灯交接给家人", "Care Handover"))
+                    .accessibilityLabel(L10n.t("切换日期查看记录", "Choose day"))
+
+                    Button {
+                        guard app.mayKeep() else { return }
+                        TactileEngine.shared.beadClick()
+                        editing = LogEntry(type: LogType.bottle, start: defaultTimeForSelectedDay(), amount: 120)
+                    } label: {
+                        Image(systemName: "square.and.pencil")
+                    }
+                    .accessibilityLabel(L10n.t("补记一条照护记录", "Add care entry"))
                 }
             }
         }
@@ -1685,260 +1697,6 @@ struct LampHubView: View {
             }
             .padding(LayoutSpec.cardPad)
         }
-        .printCard(radius: Radius.card)
-    }
-
-    // MARK: - Unified v2.0 Console & Pure Timeline
-
-    private func ottoLampConsoleBar(dark: Bool) -> some View {
-        let brightness = max(0.15, min(1.0, app.lampBrightness))
-        let playing = soundscape.isPlaying
-        let statusLine = soundscape.activeSummary
-            ?? L10n.t("暖光护眼 · 离线白噪音", "Warm glow · Offline sleep sounds")
-
-        return HStack(alignment: .center, spacing: 12) {
-            ottoLivingStage(brightness: brightness, playing: playing)
-                .frame(width: 48, height: 48)
-                .contentShape(Circle())
-                .onTapGesture { openBedsideLamp() }
-                .accessibilityLabel(L10n.t("打开 Otto 床头夜灯", "Open Otto Bedside Lamp"))
-                .accessibilityAddTraits(.isButton)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.t("床头夜灯", "Bedside Lamp"))
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Palette.lampInk)
-                Text(statusLine)
-                    .font(.caption)
-                    .foregroundStyle(Palette.lampInk.opacity(0.78))
-                    .lineLimit(type.isAccessibilitySize ? 2 : 1)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            HStack(spacing: 8) {
-                if playing {
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        soundscape.stop()
-                    } label: {
-                        Image(systemName: "pause.fill")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(Palette.lampInk)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(Color.white.opacity(0.14)))
-                            .hitTarget(LayoutSpec.hitMin)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.t("暂停助眠声景", "Pause sleep sound"))
-                }
-
-                Button {
-                    openBedsideLamp()
-                } label: {
-                    Text(L10n.t("开夜灯", "Open"))
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(warmth.onPrimaryInk)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 38)
-                        .background(Capsule(style: .continuous).fill(warmth.primaryGlow))
-                        .pillHitTarget(LayoutSpec.hitMin)
-                }
-                .buttonStyle(.toy)
-            }
-        }
-        .padding(.horizontal, LayoutSpec.cardPad)
-        .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .fill(LinearGradient(colors: [Color(hex: 0x161E3B), Color(hex: 0x0D1328)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .strokeBorder(warmth.primaryGlow.opacity(0.28), lineWidth: 0.9)
-        )
-        .onScrollVisibilityChange(threshold: 0.05) { heroOnScreen = $0 }
-    }
-
-    private func monthScopedCareConsole(day: Day, isToday: Bool, dark: Bool) -> some View {
-        let scope = app.monthScope
-        let careWatch = CareWatchSummary.recent24h(in: j.logs)
-        let hasFeverOrMed = careWatch.hasFever || careWatch.latestMed != nil
-        let actions = scope.consoleActions(
-            graduatedModules: app.graduatedModules,
-            hasRecentFeverOrMed: hasFeverOrMed
-        )
-        let lastNurseSide = j.logs.filter { $0.type == LogType.nurse }.max { $0.start < $1.start }?.side
-        let cols: [GridItem] = type.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
-
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(isToday ? L10n.t("当月照护操作台", "Quick Care Console") : L10n.t("补记 \(day.md)", "Log for \(day.md)"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.secondaryText)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 4)
-                Text(scope.developmentalMonth == 0
-                     ? L10n.t("出生月", "Newborn")
-                     : L10n.t("满 \(scope.developmentalMonth) 个月", "Month \(scope.developmentalMonth)"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Palette.secondaryText)
-            }
-
-            LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-                ForEach(actions, id: \.self) { t in
-                    let isActiveTimer = isToday && j.timers.contains(where: { $0.type == t })
-                    let title = scope.actionVerbTitle(for: t, lastNurseSide: lastNurseSide, activeTimers: isToday ? j.timers : [])
-                    DSActionTile(
-                        symbol: LogType.symbol(t),
-                        title: title,
-                        color: LogType.color(t),
-                        active: isActiveTimer,
-                        badge: nil
-                    ) {
-                        handleTap(t, day: day, isToday: isToday)
-                    }
-                }
-            }
-        }
-        .padding(LayoutSpec.cardPad)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .printCard(radius: Radius.card)
-    }
-
-    private func cleanTodayTimeline(
-        day: Day,
-        isToday: Bool,
-        dayLogs: [LogEntry],
-        feedCount: Int,
-        sleepSec: Double,
-        diaperCount: Int,
-        dark: Bool
-    ) -> some View {
-        let prevDay = day.plus(days: -1)
-        let nextDay = day.plus(days: 1)
-        let canStepBack = app.birth.map { prevDay.epochDay >= $0.epochDay } ?? true
-        let canStepForward = nextDay.epochDay <= app.today.epochDay
-        let dayTitle = isToday
-            ? L10n.t("今日时间轴", "Today's Timeline")
-            : "\(day.md) \(day.weekday)"
-        let d0 = day.date.timeIntervalSince1970 * 1000
-        let groups: [DayRowGroup] = dayLogs.rows()
-            .map { parts in
-                let face = DayRowGroup.combinedFace(parts)
-                return DayRowGroup(parts: parts, face: face, sortTime: max(parts[0].start, d0))
-            }
-            .sorted { $0.sortTime > $1.sortTime }
-
-        var summaryBits: [String] = []
-        if isToday {
-            summaryBits.append(day.md)
-        }
-        if feedCount > 0 {
-            summaryBits.append(L10n.t("\(feedCount) 喂", feedCount == 1 ? "1 feed" : "\(feedCount) feeds"))
-        }
-        if sleepSec >= 60 {
-            summaryBits.append(L10n.t("睡 ", "Sleep ") + durationValue(sleepSec))
-        }
-        if diaperCount > 0 {
-            summaryBits.append(L10n.t("\(diaperCount) 尿布", "\(diaperCount) dip"))
-        }
-        let summaryText = (feedCount == 0 && sleepSec < 60 && diaperCount == 0)
-            ? L10n.t("\(day.md) · 还没有记录", "\(day.md) · No entries yet")
-            : summaryBits.joined(separator: " · ")
-
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(dayTitle)
-                        .font(.headline.weight(.bold))
-                        .tracking(LayoutSpec.titleTracking)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(summaryText)
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .monospacedDigit()
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-
-                HStack(spacing: 4) {
-                    DSIconButton(
-                        symbol: "chevron.left",
-                        accessibilityLabel: L10n.t("前一天", "Previous day"),
-                        visualSize: 32,
-                        dark: dark,
-                        tint: .primary
-                    ) {
-                        if canStepBack { moveDay(to: prevDay) }
-                    }
-                    .disabled(!canStepBack)
-                    .opacity(canStepBack ? 1 : 0.35)
-
-                    DSIconButton(
-                        symbol: "chevron.right",
-                        accessibilityLabel: L10n.t("后一天", "Next day"),
-                        visualSize: 32,
-                        dark: dark,
-                        tint: .primary
-                    ) {
-                        if canStepForward { moveDay(to: nextDay) }
-                    }
-                    .disabled(!canStepForward)
-                    .opacity(canStepForward ? 1 : 0.35)
-
-                    Button {
-                        guard app.mayKeep() else { return }
-                        TactileEngine.shared.beadClick()
-                        editing = LogEntry(type: LogType.bottle, start: defaultTimeForSelectedDay(), amount: 120)
-                    } label: {
-                        Text(L10n.t("补记", "+ Log"))
-                            .dsPill(.tinted(Palette.accent), height: 32, horizontalPadding: 11)
-                    }
-                    .buttonStyle(.toy)
-                }
-            }
-
-            if !groups.isEmpty {
-                Divider().opacity(0.42)
-
-                TimelineView(.periodic(from: .now, by: 60)) { tl in
-                    VStack(spacing: 0) {
-                        ForEach(Array(groups.enumerated()), id: \.element.id) { idx, group in
-                            let e = group.face
-                            let parts = group.parts
-                            CompactEntryRow(
-                                entry: e,
-                                parts: parts,
-                                day: day,
-                                isToday: isToday && idx == 0,
-                                now: tl.date,
-                                timeWidth: 52,
-                                since: j.feedIntervalByID[parts[0].id]
-                            )
-                            .contentShape(Rectangle())
-                            .onTapGesture { editing = parts[0] }
-                            .accessibilityAddTraits(.isButton)
-                            .contextMenu {
-                                Button(L10n.t("修改", "Edit"), systemImage: "pencil") { editing = parts[0] }
-                                Button(L10n.t("删除", "Delete"), systemImage: "trash", role: .destructive) {
-                                    for p in parts { j.delete(p) }
-                                }
-                            }
-
-                            if idx < groups.count - 1 {
-                                Divider().padding(.leading, 62).opacity(0.35)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .padding(LayoutSpec.cardPad)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .printCard(radius: Radius.card)
     }
 

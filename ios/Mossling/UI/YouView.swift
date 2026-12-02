@@ -72,293 +72,52 @@ struct YouView: View {
     @State private var faceAvailable = false
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var styleAnchor: CGRect = .zero
-    @Environment(\.accessibilityReduceMotion) private var reduce
-
-    private func shortLanguageTitle(_ lang: AppLanguage) -> String {
-        switch lang {
-        case .system: L10n.t("自动", "Auto")
-        case .zh: "中文"
-        case .en: "EN"
-        }
-    }
-
     var body: some View {
         @Bindable var app = app
         let dark = lamp || scheme == .dark
         let face = faceAvailable || app.lock
-        let scope = app.monthScope
-        let babyMonth = scope.developmentalMonth
-        let nightResting = app.theme != .system
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0"
+        let babyMonth = app.babyMonth ?? 6
 
         ScrollView {
-            VStack(alignment: .leading, spacing: LayoutSpec.sectionGap) {
-                // 1. Single restrained Baby Profile & Clay/Watercolor Preview Header Card
-                StudioProfileHeaderCard(
+            VStack(alignment: .leading, spacing: 0) {
+                // 1. Frontispiece Hero: The Unfolded Monthly Painting (`摊开的月龄原画`)
+                StudioUnfoldedSpreadHero(
                     app: app,
-                    month: babyMonth,
                     dark: dark,
                     editProfile: { focusBirth in
                         if app.mayKeep() {
                             editingFocusBirth = focusBirth
                             editing = true
                         }
+                    },
+                    openWallpapers: {
+                        TactileEngine.shared.beadClick()
+                        showingWallpapers = true
+                    },
+                    openStory: {
+                        path.append(StudioRoute.story)
                     }
                 )
 
-                // 2. Group 1: Style & Appearance
-                DSGroupedSection(L10n.t("画风与外观", "Style & Appearance")) {
-                    DSSettingsRow(title: L10n.t("画风材质", "Art Style")) {
-                        StudioBadge(symbol: "paintbrush.fill", color: Crayon.teal, active: true, dark: dark, size: 28)
-                    } trailing: {
-                        DSSegmentedControl(
-                            items: ArtStyle.allCases.map { StudioSegmentOption(id: $0, title: $0 == .vinyl ? L10n.t("软陶", "Clay") : L10n.t("水彩", "Wash")) },
-                            selection: Binding(
-                                get: { StudioSegmentOption(id: app.artStyle, title: app.artStyle == .vinyl ? L10n.t("软陶", "Clay") : L10n.t("水彩", "Wash")) },
-                                set: { next in
-                                    guard next.id != app.artStyle else { return }
-                                    TactileEngine.shared.beadClick()
-                                    StyleShift.shared.transition(to: next.id, from: styleAnchor, app: app, reduce: reduce)
-                                }
-                            ),
-                            dark: dark,
-                            compact: true,
-                            title: { $0.title }
-                        )
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { styleAnchor = $0 }
-                    }
+                // Deliberate picture-book negative space (`故意空一块`)
+                Spacer().frame(height: 26)
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
-                            StudioBadge(symbol: "sun.max.fill", color: Crayon.sunflower, active: true, dark: dark, size: 28)
-                            Text(L10n.t("日夜外观", "Appearance"))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            Spacer(minLength: 0)
-                        }
-                        DSSegmentedControl(
-                            items: [ThemeMode.light, .dark, .system].map { StudioSegmentOption(id: $0, title: $0.label) },
-                            selection: Binding(
-                                get: { StudioSegmentOption(id: app.theme, title: app.theme.label) },
-                                set: { next in
-                                    TactileEngine.shared.beadClick()
-                                    withAnimation(.easeInOut(duration: 0.26)) { app.theme = next.id }
-                                }
-                            ),
-                            dark: dark,
-                            compact: false,
-                            title: { $0.title }
-                        )
-                    }
-                    .padding(.horizontal, LayoutSpec.cardPad)
-                    .padding(.vertical, 12)
-                    Divider()
-                        .padding(.leading, LayoutSpec.cardPad + 28 + LayoutSpec.iconTextGap)
-                        .opacity(0.45)
-
-                    DSSettingsRow(
-                        title: L10n.t("夜间自动暖灯", "Auto Night Lamp"),
-                        subtitle: nightResting ? L10n.t("外观选「自动」时生效", "Active when Appearance is Auto") : "19:00–06:00"
-                    ) {
-                        StudioBadge(symbol: "moon.stars.fill", color: Palette.lampTint, active: app.nightLight && !nightResting, dark: dark, size: 28)
-                    } trailing: {
-                        LampBeadToggle(
-                            isOn: $app.nightLight,
-                            tint: Palette.lampTint,
-                            dark: dark,
-                            accessibilityTitle: L10n.t("夜间自动暖灯", "Auto Night Lamp")
-                        )
-                        .disabled(nightResting)
-                        .opacity(nightResting ? 0.5 : 1)
-                    }
-
-                    DSSettingsRow(title: L10n.t("陪伴伙伴", "Companion")) {
-                        StudioBadge(symbol: "sparkles", color: Palette.bead, active: true, dark: dark, size: 28)
-                    } trailing: {
-                        DSSegmentedControl(
-                            items: [Kind.moss, Kind.otto].map { StudioSegmentOption(id: $0, title: $0 == .moss ? "Moss" : "Otto") },
-                            selection: Binding(
-                                get: { StudioSegmentOption(id: app.companion, title: app.companion == .moss ? "Moss" : "Otto") },
-                                set: { next in
-                                    TactileEngine.shared.beadClick()
-                                    withAnimation(reduce ? nil : .snappy) { app.companion = next.id }
-                                }
-                            ),
-                            dark: dark,
-                            compact: true,
-                            title: { $0.title }
-                        )
-                    }
-
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        showingWallpapers = true
-                    } label: {
-                        DSSettingsRow(
-                            title: L10n.t("原创壁纸画室", "Wallpaper Studio"),
-                            showDivider: false
-                        ) {
-                            StudioBadge(symbol: "photo.artframe", color: Crayon.caramel, active: true, dark: dark, size: 28)
-                        } trailing: {
-                            HStack(spacing: 6) {
-                                Text(babyMonth == 0 ? L10n.t("出生月", "Newborn") : L10n.t("第 \(babyMonth) 月", "Month \(babyMonth)"))
-                                    .font(.footnote)
-                                    .foregroundStyle(Palette.secondaryText)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
+                // 2. Clean, scannable Studio & Settings Shelf
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle(
+                        title: L10n.t("工坊设置与离线档案", "Studio & Offline Data"),
+                        detail: L10n.t("纯本机零追踪", "100% Offline")
+                    )
+                    StudioUnifiedSettingsCard(app: app, face: face, dark: dark)
                 }
 
-                // 3. Group 2: Preferences & Local Data
-                DSGroupedSection(L10n.t("偏好与本地数据", "Preferences & Data")) {
-                    DSSettingsRow(
-                        title: L10n.t("日常照护记录", "Care Log"),
-                        subtitle: L10n.t("在「台灯」页启用喂奶、睡眠与尿布记录", "Enable feed, sleep & diaper log under Lamp")
-                    ) {
-                        StudioBadge(symbol: "list.bullet.clipboard.fill", color: Crayon.tangerine, active: app.journal, dark: dark, size: 28)
-                    } trailing: {
-                        LampBeadToggle(
-                            isOn: Binding(
-                                get: { app.journal },
-                                set: { next in if !next || app.mayKeep() { app.journal = next } }
-                            ),
-                            tint: Crayon.buttonFill(Crayon.tangerine),
-                            dark: dark,
-                            accessibilityTitle: L10n.t("日常照护记录", "Care Log")
-                        )
-                    }
+                Spacer().frame(height: 16)
 
-                    DSSettingsRow(
-                        title: L10n.t("按键轻响与触感", "Gentle Sounds & Haptics"),
-                        subtitle: app.tactileSounds ? L10n.t("木珠与翻页轻响已开启", "Bead & page sounds on") : L10n.t("当前静音", "Muted")
-                    ) {
-                        StudioBadge(symbol: "hand.tap.fill", color: Crayon.teal, active: app.tactileSounds, dark: dark, size: 28)
-                    } trailing: {
-                        LampBeadToggle(
-                            isOn: $app.tactileSounds,
-                            tint: Palette.accentFill,
-                            dark: dark,
-                            accessibilityTitle: L10n.t("按键轻响与触感", "Gentle Sounds & Haptics")
-                        )
-                    }
-
-                    if face {
-                        DSSettingsRow(
-                            title: Biometry.name,
-                            subtitle: L10n.t("切到后台时自动守护家庭隐私画面", "Guard screen when leaving foreground")
-                        ) {
-                            StudioBadge(symbol: Biometry.symbol, color: Crayon.leaf, active: app.lock, dark: dark, size: 28)
-                        } trailing: {
-                            LampBeadToggle(
-                                isOn: Binding(
-                                    get: { app.lock },
-                                    set: { want in Biometry.turn(want) { app.lock = $0 } }
-                                ),
-                                tint: Palette.accentFill,
-                                dark: dark,
-                                accessibilityTitle: Biometry.name
-                            )
-                        }
-                    }
-
-                    let langOptions = AppLanguage.allCases.map { StudioSegmentOption(id: $0, title: shortLanguageTitle($0)) }
-                    DSSettingsRow(title: L10n.t("界面语言", "Language")) {
-                        StudioBadge(symbol: "globe", color: Crayon.sky, active: true, dark: dark, size: 28)
-                    } trailing: {
-                        DSSegmentedControl(
-                            items: langOptions,
-                            selection: Binding(
-                                get: { StudioSegmentOption(id: app.language, title: shortLanguageTitle(app.language)) },
-                                set: { app.language = $0.id }
-                            ),
-                            dark: dark,
-                            compact: true,
-                            title: { $0.title }
-                        )
-                    }
-
-                    NavigationLink(value: StudioRoute.data) {
-                        DSSettingsRow(
-                            title: L10n.t("本地离线备份与导出", "Offline Backup & Export"),
-                            showDivider: false
-                        ) {
-                            StudioBadge(symbol: "externaldrive.fill", color: Crayon.teal, active: true, dark: dark, size: 28)
-                        } trailing: {
-                            HStack(spacing: 6) {
-                                Text(L10n.t("纯本机", "Offline"))
-                                    .font(.footnote)
-                                    .foregroundStyle(Palette.secondaryText)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                // 4. Group 3: About
-                DSGroupedSection(L10n.t("关于摸索台灯", "About")) {
-                    NavigationLink(value: StudioRoute.story) {
-                        DSSettingsRow(title: L10n.t("摸索台灯的故事", "Story of Moss & Otto")) {
-                            StudioBadge(symbol: "book.closed.fill", color: Palette.bead, active: true, dark: dark, size: 28)
-                        } trailing: {
-                            Image(systemName: "chevron.right")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(.tertiary)
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    NavigationLink(value: StudioRoute.sources) {
-                        DSSettingsRow(title: L10n.t("科学依据与参考文献", "Pediatric Sources")) {
-                            StudioBadge(symbol: "books.vertical.fill", color: Crayon.caramel, active: true, dark: dark, size: 28)
-                        } trailing: {
-                            HStack(spacing: 6) {
-                                Text(L10n.t("\(app.content.sources.count + 3) 项", "\(app.content.sources.count + 3)"))
-                                    .font(.footnote)
-                                    .foregroundStyle(Palette.secondaryText)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        showingLegalSheet = true
-                    } label: {
-                        DSSettingsRow(
-                            title: L10n.t("磨石工坊与条款说明", "Mosto Works & Terms"),
-                            showDivider: false
-                        ) {
-                            Image("MostoWorksMark")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 28, height: 28)
-                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                                .accessibilityHidden(true)
-                        } trailing: {
-                            HStack(spacing: 6) {
-                                Text("v\(v)")
-                                    .font(.footnote)
-                                    .foregroundStyle(Palette.secondaryText)
-                                    .monospacedDigit()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
+                // 3. Mosto Works Colophon & Categorized Legal Sheet
+                StudioColophonCard(
+                    dark: dark,
+                    openLegal: { showingLegalSheet = true }
+                )
             }
             .padding(.top, 8)
             .padding(.horizontal, LayoutSpec.pageH)
@@ -385,73 +144,6 @@ struct YouView: View {
             showingLegalSheet = false
             showingWallpapers = false
         }
-    }
-}
-
-/// Single restrained Baby Profile + live Clay/Watercolor Preview Header Card for Tab 3 (`工坊 / Studio`).
-private struct StudioProfileHeaderCard: View {
-    let app: AppModel
-    let month: Int
-    let dark: Bool
-    let editProfile: (Bool) -> Void
-    @Environment(\.dynamicTypeSize) private var type
-
-    var body: some View {
-        let flat = app.artStyle == .flat
-        let hasBirth = app.age != nil
-        let nameText = app.nickname.isEmpty ? L10n.t("宝宝档案", "Baby Profile") : app.nickname
-        let ageLine = hasBirth
-            ? app.displayAgeText(includeActualWhenCorrected: true)
-            : L10n.t("填写生日后，全站将按月龄精准裁剪", "Add birthday to tailor every screen by month")
-
-        VStack(alignment: .leading, spacing: 14) {
-            LivingMonthCoverStage(
-                month: month,
-                dark: dark,
-                festive: !app.isPreEDD && app.age?.days == 0 && hasBirth,
-                posterPhase: nil,
-                interactive: false,
-                compact: true,
-                forceFlat: flat
-            )
-            .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                    .strokeBorder(dark ? Color.white.opacity(0.14) : Color(hex: 0xE5D9C5), lineWidth: 0.9)
-            )
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L10n.t("第 \(month) 月画风预览，当前为\(flat ? "水彩" : "软陶")", "Month \(month) style preview, currently \(flat ? "Watercolor" : "Soft Clay")"))
-
-            let footerLayout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-            footerLayout {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(nameText)
-                        .font(.headline.weight(.bold))
-                        .tracking(LayoutSpec.titleTracking)
-                        .foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(ageLine)
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Button {
-                    TactileEngine.shared.beadClick()
-                    editProfile(!hasBirth)
-                } label: {
-                    Text(hasBirth ? L10n.t("编辑档案", "Edit") : L10n.t("填写生日", "Add Birthday"))
-                        .dsPill(hasBirth ? .secondary : .primary, height: 38, horizontalPadding: 14)
-                }
-                .buttonStyle(.toy)
-            }
-        }
-        .padding(LayoutSpec.cardPad)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .printCard(radius: Radius.card)
     }
 }
 

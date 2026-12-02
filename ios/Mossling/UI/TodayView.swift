@@ -19,13 +19,12 @@ enum TodayAgeStage: String, Equatable, Sendable {
     }
 }
 
-/// Pure Moss Exploration Home (`摸索 / Explore` — Law 2 & Law 3):
-/// Single-column uniform co-play card stream strictly scoped to `app.monthScope`:
-/// 1) Featured Today's Co-Play Card (bundled illustration + 1-sentence cue + short-verb CTA),
-/// 2) Uniform single-column cards for this week's other age-matched plays (+ transition-week preview when <= 7d),
-/// 3) Age-fitted Sensory Toybox card (contrast/rainstick for 0–4m; xylophone/shadows for 5–36m),
-/// 4) First Foods interactive card ONLY when `scope.showsFirstFoodsOnExplore` (>= 5 months).
-/// Zero care logging, zero cross-tab keepsake strips, zero multi-column mini-grids, zero accordions.
+/// Pure Moss Exploration Home (`摸索 / Explore`):
+/// Holds strictly what helps parent and child explore together right now:
+/// 1) Serene compact `ExploreGreetingStrip` (with cross-tab switch to `留念` Journey when desired),
+/// 2) `TodayPlayCard` (Play together today with live 3D soft-vinyl × 2D watercolor stage + 4 weekly plays),
+/// 3) Two-card `SensoryDiscoveryDock` (Sensory Toybox + First Foods Atlas).
+/// Sleep/feeds/lamp/rhythm live on `台灯 (Lamp)`, keepsakes/month guide/growth/due checkups live on `留念 (Keepsakes)`.
 struct TodayView: View {
     @Environment(AppModel.self) private var app
     @Environment(AppRouter.self) private var router: AppRouter?
@@ -34,127 +33,43 @@ struct TodayView: View {
     @Environment(\.lamp) private var lamp
     @Environment(\.night) private var night
     @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @Binding var path: NavigationPath
     @State private var askBirth = false
     @State private var arranging = false
+    @State private var showEarlySolids = false
     @State private var foods = FoodAtlasStore.shared
     private let shelfTip = ShelfTip()
 
     var body: some View {
-        let scope = app.monthScope
-        let baby = scope.developmentalMonth
+        let baby = app.babyMonth ?? 0
+        let stage = TodayAgeStage.of(month: baby)
         let dark = lamp || scheme == .dark
-        let weekRaw = app.weekShelf(baby).plays
-        let scoped = scope.eligibleWeeklyPlays(from: weekRaw, in: app.content)
-        let todayPick = app.todayPlay(baby, j)
-        let leadPlay: Play? = {
-            if let picked = todayPick, scoped.current.contains(where: { $0.code == picked.code }) {
-                return picked
-            }
-            return scoped.current.first
-        }()
-        let alternatePlays = scoped.current.filter { $0.code != leadPlay?.code }
+        let careWatch = app.journal ? CareWatchSummary.recent24h(in: j.logs) : nil
 
         ScrollView {
             VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
                 if app.age == nil {
-                    Button {
-                        if app.mayKeep() { askBirth = true }
-                    } label: {
-                        Label(L10n.t("填写宝宝生日", "Add Baby's Birthday"), systemImage: "calendar.badge.plus")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.ds(.primary, fullWidth: true, height: LayoutSpec.ctaPrimaryHeight))
+                    Button { if app.mayKeep() { askBirth = true } } label: { Label(L10n.t("填写出生日期，从宝宝这个月开始", "Add baby's birthday to begin"), systemImage: "calendar.badge.plus").frame(maxWidth: .infinity) }
+                        .buttonStyle(.vinyl(Palette.accentFill, prominent: true, large: true))
                 }
-
-                if app.age != nil {
-                    TipView(shelfTip)
+                ExploreGreetingStrip(month: baby, baby: baby, isNight: night || lamp) {
+                    TactileEngine.shared.beadClick()
+                    router?.openKeepsakes(.month(baby))
                 }
-
-                if let lead = leadPlay {
-                    ExploreLeadPlayCard(
-                        play: lead,
-                        month: baby,
-                        canSwap: scoped.current.count > 1,
-                        dark: dark || night,
-                        onSwap: {
-                            guard app.mayKeep() else { return }
-                            TactileEngine.shared.beadClick()
-                            withAnimation(reduce ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
-                                app.anotherToday(baby, j)
-                            }
-                        }
-                    )
+                if let careWatch, app.careModeActive || careWatch.hasFever || careWatch.latestMed != nil {
+                    careSanctuaryCard(watch: careWatch, dark: dark)
                 }
-
-                if !alternatePlays.isEmpty || scoped.transitionPreview != nil {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(L10n.t("本周还可以玩", "Also This Week"))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.secondaryText)
-                                .accessibilityAddTraits(.isHeader)
-                            Spacer(minLength: 4)
-                            Button {
-                                guard app.mayKeep() else { return }
-                                TactileEngine.shared.beadClick()
-                                arranging = true
-                            } label: {
-                                Text(L10n.t("换这周", "Edit Week"))
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(Palette.accent)
-                                    .pillHitTarget(LayoutSpec.hitMin)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .padding(.horizontal, 4)
-
-                        ForEach(alternatePlays) { item in
-                            ExplorePlayStreamCard(
-                                play: item,
-                                month: baby,
-                                badge: nil,
-                                dark: dark
-                            )
-                        }
-
-                        if let preview = scoped.transitionPreview {
-                            ExplorePlayStreamCard(
-                                play: preview,
-                                month: min(36, baby + 1),
-                                badge: L10n.t("下月预告 · 满 \(baby + 1) 个月", "Next Stage · Month \(baby + 1)"),
-                                dark: dark
-                            )
-                        }
-                    }
+                if app.age != nil { TipView(shelfTip) }
+                TodayPlayCard(
+                    month: baby,
+                    story: { router?.openStudio(.story) },
+                    arrange: { guard app.mayKeep() else { return }; arranging = true }
+                )
+                if stage == .toddlerKeepsake {
+                    toddlerKeepsakeStrip(dark: dark)
                 }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L10n.t("适龄安静互动", "Age-Fitted Quiet Play"))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.secondaryText)
-                        .padding(.horizontal, 4)
-                        .accessibilityAddTraits(.isHeader)
-
-                    ExploreAgeToyCard(
-                        scope: scope,
-                        todayCount: ToyboxUsage.todayCount(on: app.today),
-                        dark: dark
-                    )
-
-                    if scope.showsFirstFoodsOnExplore {
-                        ExploreFirstFoodsCard(
-                            tastedCount: foods.tastedCount,
-                            totalCount: FoodItem.catalog.count,
-                            dark: dark
-                        )
-                    }
-                }
-
-                if baby >= 36 {
-                    StoryGoesOn(primary: app.companion)
-                }
+                sensoryDiscoveryDock(month: baby, stage: stage, dark: dark)
+                if baby >= 36 { StoryGoesOn(primary: app.companion) }
             }
             .padding(.top, 8)
             .padding(.horizontal, LayoutSpec.pageH)
@@ -165,17 +80,19 @@ struct TodayView: View {
         .pageBackground(tone: Crayon.sunflower)
         .navigationTitle(app.nickname.isEmpty ? L10n.t("摸索", "Explore") : app.nickname)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationSubtitle(scope.stageCaption)
+        .navigationSubtitle(app.age == nil ? "\(app.today.md) \(app.today.weekday)" : "")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: ExploreRoute.search) {
-                    Image(systemName: "magnifyingglass")
-                        .font(Typeface.label(14, relativeTo: .subheadline, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .hitTarget(LayoutSpec.hitMin)
+                    HStack(spacing: 4) {
+                        Image(systemName: "magnifyingglass")
+                            .font(Typeface.label(12, relativeTo: .caption, weight: .bold))
+                        Text(L10n.t("查找", "Search"))
+                    }
+                    .dsPill(.secondary, height: 32, horizontalPadding: 11)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L10n.t("搜索玩法与月龄读本", "Search plays and guides"))
+                .buttonStyle(.toy)
+                .accessibilityLabel(L10n.t("搜索玩法与月龄指南", "Search plays and guides"))
             }
         }
         .sheet(isPresented: $askBirth) { BirthSheet().lampPresented() }
@@ -185,285 +102,255 @@ struct TodayView: View {
             arranging = false
         }
     }
-}
 
-/// Uniform featured Today's Co-Play Card on Tab 0 (`摸索`).
-private struct ExploreLeadPlayCard: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    let play: Play
-    let month: Int
-    let canSwap: Bool
-    let dark: Bool
-    let onSwap: () -> Void
-
-    private var flat: Bool { ArtStyle.current == .flat }
-    private var route: ExploreRoute { .play(play.code, month) }
-
-    var body: some View {
-        let key = Palette.areaKey(of: play)
-        let accent = Palette.area(key)
-        let kickerColor = dark ? accent.mix(with: .white, by: 0.24) : Palette.areaInk(key)
-
-        VStack(alignment: .leading, spacing: 0) {
-            NavigationLink(value: route) {
-                VStack(alignment: .leading, spacing: 0) {
-                    leadStage(accent: accent)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .center, spacing: 8) {
-                            Text(L10n.t("今日主打 · \(play.domains.first ?? "") · \(play.steps.count) 步", "Today's Play · \(play.domains.first ?? "") · \(play.steps.count) steps"))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(kickerColor)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 4)
-                        }
-
-                        Text(play.name)
-                            .font(.title3.weight(.bold))
-                            .tracking(LayoutSpec.titleTracking)
-                            .foregroundStyle(.primary)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        if let firstStep = play.steps.first, !firstStep.isEmpty {
-                            Text(firstStep)
-                                .font(.subheadline)
-                                .foregroundStyle(Palette.secondaryText)
-                                .lineSpacing(3.5)
-                                .lineLimit(type.isAccessibilitySize ? nil : 2)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(.horizontal, LayoutSpec.cardPad)
-                    .padding(.top, 16)
-                    .padding(.bottom, 14)
+    @ViewBuilder
+    private func careSanctuaryCard(watch: CareWatchSummary, dark: Bool) -> some View {
+        let alertColor: Color = watch.hasFever ? Palette.danger : Crayon.teal
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                IconTile(symbol: watch.hasFever ? "thermometer.high" : "cross.case.fill", color: alertColor, size: 28, round: true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(watch.hasFever ? L10n.t("24h 体温与照护看护", "24h Fever & Care Watch") : L10n.t("柔和照护模式", "Care Sanctuary Mode"))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.t("近期有体温或用药记录，随时单手补记", "Recent fever or medicine logged — quick 1-tap follow-up"))
+                        .font(.caption2)
+                        .foregroundStyle(Palette.secondaryText)
                 }
-                .contentShape(Rectangle())
+                Spacer(minLength: 4)
+                if app.careModeActive {
+                    Button(L10n.t("收起", "Done")) {
+                        TactileEngine.shared.beadClick()
+                        withAnimation(.snappy) { app.careModeActive = false }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Crayon.ink(Crayon.teal))
+                    .pillHitTarget()
+                    .buttonStyle(.plain)
+                }
             }
-            .buttonStyle(.toy)
-            .contextMenu { PlayActions(play: play, month: month) }
 
-            HStack(spacing: 10) {
-                NavigationLink(value: route) {
-                    Label(L10n.t("开始共玩", "Play Now"), systemImage: "play.fill")
-                        .dsPill(.primary, height: LayoutSpec.ctaPrimaryHeight, horizontalPadding: 18, fullWidth: true)
+            if let temp = watch.latestTemp {
+                HStack(spacing: 6) {
+                    Circle().fill(watch.hasFever ? Palette.danger : Crayon.tangerine).frame(width: 7, height: 7)
+                    Text(L10n.t("体温 \(hm(temp.startDate)) · \(temp.summary)", "Temp \(hm(temp.startDate)) · \(temp.summary)"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(watch.hasFever ? Palette.danger : .primary)
+                }
+            }
+            if let med = watch.latestMed {
+                let medText = med.summary.isEmpty ? LogType.name(LogType.medicine) : med.summary
+                HStack(spacing: 6) {
+                    Circle().fill(Crayon.teal).frame(width: 7, height: 7)
+                    Text(L10n.t("用药 \(hm(med.startDate)) · \(medText)", "Med \(hm(med.startDate)) · \(medText)"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                }
+            }
+
+            WrapLayout(spacing: 8) {
+                Button {
+                    TactileEngine.shared.beadClick()
+                    router?.openLampForAsk(LogType.temp, journal: j, app: app)
+                } label: {
+                    Label(L10n.t("记体温", "Log Temp"), systemImage: LogType.symbol(LogType.temp))
+                        .dsPill(.tinted(watch.hasFever ? Crayon.cherry : Crayon.tangerine), height: 34)
                 }
                 .buttonStyle(.toy)
 
-                if canSwap {
-                    Button(action: onSwap) {
-                        Text(L10n.t("换一个", "Swap"))
-                            .dsPill(.secondary, height: LayoutSpec.ctaPrimaryHeight, horizontalPadding: 16)
-                    }
-                    .buttonStyle(.toy)
-                    .accessibilityHint(L10n.t("切换到本周另一个适龄共玩", "Swap to another play for this week"))
+                Button {
+                    TactileEngine.shared.beadClick()
+                    router?.openLampForAsk(LogType.medicine, journal: j, app: app)
+                } label: {
+                    Label(L10n.t("记用药", "Log Med"), systemImage: LogType.symbol(LogType.medicine))
+                        .dsPill(.tinted(Crayon.teal), height: 34)
                 }
+                .buttonStyle(.toy)
             }
-            .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.bottom, LayoutSpec.cardPad)
         }
-        .printCard(radius: Radius.card)
+        .padding(LayoutSpec.cardPad)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .printCard(radius: Radius.card, fill: alertColor.opacity(dark ? 0.16 : 0.08))
     }
 
     @ViewBuilder
-    private func leadStage(accent: Color) -> some View {
-        if let livingScript = LivingBookCatalog.script(for: play.code) {
-            LivingBookStage(
-                script: livingScript,
-                stepIndex: 0,
-                companion: app.companion,
-                dark: dark,
-                accent: accent,
-                posterPhase: nil,
-                interactive: false,
-                compact: false,
-                edgeToEdge: true
-            )
-            .zoomSource(route)
-        } else {
-            let firstStepArt = ArtIndex.shared.steps(play.code).first
-            let shownName = firstStepArt.map { ArtIndex.variant($0, girl: app.drawsGirl) }
-            let readyImg = shownName.flatMap { name in
-                Perf.noArt ? nil : (ArtCache.shared.cached(name, maxPixel: 800) ?? ArtCache.shared.image(name, maxPixel: 800))
-            }
-
-            ZStack {
-                Color(hex: dark ? 0x161E3D : 0xFAF4E8)
-                if let readyImg {
-                    Image(uiImage: readyImg)
-                        .resizable()
-                        .scaledToFit()
-                } else if let art = firstStepArt {
-                    ArtFill(name: art, label: play.name)
-                } else {
-                    TrayTile(code: play.code, color: accent, flat: flat)
-                }
-            }
-            .aspectRatio(16.0 / 10.0, contentMode: .fit)
-            .clipped()
-            .zoomSource(route)
-        }
-    }
-}
-
-/// Uniform single-column co-play stream card matching `ExploreLeadPlayCard`'s card width, corner radius, and padding.
-private struct ExplorePlayStreamCard: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var type
-    let play: Play
-    let month: Int
-    let badge: String?
-    let dark: Bool
-
-    var body: some View {
-        let key = Palette.areaKey(of: play)
-        let color = Palette.area(key)
-        let flat = ArtStyle.current == .flat
-        let route = ExploreRoute.play(play.code, month)
-
-        NavigationLink(value: route) {
-            let layout = type.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
-            layout {
-                ActivityPreviewThumb(play: play, color: color, flat: flat)
-                    .frame(width: type.isAccessibilitySize ? 112 : 84, height: type.isAccessibilitySize ? 84 : 64)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(badge ?? L10n.t("\(play.domains.first ?? "") · \(play.steps.count) 步", "\(play.domains.first ?? "") · \(play.steps.count) steps"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(dark ? color.mix(with: .white, by: 0.24) : Palette.areaInk(key))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(play.name)
-                        .font(.headline.weight(.bold))
-                        .tracking(LayoutSpec.titleTracking)
+    private func toddlerKeepsakeStrip(dark: Bool) -> some View {
+        Button {
+            TactileEngine.shared.beadClick()
+            router?.openKeepsakes(.firsts)
+        } label: {
+            HStack(spacing: 12) {
+                IconTile(symbol: "waveform.and.mic", color: Crayon.tangerine, size: 36, round: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.t("记一句童言或第一次", "Capture a Quote or First"))
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
+                    Text(L10n.t("1 秒录声音或贴照片，自动收入月度成长册", "1-tap local voice or photo keepsake into this month's storybook"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, LayoutSpec.cardPad)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin, alignment: .leading)
+            .background(
+                LinearGradient(
+                    colors: [Crayon.tangerine.opacity(dark ? 0.18 : 0.12), .clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .printCard(radius: Radius.card)
+        }
+        .buttonStyle(.toy)
+        .accessibilityLabel(L10n.t("记一句童言或第一次，前往留念记录声音或照片", "Capture a quote or first in Keepsakes"))
+    }
 
-                    if let first = play.steps.first, !first.isEmpty {
-                        Text(first)
-                            .font(.footnote)
-                            .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(type.isAccessibilitySize ? nil : 1)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder
+    private func sensoryDiscoveryDock(month: Int, stage: TodayAgeStage, dark: Bool) -> some View {
+        let cols = type.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
+        let foodsTasted = foods.tastedCount
+        let toyTodayCount = ToyboxUsage.todayCount(on: app.today)
+        let weekCount = app.weekShelf(month).plays.count
+        let showSolidsProminent = month >= 4
+
+        let toyboxLink = NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
+            discoveryTile(
+                symbol: "puzzlepiece.fill",
+                color: Crayon.teal,
+                title: L10n.t("玩具箱互动", "Toybox"),
+                subtitle: toyTodayCount > 0
+                    ? L10n.t("今天玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
+                    : L10n.t("木琴、雨声棒等 5 个小玩具", "5 gentle sensory toys"),
+                dark: dark
+            )
+        }
+        .buttonStyle(.toy)
+
+        let foodAtlasLink = NavigationLink(value: ExploreRoute.foodAtlas) {
+            discoveryTile(
+                symbol: "fork.knife",
+                color: Crayon.leaf,
+                title: L10n.t("百味食盒", "First Foods"),
+                subtitle: foodsTasted > 0
+                    ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count) 种", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
+                    : L10n.t("60 种常见食材初尝与致敏标记", "60 first foods & allergen tags"),
+                dark: dark
+            )
+        }
+        .buttonStyle(.toy)
+
+        let planLink = NavigationLink(value: ExploreRoute.plan) {
+            discoveryTile(
+                symbol: "checklist",
+                color: Crayon.tangerine,
+                title: L10n.t("本周共玩安排", "Weekly Shelf"),
+                subtitle: L10n.t("已选 \(weekCount) 个适合月龄的小游戏", "\(weekCount) age-fitted plays"),
+                dark: dark
+            )
+        }
+        .buttonStyle(.toy)
+
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(
+                title: L10n.t("感官与百味", "Sensory & First Foods"),
+                detail: L10n.t("按孩子节奏试试", "At child's pace")
+            )
+
+            if showSolidsProminent {
+                LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+                    if stage == .solidsExplorer {
+                        foodAtlasLink
+                        toyboxLink
+                    } else {
+                        toyboxLink
+                        foodAtlasLink
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if !type.isAccessibilitySize {
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.tertiary)
+            } else {
+                LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
+                    toyboxLink
+                    planLink
                 }
+
+                CalmAccordion(isExpanded: $showEarlySolids, spacing: 10) { open in
+                    HStack(spacing: 10) {
+                        IconTile(symbol: "fork.knife", color: Crayon.leaf, size: 28, round: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.t("百味食盒（满 4 个月后再看）", "First Foods (ready from 4 mo)"))
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text(L10n.t("现在先安心喝奶，想提前了解也可点开", "No rush yet — tap anytime to preview"))
+                                .font(.caption2)
+                                .foregroundStyle(Palette.secondaryText)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.tertiary)
+                            .rotationEffect(.degrees(open ? 180 : 0))
+                    }
+                } content: {
+                    foodAtlasLink
+                }
+                .padding(12)
+                .printCard(radius: Radius.card)
             }
-            .padding(LayoutSpec.cardPad)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .printCard(radius: Radius.card)
         }
-        .buttonStyle(.toy)
-        .contextMenu { PlayActions(play: play, month: month) }
     }
-}
 
-/// Uniform single-column age-fitted Sensory Toybox card on Tab 0 (`摸索`).
-private struct ExploreAgeToyCard: View {
-    @Environment(\.dynamicTypeSize) private var type
-    let scope: CurrentMonthScope
-    let todayCount: Int
-    let dark: Bool
-
-    var body: some View {
-        let primary = scope.primaryToyboxMode
-        NavigationLink(value: ExploreRoute.toybox(primary)) {
-            HStack(alignment: .center, spacing: 14) {
-                IconTile(symbol: primary.symbol, color: primary.tone, size: 46, round: false)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(todayCount > 0
-                         ? L10n.t("感官玩具盒 · 今日互动 \(todayCount) 次", "Sensory Toybox · \(todayCount) today")
-                         : L10n.t("感官玩具盒 · 亲子轻点共玩", "Sensory Toybox · Co-Play"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(dark ? primary.tone.mix(with: .white, by: 0.24) : Crayon.ink(primary.tone))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(scope.toyboxAgeTitle)
-                        .font(.headline.weight(.bold))
-                        .tracking(LayoutSpec.titleTracking)
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(scope.toyboxAgeSubtitle)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 2)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
+    private func discoveryTile(
+        symbol: String,
+        color: Color,
+        title: String,
+        subtitle: String,
+        dark: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center) {
+                IconTile(symbol: symbol, color: color, size: 36, round: true)
+                Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
+                    .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(LayoutSpec.cardPad)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .printCard(radius: Radius.card)
-        }
-        .buttonStyle(.toy)
-    }
-}
 
-/// Uniform single-column First Foods interactive card rendered ONLY when `scope.showsFirstFoodsOnExplore` (>= 5 months).
-private struct ExploreFirstFoodsCard: View {
-    @Environment(\.dynamicTypeSize) private var type
-    let tastedCount: Int
-    let totalCount: Int
-    let dark: Bool
-
-    var body: some View {
-        NavigationLink(value: ExploreRoute.foodAtlas) {
-            HStack(alignment: .center, spacing: 14) {
-                IconTile(symbol: "fork.knife", color: Crayon.leaf, size: 46, round: false)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(tastedCount > 0
-                         ? L10n.t("百味食盒 · 已尝 \(tastedCount) / \(totalCount) 种", "First Foods · \(tastedCount) / \(totalCount) tasted")
-                         : L10n.t("百味食盒 · 辅食初尝互动", "First Foods · Tasting Cabinet"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(dark ? Crayon.leaf.mix(with: .white, by: 0.24) : Crayon.ink(Crayon.leaf))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(L10n.t("今天试一口新味道", "Taste a New Flavor Together"))
-                        .font(.headline.weight(.bold))
-                        .tracking(LayoutSpec.titleTracking)
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Text(L10n.t("60 种常见食材初尝打卡与致敏留意", "60 whole foods with tasting stamps & allergen cues"))
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondaryText)
-                        .lineLimit(type.isAccessibilitySize ? nil : 2)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.tertiary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.subheadline.weight(.bold))
+                    .tracking(LayoutSpec.titleTracking)
+                    .foregroundStyle(.primary)
+                    .lineSpacing(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondaryText)
+                    .lineSpacing(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(LayoutSpec.cardPad)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .printCard(radius: Radius.card)
         }
-        .buttonStyle(.toy)
+        .padding(.horizontal, 15)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
+        .background(
+            LinearGradient(
+                colors: [color.opacity(dark ? 0.18 : 0.12), color.opacity(dark ? 0.04 : 0.03)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .printCard(radius: Radius.card)
     }
 }
 
