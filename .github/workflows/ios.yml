@@ -11,6 +11,10 @@ on:
         description: "Publish the rendered screens (small) to a branch shots-<sha>"
         type: boolean
         default: false
+      screens_only:
+        description: "Optional single ScreenshotTests method to run (e.g. test79MonthScopeAndUnifiedLayoutComparison)"
+        type: string
+        default: ""
       audit:
         description: "Run the accessibility audit (about 20 minutes)"
         type: boolean
@@ -99,12 +103,16 @@ jobs:
           xcrun simctl spawn "$DEV" log stream --style compact --level debug \
             --predicate '(process BEGINSWITH "Mossling") AND (subsystem == "com.apple.network" OR subsystem == "com.apple.CFNetwork" OR subsystem == "com.apple.nsurlsessiond")' > net.log 2>&1 &
           echo $! > net.pid
-          SKIP_FLAGS="-skip-testing:MosslingUITests"
-          if [ "${{ inputs.screens }}" != "true" ]; then
-            SKIP_FLAGS="$SKIP_FLAGS -skip-testing:MosslingTests/ScreenshotTests"
+          if [ -n "${{ inputs.screens_only }}" ]; then
+            TEST_FLAGS="-only-testing:MosslingTests/DataTests -only-testing:MosslingTests/LogicTests -only-testing:MosslingTests/MascotTests -only-testing:MosslingTests/ScreenshotTests/${{ inputs.screens_only }}"
+          else
+            TEST_FLAGS="-skip-testing:MosslingUITests"
+            if [ "${{ inputs.screens }}" != "true" ]; then
+              TEST_FLAGS="$TEST_FLAGS -skip-testing:MosslingTests/ScreenshotTests"
+            fi
           fi
           TEST_RUNNER_SNAPSHOT_DIR="$PWD/shots" xcodebuild test -project Mossling.xcodeproj -scheme Mossling -destination "id=$DEV" \
-            $SKIP_FLAGS CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: unre|Test Case.*(passed|failed)|\*\* " || true
+            $TEST_FLAGS CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: unre|Test Case.*(passed|failed)|\*\* " || true
           grep -q "\*\* TEST SUCCEEDED \*\*" build.log
       - name: Accessibility audit
         # Xcode's accessibility audit on each tab (日光 at the default and largest text, 夜灯 at the default); the findings go out with the screens.
@@ -175,6 +183,18 @@ jobs:
           path: ios/shots/ios_store_*.png
           if-no-files-found: ignore
           retention-days: 30
+      - name: Verification screenshots & audit logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: verification-pack
+          path: |
+            ios/shots/79_*.png
+            ios/shots/ios_a11y_*.txt
+            ios/shots/ios_network.txt
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Publish screens
         # only when asked for: the screens, made small (600 points wide), to a branch of their own — a few megabytes,
         # pushed in seconds
