@@ -382,10 +382,15 @@ enum LayoutSpec {
     static let gridGap: CGFloat = 14
     static let cardPad: CGFloat = 18
     static let cardPadHero: CGFloat = 20
+    static let cardPadCompact: CGFloat = 14
+    static let tilePad: CGFloat = 15
+    static let tileMinHeight: CGFloat = 112
     static let rowPadH: CGFloat = 16
     static let rowPadV: CGFloat = 13
     static let pillPadH: CGFloat = 14
     static let pillPadV: CGFloat = 9
+    static let pillHeight: CGFloat = 34
+    static let pillCompactHeight: CGFloat = 32
     static let hitMin: CGFloat = 44
     static let ctaPrimaryHeight: CGFloat = 52
     static let ctaSecondaryHeight: CGFloat = 44

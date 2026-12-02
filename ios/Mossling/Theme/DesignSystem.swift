@@ -45,6 +45,10 @@ enum DS {
         static let gridGap: CGFloat = 12
         static let cardPad: CGFloat = LayoutSpec.cardPad
         static let cardPadHero: CGFloat = LayoutSpec.cardPadHero
+        static let cardPadCompact: CGFloat = LayoutSpec.cardPadCompact
+        static let tilePad: CGFloat = LayoutSpec.tilePad
+        static let tileMinHeight: CGFloat = LayoutSpec.tileMinHeight
+        static let pillHeight: CGFloat = LayoutSpec.pillHeight
         static let innerPad: CGFloat = 14
         static let controlGap: CGFloat = 10
     }
@@ -1038,6 +1042,81 @@ struct StackedBookHeroModifier: ViewModifier {
 extension View {
     func stackedHeroCard(radius: CGFloat = Radius.card, accent: Color = Palette.moss, fill: Color = Palette.card) -> some View {
         modifier(StackedBookHeroModifier(radius: radius, accent: accent, fill: fill))
+    }
+}
+
+/// Semantic surface role visually separating interactive action pads from calm reading/archive paper cards
+/// across both 3D Soft-Vinyl (`3D 软陶`) and 2D Watercolor (`2D 水彩`) worlds.
+enum DSCardRole {
+    /// Focal primary stage of a screen with two peek-out picture-book leaves beneath.
+    case hero(accent: Color = Palette.moss, fill: Color = Palette.card)
+    /// Pure warm ivory / cotton paper card for reading, logs, summaries, and settings.
+    case reading(fill: Color = Palette.card)
+    /// Tactile pastel-tinted interactive pad/tile clearly signaling a 1-tap action or navigation portal.
+    case actionPad(tint: Color, active: Bool = false)
+    /// Recessed inset slip nested inside a card (e.g., CuriosityPeekSlip, rhythm insight, checkup cue).
+    case insetNote(tint: Color, dashed: Bool = false)
+}
+
+struct DSCardSurfaceModifier: ViewModifier {
+    let role: DSCardRole
+    var radius: CGFloat = Radius.card
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+
+    @ViewBuilder
+    func body(content: Self.Content) -> some View {
+        let dark = lamp || scheme == .dark
+        let flat = ArtStyle.current == .flat
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+
+        switch role {
+        case .hero(let accent, let fill):
+            content.stackedHeroCard(radius: radius, accent: accent, fill: fill)
+
+        case .reading(let fill):
+            content.printCard(radius: radius, fill: fill)
+
+        case .actionPad(let tint, let active):
+            let washTop = tint.opacity(active ? (dark ? 0.28 : 0.20) : (dark ? 0.16 : 0.115))
+            let washBot = tint.opacity(active ? (dark ? 0.14 : 0.09) : (dark ? 0.05 : 0.03))
+            let borderCol = tint.opacity(active ? (dark ? 0.68 : 0.56) : (flat ? (dark ? 0.42 : 0.36) : (dark ? 0.28 : 0.24)))
+            content
+                .background(
+                    LinearGradient(
+                        colors: [washTop, washBot],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .printCard(radius: radius)
+                .overlay {
+                    shape.strokeBorder(borderCol, lineWidth: active ? 1.4 : (flat ? 1.05 : 0.9))
+                        .allowsHitTesting(false)
+                }
+
+        case .insetNote(let tint, let dashed):
+            let fillCol = dark ? tint.opacity(0.14) : tint.opacity(0.085)
+            let strokeCol = dark ? tint.opacity(0.32) : tint.opacity(0.28)
+            content
+                .background(shape.fill(fillCol))
+                .overlay {
+                    if dashed {
+                        shape.strokeBorder(strokeCol, style: StrokeStyle(lineWidth: 0.9, dash: [4, 3]))
+                            .allowsHitTesting(false)
+                    } else {
+                        shape.strokeBorder(strokeCol, lineWidth: 0.85)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .contentShape(shape)
+        }
+    }
+}
+
+extension View {
+    func dsCard(_ role: DSCardRole, radius: CGFloat = Radius.card) -> some View {
+        modifier(DSCardSurfaceModifier(role: role, radius: radius))
     }
 }
 

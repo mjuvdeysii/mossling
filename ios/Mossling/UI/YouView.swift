@@ -79,7 +79,7 @@ struct YouView: View {
         let babyMonth = app.babyMonth ?? 6
 
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
                 // 1. Frontispiece Hero: The Unfolded Monthly Painting (`摊开的月龄原画`)
                 StudioUnfoldedSpreadHero(
                     app: app,
@@ -99,9 +99,6 @@ struct YouView: View {
                     }
                 )
 
-                // Deliberate picture-book negative space (`故意空一块`)
-                Spacer().frame(height: 26)
-
                 // 2. Clean, scannable Studio & Settings Shelf
                 VStack(alignment: .leading, spacing: 10) {
                     SectionTitle(
@@ -111,8 +108,6 @@ struct YouView: View {
                     StudioUnifiedSettingsCard(app: app, face: face, dark: dark)
                 }
 
-                Spacer().frame(height: 16)
-
                 // 3. Mosto Works Colophon & Categorized Legal Sheet
                 StudioColophonCard(
                     dark: dark,
@@ -121,7 +116,7 @@ struct YouView: View {
             }
             .padding(.top, 8)
             .padding(.horizontal, LayoutSpec.pageH)
-            .padding(.bottom, 28)
+            .padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
         .calmWhileScrolling()
@@ -222,7 +217,7 @@ private struct CompanionPicker: View {
                 let on = app.companion == k
                 let wIdx = k == .moss ? mossWhisperIdx : ottoWhisperIdx
                 let whisper = YouStudioCopy.companionWhisper(k, index: wIdx)
-                let cushionShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+                let cushionShape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
 
                 Button {
                     TactileEngine.shared.beadClick()
@@ -322,8 +317,8 @@ private struct StudioUnfoldedSpreadHero: View {
         let land = Land.of(baby)
         let stretchTitle = app.content.month(baby).title
         let flat = app.artStyle == .flat
-        let outerShape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        let artShape = RoundedRectangle(cornerRadius: 17, style: .continuous)
+        let outerShape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        let artShape = RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
 
         let bookplateButton = Button {
             TactileEngine.shared.beadClick()
@@ -373,23 +368,8 @@ private struct StudioUnfoldedSpreadHero: View {
                     .foregroundStyle(dark ? Palette.amber : Palette.accentFill)
                     .accessibilityHidden(true)
                 Text(L10n.t("壁纸画室", "Wallpapers"))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(dark ? Color.white : Color(hex: 0x22201D))
-                    .lineLimit(ax ? nil : 1)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 6.5)
-            .background(
-                Capsule(style: .continuous)
-                    .fill((dark ? Color(hex: 0x151E3A) : Color(hex: 0xFFFDF9)).opacity(0.94))
-                    .shadow(color: Color.black.opacity(dark ? 0.30 : 0.10), radius: 4, y: 2)
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .strokeBorder(dark ? Palette.amber.opacity(0.35) : Color(hex: 0xDFD2BE), lineWidth: 0.9)
-            )
-            .pillHitTarget(LayoutSpec.hitMin)
+            .dsPill(.secondary, height: LayoutSpec.pillCompactHeight, horizontalPadding: 11)
         }
         .buttonStyle(.toy)
         .accessibilityLabel(L10n.t("打开壁纸画室，带走这张月龄原画", "Open Wallpaper Studio to save this painting"))
@@ -478,14 +458,9 @@ private struct StudioUnfoldedSpreadHero: View {
                         Image(systemName: "chevron.right")
                             .font(Typeface.label(11, relativeTo: .caption2, weight: .bold))
                     }
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Palette.accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Palette.accent.opacity(dark ? 0.18 : 0.10)))
-                    .pillHitTarget(LayoutSpec.hitMin)
+                    .dsPill(.tinted(Palette.accent), height: LayoutSpec.pillCompactHeight, horizontalPadding: 11)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.toy)
                 .accessibilityLabel(L10n.t("阅读摸索台灯的故事", "Read Moss & Otto's story"))
             }
 
@@ -544,9 +519,9 @@ private struct StudioUnfoldedSpreadHero: View {
 
             CompanionPicker()
         }
-        .padding(14)
+        .padding(LayoutSpec.cardPad)
         .background(outerShape.fill(dark ? Palette.lampCard : Palette.card))
-        .stackedHeroCard(radius: 24, accent: land.crayon)
+        .dsCard(.hero(accent: land.crayon))
     }
 }
 
@@ -610,7 +585,7 @@ private struct StudioUnifiedSettingsCard: View {
 
             StudioSetupAndDataRows(app: app, face: face, dark: dark)
         }
-        .printCard(radius: Radius.card)
+        .dsCard(.reading())
     }
 }
 
@@ -873,9 +848,8 @@ private struct StudioColophonCard: View {
                 legalButton
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .printCard(radius: Radius.card)
+        .padding(LayoutSpec.cardPadCompact)
+        .dsCard(.reading())
     }
 }
 

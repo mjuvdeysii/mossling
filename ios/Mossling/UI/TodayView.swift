@@ -170,7 +170,7 @@ struct TodayView: View {
         }
         .padding(LayoutSpec.cardPad)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .printCard(radius: Radius.card, fill: alertColor.opacity(dark ? 0.16 : 0.08))
+        .dsCard(.actionPad(tint: alertColor, active: watch.hasFever))
     }
 
     @ViewBuilder
@@ -180,7 +180,7 @@ struct TodayView: View {
             router?.openKeepsakes(.firsts)
         } label: {
             HStack(spacing: 12) {
-                IconTile(symbol: "waveform.and.mic", color: Crayon.tangerine, size: 36, round: true)
+                IconTile(symbol: "waveform.and.mic", color: Crayon.tangerine, size: 34, round: true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.t("记一句童言或第一次", "Capture a Quote or First"))
                         .font(.subheadline.weight(.bold))
@@ -197,16 +197,9 @@ struct TodayView: View {
                     .foregroundStyle(.tertiary)
             }
             .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, 12)
+            .padding(.vertical, LayoutSpec.cardPadCompact)
             .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin, alignment: .leading)
-            .background(
-                LinearGradient(
-                    colors: [Crayon.tangerine.opacity(dark ? 0.18 : 0.12), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .printCard(radius: Radius.card)
+            .dsCard(.actionPad(tint: Crayon.tangerine))
         }
         .buttonStyle(.toy)
         .accessibilityLabel(L10n.t("记一句童言或第一次，前往留念记录声音或照片", "Capture a quote or first in Keepsakes"))
@@ -301,8 +294,8 @@ struct TodayView: View {
                 } content: {
                     foodAtlasLink
                 }
-                .padding(12)
-                .printCard(radius: Radius.card)
+                .padding(LayoutSpec.cardPadCompact)
+                .dsCard(.reading())
             }
         }
     }
@@ -316,7 +309,7 @@ struct TodayView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center) {
-                IconTile(symbol: symbol, color: color, size: 36, round: true)
+                IconTile(symbol: symbol, color: color, size: 34, round: true)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
                     .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
@@ -340,17 +333,9 @@ struct TodayView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-        .background(
-            LinearGradient(
-                colors: [color.opacity(dark ? 0.18 : 0.12), color.opacity(dark ? 0.04 : 0.03)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .printCard(radius: Radius.card)
+        .padding(LayoutSpec.tilePad)
+        .frame(maxWidth: .infinity, minHeight: LayoutSpec.tileMinHeight, alignment: .topLeading)
+        .dsCard(.actionPad(tint: color))
     }
 }
 
@@ -495,18 +480,11 @@ struct ExploreGreetingStrip: View {
                     Image(systemName: "chevron.right")
                         .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
                 }
-                .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 10)
+                .dsPill(.tinted(Palette.accent), height: LayoutSpec.pillHeight, horizontalPadding: 11)
             }
             .padding(.horizontal, LayoutSpec.cardPad)
-            .padding(.vertical, 14)
-            .background(
-                LinearGradient(
-                    colors: [land.crayon.opacity(dark ? 0.14 : 0.10), .clear],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .printCard(radius: Radius.card)
+            .padding(.vertical, LayoutSpec.cardPadCompact)
+            .dsCard(.actionPad(tint: land.crayon))
         }
         .buttonStyle(.toy)
         .accessibilityLabel(L10n.t("当前月龄第 \(month) 站，\(mo.title)，前往留念查看月龄指南与成长足迹", "Station \(month), \(mo.title), switch to Keepsakes tab"))
@@ -586,8 +564,8 @@ struct DueCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
                 }
-                .padding(12)
-                .printCard(radius: Radius.card)
+                .padding(LayoutSpec.cardPadCompact)
+                .dsCard(.actionPad(tint: Crayon.pink))
             }
             .buttonStyle(.toy)
         }
@@ -768,7 +746,7 @@ struct TodayPlayCard: View {
                                 }
                             } label: {
                                 Text(L10n.t("换一个", "Swap"))
-                                    .dsPill(.tinted(Palette.accent), height: 30, horizontalPadding: 11)
+                                    .dsPill(.tinted(Palette.accent), height: LayoutSpec.pillCompactHeight, horizontalPadding: 11)
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint(L10n.t("在这周的几个活动里换一个", "Swap to another play this week"))
@@ -797,15 +775,9 @@ struct TodayPlayCard: View {
                             Spacer(minLength: 4)
                             Button(action: arrange) {
                                 Text(L10n.t("调整", "Edit"))
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(Palette.accent)
-                                    .lineLimit(1)
-                                    .fixedSize()
-                                    .padding(.horizontal, 10)
-                                    .frame(minHeight: 30)
-                                    .pillHitTarget()
+                                    .dsPill(.secondary, height: LayoutSpec.pillCompactHeight, horizontalPadding: 11)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.toy)
                             .accessibilityHint(L10n.t("换这周的活动", "Adjust this week's plays"))
                         }
                         .padding(.horizontal, LayoutSpec.cardPadHero)
@@ -875,7 +847,7 @@ struct TodayPlayCard: View {
             VStack(spacing: 9) {
                 NavigationLink(value: route(p)) {
                     Label(L10n.t("现在和宝宝玩", "Play with Baby Now"), systemImage: "play.fill")
-                        .dsPill(.primary, height: 48, horizontalPadding: 18, fullWidth: true)
+                        .dsPill(.primary, height: LayoutSpec.ctaPrimaryHeight - 2, horizontalPadding: 18, fullWidth: true)
                 }
                 .buttonStyle(.toy)
 
@@ -893,7 +865,7 @@ struct TodayPlayCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .buttonStyle(.ds(playedToday ? .tinted(Palette.bead) : .secondary, fullWidth: true, height: 42))
+                .buttonStyle(.ds(playedToday ? .tinted(Palette.bead) : .secondary, fullWidth: true, height: LayoutSpec.ctaSecondaryHeight))
             }
             .padding(.horizontal, LayoutSpec.cardPadHero)
             .padding(.bottom, 16)
@@ -1440,7 +1412,6 @@ private struct CuriosityPeekSlip: View {
     @State private var noteIndex = 0
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
         Button {
             TactileEngine.shared.beadClick()
             withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
@@ -1472,16 +1443,7 @@ private struct CuriosityPeekSlip: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: LayoutSpec.hitMin, alignment: .leading)
-            .background(
-                shape.fill(dark ? Color.white.opacity(0.06) : Color(hex: 0xFBF5E6))
-            )
-            .overlay(
-                shape.strokeBorder(
-                    dark ? Palette.amber.opacity(0.24) : Color(hex: 0xE6D6B8),
-                    style: StrokeStyle(lineWidth: 0.9, dash: [4, 3])
-                )
-            )
-            .contentShape(shape)
+            .dsCard(.insetNote(tint: Palette.bead, dashed: true), radius: Radius.tile)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.t("童心小观察：\(CuriosityPeekCatalog.note(month: month, index: noteIndex))，轻点换一条", "Childlike observation: \(CuriosityPeekCatalog.note(month: month, index: noteIndex)). Tap for another"))

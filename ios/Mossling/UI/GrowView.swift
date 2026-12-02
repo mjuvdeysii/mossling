@@ -118,8 +118,8 @@ struct MonthView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16).padding(.top, 4)
-                MonthBody(month: m).padding(.horizontal, 16).padding(.top, 14)
+                .padding(.horizontal, LayoutSpec.pageH).padding(.top, 4)
+                MonthBody(month: m).padding(.horizontal, LayoutSpec.pageH).padding(.top, 14)
             }
             .padding(.bottom, 40)
         }
@@ -312,8 +312,8 @@ private struct MonthKeepsakeEchoCard: View {
                     }
                 }
             }
-            .padding(14)
-            .printCard(radius: Radius.card, fill: dark ? Palette.lampCard : Palette.card)
+            .padding(LayoutSpec.cardPadCompact)
+            .dsCard(.reading())
         }
     }
 }

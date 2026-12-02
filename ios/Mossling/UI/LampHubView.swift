@@ -838,10 +838,10 @@ struct LampHubView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.stage, style: .continuous)
                 .fill((oled ? Color(hex: 0x0D1226) : Color(hex: 0x131B38)).opacity(0.96))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.stage, style: .continuous)
                         .strokeBorder(warmth.primaryGlow.opacity(0.28), lineWidth: 0.9)
                 )
                 .shadow(color: .black.opacity(0.32), radius: 12, y: 4)
@@ -951,8 +951,7 @@ struct LampHubView: View {
                 .accessibilityLabel(L10n.t("展开夜灯与声景面板", "Expand bedside lamp controls"))
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(LayoutSpec.cardPadCompact)
         .background(
             RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .fill(LinearGradient(colors: [Color(hex: 0x161E3B), Color(hex: 0x0D1328)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -1359,10 +1358,7 @@ struct LampHubView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                            .fill(Palette.accent.opacity(dark ? 0.16 : 0.08))
-                    )
+                    .dsCard(.insetNote(tint: Palette.accent), radius: Radius.tile)
                 }
             }
 
@@ -1402,7 +1398,7 @@ struct LampHubView: View {
             DotGridNotebookSurface(dark: dark)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
-        .printCard(radius: Radius.card)
+        .dsCard(.reading())
     }
 
     @ViewBuilder
@@ -1447,12 +1443,33 @@ struct LampHubView: View {
 
     // MARK: - Section 3: Top Dual Thumb-Zone CTAs, Quick Care & Handover
 
+    private static func orderedExtraCareTypes(for month: Int, base: [String]) -> [String] {
+        let preferred: [String] = switch month {
+        case ..<6:
+            [LogType.bottle, LogType.bath, LogType.temp, LogType.medicine, LogType.note, LogType.solid]
+        case 6..<18:
+            [LogType.solid, LogType.bottle, LogType.bath, LogType.temp, LogType.medicine, LogType.note]
+        default:
+            [LogType.solid, LogType.note, LogType.bath, LogType.temp, LogType.medicine, LogType.bottle]
+        }
+        var out: [String] = []
+        for item in preferred where base.contains(item) && !out.contains(item) {
+            out.append(item)
+        }
+        for item in base where !out.contains(item) {
+            out.append(item)
+        }
+        return out
+    }
+
     private func topDualHeroActions(day: Day, isToday: Bool, dark: Bool) -> some View {
+        let baby = max(0, min(app.babyMonth ?? 0, 36))
         let lastNurseSide = j.logs.filter { $0.type == LogType.nurse }.max { $0.start < $1.start }?.side
         let suggestedSideText = lastNurseSide == "l" ? L10n.t("上次左侧 · 换右", "Left last · Right") : (lastNurseSide == "r" ? L10n.t("上次右侧 · 换左", "Right last · Left") : L10n.t("亲喂 / 瓶喂", "Nurse / Bottle"))
         let activeSleep = isToday ? j.timers.first { $0.type == LogType.sleep } : nil
         let activeNurse = isToday ? j.timers.first { $0.type == LogType.nurse } : nil
-        let extraTypes = LogType.buttons.filter { ![LogType.nurse, LogType.sleep, LogType.diaper, LogType.growth].contains($0) }
+        let rawExtraTypes = LogType.buttons.filter { ![LogType.nurse, LogType.sleep, LogType.diaper, LogType.growth].contains($0) }
+        let extraTypes = Self.orderedExtraCareTypes(for: baby, base: rawExtraTypes)
         let quickCols: [GridItem] = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : (type >= .xLarge
@@ -1540,8 +1557,8 @@ struct LampHubView: View {
                 }
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .printCard(radius: Radius.card)
+            .padding(.vertical, 10)
+            .dsCard(.actionPad(tint: Crayon.caramel))
         }
     }
 
@@ -1558,13 +1575,9 @@ struct LampHubView: View {
                 .lineSpacing(1.5)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(13)
-        .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .fill(color.opacity(active ? (dark ? 0.26 : 0.18) : (dark ? 0.14 : 0.08)))
-        )
-        .printCard(radius: Radius.card)
+        .padding(LayoutSpec.cardPadCompact)
+        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+        .dsCard(.actionPad(tint: color, active: active))
     }
 
     private func todayLedgerDrawer(day: Day, dayLogs: [LogEntry], entryCount: Int, dark: Bool) -> some View {
@@ -1672,32 +1685,22 @@ struct LampHubView: View {
                             editing = LogEntry(type: LogType.bottle, start: defaultTimeForSelectedDay(), amount: 120)
                         } label: {
                             Label(isToday ? L10n.t("补记一条", "Add Entry") : L10n.t("补记这一天", "Add Past Entry"), systemImage: "square.and.pencil")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(Palette.accent)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 9)
-                                .background(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous).fill(Palette.accent.opacity(dark ? 0.16 : 0.09)))
                         }
-                        .buttonStyle(.toy)
+                        .buttonStyle(.ds(.tinted(Palette.accent), fullWidth: true, height: LayoutSpec.ctaSecondaryHeight))
 
                         Button {
                             TactileEngine.shared.beadClick()
                             pickingDay = true
                         } label: {
                             Label(L10n.t("换一天查看", "Pick Day"), systemImage: "calendar")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 9)
-                                .background(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous).fill(Palette.fill))
                         }
-                        .buttonStyle(.toy)
+                        .buttonStyle(.ds(.secondary, fullWidth: true, height: LayoutSpec.ctaSecondaryHeight))
                     }
                 }
             }
             .padding(LayoutSpec.cardPad)
         }
-        .printCard(radius: Radius.card)
+        .dsCard(.reading())
     }
 
     private func enableJournalInvitation(dark: Bool) -> some View {
@@ -1719,17 +1722,11 @@ struct LampHubView: View {
                 }
             } label: {
                 Text(L10n.t("开启", "Turn On"))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Palette.accentFill))
-                    .pillHitTarget()
             }
-            .buttonStyle(.toy)
+            .buttonStyle(.ds(.primary, height: LayoutSpec.pillHeight))
         }
         .padding(LayoutSpec.cardPad)
-        .printCard(radius: Radius.card)
+        .dsCard(.reading())
     }
 
     private func handleTap(_ t: String, day: Day, isToday: Bool) {

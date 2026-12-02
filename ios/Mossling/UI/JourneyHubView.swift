@@ -431,7 +431,7 @@ struct JourneyHubView: View {
         let _ = photoVersion.tick
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
                     latestMemoryFrontispiece(proxy: proxy)
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -563,11 +563,11 @@ struct JourneyHubView: View {
                 } label: {
                     Label(L10n.t("行前备忘：生成诊室一页摘要 PDF", "Prep Clinic Snapshot PDF"), systemImage: "doc.text.magnifyingglass")
                 }
-                .buttonStyle(.ds(.warm(Crayon.teal), height: 40))
+                .buttonStyle(.ds(.warm(Crayon.teal), height: LayoutSpec.ctaSecondaryHeight))
             }
-            .padding(14)
+            .padding(LayoutSpec.cardPadCompact)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .printCard(radius: Radius.card, fill: dark ? Palette.lampCard : Palette.card)
+            .dsCard(.actionPad(tint: Crayon.teal))
         }
     }
 
@@ -789,21 +789,25 @@ struct JourneyHubView: View {
                                 Image(systemName: "chevron.right")
                                     .font(Typeface.label(10, relativeTo: .caption2, weight: .bold))
                             }
-                            .dsPill(.primary, height: 36, horizontalPadding: 13)
+                            .dsPill(.primary, height: LayoutSpec.pillHeight, horizontalPadding: 13)
                         }
                         .buttonStyle(.toy)
+
+                        if memMonth != baby {
+                            monthGuidePill
+                        }
 
                         Button {
                             scrollToBead(memMonth, proxy: proxy)
                         } label: {
                             Label(L10n.t("在珠链展开", "Locate on Path"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                                .dsPill(.tinted(Palette.bead), height: 36, horizontalPadding: 12)
+                                .dsPill(.tinted(Palette.bead), height: LayoutSpec.pillHeight, horizontalPadding: 12)
                         }
                         .buttonStyle(.toy)
 
                         NavigationLink(value: KeepsakesRoute.firsts) {
                             Label(L10n.t("再记一笔", "Add Memory"), systemImage: "plus")
-                                .dsPill(.secondary, height: 36, horizontalPadding: 12)
+                                .dsPill(.secondary, height: LayoutSpec.pillHeight, horizontalPadding: 12)
                         }
                         .buttonStyle(.toy)
                     }
@@ -877,11 +881,11 @@ struct JourneyHubView: View {
             HStack(spacing: 4) {
                 Image(systemName: "book.closed.fill")
                     .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
-                Text(L10n.t("本月成长册", "Month Guide"))
+                Text(baby == 0 ? L10n.t("本月发育读本 · 出生", "Birth Month Guide") : L10n.t("本月发育读本 · 第 \(baby) 月", "Month \(baby) Guide"))
                 Image(systemName: "chevron.right")
                     .font(Typeface.label(11, relativeTo: .caption2, weight: .semibold))
             }
-            .dsPill(.primary, height: 34, horizontalPadding: 12)
+            .dsPill(.primary, height: LayoutSpec.pillHeight, horizontalPadding: 12)
         }
         .buttonStyle(.toy)
         .accessibilityLabel(L10n.t("本月发育要点与活动", "This Month's Guide"))
@@ -920,10 +924,9 @@ struct JourneyHubView: View {
                     .foregroundStyle(Palette.secondaryText)
                     .rotationEffect(.degrees(open ? 180 : 0))
             }
-            .padding(.horizontal, LayoutSpec.rowPadH)
-            .padding(.vertical, LayoutSpec.rowPadV)
+            .padding(LayoutSpec.cardPadCompact)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .printCard(radius: Radius.card)
+            .dsCard(.reading())
         } content: {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
@@ -985,7 +988,7 @@ struct JourneyHubView: View {
                 }
             }
             .padding(LayoutSpec.cardPad)
-            .printCard(radius: Radius.card)
+            .dsCard(.reading())
         }
     }
 
@@ -1174,16 +1177,9 @@ struct JourneyHubView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-        .background(
-            LinearGradient(
-                colors: [tint.opacity(dark ? 0.20 : 0.14), tint.opacity(dark ? 0.05 : 0.03)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
-        .printCard(radius: Radius.card)
+        .padding(LayoutSpec.tilePad)
+        .frame(maxWidth: .infinity, minHeight: LayoutSpec.tileMinHeight, alignment: .topLeading)
+        .dsCard(.actionPad(tint: tint))
     }
 
     // MARK: - Section 3: Vertical Winding Bead Chain
