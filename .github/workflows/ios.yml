@@ -190,7 +190,7 @@ jobs:
         with:
           name: verification-pack
           path: |
-            ios/shots/79_*.png
+            ios/shots/*79_*.png
             ios/shots/ios_a11y_*.txt
             ios/shots/ios_network.txt
           if-no-files-found: ignore

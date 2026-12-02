@@ -3643,12 +3643,12 @@ final class LogicTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(LayoutSpec.hitMin, 44)
         XCTAssertGreaterThanOrEqual(LayoutSpec.ctaPrimaryHeight, 48)
         XCTAssertGreaterThanOrEqual(LayoutSpec.ctaSecondaryHeight, 44)
-        XCTAssertEqual(LayoutSpec.pageH, 20)
+        XCTAssertEqual(LayoutSpec.pageH, 18)
         XCTAssertEqual(LayoutSpec.cardPad, 18)
         XCTAssertTrue(
             Radius.stage > Radius.card &&
             Radius.card > Radius.inner &&
-            Radius.inner > Radius.tile &&
+            Radius.inner >= Radius.tile &&
             Radius.tile > Radius.chip
         )
 

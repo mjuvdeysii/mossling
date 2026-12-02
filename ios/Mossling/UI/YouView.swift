@@ -129,9 +129,14 @@ struct YouView: View {
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { styleAnchor = $0 }
                     }
 
-                    DSSettingsRow(title: L10n.t("日夜外观", "Appearance")) {
-                        StudioBadge(symbol: "sun.max.fill", color: Crayon.sunflower, active: true, dark: dark, size: 28)
-                    } trailing: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
+                            StudioBadge(symbol: "sun.max.fill", color: Crayon.sunflower, active: true, dark: dark, size: 28)
+                            Text(L10n.t("日夜外观", "Appearance"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 0)
+                        }
                         DSSegmentedControl(
                             items: [ThemeMode.light, .dark, .system].map { StudioSegmentOption(id: $0, title: $0.label) },
                             selection: Binding(
@@ -142,10 +147,15 @@ struct YouView: View {
                                 }
                             ),
                             dark: dark,
-                            compact: true,
+                            compact: false,
                             title: { $0.title }
                         )
                     }
+                    .padding(.horizontal, LayoutSpec.cardPad)
+                    .padding(.vertical, 12)
+                    Divider()
+                        .padding(.leading, LayoutSpec.cardPad + 28 + LayoutSpec.iconTextGap)
+                        .opacity(0.45)
 
                     DSSettingsRow(
                         title: L10n.t("夜间自动暖灯", "Auto Night Lamp"),

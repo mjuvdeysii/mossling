@@ -1791,13 +1791,12 @@ struct LampHubView: View {
                 ForEach(actions, id: \.self) { t in
                     let isActiveTimer = isToday && j.timers.contains(where: { $0.type == t })
                     let title = scope.actionVerbTitle(for: t, lastNurseSide: lastNurseSide, activeTimers: isToday ? j.timers : [])
-                    let badge: String? = isActiveTimer ? L10n.t("进行中", "Live") : nil
                     DSActionTile(
                         symbol: LogType.symbol(t),
                         title: title,
                         color: LogType.color(t),
                         active: isActiveTimer,
-                        badge: badge
+                        badge: nil
                     ) {
                         handleTap(t, day: day, isToday: isToday)
                     }
@@ -1823,7 +1822,7 @@ struct LampHubView: View {
         let canStepBack = app.birth.map { prevDay.epochDay >= $0.epochDay } ?? true
         let canStepForward = nextDay.epochDay <= app.today.epochDay
         let dayTitle = isToday
-            ? L10n.t("今日时间轴 · \(day.md)", "Today · \(day.md)")
+            ? L10n.t("今日时间轴", "Today's Timeline")
             : "\(day.md) \(day.weekday)"
         let d0 = day.date.timeIntervalSince1970 * 1000
         let groups: [DayRowGroup] = dayLogs.rows()
@@ -1834,6 +1833,9 @@ struct LampHubView: View {
             .sorted { $0.sortTime > $1.sortTime }
 
         var summaryBits: [String] = []
+        if isToday {
+            summaryBits.append(day.md)
+        }
         if feedCount > 0 {
             summaryBits.append(L10n.t("\(feedCount) 喂", feedCount == 1 ? "1 feed" : "\(feedCount) feeds"))
         }
@@ -1843,8 +1845,8 @@ struct LampHubView: View {
         if diaperCount > 0 {
             summaryBits.append(L10n.t("\(diaperCount) 尿布", "\(diaperCount) dip"))
         }
-        let summaryText = summaryBits.isEmpty
-            ? L10n.t("还没有记录 · 点上方按键轻记", "No entries yet — tap above to log")
+        let summaryText = (feedCount == 0 && sleepSec < 60 && diaperCount == 0)
+            ? L10n.t("\(day.md) · 还没有记录", "\(day.md) · No entries yet")
             : summaryBits.joined(separator: " · ")
 
         return VStack(alignment: .leading, spacing: 12) {

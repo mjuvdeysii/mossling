@@ -256,7 +256,7 @@ private struct MonthKeepsakeEchoCard: View {
                         .foregroundStyle(.primary)
                     Spacer(minLength: 4)
                     NavigationLink(value: KeepsakesRoute.firsts) {
-                        Text(L10n.t("全部留念", "All Firsts"))
+                        Text(L10n.t("全部纪念", "All Moments"))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Palette.accent)
                     }
