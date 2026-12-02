@@ -140,22 +140,17 @@ struct PlayView: View {
                         .id("scrubber")
                     }
 
-                    // 3. Prep & Safety Drawer (folded only after first play unless opened)
+                    // 3. Calm open Prep & Safety Reading Card (zero accordion clutter)
                     if !play.prepare.isEmpty || !play.safety.isEmpty {
-                        Fold(
-                            title: L10n.t("开始之前", "Before You Start"),
-                            summary: [play.prepare.isEmpty ? nil : L10n.t("准备", "Prepare"), play.safety.isEmpty ? nil : L10n.t("安全", "Safety")].compactMap { $0 }.joined(separator: " · "),
-                            symbol: "tray.full.fill",
-                            color: Crayon.caramel,
-                            open: $before
-                        ) {
+                        VStack(alignment: .leading, spacing: 0) {
                             if !play.prepare.isEmpty {
-                                BoxRow(symbol: "tray.full.fill", color: Crayon.caramel, title: L10n.t("准备", "Prepare"), text: play.prepare, last: play.safety.isEmpty)
+                                BoxRow(symbol: "tray.full.fill", color: Crayon.caramel, title: L10n.t("开始之前 · 准备", "Before You Start · Prepare"), text: play.prepare, last: play.safety.isEmpty)
                             }
                             if !play.safety.isEmpty {
-                                BoxRow(symbol: "exclamationmark.triangle.fill", color: Crayon.tangerine, title: L10n.t("安全", "Safety"), text: play.safety, last: true)
+                                BoxRow(symbol: "exclamationmark.triangle.fill", color: Crayon.tangerine, title: L10n.t("安全留意", "Safety"), text: play.safety, last: true)
                             }
                         }
+                        .printCard(radius: Radius.card)
                     }
 
                     // 4. Clean Scannable Steps Outline (1-tap jump, zero duplicate mini-stage overdraw)
@@ -181,22 +176,17 @@ struct PlayView: View {
                         }
                     }
 
-                    // 5. While Playing Guidance & Stop Signals (safety-first: expanded by default)
+                    // 5. Calm open While-Playing Guidance & Stop Signals Reading Card
                     if !play.observe.isEmpty || !play.pause.isEmpty {
-                        Fold(
-                            title: L10n.t("做的时候", "While Playing"),
-                            summary: [play.observe.isEmpty ? nil : L10n.t("看什么", "Observe"), play.pause.isEmpty ? nil : L10n.t("停下来", "Pause")].compactMap { $0 }.joined(separator: " · "),
-                            symbol: "eye.fill",
-                            color: Crayon.sky,
-                            open: $during
-                        ) {
+                        VStack(alignment: .leading, spacing: 0) {
                             if !play.observe.isEmpty {
-                                BoxRow(symbol: "eye.fill", color: Crayon.sky, title: L10n.t("看什么", "Observe"), text: play.observe, last: play.pause.isEmpty)
+                                BoxRow(symbol: "eye.fill", color: Crayon.sky, title: L10n.t("做的时候 · 看什么", "While Playing · Observe"), text: play.observe, last: play.pause.isEmpty)
                             }
                             if !play.pause.isEmpty {
-                                BoxRow(symbol: "hand.raised.fill", color: Crayon.lilac, title: L10n.t("停下来", "When to Pause"), text: play.pause, last: true)
+                                BoxRow(symbol: "hand.raised.fill", color: Crayon.lilac, title: L10n.t("什么时候停下来", "When to Pause"), text: play.pause, last: true)
                             }
                         }
+                        .printCard(radius: Radius.card)
                         .id("during")
                     }
                 }

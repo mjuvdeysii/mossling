@@ -1186,3 +1186,269 @@ struct FannedPicturePlates: View {
         .frame(width: width, height: height)
     }
 }
+
+// MARK: - Unified v2.0 Action / Reading / Grouped-Settings Primitives
+
+/// Standardized Action control (Law 4): fixed minimum height (`56pt`), crisp tactile boundary,
+/// short verb label only (zero paragraph prose), instant press feedback.
+struct DSActionTile: View {
+    let symbol: String
+    let title: String
+    let color: Color
+    var active: Bool = false
+    var badge: String? = nil
+    var action: () -> Void
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let dark = lamp || scheme == .dark
+        let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+        let activeFill = Crayon.fill(color, dark)
+        let inactiveFill = dark ? Color.white.opacity(0.07) : Color(hex: 0xFAF5EC)
+        let titleColor: Color = active ? .white : .primary
+        let borderColor: Color = active
+            ? activeFill
+            : (dark ? color.opacity(0.32) : Color(hex: 0xDFD3C0))
+
+        Button {
+            TactileEngine.shared.beadClick()
+            action()
+        } label: {
+            HStack(spacing: 10) {
+                IconTile(symbol: symbol, color: active ? .white.opacity(0.24) : color, size: 30, round: true)
+
+                Text(title)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(titleColor)
+                    .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(0.84)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 4)
+
+                if let badge, !badge.isEmpty {
+                    Text(badge)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(active ? .white : (dark ? color : Crayon.ink(color)))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(active ? Color.white.opacity(0.20) : color.opacity(dark ? 0.22 : 0.14))
+                        )
+                        .fixedSize(horizontal: true, vertical: false)
+                } else if active {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: LayoutSpec.actionHeight, alignment: .leading)
+            .background(shape.fill(active ? activeFill : inactiveFill))
+            .overlay(shape.strokeBorder(borderColor, lineWidth: active ? 1.2 : 1.0))
+            .contentShape(shape)
+        }
+        .buttonStyle(.toy)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+}
+
+/// Standardized Editorial Book-Page Card (Law 3 & Law 4): spacious cotton-paper surface with a subtle
+/// left book-spine accent, clear kicker / title / body hierarchy, zero internal mini-capsule clutter.
+/// Wrap in a single whole-card `NavigationLink` or `Button` to open immersive reading.
+struct DSReadingPageCard<Media: View>: View {
+    let kicker: String
+    let title: String
+    let summary: String
+    let footer: String
+    var accent: Color = Palette.accent
+    @ViewBuilder var media: () -> Media
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+
+    init(
+        kicker: String,
+        title: String,
+        summary: String,
+        footer: String,
+        accent: Color = Palette.accent,
+        @ViewBuilder media: @escaping () -> Media = { EmptyView() }
+    ) {
+        self.kicker = kicker
+        self.title = title
+        self.summary = summary
+        self.footer = footer
+        self.accent = accent
+        self.media = media
+    }
+
+    var body: some View {
+        let dark = lamp || scheme == .dark
+        let paperFill = dark ? Palette.lampCard : Color(hex: 0xFFFDF9)
+        let kickerColor = dark ? accent.mix(with: .white, by: 0.24) : Crayon.ink(accent)
+
+        HStack(alignment: .top, spacing: 12) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(accent.opacity(dark ? 0.65 : 0.55))
+                .frame(width: 3)
+                .padding(.vertical, 2)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(kicker)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(kickerColor)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                media()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title)
+                        .font(.headline.weight(.bold))
+                        .tracking(LayoutSpec.titleTracking)
+                        .foregroundStyle(.primary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !summary.isEmpty {
+                        Text(summary)
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.secondaryText)
+                            .lineSpacing(4)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if !footer.isEmpty {
+                    HStack(spacing: 4) {
+                        Spacer(minLength: 0)
+                        Text(footer)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(kickerColor)
+                        Image(systemName: "chevron.right")
+                            .font(Typeface.label(10, relativeTo: .caption2, weight: .bold))
+                            .foregroundStyle(kickerColor.opacity(0.85))
+                    }
+                    .padding(.top, 2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(LayoutSpec.cardPad)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .printCard(radius: Radius.card, fill: paperFill)
+    }
+}
+
+/// Standardized Grouped Settings Section (Law 3 for Studio & uniform directory lists).
+struct DSGroupedSection<Content: View>: View {
+    let title: String?
+    @ViewBuilder let content: () -> Content
+
+    init(_ title: String? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title, !title.isEmpty {
+                Text(title)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.secondaryText)
+                    .padding(.horizontal, 4)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            VStack(spacing: 0) {
+                content()
+            }
+            .printCard(radius: Radius.card)
+        }
+    }
+}
+
+/// Standardized Settings Row with uniform `54pt` minimum height, `28pt` left icon badge,
+/// concise title/subtitle, and right-aligned value, chevron, toggle, or compact segmented control.
+struct DSSettingsRow<Leading: View, Trailing: View>: View {
+    let title: String
+    var subtitle: String? = nil
+    var showDivider: Bool = true
+    @ViewBuilder let leading: () -> Leading
+    @ViewBuilder let trailing: () -> Trailing
+
+    @Environment(\.dynamicTypeSize) private var type
+
+    init(
+        title: String,
+        subtitle: String? = nil,
+        showDivider: Bool = true,
+        @ViewBuilder leading: @escaping () -> Leading,
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.showDivider = showDivider
+        self.leading = leading
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group {
+                if type.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
+                            leading()
+                            titleStack
+                            Spacer(minLength: 0)
+                        }
+                        trailing()
+                    }
+                } else {
+                    HStack(alignment: .center, spacing: LayoutSpec.iconTextGap) {
+                        leading()
+                        titleStack
+                        Spacer(minLength: 8)
+                        trailing()
+                    }
+                }
+            }
+            .padding(.horizontal, LayoutSpec.cardPad)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: LayoutSpec.settingsRowMinHeight, alignment: .leading)
+            .contentShape(Rectangle())
+
+            if showDivider {
+                Divider()
+                    .padding(.leading, LayoutSpec.cardPad + 28 + LayoutSpec.iconTextGap)
+                    .opacity(0.45)
+            }
+        }
+    }
+
+    private var titleStack: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

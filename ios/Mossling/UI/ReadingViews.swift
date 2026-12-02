@@ -112,9 +112,9 @@ enum SearchEngine {
 
     static func quickQueries(for month: Int) -> [String] {
         switch month {
-        case ...3:
+        case ...4:
             return L10n.isEnglish ? ["Sleep", "Tummy", "Lamp", "Feed"] : ["睡眠", "俯卧", "夜灯", "喂养"]
-        case 4...8:
+        case 5...8:
             return L10n.isEnglish ? ["Solids", "Sit", "Sleep", "Lamp"] : ["辅食", "坐稳", "睡眠", "夜灯"]
         case 9...18:
             return L10n.isEnglish ? ["Stand", "Grasp", "Solids", "Lamp"] : ["站立", "抓握", "辅食", "夜灯"]
@@ -172,13 +172,27 @@ struct SearchView: View {
                 searchField(dark: dark)
 
                 if t.isEmpty {
-                    // 1. Visual Quiet Instruments Portal Matrix (2×3)
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionTitle(title: L10n.t("陪伴小器具", "Quiet Instruments"))
-                        LazyVGrid(columns: toolCols, spacing: 10) {
-                            ForEach(QuietToolResult.all) { tool in
-                                toolPortalTile(tool, dark: dark)
+                    let visibleTools = app.monthScope.isSolidsEligible
+                        ? QuietToolResult.all
+                        : QuietToolResult.all.filter { $0.destination != .foodAtlas }
+                    // 1. Uniform Grouped Quiet Instruments List (month-scoped)
+                    DSGroupedSection(L10n.t("陪伴小器具", "Quiet Instruments")) {
+                        ForEach(Array(visibleTools.enumerated()), id: \.element.id) { idx, tool in
+                            Button {
+                                openDestination(tool.destination)
+                            } label: {
+                                DSSettingsRow(
+                                    title: tool.title,
+                                    showDivider: idx < visibleTools.count - 1
+                                ) {
+                                    IconTile(symbol: tool.symbol, color: tool.color, size: 28, round: true)
+                                } trailing: {
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(.tertiary)
+                                }
                             }
+                            .buttonStyle(.plain)
                         }
                     }
 

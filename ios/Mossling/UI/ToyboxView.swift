@@ -249,7 +249,8 @@ struct ToyboxView: View {
     }
 
     private func modePicker(dark: Bool) -> some View {
-        let items = ToyboxMode.allCases
+        let baseItems: [ToyboxMode] = app?.monthScope.eligibleToyboxModes ?? ToyboxMode.allCases
+        let items: [ToyboxMode] = baseItems.contains(mode) ? baseItems : ([mode] + baseItems)
         return Group {
             if type.isAccessibilitySize {
                 FlowRow(spacing: 6, lineSpacing: 6) {

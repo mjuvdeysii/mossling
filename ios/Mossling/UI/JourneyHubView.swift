@@ -429,109 +429,234 @@ struct JourneyHubView: View {
 
     var body: some View {
         let _ = photoVersion.tick
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    latestMemoryFrontispiece(proxy: proxy)
+        let scope = app.monthScope
+        let currentMonth = scope.developmentalMonth
+        let mo = app.content.month(currentMonth)
+        let land = Land.of(currentMonth)
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionTitle(
-                            title: L10n.t("珍藏与成长档案", "Keepsakes & Growth Archive"),
-                            detail: L10n.t("绘本 · 勋章 · 胶囊 · 曲线", "Archive")
-                        )
-                        keepsakeShelf
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
+                currentMonthReaderPageCard(month: currentMonth, mo: mo, land: land, scope: scope)
 
-                    growthDigestCard()
+                keepsakeMomentsPageCard(currentMonth: currentMonth)
 
-                    if app.age != nil {
-                        DueCard(month: app.actualAge?.bookMonth ?? baby)
-                        upcomingCheckupPrepBanner
-                    }
+                storybookPageCard(currentMonth: currentMonth, land: land)
 
-                    // Unified Bead Journey section header + inline filters (zero horizontal scrolling)
-                    Group {
-                        if type.isAccessibilitySize {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                                    GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
-                                    Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37 Stations"))
-                                        .font(.title3.weight(.bold))
-                                        .tracking(LayoutSpec.sectionTracking)
-                                        .foregroundStyle(.primary)
-                                }
-                                FlowRow(spacing: 6, lineSpacing: 6) { beadFilterPills }
-                            }
-                        } else {
-                            HStack(spacing: 8) {
-                                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                                    GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
-                                    Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37"))
-                                        .font(.title3.weight(.bold))
-                                        .tracking(LayoutSpec.sectionTracking)
-                                        .foregroundStyle(.primary)
-                                }
-                                Spacer(minLength: 4)
-                                beadFilterPills
-                            }
-                            .padding(.horizontal, 2)
-                        }
-                    }
-                    .padding(.top, 10)
+                growthCurvePageCard()
 
-                    // Collapsible vertical winding Montessori bead chain grouped by the 3 Lands (all collapsed by default)
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(visibleLands, id: \.rawValue) { land in
-                            let list = months(in: land)
-                            if !list.isEmpty {
-                                landSection(land: land, months: list)
-                            }
-                        }
-                    }
+                timeCapsulePageCard()
 
-                    if baby >= 36 {
-                        StoryGoesOn(primary: app.companion)
-                    }
-                }
-                .padding(.horizontal, LayoutSpec.pageH)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .calmWhileScrolling()
-            .pageBackground(tone: Land.of(baby).crayon)
-            .navigationTitle(L10n.t("留念", "Keepsakes"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        TactileEngine.shared.beadClick()
-                        var next = activeExpandedLands
-                        next.insert(Land.of(baby))
-                        withAnimation(reduce ? nil : CalmMotion.accordionSpring) {
-                            expandedLandsOverride = next
-                        }
-                        Task { @MainActor in
-                            await Task.yield()
-                            withAnimation(reduce ? nil : .spring(response: 0.48, dampingFraction: 0.82)) {
-                                proxy.scrollTo("station-\(baby)", anchor: .center)
-                            }
-                        }
-                    } label: {
-                        Label(L10n.t("回到现在", "Now"), systemImage: "scope")
-                            .dsPill(.secondary, height: 32, horizontalPadding: 11)
-                    }
-                    .buttonStyle(.toy)
-                    .accessibilityLabel(L10n.t("滚动到宝宝现在这一站", "Scroll to baby's current station"))
+                pastMonthsDirectoryPageCard(currentMonth: currentMonth, land: land)
+
+                if currentMonth >= 36 {
+                    StoryGoesOn(primary: app.companion)
                 }
             }
-            .fullScreenCover(isPresented: $showingStorybook) {
-                StorybookView().lampPresented(sheet: false)
+            .padding(.horizontal, LayoutSpec.pageH)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .calmWhileScrolling()
+        .pageBackground(tone: land.crayon)
+        .navigationTitle(L10n.t("成长", "Growth"))
+        .navigationSubtitle(scope.stageCaption)
+        .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $showingStorybook) {
+            StorybookView().lampPresented(sheet: false)
+        }
+        .sheet(isPresented: $showingClinicSnapshot) {
+            ClinicSnapshotSheet().lampPresented()
+        }
+    }
+
+    // MARK: - Magazine Chapter Book-Page Stream (Tab 2: 成长 / Growth)
+
+    private func currentMonthReaderPageCard(month: Int, mo: Month, land: Land, scope: CurrentMonthScope) -> some View {
+        let kicker: String = {
+            let base = month == 0
+                ? L10n.t("当月专属读本 · 出生月", "This Month's Reader · Newborn")
+                : L10n.t("当月专属读本 · 满 \(month) 个月", "This Month's Reader · Month \(month)")
+            if app.isUsingCorrectedAge {
+                return base + L10n.t("（矫正月龄）", " (Corrected)")
             }
-            .sheet(isPresented: $showingClinicSnapshot) {
-                ClinicSnapshotSheet().lampPresented()
+            return base
+        }()
+
+        let digestLines: [String] = {
+            var lines: [String] = []
+            for h in mo.highlights where app.content.play(h.anchor ?? "") == nil {
+                lines.append("\(h.kind)：\(h.text)")
+                if lines.count >= 2 { break }
+            }
+            if lines.count < 2, let focusDomain = mo.domains.first {
+                lines.append("\(focusDomain.name)：\(focusDomain.text)")
+            }
+            if let upcoming = HealthRegion.daysUntilNextCheckup(birth: app.birth, today: app.today, region: app.healthRegion),
+               upcoming.daysRemaining <= 7 {
+                lines.append(
+                    upcoming.daysRemaining <= 0
+                        ? L10n.t("儿保提醒：满 \(upcoming.month) 月龄儿保窗口就在这几天。", "Well-child checkup window for month \(upcoming.month) is here.")
+                        : L10n.t("儿保提醒：距满 \(upcoming.month) 月龄儿保还有 \(upcoming.daysRemaining) 天。", "Well-child checkup for month \(upcoming.month) in \(upcoming.daysRemaining) days.")
+                )
+            }
+            return lines
+        }()
+
+        return NavigationLink(value: KeepsakesRoute.month(month)) {
+            DSReadingPageCard(
+                kicker: kicker,
+                title: mo.title,
+                summary: digestLines.joined(separator: "\n"),
+                footer: L10n.t("翻阅本月发育全章", "Read Full Chapter"),
+                accent: land.crayon
+            ) {
+                LivingMonthCoverStage(
+                    month: month,
+                    dark: dark,
+                    festive: month == baby && !app.isPreEDD && app.age?.days == 0 && app.age != nil,
+                    interactive: false,
+                    compact: true
+                )
+                .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                        .strokeBorder(land.crayon.opacity(dark ? 0.30 : 0.20), lineWidth: 0.85)
+                )
             }
         }
+        .buttonStyle(.toy)
+    }
+
+    private func keepsakeMomentsPageCard(currentMonth: Int) -> some View {
+        let latestPhotoPair: (First, UIImage)? = j.firsts.lazy.compactMap { item in
+            FirstPhotoStore.load(for: item.id).map { (item, $0) }
+        }.first
+        let featuredFirst: First? = latestPhotoPair?.0 ?? j.firsts.first
+        let featuredPhoto: UIImage? = latestPhotoPair?.1
+        let count = j.firsts.count
+
+        let title: String
+        let summary: String
+        if let f = featuredFirst {
+            let rawNote = (f.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let dayStr = whenLabelDay(f.date)
+            title = rawNote.isEmpty ? Firsts.displayTitle(f) : L10n.t("「\(rawNote)」", "“\(rawNote)”")
+            summary = L10n.t(
+                "\(Firsts.displayTitle(f)) · \(dayStr) · 已珍藏 \(count) 个第一次瞬间",
+                "\(Firsts.displayTitle(f)) · \(dayStr) · \(count) moments kept"
+            )
+        } else {
+            title = L10n.t("贴一张相纸，或记下宝宝的一句话", "Keep a Polaroid or a Little First")
+            summary = L10n.t(
+                "所有照片、童言与语音只存在本机，慢慢长成一本家庭纪念册。",
+                "Photos, quotes, and voice notes stay strictly on this iPhone as a quiet family album."
+            )
+        }
+
+        return NavigationLink(value: KeepsakesRoute.firsts) {
+            DSReadingPageCard(
+                kicker: L10n.t("成长纪念册 · 第一次与相纸", "Keepsake Album · Firsts & Photos"),
+                title: title,
+                summary: summary,
+                footer: count > 0 ? L10n.t("打开纪念相册", "Open Keepsake Album") : L10n.t("留存第一个瞬间", "Keep First Moment"),
+                accent: Crayon.pink
+            ) {
+                if let photo = featuredPhoto {
+                    Image(uiImage: photo)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 148)
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
+                }
+            }
+        }
+        .buttonStyle(.toy)
+    }
+
+    private func storybookPageCard(currentMonth: Int, land: Land) -> some View {
+        let chapters = currentMonth + 1
+        return Button {
+            TactileEngine.shared.pageTurn()
+            showingStorybook = true
+        } label: {
+            DSReadingPageCard(
+                kicker: L10n.t("月度成长绘本 · 已走过 \(chapters) 章", "Monthly Storybook · \(chapters) Chapters"),
+                title: L10n.t("翻阅宝宝的月度插画绘本", "Open the Illustrated Growth Book"),
+                summary: L10n.t(
+                    "从出生到满 \(currentMonth) 个月，每一月原画与家庭点滴已自动编织成册。",
+                    "From birth through month \(currentMonth), monthly paintings and notes woven into a quiet picture book."
+                ),
+                footer: L10n.t("展开绘本阅读", "Read Storybook"),
+                accent: Palette.bead
+            )
+        }
+        .buttonStyle(.toy)
+    }
+
+    private func growthCurvePageCard() -> some View {
+        let latest = j.measures.last
+        let summary: String = {
+            guard let m = latest else {
+                return L10n.t(
+                    "对照 WHO 儿童生长标准曲线，安静查看宝宝自己的身长、体重与头围节奏。",
+                    "View your child's own length, weight, and head circumference alongside WHO reference curves."
+                )
+            }
+            var parts: [String] = []
+            if let w = m.weightG { parts.append(L10n.t("体重 \(String(format: "%.2f", Double(w) / 1000)) kg", "Weight \(String(format: "%.2f", Double(w) / 1000)) kg")) }
+            if let l = m.lengthMm { parts.append(L10n.t("身长 \(String(format: "%.1f", Double(l) / 10)) cm", "Length \(String(format: "%.1f", Double(l) / 10)) cm")) }
+            if let h = m.headMm { parts.append(L10n.t("头围 \(String(format: "%.1f", Double(h) / 10)) cm", "Head \(String(format: "%.1f", Double(h) / 10)) cm")) }
+            let vals = parts.joined(separator: " · ")
+            let mDay = Day(Date(timeIntervalSince1970: m.at / 1000)).md
+            return L10n.t("最近一次（\(mDay)）：\(vals)", "Latest (\(mDay)): \(vals)")
+        }()
+
+        return NavigationLink(value: KeepsakesRoute.growth) {
+            DSReadingPageCard(
+                kicker: L10n.t("生长趋势 · WHO 标准参考", "Growth Trends · WHO Reference"),
+                title: L10n.t("宝宝自己的生长曲线", "Your Child's Growth Curve"),
+                summary: summary,
+                footer: L10n.t("查看趋势图谱", "View Growth Chart"),
+                accent: Crayon.teal
+            )
+        }
+        .buttonStyle(.toy)
+    }
+
+    private func timeCapsulePageCard() -> some View {
+        let capsules = CapsuleStore.shared.items
+        let summary = capsules.isEmpty
+            ? L10n.t("给未来的宝宝写一封短笺，盖上火漆封存，等长大那一天再拆开。", "Write a short letter to your child, seal it with wax, and open it on a future birthday.")
+            : L10n.t("已封存 \(capsules.count) 封写给未来的家庭家书，随时可添写新一封。", "\(capsules.count) wax-sealed family letters kept safely on this iPhone.")
+
+        return NavigationLink(value: KeepsakesRoute.capsules) {
+            DSReadingPageCard(
+                kicker: L10n.t("时光胶囊 · 写给未来的信", "Time Capsules · Future Letters"),
+                title: L10n.t("火漆封存的家庭书信", "Wax-Sealed Letters for Later"),
+                summary: summary,
+                footer: L10n.t("打开信匣", "Open Letters"),
+                accent: Crayon.lilac
+            )
+        }
+        .buttonStyle(.toy)
+    }
+
+    private func pastMonthsDirectoryPageCard(currentMonth: Int, land: Land) -> some View {
+        return NavigationLink(value: KeepsakesRoute.directory) {
+            DSReadingPageCard(
+                kicker: L10n.t("月龄书架 · 0–36 个月目录", "Month Bookshelf · 0–36 Months"),
+                title: L10n.t("翻阅往月或预习其他月龄", "Browse Past or Future Months"),
+                summary: L10n.t(
+                    "首页只聚焦眼下第 \(currentMonth) 个月，其余 36 个月龄读本与育儿要点全部安静收在这里。",
+                    "The main screen stays focused on month \(currentMonth); all other 0–36 month chapters rest quietly here."
+                ),
+                footer: L10n.t("打开月龄书架", "Open Bookshelf"),
+                accent: Crayon.caramel
+            )
+        }
+        .buttonStyle(.toy)
     }
 
     @ViewBuilder
@@ -1460,5 +1585,107 @@ struct JourneyHubView: View {
             }
         }
         .shadow(color: here ? Palette.amber.opacity(0.35) : .clear, radius: 5, y: 2)
+    }
+}
+
+/// Secondary bookshelf directory (`往月与全月龄书架`) housing all 0–36 month chapters off the Tab 2 root screen.
+/// Defaults to lived months (`0...baby`) when a birthday is set, with a clean custom segmented switcher to browse all 37 chapters.
+struct MonthDirectoryView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+    @State private var scope: DirectoryScope = .lived
+
+    enum DirectoryScope: String, CaseIterable, Identifiable {
+        case lived, all
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .lived: L10n.t("已走过", "Lived")
+            case .all: L10n.t("全部 37 章", "All 37")
+            }
+        }
+    }
+
+    private var baby: Int { app.monthScope.developmentalMonth }
+    private var dark: Bool { lamp || scheme == .dark }
+
+    private func months(in land: Land) -> [Int] {
+        let range: ClosedRange<Int> = switch land {
+        case .meadow: 0...11
+        case .forest: 12...23
+        case .river: 24...36
+        }
+        if scope == .lived && app.birth != nil {
+            return range.filter { $0 <= baby }
+        }
+        return Array(range)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: LayoutSpec.sectionGap) {
+                if app.birth != nil {
+                    DSSegmentedControl(
+                        items: DirectoryScope.allCases,
+                        selection: $scope,
+                        dark: dark,
+                        compact: false,
+                        title: { $0.title }
+                    )
+                }
+
+                ForEach(Land.allCases, id: \.rawValue) { land in
+                    let list = months(in: land)
+                    if !list.isEmpty {
+                        DSGroupedSection("\(land.name) · \(land.years)") {
+                            ForEach(Array(list.enumerated()), id: \.element) { idx, m in
+                                let mo = app.content.month(m)
+                                let isCurrent = (m == baby && app.birth != nil)
+                                NavigationLink(value: KeepsakesRoute.month(m)) {
+                                    DSSettingsRow(
+                                        title: m == 0 ? L10n.t("出生 · 第 0 月", "Birth · Month 0") : L10n.t("满 \(m) 个月", "Month \(m)"),
+                                        subtitle: mo.title,
+                                        showDivider: idx < list.count - 1
+                                    ) {
+                                        ZStack {
+                                            Circle()
+                                                .fill(isCurrent ? Palette.bead : land.crayon.opacity(dark ? 0.24 : 0.16))
+                                                .frame(width: 28, height: 28)
+                                            Text("\(m)")
+                                                .font(Typeface.numerals(12, relativeTo: .caption2, weight: .bold))
+                                                .foregroundStyle(isCurrent ? Crayon.glyph(on: Palette.bead) : (dark ? land.crayon : Crayon.ink(land.crayon)))
+                                        }
+                                    } trailing: {
+                                        HStack(spacing: 6) {
+                                            if isCurrent {
+                                                Text(L10n.t("本月", "Now"))
+                                                    .font(.caption2.weight(.bold))
+                                                    .foregroundStyle(Crayon.glyph(on: Palette.bead))
+                                                    .padding(.horizontal, 7)
+                                                    .padding(.vertical, 2)
+                                                    .background(Capsule().fill(Palette.bead))
+                                            }
+                                            Image(systemName: "chevron.right")
+                                                .font(.caption2.weight(.bold))
+                                                .foregroundStyle(.tertiary)
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, LayoutSpec.pageH)
+            .padding(.top, 10)
+            .padding(.bottom, 28)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .calmWhileScrolling()
+        .pageBackground(tone: Land.of(baby).crayon)
+        .navigationTitle(L10n.t("月龄书架", "Month Bookshelf"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

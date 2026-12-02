@@ -565,7 +565,25 @@ struct StatsView: View {
             let charts = Self.charts(rows)
             // each chart the page's whole width: a week of days needs the width to name them
             let per = 1
-            VStack(spacing: 14) {
+            VStack(spacing: LayoutSpec.cardGap) {
+                let babyMonth = app.monthScope.developmentalMonth
+                DSGroupedSection {
+                    NavigationLink(value: LampRoute.rhythm(babyMonth)) {
+                        DSSettingsRow(
+                            title: babyMonth == 0 ? L10n.t("出生月作息参考", "Newborn Routine Reference") : L10n.t("满 \(babyMonth) 个月作息参考", "Month \(babyMonth) Routine Reference"),
+                            subtitle: L10n.t("小睡间隔与清醒窗口参考", "Typical nap & awake window cues"),
+                            showDivider: false
+                        ) {
+                            IconTile(symbol: "clock.arrow.circlepath", color: Crayon.lilac, size: 28, round: true)
+                        } trailing: {
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
                 RhythmDialCard()
                 ForEach(Array(stride(from: 0, to: charts.count, by: per)), id: \.self) { i in
                     HStack(alignment: .top, spacing: 12) {

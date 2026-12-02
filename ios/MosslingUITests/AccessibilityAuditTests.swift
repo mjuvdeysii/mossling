@@ -109,7 +109,7 @@ final class AccessibilityAuditTests: XCTestCase {
         }
         let bar = app.tabBars.firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 20), "tab bar")
-        for tab in ["摸索", "台灯", "留念", "工坊"] {
+        for tab in ["摸索", "台灯", "成长", "工坊"] {
             let b = bar.buttons[tab]
             guard b.exists else { lines.append("[\(tab)] tab missing"); continue }
             b.tap(); sleep(2)

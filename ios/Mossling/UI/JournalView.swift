@@ -405,7 +405,7 @@ private struct GapRow: View {
 }
 
 /// High-craft compact ledger row preserving every timestamp, duration, pause, feeding side & interval metadata.
-private struct CompactEntryRow: View {
+struct CompactEntryRow: View {
     let entry: LogEntry
     var parts: [LogEntry] = []
     let day: Day

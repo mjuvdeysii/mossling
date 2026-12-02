@@ -24,9 +24,10 @@ enum LampRoute: Hashable, Sendable {
     case stats
 }
 
-/// Routes pushed strictly inside Tab 2 (`留念 / Keepsakes`).
+/// Routes pushed strictly inside Tab 2 (`成长 / Growth`).
 enum KeepsakesRoute: Hashable, Sendable {
     case month(Int)
+    case directory
     case play(String, Int)
     case observe(Int)
     case areas(Int)
@@ -67,6 +68,7 @@ enum CanonicalDestination: Hashable, Sendable {
     case keepsakesRoot
     case storybook
     case month(Int)
+    case monthDirectory
     case observe(Int)
     case areas(Int)
     case care(Int)
@@ -89,7 +91,7 @@ enum CanonicalDestination: Hashable, Sendable {
     static let ownedFeatureKeysByTab: [AppTab: Set<String>] = [
         .explore: ["play", "plan", "toybox", "foodAtlas", "search"],
         .lamp: ["bedsideLamp", "rhythm", "stats", "careLedger", "handover"],
-        .keepsakes: ["month", "observe", "areas", "care", "notes", "topic", "storybook", "firsts", "growth", "capsules"],
+        .keepsakes: ["month", "directory", "observe", "areas", "care", "notes", "topic", "storybook", "firsts", "growth", "capsules"],
         .studio: ["story", "sources", "releaseNotes", "data", "doc", "licenses"]
     ]
 
@@ -99,7 +101,7 @@ enum CanonicalDestination: Hashable, Sendable {
             return .explore
         case .lampRoot, .bedsideLamp, .lampLedger, .rhythm, .stats:
             return .lamp
-        case .keepsakesRoot, .storybook, .month, .observe, .areas, .care, .notes, .topic, .firsts, .growth, .capsules:
+        case .keepsakesRoot, .storybook, .month, .monthDirectory, .observe, .areas, .care, .notes, .topic, .firsts, .growth, .capsules:
             return .keepsakes
         case .studioRoot, .story, .sources, .releaseNotes, .data, .doc, .licenses:
             return .studio
@@ -128,6 +130,7 @@ enum CanonicalDestination: Hashable, Sendable {
     var keepsakesRoute: KeepsakesRoute? {
         switch self {
         case let .month(month): .month(month)
+        case .monthDirectory: .directory
         case let .observe(month): .observe(month)
         case let .areas(month): .areas(month)
         case let .care(month): .care(month)
@@ -371,6 +374,8 @@ final class AppRouter {
             openStorybook()
         case let .month(month):
             openKeepsakes(.month(month))
+        case .monthDirectory:
+            openKeepsakes(.directory)
         case let .observe(month):
             openKeepsakes(.observe(month))
         case let .areas(month):

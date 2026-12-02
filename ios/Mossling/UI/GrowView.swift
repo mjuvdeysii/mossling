@@ -118,8 +118,8 @@ struct MonthView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16).padding(.top, 4)
-                MonthBody(month: m).padding(.horizontal, 16).padding(.top, 14)
+                .padding(.horizontal, LayoutSpec.pageH).padding(.top, 4)
+                MonthBody(month: m).padding(.horizontal, LayoutSpec.pageH).padding(.top, 14)
             }
             .padding(.bottom, 40)
         }
@@ -198,23 +198,25 @@ private struct MonthBody: View {
     let month: Int
     var body: some View {
         let c = app.content, m = month
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
             MonthKeepsakeEchoCard(month: m)
 
             MonthPoints(month: m, folded: false)
 
+            MonthParts(month: m)
+
             let plays = c.plays(of: m)
             if !plays.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    // how many were played, not a list to complete: the four cards themselves show how many there are
-                    // counted as the cards are: a card with its ×N is a play counted here
                     let done: Int = plays.filter { app.record($0, j).count > 0 }.count
-                    SectionTitle(title: L10n.t("一起玩", "Play Together"), detail: done > 0 ? L10n.t("其中 \(done) 个玩过", "\(done) played") : nil)
-                    PlaysLeadGrid(plays: plays, month: m)
+                    SectionTitle(title: L10n.t("本月适龄共玩", "Age-Fitted Plays"), detail: done > 0 ? L10n.t("玩过 \(done) 个", "\(done) played") : nil)
+                    VStack(spacing: 10) {
+                        ForEach(plays) { p in
+                            PlayTileLink(play: p, month: m, form: .row)
+                        }
+                    }
                 }
             }
-
-            MonthParts(month: m)
 
             Topics()
 
@@ -323,37 +325,30 @@ private struct MonthKeepsakeEchoCard: View {
 /// (`一天的节奏` lives on Tab 1 `台灯`, and `生长曲线` sits directly at the top of `留念`.)
 struct MonthParts: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var type
     let month: Int
     var body: some View {
         let mo = app.content.month(month), m = month
         let all = parts(mo, m)
-        let trackable = all.filter { $0.total > 0 }
-        let reading = all.filter { $0.total == 0 }
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: type.isAccessibilitySize ? 1 : 2)
 
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: L10n.t("这个月", "This Month"))
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(title: L10n.t("本月分册读本", "Chapters for This Month"))
 
-            if !trackable.isEmpty {
-                LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(Array(trackable.enumerated()), id: \.offset) { _, p in
-                        let card = BigPart(symbol: p.symbol, color: p.color, title: p.title, done: p.done, total: p.total)
-                        NavigationLink(value: p.route) { card }.buttonStyle(.toy)
-                    }
-                }
-            }
-
-            if !reading.isEmpty {
-                LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(Array(reading.enumerated()), id: \.offset) { _, p in
-                        let card = MonthTile(symbol: p.symbol, color: p.color, title: p.title, note: p.note) {
+            DSGroupedSection {
+                ForEach(Array(all.enumerated()), id: \.offset) { idx, p in
+                    NavigationLink(value: p.route) {
+                        DSSettingsRow(
+                            title: p.title,
+                            subtitle: p.note,
+                            showDivider: idx < all.count - 1
+                        ) {
+                            IconTile(symbol: p.symbol, color: p.color, size: 28, round: true)
+                        } trailing: {
                             Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(.tertiary)
                         }
-                        NavigationLink(value: p.route) { card }.buttonStyle(.toy)
                     }
+                    .buttonStyle(.plain)
                 }
             }
         }
