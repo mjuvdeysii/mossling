@@ -449,34 +449,19 @@ struct JourneyHubView: View {
                         upcomingCheckupPrepBanner
                     }
 
-                    // Unified Bead Journey section header + inline filters (zero horizontal scrolling)
-                    Group {
-                        if type.isAccessibilitySize {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                                    GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
-                                    Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37 Stations"))
-                                        .font(.title3.weight(.bold))
-                                        .tracking(LayoutSpec.sectionTracking)
-                                        .foregroundStyle(.primary)
-                                }
-                                FlowRow(spacing: 6, lineSpacing: 6) { beadFilterPills }
-                            }
-                        } else {
-                            HStack(spacing: 8) {
-                                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                                    GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
-                                    Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37"))
-                                        .font(.title3.weight(.bold))
-                                        .tracking(LayoutSpec.sectionTracking)
-                                        .foregroundStyle(.primary)
-                                }
-                                Spacer(minLength: 4)
-                                beadFilterPills
-                            }
-                            .padding(.horizontal, 2)
+                    // Unified Bead Journey section header + inline filters (always stacked cleanly so pills never collide with title)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: 7) {
+                            GoldBead(size: 9).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4.5 }
+                            Text(L10n.t("串珠小路 · 37 站", "Bead Journey · 37 Stations"))
+                                .font(.title3.weight(.bold))
+                                .tracking(LayoutSpec.sectionTracking)
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        FlowRow(spacing: 8, lineSpacing: 6) { beadFilterPills }
                     }
+                    .padding(.horizontal, 2)
                     .padding(.top, 10)
 
                     // Collapsible vertical winding Montessori bead chain grouped by the 3 Lands (all collapsed by default)
@@ -1241,7 +1226,7 @@ struct JourneyHubView: View {
                         Text(landTagline(for: land))
                             .font(.caption2)
                             .foregroundStyle(Palette.secondaryText)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
 

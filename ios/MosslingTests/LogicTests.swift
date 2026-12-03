@@ -553,8 +553,10 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(breakdown.bottleCount, 1)
         XCTAssertEqual(breakdown.bottleMl, 120)
         XCTAssertEqual(breakdown.lastSide, "l")
+        XCTAssertEqual(try XCTUnwrap(breakdown.avgFeedGapSeconds), 3 * 3600, accuracy: 1.0)
 
-        // DayChapter 4-period categorization & LampHubFilter
+        // Bilingual Land titles & DayChapter 4-period categorization & LampHubFilter
+        XCTAssertEqual(Land.meadow.name, L10n.t("草地", "Meadow"))
         let chapters = DayChapter.build(day: d, logs: sampleLogs)
         XCTAssertEqual(chapters.count, 2) // morning + afternoon
         XCTAssertEqual(LampHubFilter.filter(sampleLogs, by: LampHubFilter.feedKey).count, 4)

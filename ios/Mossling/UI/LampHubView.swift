@@ -24,11 +24,14 @@ struct LampHubView: View {
     @State private var showingBedsideLamp = false
     @State private var showingHandover = false
     @State private var heroOnScreen = true
-    @State private var ledgerExpanded = false
+    @State private var ledgerExpanded = true
     @State private var expandedPeriods: Set<DayPeriod> = []
     @State private var touchedPeriods = false
-    @State private var expandAllChapters = false
+    @State private var expandAllChapters = true
     @State private var editing: LogEntry?
+    @State private var measuring: Measure?
+    @State private var newFirst: First?
+    @State private var showingDayPoster = false
     @State private var quickNight3AM: Bool
     @State private var ledgerFilter: String? = nil
     @State private var lampCardExpanded = false
@@ -38,14 +41,14 @@ struct LampHubView: View {
     init(
         path: Binding<NavigationPath>,
         initialDay: Day? = nil,
-        initialLedgerExpanded: Bool = false,
+        initialLedgerExpanded: Bool = true,
         initialQuickNight3AM: Bool? = nil
     ) {
         _path = path
         _selectedDay = State(initialValue: initialDay ?? .today)
         _ledgerExpanded = State(initialValue: initialLedgerExpanded)
-        usesExternal3AMOverride = initialLedgerExpanded || initialQuickNight3AM != nil
-        _quickNight3AM = State(initialValue: initialLedgerExpanded ? false : (initialQuickNight3AM ?? CircadianDutyPhase.isLateNight3AM()))
+        usesExternal3AMOverride = initialQuickNight3AM != nil
+        _quickNight3AM = State(initialValue: initialQuickNight3AM ?? CircadianDutyPhase.isLateNight3AM())
     }
 
     private var warmth: LampWarmth {
@@ -68,7 +71,7 @@ struct LampHubView: View {
             selectedDay = next
             expandedPeriods = []
             touchedPeriods = false
-            expandAllChapters = false
+            expandAllChapters = true
             ledgerFilter = nil
         }
     }
@@ -202,14 +205,43 @@ struct LampHubView: View {
                     }
                     .accessibilityLabel(L10n.t("切换日期查看记录", "Choose day"))
 
-                    Button {
-                        guard app.mayKeep() else { return }
-                        TactileEngine.shared.beadClick()
-                        editing = LogEntry(type: LogType.bottle, start: defaultTimeForSelectedDay(), amount: 120)
+                    Menu {
+                        Button {
+                            guard app.mayKeep() else { return }
+                            TactileEngine.shared.beadClick()
+                            editing = LogEntry(type: LogType.bottle, start: defaultTimeForSelectedDay(), amount: 120)
+                        } label: {
+                            Label(L10n.t("补记一条照护记录", "Add Care Entry"), systemImage: "square.and.pencil")
+                        }
+
+                        Button {
+                            guard app.mayKeep() else { return }
+                            TactileEngine.shared.beadClick()
+                            measuring = Measure(at: defaultTimeForSelectedDay())
+                        } label: {
+                            Label(L10n.t("记一次测量", "Log Measurement"), systemImage: LogType.symbol(LogType.growth))
+                        }
+
+                        Button {
+                            guard app.mayKeep() else { return }
+                            TactileEngine.shared.beadClick()
+                            newFirst = First(at: defaultTimeForSelectedDay(), title: "")
+                        } label: {
+                            Label(L10n.t("记一个第一次", "Log a First"), systemImage: "sparkles")
+                        }
+
+                        Divider()
+
+                        Button {
+                            TactileEngine.shared.beadClick()
+                            showingDayPoster = true
+                        } label: {
+                            Label(L10n.t("导出日报海报", "Export Day Sheet"), systemImage: "square.and.arrow.up")
+                        }
                     } label: {
-                        Image(systemName: "square.and.pencil")
+                        Image(systemName: "plus")
                     }
-                    .accessibilityLabel(L10n.t("补记一条照护记录", "Add care entry"))
+                    .accessibilityLabel(L10n.t("记录与导出", "Add entry or export"))
                 }
             }
         }
@@ -249,6 +281,16 @@ struct LampHubView: View {
         .sheet(item: $editing) { e in
             EntrySheet(entry: e, isNew: !j.logs.contains { $0.id == e.id }, feed: j.feedEntries(containing: e.id)).lampPresented(forceLamp: is3AMOled || lamp)
         }
+        .sheet(item: $measuring) { m in
+            MeasureSheet(measure: m, isNew: !j.measures.contains { $0.id == m.id }).lampPresented(forceLamp: is3AMOled || lamp)
+        }
+        .sheet(item: $newFirst) { f in
+            FirstSheet(first: f, isNew: true).lampPresented(forceLamp: is3AMOled || lamp)
+        }
+        .sheet(isPresented: $showingDayPoster) {
+            dayPosterSheet(day: activeDay, logs: dayLogs)
+                .lampPresented(sheet: true, forceLamp: is3AMOled || lamp)
+        }
         .safeAreaBar(edge: .bottom) {
             if app.journal,
                let active = (selectedTimerType.flatMap { k in j.timers.first { $0.type == k } } ?? j.timers.first) {
@@ -272,9 +314,12 @@ struct LampHubView: View {
         }
         .onChange(of: router?.dismissTabModalsToken ?? 0) { _, _ in
             showingHandover = false
+            showingDayPoster = false
             pickingDay = false
             j.ask = nil
             editing = nil
+            measuring = nil
+            newFirst = nil
         }
         .onChange(of: router?.expandLampLedgerToken ?? 0) { _, _ in
             _ = router?.consumePendingExpandLampLedger()
@@ -1462,7 +1507,7 @@ struct LampHubView: View {
         let suggestedSideText = lastNurseSide == "l" ? L10n.t("上次左侧 · 换右", "Left last · Right") : (lastNurseSide == "r" ? L10n.t("上次右侧 · 换左", "Right last · Left") : L10n.t("亲喂 / 瓶喂", "Nurse / Bottle"))
         let activeSleep = isToday ? j.timers.first { $0.type == LogType.sleep } : nil
         let activeNurse = isToday ? j.timers.first { $0.type == LogType.nurse } : nil
-        let extraTypes = LogType.buttons.filter { ![LogType.nurse, LogType.sleep, LogType.diaper, LogType.growth].contains($0) }
+        let extraTypes = LogType.buttons.filter { ![LogType.nurse, LogType.sleep, LogType.diaper].contains($0) }
         let quickCols: [GridItem] = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : (type >= .xLarge
@@ -1472,7 +1517,7 @@ struct LampHubView: View {
             ? [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
             : (type >= .xLarge
                 ? [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)]
-                : Array(repeating: GridItem(.flexible(), spacing: 4), count: max(1, extraTypes.count)))
+                : Array(repeating: GridItem(.flexible(), spacing: 6), count: 4))
 
         return VStack(alignment: .leading, spacing: 10) {
             SectionTitle(
@@ -1548,6 +1593,25 @@ struct LampHubView: View {
                     }
                     .buttonStyle(.toy)
                 }
+
+                Button {
+                    guard app.mayKeep() else { return }
+                    TactileEngine.shared.beadClick()
+                    newFirst = First(at: defaultTimeForSelectedDay(), title: "")
+                } label: {
+                    VStack(spacing: 4) {
+                        IconTile(symbol: "sparkles", color: Palette.amber, size: 30, round: true)
+                        Text(L10n.t("第一次", "First"))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                            .minimumScaleFactor(0.80)
+                            .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.toy)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -1757,11 +1821,55 @@ struct LampHubView: View {
             editing = LogEntry(type: t, start: startMs, end: endMs, side: nextSide)
             return
         }
+        if t == LogType.growth {
+            measuring = Measure(at: defaultTimeForSelectedDay())
+            return
+        }
         if t == LogType.bath {
             _ = j.record(LogEntry(type: t, start: defaultTimeForSelectedDay()))
             return
         }
         j.ask = t
+    }
+
+    private func dayPosterSheet(day: Day, logs: [LogEntry]) -> some View {
+        let babyName = app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname
+        let ageText: String = {
+            guard let b = app.birth else { return "" }
+            let a = Age.on(birth: b, today: day)
+            return L10n.t("\(a.months) 个月 \(a.days) 天", "\(a.months) mo \(a.days) d")
+        }()
+        let poster = DaySheetPoster(babyName: babyName, ageText: ageText, day: day, logs: logs)
+        let exportName = "moss-otto-day-\(day.y)-\(day.m)-\(day.d)"
+        let transferable = RenderedPoster(filename: exportName) {
+            let renderer = ImageRenderer(content: poster.frame(width: 420))
+            renderer.scale = 3.0
+            return renderer.uiImage
+        }
+
+        return NavigationStack {
+            ScrollView {
+                poster
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .shadow(color: .black.opacity(0.10), radius: 14, y: 6)
+                    .padding(16)
+            }
+            .navigationTitle(L10n.t("每日照护海报", "Day Sheet Poster"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t("关闭", "Close")) { showingDayPoster = false }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(
+                        item: transferable,
+                        preview: SharePreview(L10n.t("\(babyName)的每日照护手账", "\(babyName)'s Day Sheet"))
+                    ) {
+                        Label(L10n.t("分享保存", "Share"), systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1834,7 +1942,9 @@ struct DaySummaryTiles: View {
         let leftNurseSec = logs.filter { $0.type == LogType.nurse && $0.side == "l" }.reduce(0.0) { $0 + $1.seconds(on: day) }
         let rightNurseSec = logs.filter { $0.type == LogType.nurse && $0.side == "r" }.reduce(0.0) { $0 + $1.seconds(on: day) }
         let bottleMl = logs.filter { $0.type == LogType.bottle }.compactMap(\.amount).reduce(0, +)
-        let longest = logs.filter { $0.type == LogType.sleep }.map { $0.seconds(on: day) }.max() ?? 0
+        let sleepEntries = logs.filter { $0.type == LogType.sleep }
+        let sleepCount = sleepEntries.count
+        let longest = sleepEntries.map { $0.seconds(on: day) }.max() ?? 0
         let wet = logs.filter { $0.type == LogType.diaper && ($0.detail == "wet" || $0.detail == "both") }.count
         let dirty = logs.filter { $0.type == LogType.diaper && ($0.detail == "dirty" || $0.detail == "both") }.count
 
@@ -1849,9 +1959,16 @@ struct DaySummaryTiles: View {
             return lines.isEmpty ? [L10n.t("还没有记录", "None yet")] : lines
         }()
 
-        let sleepLines: [String] = longest >= 60
-            ? [L10n.t("最长 \(hoursValue(longest))", "Best \(hoursValue(longest))")]
-            : [L10n.t("还没有记录", "None yet")]
+        let sleepLines: [String] = {
+            var lines: [String] = []
+            if sleepCount > 0 {
+                lines.append(L10n.t("共 \(sleepCount) 段", "\(sleepCount) \(sleepCount == 1 ? "sleep" : "sleeps")"))
+            }
+            if longest >= 60 {
+                lines.append(L10n.t("最长 \(hoursValue(longest))", "Best \(hoursValue(longest))"))
+            }
+            return lines.isEmpty ? [L10n.t("还没有记录", "None yet")] : lines
+        }()
 
         let diaperLines: [String] = diaperCount > 0
             ? [L10n.t("湿 \(wet) · 便 \(dirty)", "Wet \(wet) · Dirty \(dirty)")]
@@ -2003,32 +2120,46 @@ private struct NursingSideBreakdownStrip: View {
                         )
                     }
                 }
-                if breakdown.bottleCount > 0 {
-                    HStack(spacing: 6) {
-                        Image(systemName: LogType.symbol(LogType.bottle))
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(Crayon.ink(LogType.color(LogType.bottle)))
-                        Text(L10n.t("瓶喂", "Bottle"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(L10n.t("\(breakdown.bottleCount) 次", "\(breakdown.bottleCount)×"))
-                            .font(Typeface.numerals(12, relativeTo: .caption, weight: .bold))
-                            .foregroundStyle(Palette.secondaryText)
-                        Text("·")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                        Text(L10n.volume(ml: breakdown.bottleMl))
-                            .font(Typeface.numerals(12, relativeTo: .caption, weight: .bold))
-                            .foregroundStyle(.primary)
+                if breakdown.bottleCount > 0 || breakdown.avgFeedGapSeconds != nil {
+                    HStack(spacing: 8) {
+                        if breakdown.bottleCount > 0 {
+                            HStack(spacing: 5) {
+                                Image(systemName: LogType.symbol(LogType.bottle))
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(Crayon.ink(LogType.color(LogType.bottle)))
+                                Text(L10n.t("瓶喂 \(breakdown.bottleCount) 次 · \(L10n.volume(ml: breakdown.bottleMl))", "Bottle \(breakdown.bottleCount)× · \(L10n.volume(ml: breakdown.bottleMl))"))
+                                    .font(Typeface.numerals(12, relativeTo: .caption, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                                    .fill(LogType.color(LogType.bottle).opacity(dark ? 0.16 : 0.10))
+                            )
+                        }
+                        if let gap = breakdown.avgFeedGapSeconds, gap >= 60 {
+                            HStack(spacing: 5) {
+                                Image(systemName: "clock")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(ink)
+                                Text(L10n.t("平均间隔 \(compactDuration(gap))", "Avg gap \(compactDuration(gap))"))
+                                    .font(Typeface.numerals(12, relativeTo: .caption, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                                    .fill(dark ? Color.white.opacity(0.06) : Color.white.opacity(0.78))
+                            )
+                        }
                         Spacer(minLength: 0)
                     }
-                    .lineLimit(1)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
-                            .fill(LogType.color(LogType.bottle).opacity(dark ? 0.16 : 0.10))
-                    )
                 }
             }
             .padding(8)
@@ -2053,36 +2184,39 @@ private struct NursingSideBreakdownStrip: View {
     }
 
     private func sideCell(label: String, count: Int, seconds: Double, isLast: Bool, rose: Color, ink: Color) -> some View {
-        HStack(spacing: 5) {
-            Text(label)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(ink)
-                .fixedSize(horizontal: true, vertical: false)
-            Text(L10n.t("\(count) 次", "\(count)×"))
-                .font(Typeface.numerals(12, relativeTo: .caption, weight: .bold))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: true, vertical: false)
-            Text("·")
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(.tertiary)
-            Text(compactDuration(seconds))
-                .font(Typeface.numerals(12, relativeTo: .caption, weight: .semibold))
-                .foregroundStyle(Palette.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-            Spacer(minLength: 2)
-            if isLast {
-                Text(L10n.t("上次", "Last"))
-                    .font(.caption2.weight(.bold))
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text(label)
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(ink)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(rose.opacity(dark ? 0.24 : 0.16)))
                     .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 4)
+                if isLast {
+                    Text(L10n.t("上次", "Last"))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(ink)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(rose.opacity(dark ? 0.24 : 0.16)))
+                        .fixedSize(horizontal: true, vertical: false)
+                }
             }
+            HStack(spacing: 5) {
+                Text(L10n.t("\(count) 次", "\(count)×"))
+                    .font(Typeface.numerals(14, relativeTo: .subheadline, weight: .bold))
+                    .foregroundStyle(.primary)
+                Text("·")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.tertiary)
+                Text(compactDuration(seconds))
+                    .font(Typeface.numerals(14, relativeTo: .subheadline, weight: .semibold))
+                    .foregroundStyle(Palette.secondaryText)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)

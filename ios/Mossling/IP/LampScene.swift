@@ -15,6 +15,19 @@ struct LampScene: View {
     var lookDown = false
     var pick: ((Kind) -> Void)? = nil
 
+    init(play: Bool = true, chosen: Kind? = nil, lookDown: Bool = false, pick: ((Kind) -> Void)? = nil) {
+        self.play = play
+        self.chosen = chosen
+        self.lookDown = lookDown
+        self.pick = pick
+        let immediate = !play
+        _light = State(initialValue: immediate ? 1.0 : 0.0)
+        _awake = State(initialValue: immediate)
+        _mossLook = State(initialValue: immediate ? CGPoint(x: 0.9, y: 0.1) : CGPoint(x: 0.2, y: 0.5))
+        _ottoLid = State(initialValue: immediate ? nil : 0.85)
+        _ottoLook = State(initialValue: immediate ? CGPoint(x: -0.9, y: 0.4) : CGPoint(x: -0.6, y: 0.5))
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var light = 0.0
     @State private var awake = false

@@ -145,7 +145,7 @@ struct DayChapter: Identifiable {
     }
 }
 
-/// Scannable daily breakdown of left/right nursing counts & durations plus bottle totals for quick 1-glance reading.
+/// Scannable daily breakdown of left/right nursing counts & durations plus bottle totals and avg gap for 1-glance reading.
 struct NursingDayBreakdown: Equatable, Sendable {
     let leftCount: Int
     let leftSeconds: Double
@@ -155,11 +155,14 @@ struct NursingDayBreakdown: Equatable, Sendable {
     let bottleMl: Int
     /// Chronologically latest nursing side on this day (`"l"` or `"r"`).
     let lastSide: String?
+    /// Average start-to-start interval between feeds beginning on `day` (nil when < 2 feeds).
+    let avgFeedGapSeconds: Double?
 
     var hasNursing: Bool { leftCount > 0 || rightCount > 0 }
     var hasAny: Bool { hasNursing || bottleCount > 0 }
 
     static func compute(logs: [LogEntry], on day: Day) -> NursingDayBreakdown {
+        let d0 = day.date.timeIntervalSince1970 * 1000
         let nurseLogs = logs.filter { $0.type == LogType.nurse }
         let leftLogs = nurseLogs.filter { $0.side == "l" }
         let rightLogs = nurseLogs.filter { $0.side == "r" }
@@ -168,6 +171,13 @@ struct NursingDayBreakdown: Equatable, Sendable {
             .filter { $0.side == "l" || $0.side == "r" }
             .max { ($0.end ?? $0.start) < ($1.end ?? $1.start) }?
             .side
+        let starts = logs.feeds().map(\.start).filter { $0 >= d0 }.sorted()
+        let avgGap: Double? = {
+            guard starts.count >= 2 else { return nil }
+            let gaps = zip(starts.dropFirst(), starts).map { ($0 - $1) / 1000.0 }.filter { $0 > 0 }
+            guard !gaps.isEmpty else { return nil }
+            return gaps.reduce(0, +) / Double(gaps.count)
+        }()
         return NursingDayBreakdown(
             leftCount: leftLogs.count,
             leftSeconds: leftLogs.reduce(0.0) { $0 + $1.seconds(on: day) },
@@ -175,7 +185,8 @@ struct NursingDayBreakdown: Equatable, Sendable {
             rightSeconds: rightLogs.reduce(0.0) { $0 + $1.seconds(on: day) },
             bottleCount: bottles.count,
             bottleMl: bottles.compactMap(\.amount).reduce(0, +),
-            lastSide: latestSide
+            lastSide: latestSide,
+            avgFeedGapSeconds: avgGap
         )
     }
 }

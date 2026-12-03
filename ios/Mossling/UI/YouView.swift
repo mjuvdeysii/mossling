@@ -61,7 +61,7 @@ struct YouView: View {
         .pageBackground(tone: Crayon.lilac)
         .navigationTitle(L10n.t("我的", "Me"))
         .sheet(isPresented: $editing) { ProfileSheet() }
-        .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("好") {} }
+        .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button(L10n.t("好", "OK")) {} }
     }
 
 }
@@ -79,7 +79,8 @@ private struct FamilyCard: View {
     let edit: () -> Void
     @State private var giggles = 0
 
-    private static let stretch = ["躺着看世界", "趴着抬起头", "坐起来看", "往前爬", "站起来", "迈开步子", "跑起来"]
+    private static let stretchZh = ["躺着看世界", "趴着抬起头", "坐起来看", "往前爬", "站起来", "迈开步子", "跑起来"]
+    private static let stretchEn = ["Lying & watching", "Lifting head", "Sitting up", "Crawling", "Standing", "First steps", "Running"]
 
     var body: some View {
         let baby = app.babyMonth ?? 0
@@ -93,31 +94,30 @@ private struct FamilyCard: View {
                     .sensoryFeedback(.impact(weight: .light), trigger: giggles)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(app.nickname.isEmpty ? "宝宝" : app.nickname).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(app.nickname.isEmpty ? L10n.t("宝宝", "Baby") : app.nickname).font(.title3.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer(minLength: 4)
                         Button(action: edit) {
-                            Label("编辑", systemImage: "pencil").font(.caption.weight(.semibold)).foregroundStyle(.white)
+                            Label(L10n.t("编辑", "Edit"), systemImage: "pencil").font(.caption.weight(.semibold)).foregroundStyle(.white)
                                 .padding(.horizontal, 10).padding(.vertical, 5)
                                 .background(Capsule().fill(Palette.accentFill))
                                 .contentShape(Capsule().inset(by: -8))
                         }
                         .buttonStyle(.toy)
-                        .accessibilityLabel("编辑宝宝信息")
+                        .accessibilityLabel(L10n.t("编辑宝宝信息", "Edit baby info"))
                     }
                     if let a = app.age {
                         HStack(alignment: .firstTextBaseline, spacing: 2) {
                             Ticking(text: "\(a.months)").font(Typeface.numerals(24, relativeTo: .title2, weight: .bold))
-                            Text("个月").font(.subheadline.weight(.semibold)).fixedSize()
+                            Text(L10n.t("个月", "mo")).font(.subheadline.weight(.semibold)).fixedSize()
                             if a.days > 0 {
                                 Ticking(text: "\(a.days)").font(Typeface.numerals(18, relativeTo: .headline, weight: .bold)).padding(.leading, 4)
-                                Text("天").font(.subheadline.weight(.semibold)).fixedSize()
+                                Text(L10n.t("天", "d")).font(.subheadline.weight(.semibold)).fixedSize()
                             }
                         }
                         .fixedSize()
                         .foregroundStyle(Palette.accent)
-                        // one element for VoiceOver and the audit: "7 个月 12 天", not four separate pieces
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(a.days > 0 ? "\(a.months) 个月 \(a.days) 天" : "\(a.months) 个月")
+                        .accessibilityLabel(a.days > 0 ? L10n.t("\(a.months) 个月 \(a.days) 天", "\(a.months) months \(a.days) days") : L10n.t("\(a.months) 个月", "\(a.months) months"))
                         .accessibilityAddTraits(.isStaticText)
                     }
                     if !type.isAccessibilitySize { facts }
@@ -134,17 +134,18 @@ private struct FamilyCard: View {
 
     /// The child's facts as small chips that wrap (never a line that scrolls sideways).
     private var facts: some View {
-        let birth = app.birth.map { b in String(b.y) + "年" + b.md + "出生" }
-        let lived = app.age.map { "第 \($0.lived) 天" }
-        let sex = app.sex == "boy" ? "男孩" : app.sex == "girl" ? "女孩" : nil
-        let stage = app.age.map { _ in "这一段：" + Self.stretch[GrowingChild.stage(app.babyMonth ?? 0)] }
+        let birth = app.birth.map { b in L10n.t("\(b.y)年\(b.md)出生", "Born \(b.ymd)") }
+        let lived = app.age.map { L10n.t("第 \($0.lived) 天", "Day \($0.lived)") }
+        let sex = app.sex == "boy" ? L10n.t("男孩", "Boy") : app.sex == "girl" ? L10n.t("女孩", "Girl") : nil
+        let idx = GrowingChild.stage(app.babyMonth ?? 0)
+        let stage = app.age.map { _ in L10n.t("这一段：" + Self.stretchZh[idx], "Now: " + Self.stretchEn[idx]) }
         return FlowRow(spacing: 10, lineSpacing: 3) {
             if let birth { chip(birth, "calendar") } else {
-                Button(action: edit) { chip("填写出生日期", "calendar.badge.plus", strong: true) }.buttonStyle(.toy)
+                Button(action: edit) { chip(L10n.t("填写出生日期", "Add birthday"), "calendar.badge.plus", strong: true) }.buttonStyle(.toy)
             }
             if let lived { chip(lived, "sun.max") }
             if let sex { chip(sex, "figure.child") } else {
-                Button(action: edit) { chip("填写性别", "plus", strong: true) }.buttonStyle(.toy)
+                Button(action: edit) { chip(L10n.t("填写性别", "Add sex"), "plus", strong: true) }.buttonStyle(.toy)
             }
             if let stage { chip(stage, "leaf") }
         }
@@ -198,7 +199,7 @@ private struct BabyPortrait: View {
             }
         }
         .accessibilityElement().accessibilityAddTraits(.isImage)
-        .accessibilityLabel(sex == "girl" ? "女宝宝" : sex == "boy" ? "男宝宝" : "宝宝")
+        .accessibilityLabel(sex == "girl" ? L10n.t("女宝宝", "Baby girl") : sex == "boy" ? L10n.t("男宝宝", "Baby boy") : L10n.t("宝宝", "Baby"))
     }
 }
 
@@ -238,7 +239,7 @@ private struct CompanionPicker: View {
                     .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                 }
                 .buttonStyle(.toy)
-                .accessibilityLabel("陪伴伙伴 \(k.rawValue)，\(k.trait)").accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityLabel(L10n.t("陪伴伙伴 \(k.rawValue)，\(k.trait)", "Companion \(k.rawValue), \(k.trait)")).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: cheer)
@@ -379,8 +380,8 @@ struct ProfileSheet: View {
             }
             .scrollContentBackground(.hidden)
             .pageBackground(tone: Crayon.lilac)
-            .navigationTitle("宝宝").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成", systemImage: "checkmark") { if hasBirth { app.birth = Day(date) }; dismiss() } } }
+            .navigationTitle(L10n.t("宝宝", "Baby")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.t("完成", "Done"), systemImage: "checkmark") { if hasBirth { app.birth = Day(date) }; dismiss() } } }
             .onAppear { if let b = app.birth { date = b.date } }
         }
         .presentationDetents([.large])
@@ -475,42 +476,58 @@ struct StoryView: View {
                 // the hidden door between the two worlds: tap this picture ten times quickly and colour runs from it into the 2D
                 // world of build 196; in it, keep a finger moving on the picture for three seconds to come back
                 StyleDoor {
-                    LampScene(play: true)
+                    LampScene(play: false)
                         .frame(height: 180)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 }
-                Text("孩子摸索，大人点灯").font(.title2.weight(.bold))
+                Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light.")).font(.title2.weight(.bold))
                 // the two names as two cards to turn over: each face shows who it is and a line; turned, the whole of it
                 HStack(alignment: .top, spacing: 10) {
-                    pair("摸索", "孩子", "用手、用嘴、用眼睛摸索世界", "0–3 岁的孩子用手、用嘴、用眼睛摸索世界，每个月都会摸到一点新的东西。Moss 的名字取自「摸索」，头上的新芽一直在长。", Palette.moss, .moss)
-                    pair("台灯", "大人", "不替人走路，只把桌面照亮", "台灯不替人走路，只把桌面照亮，安静地陪在旁边。Otto 头顶的金色灯珠就是这盏灯。", Palette.rod, .otto)
-                }
-                .fixedSize(horizontal: false, vertical: true)   // both cards as tall as the taller
-                // what is done here: three small cards, a line on the face, the whole of it on the back
-                HStack(alignment: .top, spacing: 8) {
-                    thing("square.grid.2x2.fill", Crayon.sunflower, "一起玩", "一步步的图", "首页每天推荐一个这个月适合的活动，点开就是一步步的图。")
-                    thing("leaf.fill", Crayon.leaf, "看\(app.ta)长大", "一月一站", "0–36 个月，一个月一站，共 37 站；成长册留下每一站的样子。")
-                    thing("list.bullet.clipboard.fill", Crayon.tangerine, "记下来", "可选 · 只存本机", "喂奶、睡眠、尿布一点即记（可选），只保存在这部手机里。")
+                    pair(
+                        L10n.t("摸索", "Moss"),
+                        L10n.t("孩子", "Child"),
+                        L10n.t("用手、用嘴、用眼睛摸索世界", "Explores with hands, mouth & eyes"),
+                        L10n.t("0–3 岁的孩子用手、用嘴、用眼睛摸索世界，每个月都会摸到一点新的东西。Moss 的名字取自「摸索」，头上的新芽一直在长。", "Children 0–3 explore the world with their hands, mouth, and eyes, discovering something new every month. Moss's little sprout keeps growing right alongside them."),
+                        Palette.moss,
+                        .moss
+                    )
+                    pair(
+                        L10n.t("台灯", "Otto"),
+                        L10n.t("大人", "Grown-up"),
+                        L10n.t("不替人走路，只把桌面照亮", "Never walks for them — only lights the table"),
+                        L10n.t("台灯不替人走路，只把桌面照亮，安静地陪在旁边。Otto 头顶的金色灯珠就是这盏灯。", "A lamp never walks for the child — it simply lights the table and stays quietly nearby. Otto's warm golden bead is that light."),
+                        Palette.rod,
+                        .otto
+                    )
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Text("陪 0–3 岁的孩子一起玩，看\(app.ta == "孩子" ? "着" : app.ta)一个月一个月长大，把每一天记下来。这里不打分，不比较，也不催促；每个孩子都按自己的节奏，一个月长出一点新的样子。")
+                HStack(alignment: .top, spacing: 8) {
+                    thing("square.grid.2x2.fill", Crayon.sunflower, L10n.t("一起玩", "Play Together"), L10n.t("一步步的图", "Step-by-step"), L10n.t("首页每天推荐一个这个月适合的活动，点开就是一步步的图。", "One age-fitted activity every day with calm step-by-step picture guides."))
+                    thing("leaf.fill", Crayon.leaf, L10n.t("看\(app.ta)长大", "Watch Them Grow"), L10n.t("一月一站", "Monthly stops"), L10n.t("0–36 个月，一个月一站，共 37 站；成长册留下每一站的样子。", "37 monthly stations from birth to 3 years, kept in your growth book."))
+                    thing("list.bullet.clipboard.fill", Crayon.tangerine, L10n.t("记下来", "Light Log"), L10n.t("可选 · 只存本机", "Optional · Local"), L10n.t("喂奶、睡眠、尿布一点即记（可选），只保存在这部手机里。", "One-tap feed, sleep, and diaper notes — optional and stored strictly on this iPhone."))
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Text(L10n.t(
+                    "陪 0–3 岁的孩子一起玩，看\(app.ta == "孩子" ? "着" : app.ta)一个月一个月长大，把每一天记下来。这里不打分，不比较，也不催促；每个孩子都按自己的节奏，一个月长出一点新的样子。",
+                    "Play with your 0–3 year old, watch them grow month by month, and keep a quiet log of each day. No scores, no comparisons, and no rushing — every child unfolds at their own pace."
+                ))
                     .font(.subheadline).foregroundStyle(Palette.secondaryText).fixedSize(horizontal: false, vertical: true)
                 StoryGoesOn(primary: app.companion)
             }
             .padding(.horizontal, 16).padding(.bottom, 32)
         }
         .pageBackground()
-        .navigationTitle("摸索台灯的故事").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L10n.t("摸索台灯的故事", "Moss & Otto's Story")).navigationBarTitleDisplayMode(.inline)
     }
 
     private func pair(_ word: String, _ who: String, _ line: String, _ text: String, _ c: Color, _ k: Kind) -> some View {
-        TurnCard(label: "\(word)，属于\(who)。\(text)") {
+        TurnCard(label: L10n.t("\(word)，属于\(who)。\(text)", "\(word), for \(who). \(text)")) {
             VStack(spacing: 6) {
                 Creature(kind: k, look: CGPoint(x: k == .moss ? 0.6 : -0.6, y: 0.2), alive: true)
                     .frame(width: 54 * k.scale, height: 54 * k.scale).frame(height: 84, alignment: .bottom)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(word).font(.title3.weight(.bold)).foregroundStyle(c)
-                    Text("属于" + who).font(.caption).foregroundStyle(Palette.secondaryText)
+                    Text(L10n.t("属于" + who, who)).font(.caption).foregroundStyle(Palette.secondaryText)
                 }
                 Text(line).font(.footnote).foregroundStyle(.primary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
@@ -687,13 +704,18 @@ enum Biometry {
         return c.biometryType
     }
     static var name: String {
-        switch type { case .faceID: "面容 ID"; case .touchID: "触控 ID"; case .opticID: "视控 ID"; default: "密码" }
+        switch type {
+        case .faceID: L10n.t("面容 ID", "Face ID")
+        case .touchID: L10n.t("触控 ID", "Touch ID")
+        case .opticID: L10n.t("视控 ID", "Optic ID")
+        default: L10n.t("密码", "Passcode")
+        }
     }
     /// The lock is turned on only after the owner of the phone confirms once (Face ID is asked when it is first used,
     /// with its purpose in NSFaceIDUsageDescription); turning it off needs nothing.
     static func turn(_ on: Bool, _ set: @escaping (Bool) -> Void) {
         guard on else { set(false); return }
-        LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "打开应用锁") { ok, _ in
+        LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: L10n.t("打开应用锁", "Enable App Lock")) { ok, _ in
             DispatchQueue.main.async { set(ok) }
         }
     }
@@ -776,7 +798,7 @@ private struct AppearanceRow: View {
     private var label: some View {
         HStack(spacing: 10) {
             IconTile(symbol: "paintpalette.fill", color: Crayon.lilac, size: 28, round: true)
-            Text("外观").font(.subheadline.weight(.semibold))
+            Text(L10n.t("外观", "Theme")).font(.subheadline.weight(.semibold))
         }
     }
     var body: some View {

@@ -92,7 +92,7 @@ struct GrowthBookView: View {
 
     private var subtitle: String {
         guard let b = app.birth else { return "" }
-        return "从 \(b.y)年\(b.md) 开始"
+        return L10n.t("从 \(b.y)年\(b.md) 开始", "Since \(Day.enMonths[b.m - 1]) \(b.d), \(b.y)")
     }
 }
 
@@ -146,8 +146,9 @@ struct BookPage {
     let plays: [(play: Play, times: Int)]
     let observed: Int
     let measure: Measure?
-    /// Days in the month with any care record, and the averages over those days.
+    /// Days in the month with any care record, completed care days, and the averages over those completed days.
     let days: Int
+    let completedDays: Int
     let sleepHours: Double?, feeds: Double?, diapers: Double?
     let notes: [LogEntry]
     /// The firsts of this month (第一次), oldest first.
@@ -155,13 +156,17 @@ struct BookPage {
     var empty: Bool { plays.isEmpty && observed == 0 && measure == nil && days == 0 && notes.isEmpty && firsts.isEmpty }
 
     static func all(_ app: AppModel, _ j: JournalStore) -> [BookPage] {
-        guard let birth = app.birth, let baby = app.babyMonth else { return [] }
+        // Chronological chapters 0...actualAge.bookMonth preserve NICU / pre-EDD care, measures, and Firsts from actual birth onward.
+        guard let birth = app.birth, let maxMonth = app.actualAge?.bookMonth ?? app.babyMonth else { return [] }
         let now = Date()
-        return (0...baby).reversed().map { m in
-            let from = birth.plus(months: m).date, to = min(birth.plus(months: m + 1).date, now)
+        let endOfToday = app.today.plus(days: 1).date
+        let cutoff = max(now, endOfToday)
+        let allSleeps = j.logs.filter { $0.type == LogType.sleep }
+        return (0...maxMonth).reversed().map { m in
+            let from = birth.plus(months: m).date
+            let to = max(from, min(birth.plus(months: m + 1).date, cutoff))
             let a = from.timeIntervalSince1970 * 1000, b = to.timeIntervalSince1970 * 1000
             let logs = j.logs.filter { $0.start >= a && $0.start < b }
-            // plays: what was recorded in these weeks, and plays marked done for this month before plays were logged
             var times: [String: Int] = [:], order: [String] = []
             for l in logs.reversed() where l.type == LogType.play {
                 guard let code = (l.detail ?? "").split(separator: " ").first.map(String.init) else { continue }
@@ -173,18 +178,38 @@ struct BookPage {
                 if times[code] == nil && j.plays(code).isEmpty { times[code] = 1; order.append(code) }
             }
             let plays = order.compactMap { c in app.content.play(c).map { (play: $0, times: times[c] ?? 1) } }
-            // care, as daily averages over the days that have records
             let care = logs.filter { [LogType.nurse, LogType.bottle, LogType.sleep, LogType.diaper].contains($0.type) }
-            let days = Set(care.map { Day($0.startDate) }).count
-            // feeds by the one definition (Feed): the two sides of one feed count once, as everywhere
-            let feeds = care.feeds().count
-            let sleep = care.filter { $0.type == LogType.sleep }.reduce(0) { $0 + $1.activeSeconds }
-            let diapers = care.filter { $0.type == LogType.diaper }.count
-            let d = Double(max(days, 1))
+            let fromDay = Day(from)
+            let endDay = min(Day(to), app.today)
+            let endMs = endDay.date.timeIntervalSince1970 * 1000
+            let completedCare = care.filter { Day($0.startDate) < endDay }
+            let overlappingSleeps = allSleeps.filter { ($0.end ?? $0.start) > a && $0.start < endMs }
+            var sleep = 0.0
+            var sleepDays = 0
+            var sleepDaySet: Set<Day> = []
+            var cursor = fromDay
+            while cursor < endDay {
+                let daySec = overlappingSleeps.reduce(0.0) { $0 + $1.seconds(on: cursor) }
+                if daySec > 0 {
+                    sleep += daySec
+                    sleepDays += 1
+                    sleepDaySet.insert(cursor)
+                }
+                cursor = cursor.plus(days: 1)
+            }
+            let days = Set(care.map { Day($0.startDate) }).union(sleepDaySet).count
+            let completedDays = Set(completedCare.map { Day($0.startDate) }).union(sleepDaySet).count
+            let feedLogs = completedCare.filter { $0.type == LogType.nurse || $0.type == LogType.bottle }
+            let feedDays = Set(feedLogs.map { Day($0.startDate) }).count
+            let completedFeeds = completedCare.feeds().count
+            let diaperLogs = completedCare.filter { $0.type == LogType.diaper }
+            let diaperDays = Set(diaperLogs.map { Day($0.startDate) }).count
+            let completedDiapers = diaperLogs.count
             return BookPage(month: m, from: from, to: to, plays: plays, observed: app.count(m, TickKind.observed),
-                            measure: j.measures.last { $0.at >= a && $0.at < b }, days: days,
-                            sleepHours: sleep > 0 ? sleep / 3600 / d : nil, feeds: feeds > 0 ? Double(feeds) / d : nil,
-                            diapers: diapers > 0 ? Double(diapers) / d : nil,
+                            measure: j.measures.last { $0.at >= a && $0.at < b }, days: days, completedDays: completedDays,
+                            sleepHours: (sleepDays > 0 && sleep > 0) ? sleep / 3600 / Double(sleepDays) : nil,
+                            feeds: (feedDays > 0 && completedFeeds > 0) ? Double(completedFeeds) / Double(feedDays) : nil,
+                            diapers: (diaperDays > 0 && completedDiapers > 0) ? Double(completedDiapers) / Double(diaperDays) : nil,
                             notes: Array(logs.filter { $0.type == LogType.note && !($0.detail ?? "").isEmpty }.prefix(3)),
                             firsts: j.firsts.filter { $0.at >= a && $0.at < b }.sorted { $0.at < $1.at })
         }
@@ -199,25 +224,25 @@ private struct BookTotals: View {
         let kinds = Set(pages.flatMap { $0.plays.map(\.play.code) }).count
         let firsts = pages.reduce(0) { $0 + $1.firsts.count }
         HStack(spacing: 0) {
-            item("\(pages.count)", "页")
+            item("\(pages.count)", L10n.t("页", "pages"))
             Divider().frame(height: 30)
-            item("\(plays)", "次玩过")
+            item("\(plays)", L10n.t("次玩过", "plays"))
             Divider().frame(height: 30)
-            item("\(kinds)", "个活动")
+            item("\(kinds)", L10n.t("个活动", "activities"))
             Divider().frame(height: 30)
             // the firsts open from their own count: the timeline of every 第一次, and a new one kept there
             NavigationLink(value: JournalRoute.firsts) {
                 VStack(spacing: 1) {
                     Text("\(firsts)").font(Typeface.numerals(24, relativeTo: .title2, weight: .bold)).foregroundStyle(Palette.bead.mix(with: .black, by: 0.18))
                     HStack(spacing: 2) {
-                        Text("个第一次").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText)
+                        Text(L10n.t("个第一次", "firsts")).font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText)
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold)).foregroundStyle(.tertiary)
                     }
                 }
                 .frame(maxWidth: .infinity).contentShape(Rectangle())
             }
             .buttonStyle(.toy)
-            .accessibilityLabel("\(firsts) 个第一次，打开第一次时间线")
+            .accessibilityLabel(L10n.t("\(firsts) 个第一次，打开第一次时间线", "\(firsts) firsts, open the timeline"))
         }
         .padding(.vertical, 12)
         .background(LinearGradient(colors: [Crayon.caramel.opacity(0.14), Crayon.sunflower.opacity(0.08)], startPoint: .leading, endPoint: .trailing))
@@ -248,9 +273,9 @@ private struct BookPageView: View {
                     photo(m)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
-                            Text(m == 0 ? "出生" : "满 \(m) 个月").font(.title3.weight(.bold)).foregroundStyle(.primary)
+                            Text(m == 0 ? L10n.t("出生", "Birth") : L10n.t("满 \(m) 个月", "\(m) months")).font(.title3.weight(.bold)).foregroundStyle(.primary)
                             if current {
-                                Text("这个月").font(.caption2.weight(.bold)).foregroundStyle(Color(hex: 0x4A3300))
+                                Text(L10n.t("这个月", "This month")).font(.caption2.weight(.bold)).foregroundStyle(Color(hex: 0x4A3300))
                                     .padding(.horizontal, 7).padding(.vertical, 2).background(Capsule().fill(Palette.bead))
                             }
                         }
@@ -276,7 +301,7 @@ private struct BookPageView: View {
             if !facts.isEmpty {
                 EvenRows(items: facts, id: \.label, per: type.isAccessibilitySize ? 1 : 2) { f in FactChip(fact: f) }
                 if page.days > 0 {
-                    Text("照护：按有记录的 \(page.days) 天平均").font(.caption2).foregroundStyle(.tertiary).padding(.leading, 2)
+                    Text(L10n.t("照护：按有记录的 \(page.days) 天平均", "Care: averaged over \(page.days) logged days")).font(.caption2).foregroundStyle(.tertiary).padding(.leading, 2)
                 }
             }
 
@@ -294,14 +319,14 @@ private struct BookPageView: View {
             // this month's page: a first can be kept right here, onto this page
             if current {
                 Button { newFirst = First(at: ms(Date()), title: "") } label: {
-                    Label(page.firsts.isEmpty ? "记下这个月的第一次" : "再记一个第一次", systemImage: "star.fill").font(.subheadline.weight(.semibold))
+                    Label(page.firsts.isEmpty ? L10n.t("记下这个月的第一次", "Log this month's first") : L10n.t("再记一个第一次", "Log another first"), systemImage: "star.fill").font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.vinyl(Palette.bead))
                 .sheet(item: $newFirst) { f in FirstSheet(first: f, isNew: true).lampPresented() }
             }
 
             if page.empty {
-                Text(current ? "这个月的记录会出现在这里：玩过的活动、测量和照护。" : "这一站没有留下记录。")
+                Text(current ? L10n.t("这个月的记录会出现在这里：玩过的活动、测量和照护。", "This month's records appear here: plays, measurements and care.") : L10n.t("这一站没有留下记录。", "Nothing was recorded at this stop."))
                     .font(.footnote).foregroundStyle(Palette.secondaryText)
             }
         }
@@ -336,19 +361,23 @@ private struct BookPageView: View {
     /// The days the page covers; the month still being lived runs to 至今 (not to a day that has not come).
     private var range: String {
         let a = Day(page.from), b = Day(page.to.addingTimeInterval(-1))
+        if L10n.isEnglish {
+            let ea = "\(Day.enMonths[a.m - 1]) \(a.d), \(a.y)", eb = "\(Day.enMonths[b.m - 1]) \(b.d), \(b.y)"
+            return page.to > Date() ? "\(ea) – now" : "\(ea) – \(eb)"
+        }
         if page.to > Date() { return "\(a.y)年\(a.md) – 至今" }
         return a.y == b.y ? "\(a.y)年\(a.md) – \(b.md)" : "\(a.y)年\(a.md) – \(b.y)年\(b.md)"
     }
 
     private var facts: [Fact] {
         var f: [Fact] = []
-        if let w = page.measure?.weightG { f.append(Fact(symbol: "scalemass.fill", color: Crayon.leaf, value: String(format: "%.2f", Double(w) / 1000), unit: "千克", label: "体重")) }
-        if let l = page.measure?.lengthMm { f.append(Fact(symbol: "ruler.fill", color: Crayon.aqua, value: String(format: "%.1f", Double(l) / 10), unit: "厘米", label: "身长")) }
-        if let h = page.measure?.headMm { f.append(Fact(symbol: "circle.dashed", color: Crayon.sky, value: String(format: "%.1f", Double(h) / 10), unit: "厘米", label: "头围")) }
-        if let s = page.sleepHours { f.append(Fact(symbol: LogType.symbol(LogType.sleep), color: LogType.color(LogType.sleep), value: String(format: "%.1f", s), unit: "小时", label: "每天睡眠")) }
-        if let x = page.feeds { f.append(Fact(symbol: LogType.symbol(LogType.nurse), color: LogType.color(LogType.nurse), value: String(format: "%.0f", x.rounded()), unit: "次", label: "每天喂奶")) }
-        if let x = page.diapers { f.append(Fact(symbol: LogType.symbol(LogType.diaper), color: LogType.color(LogType.diaper), value: String(format: "%.0f", x.rounded()), unit: "片", label: "每天尿布")) }
-        if page.observed > 0 { f.append(Fact(symbol: "eye.fill", color: Crayon.tangerine, value: "\(page.observed)", unit: "项", label: "留意到")) }
+        if let w = page.measure?.weightG { f.append(Fact(symbol: "scalemass.fill", color: Crayon.leaf, value: String(format: "%.2f", Double(w) / 1000), unit: L10n.t("千克", "kg"), label: L10n.t("体重", "Weight"))) }
+        if let l = page.measure?.lengthMm { f.append(Fact(symbol: "ruler.fill", color: Crayon.aqua, value: String(format: "%.1f", Double(l) / 10), unit: L10n.t("厘米", "cm"), label: L10n.t("身长", "Length"))) }
+        if let h = page.measure?.headMm { f.append(Fact(symbol: "circle.dashed", color: Crayon.sky, value: String(format: "%.1f", Double(h) / 10), unit: L10n.t("厘米", "cm"), label: L10n.t("头围", "Head"))) }
+        if let s = page.sleepHours { f.append(Fact(symbol: LogType.symbol(LogType.sleep), color: LogType.color(LogType.sleep), value: String(format: "%.1f", s), unit: L10n.t("小时", "h"), label: L10n.t("每天睡眠", "Sleep / day"))) }
+        if let x = page.feeds { f.append(Fact(symbol: LogType.symbol(LogType.nurse), color: LogType.color(LogType.nurse), value: String(format: "%.0f", x.rounded()), unit: L10n.t("次", "×"), label: L10n.t("每天喂奶", "Feeds / day"))) }
+        if let x = page.diapers { f.append(Fact(symbol: LogType.symbol(LogType.diaper), color: LogType.color(LogType.diaper), value: String(format: "%.0f", x.rounded()), unit: L10n.t("片", ""), label: L10n.t("每天尿布", "Diapers / day"))) }
+        if page.observed > 0 { f.append(Fact(symbol: "eye.fill", color: Crayon.tangerine, value: "\(page.observed)", unit: L10n.t("项", ""), label: L10n.t("留意到", "Noticed"))) }
         return f
     }
 }
@@ -426,14 +455,14 @@ private struct PlayStamp: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(play.name).font(.caption.weight(.semibold)).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("玩过 \(times) 次").font(Typeface.numerals(11, relativeTo: .caption2, weight: .semibold)).foregroundStyle(Palette.secondaryText)
+                Text(L10n.t("玩过 \(times) 次", "Played \(times)×")).font(Typeface.numerals(11, relativeTo: .caption2, weight: .semibold)).foregroundStyle(Palette.secondaryText)
             }
             Spacer(minLength: 0)
         }
         .padding(6)
         .background(c.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(play.name + "，玩过 \(times) 次")
+        .accessibilityLabel(play.name + L10n.t("，玩过 \(times) 次", ", played \(times) times"))
     }
 }
 
@@ -479,7 +508,7 @@ struct GrowthBookCard: View {
             .printCard(radius: Radius.card)
         }
         .buttonStyle(.toy)
-        .accessibilityLabel("成长册")
+        .accessibilityLabel(L10n.t("成长册", "Growth Book"))
     }
 }
 
