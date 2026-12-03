@@ -6,26 +6,19 @@ import LocalAuthentication
 struct YouView: View {
     @Environment(AppModel.self) private var app
     @Binding var path: NavigationPath
-    @State private var editing = false
     @Environment(JournalStore.self) private var j
+    @Environment(\.openURL) private var openURL
     @State private var message: String?
 
     var body: some View {
         @Bindable var app = app
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         ScrollView {
-            // the whole page in one screen, filling it down to the tab bar without crowding: the family, the book, then
-            // one card of settings and one of data
             VStack(alignment: .leading, spacing: 14) {
-                // the family: the child's own portrait and who the child is, then the companion (Moss or Otto) to choose
-                FamilyCard { if app.mayKeep() { editing = true } }
-
-                // the growth book: a page for every month lived, from what is already recorded
-                if app.birth != nil { GrowthBookCard() }
-
-                // settings, as rows of one card: how the app looks (日光 / 夜灯 / 自动 as small living windows), the lamp
-                // coming on by itself at night, and the two features
+                // 1. Settings & local data
                 let face = LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) || app.lock
-                Group {
+                Section2(title: L10n.t("应用设置", "Settings")) {
                     VStack(spacing: 0) {
                         AppearanceRow()
                         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -33,7 +26,6 @@ struct YouView: View {
                         LanguageRow()
                         .padding(.horizontal, 14).padding(.vertical, 10)
                         Divider().padding(.leading, 52)
-                        // it belongs to 自动: under 日光 or 夜灯 the choice is already made, so the switch rests and says so
                         SwitchRow(title: L10n.t("晚上自动开夜灯", "Auto Night Lamp"), detail: app.theme == .system ? "19:00–06:00" : L10n.t("外观选「自动」时生效", "Active when Theme is Auto"), symbol: "moon.stars.fill", color: Palette.lampTint, on: $app.nightLight, resting: app.theme != .system)
                             .disabled(app.theme != .system)
                         Divider().padding(.leading, 52)
@@ -42,25 +34,98 @@ struct YouView: View {
                             Divider().padding(.leading, 52)
                             SwitchRow(title: Biometry.name, detail: L10n.t("打开时解锁", "Unlock when opening"), symbol: Biometry.symbol, color: Crayon.leaf, on: Binding(get: { app.lock }, set: { on in Biometry.turn(on) { app.lock = $0 } }))
                         }
+                        Divider().padding(.leading, 52)
+                        NavigationLink(value: Route.data) {
+                            DataRow(title: L10n.t("数据与离线备份", "Data & Local Backup"), detail: L10n.t("导出 · 导入 · 清除；记录只存在这台手机上", "Export · Import · Clear; stored strictly on this iPhone"), symbol: "square.and.arrow.up.on.square", color: Crayon.sky)
+                        }
+                        .buttonStyle(.toy)
                     }
                     .printCard(radius: Radius.card)
                 }
 
-                // data and about, as two rows of one card (export, import and clearing are on the 数据 page)
-                VStack(spacing: 0) {
-                    NavigationLink(value: Route.data) { DataRow(title: L10n.t("数据", "Data"), detail: L10n.t("导出 · 导入 · 清除；记录只存在这台手机上", "Export · Import · Clear; stored strictly on this iPhone"), symbol: "square.and.arrow.up.on.square", color: Crayon.sky) }
-                    Divider().padding(.leading, 58)
-                    NavigationLink(value: Route.about) { DataRow(title: L10n.t("关于摸索台灯", "About Moss & Otto"), detail: L10n.t("磨石工坊 · 官网 · 条款与隐私", "Mosto Works · Website · Legal & Privacy"), symbol: "info", color: Crayon.pebble) }
+                // 2. Story & Mosto Works brand
+                Section2(title: L10n.t("创作故事与品牌", "Story & Studio")) {
+                    VStack(spacing: 0) {
+                        NavigationLink(value: Route.story) {
+                            HStack(alignment: .center, spacing: 14) {
+                                Duo(primary: app.companion, size: 52, mood: .open, look: CGPoint(x: 0.2, y: 0.1), poke: false)
+                                    .frame(width: 68, height: 54, alignment: .bottom)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(L10n.t("摸索台灯的故事", "Moss & Otto's Story"))
+                                        .font(.headline.weight(.bold))
+                                        .foregroundStyle(.primary)
+                                    Text(L10n.t("孩子摸索，大人点灯 · 了解名字与理念", "They explore. You hold the light. Read our story"))
+                                        .font(.caption)
+                                        .foregroundStyle(Palette.secondaryText)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                            .padding(.horizontal, 16).padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.toy)
+
+                        Divider().padding(.leading, 58)
+
+                        NavigationLink(value: Route.about) {
+                            DataRow(
+                                title: L10n.t("磨石工坊 · Mosto Works", "Mosto Works Studio"),
+                                detail: L10n.t("独立离线软件工坊 · 版本 \(v)（\(b)）", "Independent offline studio · v\(v) (\(b))"),
+                                symbol: "sparkles",
+                                color: Crayon.caramel
+                            )
+                        }
+                        .buttonStyle(.toy)
+                    }
+                    .printCard(radius: Radius.card)
                 }
-                .buttonStyle(.toy)
-                .printCard(radius: Radius.card)
+
+                // 3. Legal, compliance, authoritative sources & direct contact
+                Section2(title: L10n.t("法规合规与来源", "Legal, Privacy & Sources")) {
+                    VStack(spacing: 0) {
+                        NavigationLink(value: Route.sources) {
+                            DataRow(title: L10n.t("内容来源（43 项权威参考）", "Sources (43 Clinical References)"), detail: L10n.t("WHO · AAP · CDC · NHS · 国家卫健委", "WHO · AAP · CDC · NHS · NHC"), symbol: "books.vertical.fill", color: Crayon.caramel)
+                        }
+                        Divider().padding(.leading, 58)
+                        NavigationLink(value: Route.doc("PRIVACY")) {
+                            DataRow(title: L10n.t("隐私政策", "Privacy Policy"), detail: L10n.t("纯本机离线 · 零追踪零上传", "100% offline · zero tracking"), symbol: "hand.raised.fill", color: Crayon.sky)
+                        }
+                        Divider().padding(.leading, 58)
+                        NavigationLink(value: Route.doc("DISCLAIMER")) {
+                            DataRow(title: L10n.t("免责声明", "Disclaimer"), detail: L10n.t("育儿参考说明 · 不替代医生诊断", "Parenting reference · not medical advice"), symbol: "exclamationmark.shield.fill", color: Crayon.tangerine)
+                        }
+                        Divider().padding(.leading, 58)
+                        NavigationLink(value: Route.doc("TERMS")) {
+                            DataRow(title: L10n.t("使用条款与许可", "Terms of Use"), detail: L10n.t("服务协议与开源许可", "Terms & open-source credits"), symbol: "doc.text.fill", color: Crayon.pebble)
+                        }
+                        if let web = Owner.websiteURL {
+                            Divider().padding(.leading, 58)
+                            Link(destination: web) {
+                                DataRow(title: L10n.t("磨石工坊官网", "Official Website"), detail: Owner.websiteDisplay, symbol: "globe", color: Crayon.aqua)
+                            }
+                        }
+                        if !Owner.email.isEmpty {
+                            Divider().padding(.leading, 58)
+                            Button {
+                                Owner.openSupportEmail(openURL: openURL, journal: j)
+                            } label: {
+                                DataRow(title: L10n.t("联系与反馈邮箱", "Support Email"), detail: Owner.email, symbol: "envelope.fill", color: Crayon.leaf)
+                            }
+                        }
+                    }
+                    .buttonStyle(.toy)
+                    .printCard(radius: Radius.card)
+                }
             }
-            .padding(.horizontal, 16).padding(.bottom, 32)
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 32)
         }
         .calmWhileScrolling()
         .pageBackground(tone: Crayon.lilac)
         .navigationTitle(L10n.t("我的", "Me"))
-        .sheet(isPresented: $editing) { ProfileSheet() }
         .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button(L10n.t("好", "OK")) {} }
     }
 
@@ -72,7 +137,7 @@ struct YouView: View {
 /// night the child is home asleep and Otto's lamp comes on for a moment. Under the scene, the child: name, age, the day
 /// count, the sex (for the WHO curves) and what this stretch of growing is about; then the two, each with their way of
 /// being. Tap Moss and he giggles; 编辑 opens the child's details.
-private struct FamilyCard: View {
+struct FamilyCard: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.lamp) private var night
@@ -136,6 +201,9 @@ private struct FamilyCard: View {
     private var facts: some View {
         let birth = app.birth.map { b in L10n.t("\(b.y)年\(b.md)出生", "Born \(b.ymd)") }
         let lived = app.age.map { L10n.t("第 \($0.lived) 天", "Day \($0.lived)") }
+        let pretermNote: String? = app.correctedAge.map { ca in
+            L10n.t("矫正 \(ca.months) 月 \(ca.days) 天（\(app.gestationalWeeks)周）", "Corrected \(ca.months)m \(ca.days)d (\(app.gestationalWeeks)w)")
+        }
         let sex = app.sex == "boy" ? L10n.t("男孩", "Boy") : app.sex == "girl" ? L10n.t("女孩", "Girl") : nil
         let idx = GrowingChild.stage(app.babyMonth ?? 0)
         let stage = app.age.map { _ in L10n.t("这一段：" + Self.stretchZh[idx], "Now: " + Self.stretchEn[idx]) }
@@ -144,6 +212,7 @@ private struct FamilyCard: View {
                 Button(action: edit) { chip(L10n.t("填写出生日期", "Add birthday"), "calendar.badge.plus", strong: true) }.buttonStyle(.toy)
             }
             if let lived { chip(lived, "sun.max") }
+            if let pretermNote { chip(pretermNote, "sparkles", strong: true) }
             if let sex { chip(sex, "figure.child") } else {
                 Button(action: edit) { chip(L10n.t("填写性别", "Add sex"), "plus", strong: true) }.buttonStyle(.toy)
             }
@@ -394,6 +463,8 @@ private var stamp: String { let d = Day.today; return String(format: "%04d%02d%0
 /// the content's sources), the documents, help. Every row is the same shape: an icon tile, one name, a chevron.
 struct AboutView: View {
     @Environment(AppModel.self) private var app
+    @Environment(JournalStore.self) private var j
+    @Environment(\.openURL) private var openURL
     @State private var replay = false
     @State private var hops = 0
     @State private var lamp = false
@@ -435,9 +506,13 @@ struct AboutView: View {
                     Link(destination: web) { Label { Text(L10n.t("磨石工坊官网", "Mosto Works Website")) } icon: { IconTile(symbol: "globe", color: Crayon.sky) } }
                         .tint(.primary)
                 }
-                if let url = Owner.contactURL {
-                    Link(destination: url) { Label { Text(L10n.t("反馈与联系邮箱", "Support Email")) } icon: { IconTile(symbol: "envelope.fill", color: Crayon.leaf) } }
-                        .tint(.primary)
+                if !Owner.email.isEmpty {
+                    Button {
+                        Owner.openSupportEmail(openURL: openURL, journal: j)
+                    } label: {
+                        Label { Text(L10n.t("反馈与联系邮箱", "Support Email")) } icon: { IconTile(symbol: "envelope.fill", color: Crayon.leaf) }
+                    }
+                    .tint(.primary)
                 }
                 Button { Guide.replayNextLaunch(); replay = true } label: {
                     Label { Text(L10n.t("重新显示使用提示", "Reset Tips")) } icon: { IconTile(symbol: "lightbulb.fill", color: Crayon.sunflower) }
@@ -582,6 +657,8 @@ struct TurnCard<Front: View, Back: View>: View {
 /// A Markdown document from the repository (terms, privacy, disclaimer, changelog), set as a document.
 struct DocView: View {
     let name: String
+    @Environment(JournalStore.self) private var j
+    @Environment(\.openURL) private var openURL
     var body: some View {
         let resourceName = L10n.isEnglish && Bundle.main.url(forResource: "\(name)_EN", withExtension: "md") != nil ? "\(name)_EN" : name
         let raw = (Bundle.main.url(forResource: resourceName, withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? L10n.t("读取不到这份文件。", "Document not found."))
@@ -595,6 +672,13 @@ struct DocView: View {
             }
             .padding(.horizontal, 20).padding(.bottom, 40)
         }
+        .environment(\.openURL, OpenURLAction { url in
+            if url.scheme?.lowercased() == "mailto" {
+                Owner.openMailURL(url, openURL: openURL, journal: j)
+                return .handled
+            }
+            return .systemAction
+        })
         .pageBackground()
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -740,11 +824,39 @@ enum Owner {
     static var termsURL: URL? { websiteURL?.appendingPathComponent("terms.html") }
     static var licensesURL: URL? { websiteURL?.appendingPathComponent("licenses.html") }
     static var websiteDisplay: String { website.isEmpty ? L10n.t("本应用 App Store 页面", "the App Store page") : website }
-    /// How to reach the developer, as the documents say it.
-    static var contact: String { email.isEmpty ? L10n.t("本应用 App Store 页面上的「App 支持」链接", "the App Support link on the App Store page") : L10n.t("电子邮件 ", "email ") + email }
+    /// How to reach the developer, as the documents say it — using a real Markdown `mailto:` link.
+    static var contact: String {
+        email.isEmpty
+            ? L10n.t("本应用 App Store 页面上的「App 支持」链接", "the App Support link on the App Store page")
+            : L10n.t("电子邮件 ", "email ") + "[\(email)](mailto:\(email))"
+    }
     /// 反馈问题 opens mail; with no address yet there is no button (the documents name the App Store page instead).
     static var contactURL: URL? { email.isEmpty ? nil : URL(string: "mailto:" + email) }
     static var developerName: String { developer.isEmpty ? L10n.t("本应用 App Store 页面上显示的开发者", "the developer listed on the App Store page") : developer }
+
+    /// Opens `mailto:` via the system mail client; if no mail client is configured, copies the address and shows a calm Toast.
+    @MainActor
+    static func openSupportEmail(openURL: OpenURLAction, journal: JournalStore) {
+        guard let url = contactURL else { return }
+        openMailURL(url, openURL: openURL, journal: journal)
+    }
+
+    @MainActor
+    static func openMailURL(_ url: URL, openURL: OpenURLAction, journal: JournalStore) {
+        let address = url.absoluteString
+            .replacingOccurrences(of: "mailto:", with: "", options: .caseInsensitive)
+            .components(separatedBy: "?").first ?? email
+        openURL(url) { accepted in
+            if !accepted {
+                UIPasteboard.general.string = address
+                journal.toast = Toast(
+                    type: LogType.note,
+                    text: L10n.t("已复制邮箱：\(address)", "Copied email: \(address)"),
+                    restore: nil
+                )
+            }
+        }
+    }
     /// A document with the developer, contact and website put in.
     static func fill(_ text: String) -> String {
         text

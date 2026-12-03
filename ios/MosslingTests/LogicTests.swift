@@ -508,6 +508,9 @@ final class LogicTests: XCTestCase {
     func testV2ComplianceRegionalAndPretermBasics() throws {
         // Brand & Consent version
         XCTAssertEqual(Owner.email, "support@mostoworks.com")
+        XCTAssertEqual(Owner.contactURL?.absoluteString, "mailto:support@mostoworks.com")
+        XCTAssertTrue(Owner.contact.contains("[support@mostoworks.com](mailto:support@mostoworks.com)"))
+        XCTAssertTrue(Owner.fill("Contact: {{CONTACT}}").contains("mailto:support@mostoworks.com"))
         XCTAssertEqual(Consent.version, "2026-11-27")
         XCTAssertEqual(HandoverWebCodec.defaultOrigin, "https://mostoworks.com/")
 

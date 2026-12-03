@@ -90,6 +90,7 @@ struct AskSheet: View {
     @State private var ago: Int? = 0
     @State private var chosen: String?
     @State private var saved = 0
+    @State private var solidMode: Int = 0
     @FocusState private var typing: Bool
 
     private var at: Date { ago.map { Date().addingTimeInterval(-Double($0) * 60) } ?? when }
@@ -97,20 +98,40 @@ struct AskSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    CareStage(type: type)
-                    LastLine(type: type)
-                    // what is being recorded first (the amount, the temperature, the food), when second — it is
-                    // 现在 almost always; a nappy is saved by its choice, so its time comes before it
-                    if type == LogType.diaper { when_; content } else { content; when_ }
-                    if failed { SaveFailed() }
+            Group {
+                if type == LogType.solid && solidMode == 1 {
+                    FoodAtlasView()
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 22) {
+                            CareStage(type: type)
+                            LastLine(type: type)
+                            // what is being recorded first (the amount, the temperature, the food), when second — it is
+                            // 现在 almost always; a nappy is saved by its choice, so its time comes before it
+                            if type == LogType.diaper { when_; content } else { content; when_ }
+                            if failed { SaveFailed() }
+                        }
+                        .padding(20)
+                    }
+                    .safeAreaBar(edge: .bottom) { saveBar }
                 }
-                .padding(20)
             }
-            .safeAreaBar(edge: .bottom) { saveBar }
             .navigationBarTitleDisplayMode(.inline)   // the name is on the stage
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.t("取消", "Cancel"), systemImage: "xmark") { dismiss() }
+                }
+                if type == LogType.solid {
+                    ToolbarItem(placement: .principal) {
+                        Picker("", selection: $solidMode) {
+                            Text(L10n.t("记一餐", "Log Meal")).tag(0)
+                            Text(L10n.t("百味食盒", "First Foods")).tag(1)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 220)
+                    }
+                }
+            }
             .background { PageBackground(tone: LogType.color(type)) }
         }
         .presentationDetents([.large])
@@ -245,6 +266,37 @@ struct AskSheet: View {
                         TactileEngine.shared.beadClick()
                         text = text.isEmpty ? chips[i] : text + sep + chips[i]
                     }
+                }
+                if type == LogType.solid {
+                    let tasted = FoodAtlasStore.shared.tastedCount
+                    Button {
+                        TactileEngine.shared.beadClick()
+                        withAnimation(.snappy) { solidMode = 1 }
+                    } label: {
+                        HStack(spacing: 10) {
+                            IconTile(symbol: "fork.knife", color: Crayon.leaf, size: 32, round: true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L10n.t("百味食盒 · 60 种常见食材", "First Foods Atlas · 60 Foods"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                Text(
+                                    tasted > 0
+                                        ? L10n.t("已尝 \(tasted) / \(FoodItem.catalog.count) 种 · 点亮初尝与致敏标记", "\(tasted) / \(FoodItem.catalog.count) tasted · allergens & reactions")
+                                        : L10n.t("点亮初尝食材、记录反应与常见致敏标记", "Stamp tasted foods, reactions & allergen tags")
+                                )
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
+                            }
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .printCard(radius: Radius.inner, fill: Crayon.leaf.opacity(dark ? 0.16 : 0.09))
+                    }
+                    .buttonStyle(.toy)
                 }
             }
         }

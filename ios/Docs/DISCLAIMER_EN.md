@@ -4,7 +4,7 @@ Applies to the iOS app Moss & Otto
 
 Developer: {{DEVELOPER}}
 Studio: Mosto Works
-Contact: support@mostoworks.com
+Contact: [support@mostoworks.com](mailto:support@mostoworks.com)
 Official Website: {{WEBSITE}}
 
 Effective date: November 27, 2026

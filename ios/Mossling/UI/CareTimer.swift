@@ -416,15 +416,17 @@ struct TimerScreen: View {
                             ? AnyLayout(VStackLayout(spacing: 8))
                             : AnyLayout(HStackLayout(spacing: 0))
                         statLayout {
-                            // a sleep shows its length once, in the moon; here, when it began instead
-                            if type == LogType.sleep {
-                                Button { picking = true } label: {
-                                    Stat(title: L10n.t("睡着于", "Asleep since"), value: whenLabel(Date(timeIntervalSince1970: t.start / 1000)), strong: true)
-                                }
-                                .buttonStyle(.toy).accessibilityHint(L10n.t("改开始时间", "Change start time"))
-                            } else {
-                                Stat(title: L10n.t("合计", "Total"), value: span(t.total(now)), strong: true, tint: Crayon.ink(c))
+                            // Show when this session began (tappable to adjust) rather than duplicating the primary timer above.
+                            let overallStart = Date(timeIntervalSince1970: (t.start - t.carried - t.carriedPause) / 1000)
+                            Button { picking = true } label: {
+                                Stat(
+                                    title: type == LogType.sleep ? L10n.t("睡着于", "Asleep since") : L10n.t("开始于", "Started"),
+                                    value: whenLabel(overallStart),
+                                    strong: true,
+                                    tint: type == LogType.nurse ? Crayon.ink(c) : nil
+                                )
                             }
+                            .buttonStyle(.toy).accessibilityHint(L10n.t("改开始时间", "Change start time"))
                             if !dynamicTypeSize.isAccessibilitySize {
                                 Divider().frame(height: 30)
                             } else {
@@ -836,9 +838,16 @@ private struct SidePad: View {
         VStack(spacing: 2) {
             Text(side == "l" ? L10n.t("左", "Left") : L10n.t("右", "Right")).font(Typeface.numerals(28, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.75)
             Group {
-                // before it starts the big 左 / 右 already names the side: the line keeps its height, empty
-                if isReady { Text("00:00").hidden() }
-                else { Ticking(text: seconds >= 1 ? clock(seconds) : "—") }   // 余影: each second leaves an afterimage
+                // Avoid repeating the primary hero clock inside the currently active side button;
+                // show a calm status word on the active side, and accumulated time only on the other/paused side.
+                if isReady {
+                    Text("00:00").hidden()
+                } else if state == .running {
+                    Text(L10n.t("计时中", "Active"))
+                        .font(.subheadline.weight(.bold))
+                } else {
+                    Ticking(text: seconds >= 1 ? clock(seconds) : "—")
+                }
             }
             .font(Typeface.numerals(20, relativeTo: .title3, weight: .bold))
             .lineLimit(1).minimumScaleFactor(0.6)
@@ -999,8 +1008,8 @@ private struct NursingBalanceRibbon: View {
 
     var body: some View {
         let frac = CGFloat(rhythm.leftFraction)
-        let leftText = rhythm.leftSeconds >= 1 ? clock(rhythm.leftSeconds) : "00:00"
-        let rightText = rhythm.rightSeconds >= 1 ? clock(rhythm.rightSeconds) : "00:00"
+        let leftPct = Int((rhythm.leftFraction * 100).rounded())
+        let rightPct = 100 - leftPct
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
@@ -1008,13 +1017,13 @@ private struct NursingBalanceRibbon: View {
                     Circle()
                         .fill(color)
                         .frame(width: 7, height: 7)
-                    Text(L10n.t("左 ", "L ") + leftText)
+                    Text(L10n.t("左侧占比 \(leftPct)%", "Left \(leftPct)%"))
                         .font(Typeface.numerals(12, relativeTo: .caption, weight: activeSide == "l" ? .bold : .semibold))
                         .foregroundStyle(activeSide == "l" ? .primary : Palette.secondaryText)
                 }
                 Spacer(minLength: 4)
                 HStack(spacing: 4) {
-                    Text(L10n.t("右 ", "R ") + rightText)
+                    Text(L10n.t("右侧占比 \(rightPct)%", "Right \(rightPct)%"))
                         .font(Typeface.numerals(12, relativeTo: .caption, weight: activeSide == "r" ? .bold : .semibold))
                         .foregroundStyle(activeSide == "r" ? .primary : Palette.secondaryText)
                     Circle()

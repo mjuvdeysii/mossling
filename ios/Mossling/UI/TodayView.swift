@@ -36,25 +36,18 @@ struct TodayView: View {
     @Binding var path: NavigationPath
     @State private var askBirth = false
     @State private var arranging = false
-    @State private var showEarlySolids = false
-    @State private var foods = FoodAtlasStore.shared
     private let shelfTip = ShelfTip()
 
     var body: some View {
         let baby = app.babyMonth ?? 0
-        let stage = TodayAgeStage.of(month: baby)
         let dark = lamp || scheme == .dark
         let careWatch = app.journal ? CareWatchSummary.recent24h(in: j.logs) : nil
 
         ScrollView {
-            VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
+            VStack(alignment: .leading, spacing: LayoutSpec.cardGap + 2) {
                 if app.age == nil {
                     Button { if app.mayKeep() { askBirth = true } } label: { Label(L10n.t("填写出生日期，从宝宝这个月开始", "Add baby's birthday to begin"), systemImage: "calendar.badge.plus").frame(maxWidth: .infinity) }
                         .buttonStyle(.vinyl(Palette.accentFill, prominent: true, large: true))
-                }
-                ExploreGreetingStrip(month: baby, baby: baby, isNight: night || lamp) {
-                    TactileEngine.shared.beadClick()
-                    router?.openKeepsakes(.month(baby))
                 }
                 if let careWatch, app.careModeActive || careWatch.hasFever || careWatch.latestMed != nil {
                     careSanctuaryCard(watch: careWatch, dark: dark)
@@ -65,15 +58,12 @@ struct TodayView: View {
                     story: { router?.openStudio(.story) },
                     arrange: { guard app.mayKeep() else { return }; arranging = true }
                 )
-                if stage == .toddlerKeepsake {
-                    toddlerKeepsakeStrip(dark: dark)
-                }
-                sensoryDiscoveryDock(month: baby, stage: stage, dark: dark)
+                sensoryToyboxDock(dark: dark)
                 if baby >= 36 { StoryGoesOn(primary: app.companion) }
             }
-            .padding(.top, 8)
+            .padding(.top, 10)
             .padding(.horizontal, LayoutSpec.pageH)
-            .padding(.bottom, 24)
+            .padding(.bottom, 28)
         }
         .scrollBounceBehavior(.basedOnSize)
         .calmWhileScrolling()
@@ -221,97 +211,87 @@ struct TodayView: View {
     }
 
     @ViewBuilder
-    private func sensoryDiscoveryDock(month: Int, stage: TodayAgeStage, dark: Bool) -> some View {
-        let cols = type.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
-        let foodsTasted = foods.tastedCount
+    private func sensoryToyboxDock(dark: Bool) -> some View {
         let toyTodayCount = ToyboxUsage.todayCount(on: app.today)
-        let weekCount = app.weekShelf(month).plays.count
-        let showSolidsProminent = month >= 4
-
-        let toyboxLink = NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
-            discoveryTile(
-                symbol: "puzzlepiece.fill",
-                color: Crayon.teal,
-                title: L10n.t("玩具箱互动", "Toybox"),
-                subtitle: toyTodayCount > 0
-                    ? L10n.t("今天玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
-                    : L10n.t("木琴、雨声棒等 5 个小玩具", "5 gentle sensory toys"),
-                dark: dark
-            )
-        }
-        .buttonStyle(.toy)
-
-        let foodAtlasLink = NavigationLink(value: ExploreRoute.foodAtlas) {
-            discoveryTile(
-                symbol: "fork.knife",
-                color: Crayon.leaf,
-                title: L10n.t("百味食盒", "First Foods"),
-                subtitle: foodsTasted > 0
-                    ? L10n.t("已尝 \(foodsTasted) / \(FoodItem.catalog.count) 种", "\(foodsTasted) / \(FoodItem.catalog.count) tasted")
-                    : L10n.t("60 种常见食材初尝与致敏标记", "60 first foods & allergen tags"),
-                dark: dark
-            )
-        }
-        .buttonStyle(.toy)
-
-        let planLink = NavigationLink(value: ExploreRoute.plan) {
-            discoveryTile(
-                symbol: "checklist",
-                color: Crayon.tangerine,
-                title: L10n.t("本周共玩安排", "Weekly Shelf"),
-                subtitle: L10n.t("已选 \(weekCount) 个适合月龄的小游戏", "\(weekCount) age-fitted plays"),
-                dark: dark
-            )
-        }
-        .buttonStyle(.toy)
+        let toyLabels: [(String, Color)] = [
+            (L10n.t("木琴", "Xylophone"), Crayon.sunflower),
+            (L10n.t("金珠", "Beads"), Palette.bead),
+            (L10n.t("雨声棒", "Rainstick"), Crayon.sky),
+            (L10n.t("影墙", "Shadow Wall"), Crayon.lilac),
+            (L10n.t("色板", "Color Tiles"), Crayon.pink),
+        ]
 
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(
-                title: L10n.t("感官与百味", "Sensory & First Foods"),
-                detail: L10n.t("按孩子节奏试试", "At child's pace")
+                title: L10n.t("感官玩具", "Sensory Toys"),
+                detail: toyTodayCount > 0
+                    ? L10n.t("今天玩了 \(toyTodayCount) 次", "\(toyTodayCount) today")
+                    : L10n.t("随时一起玩", "Play anytime")
             )
 
-            if showSolidsProminent {
-                LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-                    if stage == .solidsExplorer {
-                        foodAtlasLink
-                        toyboxLink
-                    } else {
-                        toyboxLink
-                        foodAtlasLink
-                    }
-                }
-            } else {
-                LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-                    toyboxLink
-                    planLink
-                }
+            NavigationLink(value: ExploreRoute.toybox(.xylophone)) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .center, spacing: 12) {
+                        IconTile(symbol: "puzzlepiece.fill", color: Crayon.teal, size: 42, round: true)
 
-                CalmAccordion(isExpanded: $showEarlySolids, spacing: 10) { open in
-                    HStack(spacing: 10) {
-                        IconTile(symbol: "fork.knife", color: Crayon.leaf, size: 28, round: true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.t("百味食盒（满 4 个月后再看）", "First Foods (ready from 4 mo)"))
-                                .font(.footnote.weight(.semibold))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(L10n.t("玩具箱互动", "Sensory Toybox"))
+                                .font(.headline.weight(.bold))
+                                .tracking(LayoutSpec.titleTracking)
                                 .foregroundStyle(.primary)
-                            Text(L10n.t("现在先安心喝奶，想提前了解也可点开", "No rush yet — tap anytime to preview"))
-                                .font(.caption2)
-                                .foregroundStyle(Palette.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(
+                                L10n.t(
+                                    "木琴、金珠、雨声棒、影墙与色板，按孩子节奏轻触共玩",
+                                    "5 calm offline sensory toys to tap and explore together"
+                                )
+                            )
+                            .font(.footnote)
+                            .foregroundStyle(Palette.secondaryText)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         }
+
                         Spacer(minLength: 4)
-                        Image(systemName: "chevron.down")
-                            .font(.caption2.weight(.bold))
+
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(.tertiary)
-                            .rotationEffect(.degrees(open ? 180 : 0))
                     }
-                } content: {
-                    foodAtlasLink
+
+                    FlowRow(spacing: 6, lineSpacing: 6) {
+                        ForEach(Array(toyLabels.enumerated()), id: \.offset) { _, item in
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(item.1)
+                                    .frame(width: 6, height: 6)
+                                Text(item.0)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                Capsule(style: .continuous)
+                                    .fill(item.1.opacity(dark ? 0.18 : 0.12))
+                            )
+                        }
+                    }
                 }
-                .padding(12)
+                .padding(.horizontal, LayoutSpec.cardPad)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(
+                        colors: [Crayon.teal.opacity(dark ? 0.18 : 0.10), Crayon.teal.opacity(dark ? 0.04 : 0.02)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
                 .printCard(radius: Radius.card)
             }
+            .buttonStyle(.toy)
+            .accessibilityLabel(L10n.t("玩具箱互动，5 个感官小玩具", "Sensory Toybox, 5 offline sensory toys"))
         }
     }
 

@@ -35,6 +35,7 @@ struct LampHubView: View {
     @State private var quickNight3AM: Bool
     @State private var ledgerFilter: String? = nil
     @State private var lampCardExpanded = false
+    @State private var showMoreCare = false
     @State private var selectedTimerType: String? = nil
     private let usesExternal3AMOverride: Bool
 
@@ -123,15 +124,7 @@ struct LampHubView: View {
                 if is3AMOled {
                     midnightOneHandSanctuary(day: activeDay)
                 } else {
-                    if app.journal && !j.timers.isEmpty {
-                        ForEach(j.timers, id: \.type) { t in
-                            activeCareSightlineHero(t, day: app.today, oled: false)
-                        }
-                    }
-
                     if app.journal {
-                        ottoLampSection(dark: effectiveDark)
-
                         topDualHeroActions(day: activeDay, isToday: isToday, dark: effectiveDark)
 
                         rhythmCollectionCard(
@@ -151,14 +144,13 @@ struct LampHubView: View {
                             dark: effectiveDark
                         )
                     } else {
-                        ottoLampSection(dark: effectiveDark)
                         enableJournalInvitation(dark: effectiveDark)
                     }
                 }
             }
             .padding(.horizontal, LayoutSpec.pageH)
             .padding(.top, 8)
-            .padding(.bottom, j.timers.isEmpty ? 24 : 36)
+            .padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
         .calmWhileScrolling()
@@ -176,7 +168,15 @@ struct LampHubView: View {
         .navigationTitle(is3AMOled ? L10n.t("夜灯极速", "3AM Lamp") : L10n.t("记录", "Log"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItemGroup(placement: .topBarLeading) {
+                Button {
+                    openBedsideLamp()
+                } label: {
+                    Image(systemName: soundscape.isPlaying ? "lamp.desk.fill" : "lamp.desk")
+                        .foregroundStyle(effectiveDark ? (soundscape.isPlaying ? Palette.amber : Palette.lampTint) : Palette.amberDeep)
+                }
+                .accessibilityLabel(L10n.t("打开 Otto 床头夜灯", "Open Otto Bedside Lamp"))
+
                 if app.journal && isToday {
                     Button {
                         TactileEngine.shared.beadClick()
@@ -290,12 +290,6 @@ struct LampHubView: View {
         .sheet(isPresented: $showingDayPoster) {
             dayPosterSheet(day: activeDay, logs: dayLogs)
                 .lampPresented(sheet: true, forceLamp: is3AMOled || lamp)
-        }
-        .safeAreaBar(edge: .bottom) {
-            if app.journal,
-               let active = (selectedTimerType.flatMap { k in j.timers.first { $0.type == k } } ?? j.timers.first) {
-                oneHandThumbFinishBar(active, oled: is3AMOled)
-            }
         }
         .onChange(of: app.today) { old, t in if selectedDay == old { selectedDay = t } }
         .onChange(of: j.jumpToToday) { _, _ in selectedDay = app.today }
@@ -1525,63 +1519,84 @@ struct LampHubView: View {
                 detail: isToday ? L10n.t("轻触即记", "1-Tap") : L10n.t("点选补记", "Tap to log")
             )
 
-            LazyVGrid(columns: quickCols, spacing: 10) {
-                Button {
-                    TactileEngine.shared.beadClick()
-                    handleTap(LogType.nurse, day: day, isToday: isToday)
-                } label: {
-                    quickBigPad(
-                        symbol: LogType.symbol(LogType.nurse),
-                        title: activeNurse != nil ? L10n.t("喂奶中", "Nursing") : L10n.t("喂奶", "Feed"),
-                        subtitle: activeNurse != nil ? L10n.t("点此换侧/结束", "Switch / Done") : (isToday ? suggestedSideText : L10n.t("补记喂奶记录", "Log past feed")),
-                        color: LogType.color(LogType.nurse),
-                        active: activeNurse != nil,
-                        dark: dark
+            if activeNurse != nil || activeSleep != nil {
+                TimelineView(.periodic(from: .now, by: 1)) { tl in
+                    let nowMs = tl.date.timeIntervalSince1970 * 1000
+                    coreCareGrid(
+                        day: day,
+                        isToday: isToday,
+                        dark: dark,
+                        quickCols: quickCols,
+                        suggestedSideText: suggestedSideText,
+                        activeNurse: activeNurse,
+                        activeSleep: activeSleep,
+                        nowMs: nowMs
                     )
                 }
-                .buttonStyle(.toy)
-
-                Button {
-                    TactileEngine.shared.beadClick()
-                    handleTap(LogType.sleep, day: day, isToday: isToday)
-                } label: {
-                    quickBigPad(
-                        symbol: LogType.symbol(LogType.sleep),
-                        title: activeSleep != nil ? L10n.t("睡觉中", "Sleeping") : L10n.t("睡觉", "Sleep"),
-                        subtitle: activeSleep != nil ? L10n.t("点此记醒来", "Tap when awake") : (isToday ? L10n.t("一键开始计时", "1-tap timer") : L10n.t("补记睡眠时段", "Log past sleep")),
-                        color: LogType.color(LogType.sleep),
-                        active: activeSleep != nil,
-                        dark: dark
-                    )
-                }
-                .buttonStyle(.toy)
-
-                Button {
-                    TactileEngine.shared.beadClick()
-                    handleTap(LogType.diaper, day: day, isToday: isToday)
-                } label: {
-                    quickBigPad(
-                        symbol: LogType.symbol(LogType.diaper),
-                        title: L10n.t("换尿布", "Diaper"),
-                        subtitle: L10n.t("湿 / 便 / 都有", "Wet / Dirty"),
-                        color: LogType.color(LogType.diaper),
-                        active: false,
-                        dark: dark
-                    )
-                }
-                .buttonStyle(.toy)
+            } else {
+                coreCareGrid(
+                    day: day,
+                    isToday: isToday,
+                    dark: dark,
+                    quickCols: quickCols,
+                    suggestedSideText: suggestedSideText,
+                    activeNurse: nil,
+                    activeSleep: nil,
+                    nowMs: 0
+                )
             }
 
-            // Beloved `IMG_8515` & `IMG_8508` Miniature 3D/2D Care Sticker Shelf (replaces stock Apple Menu popover)
-            LazyVGrid(columns: miniCols, spacing: 8) {
-                ForEach(extraTypes, id: \.self) { t in
+            // Secondary care items folded cleanly into a 1-line disclosure bar so the top stays calm and uncluttered,
+            // while keeping every single log type (Bottle, Solids + First Foods, Bath, Temp, Medicine, Measure, Note, First) 1 tap away.
+            CalmAccordion(isExpanded: $showMoreCare, spacing: 10) { open in
+                HStack(spacing: 8) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.accent)
+                    Text(L10n.t("更多记录", "More Care"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.t("瓶喂 · 辅食 · 测量 · 第一次等", "Bottle · Solids · Measure · First"))
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                }
+            } content: {
+                LazyVGrid(columns: miniCols, spacing: 8) {
+                    ForEach(extraTypes, id: \.self) { t in
+                        Button {
+                            TactileEngine.shared.beadClick()
+                            handleTap(t, day: day, isToday: isToday)
+                        } label: {
+                            VStack(spacing: 4) {
+                                IconTile(symbol: LogType.symbol(t), color: LogType.color(t), size: 30, round: true)
+                                Text(LogType.name(t))
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                                    .minimumScaleFactor(0.80)
+                                    .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.toy)
+                    }
+
                     Button {
+                        guard app.mayKeep() else { return }
                         TactileEngine.shared.beadClick()
-                        handleTap(t, day: day, isToday: isToday)
+                        newFirst = First(at: defaultTimeForSelectedDay(), title: "")
                     } label: {
                         VStack(spacing: 4) {
-                            IconTile(symbol: LogType.symbol(t), color: LogType.color(t), size: 30, round: true)
-                            Text(LogType.name(t))
+                            IconTile(symbol: "sparkles", color: Palette.amber, size: 30, round: true)
+                            Text(L10n.t("第一次", "First"))
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.primary)
                                 .lineLimit(type.isAccessibilitySize ? 2 : 1)
@@ -1593,29 +1608,83 @@ struct LampHubView: View {
                     }
                     .buttonStyle(.toy)
                 }
-
-                Button {
-                    guard app.mayKeep() else { return }
-                    TactileEngine.shared.beadClick()
-                    newFirst = First(at: defaultTimeForSelectedDay(), title: "")
-                } label: {
-                    VStack(spacing: 4) {
-                        IconTile(symbol: "sparkles", color: Palette.amber, size: 30, round: true)
-                        Text(L10n.t("第一次", "First"))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(type.isAccessibilitySize ? 2 : 1)
-                            .minimumScaleFactor(0.80)
-                            .fixedSize(horizontal: false, vertical: type.isAccessibilitySize)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.toy)
+                .padding(.top, 2)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .printCard(radius: Radius.card)
+        }
+    }
+
+    private func coreCareGrid(
+        day: Day,
+        isToday: Bool,
+        dark: Bool,
+        quickCols: [GridItem],
+        suggestedSideText: String,
+        activeNurse: RunningTimer?,
+        activeSleep: RunningTimer?,
+        nowMs: Double
+    ) -> some View {
+        let nurseSubtitle: String = {
+            if let n = activeNurse {
+                let sideTag = n.side == "r" ? L10n.t("右", "R") : L10n.t("左", "L")
+                return "\(sideTag) \(clock(n.total(nowMs))) · " + L10n.t("点此结束", "Tap to finish")
+            }
+            return isToday ? suggestedSideText : L10n.t("补记喂奶记录", "Log past feed")
+        }()
+        let sleepSubtitle: String = {
+            if let s = activeSleep {
+                return "\(clock(s.total(nowMs))) · " + L10n.t("点此记醒", "Tap to finish")
+            }
+            return isToday ? L10n.t("一键开始计时", "1-tap timer") : L10n.t("补记睡眠时段", "Log past sleep")
+        }()
+
+        return LazyVGrid(columns: quickCols, spacing: 10) {
+            Button {
+                TactileEngine.shared.beadClick()
+                handleTap(LogType.nurse, day: day, isToday: isToday)
+            } label: {
+                quickBigPad(
+                    symbol: LogType.symbol(LogType.nurse),
+                    title: activeNurse != nil ? L10n.t("喂奶中", "Nursing") : L10n.t("喂奶", "Feed"),
+                    subtitle: nurseSubtitle,
+                    color: LogType.color(LogType.nurse),
+                    active: activeNurse != nil,
+                    dark: dark
+                )
+            }
+            .buttonStyle(.toy)
+
+            Button {
+                TactileEngine.shared.beadClick()
+                handleTap(LogType.sleep, day: day, isToday: isToday)
+            } label: {
+                quickBigPad(
+                    symbol: LogType.symbol(LogType.sleep),
+                    title: activeSleep != nil ? L10n.t("睡觉中", "Sleeping") : L10n.t("睡觉", "Sleep"),
+                    subtitle: sleepSubtitle,
+                    color: LogType.color(LogType.sleep),
+                    active: activeSleep != nil,
+                    dark: dark
+                )
+            }
+            .buttonStyle(.toy)
+
+            Button {
+                TactileEngine.shared.beadClick()
+                handleTap(LogType.diaper, day: day, isToday: isToday)
+            } label: {
+                quickBigPad(
+                    symbol: LogType.symbol(LogType.diaper),
+                    title: L10n.t("换尿布", "Diaper"),
+                    subtitle: L10n.t("湿 / 便 / 都有", "Wet / Dirty"),
+                    color: LogType.color(LogType.diaper),
+                    active: false,
+                    dark: dark
+                )
+            }
+            .buttonStyle(.toy)
         }
     }
 

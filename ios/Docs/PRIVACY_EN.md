@@ -4,7 +4,7 @@ Applies to the iOS app Moss & Otto
 
 Developer: {{DEVELOPER}}
 Studio: Mosto Works
-Contact: email support@mostoworks.com (also the contact for the person responsible for children's personal information protection)
+Contact: email [support@mostoworks.com](mailto:support@mostoworks.com) (also the contact for the person responsible for children's personal information protection)
 Official Website: {{WEBSITE}}
 
 Effective date: November 27, 2026
@@ -56,7 +56,7 @@ This app does not request Location, Contacts, Camera, Apple Health, or Push Noti
 5. Security measures: data is isolated in the system app sandbox and encrypted with iOS Data Protection; Lock Screen Live Activities never display a child's nickname, temperature, or medication; you can enable "App Lock" protected by Face ID, Touch ID, or your device passcode. Exported files remain protected by iOS Data Protection while on your device, but the files themselves are not separately encrypted and are no longer protected by this app once sent or copied off your device—please keep them safe. To protect against device loss, we recommend keeping a Lock Screen passcode enabled.
 6. Consequences of refusal: if you do not agree to these rules, you can still browse all activities and monthly guides, but you cannot enter a child's profile or care logs. You may choose to consent at any later time.
 7. Access, copy, correction, deletion, and withdrawal of consent: tap the top baby profile pill in "Studio" to view or update your child's profile; under "Lamp," tap an entry to edit or delete it; in "Studio › Offline Backup & Export," you can export a full backup (to view, copy, or transfer your data), tap "Clear All Data" to delete all information, or tap "Withdraw Consent" to withdraw consent and delete all information at the same time. All of these actions happen immediately on your device without needing to contact the developer.
-8. Responsible person and complaints: the developer, {{DEVELOPER}}, is responsible for children's personal information protection and can be reached at email support@mostoworks.com. See Section 10 for complaint channels.
+8. Responsible person and complaints: the developer, {{DEVELOPER}}, is responsible for children's personal information protection and can be reached at email [support@mostoworks.com](mailto:support@mostoworks.com). See Section 10 for complaint channels.
 9. If there are material changes to these rules, we will notify you prominently in the app and request guardian consent again.
 10. This app processes the information above in accordance with the Personal Information Protection Law of the People's Republic of China, the Regulations on the Protection of Minors Online, and the Provisions on the Cyber Protection of Children's Personal Information.
 
@@ -86,4 +86,4 @@ If this policy is updated, the new version will be released with an app update, 
 
 ## 10. Contact and Complaints
 
-If you have any questions, comments, or complaints about this policy or children's personal information protection, or need assistance exercising your rights, please contact the developer via email support@mostoworks.com. The developer will respond within 15 working days. Please do not include unnecessary personal information about your child in your message. If you are not satisfied with the response, you may file a complaint with the relevant cyberspace or industry and information technology authorities, or bring a lawsuit before a people's court with jurisdiction.
+If you have any questions, comments, or complaints about this policy or children's personal information protection, or need assistance exercising your rights, please contact the developer via email [support@mostoworks.com](mailto:support@mostoworks.com). The developer will respond within 15 working days. Please do not include unnecessary personal information about your child in your message. If you are not satisfied with the response, you may file a complaint with the relevant cyberspace or industry and information technology authorities, or bring a lawsuit before a people's court with jurisdiction.

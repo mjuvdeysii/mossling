@@ -4,7 +4,7 @@
 
 开发者：{{DEVELOPER}}
 出品厂牌：磨石工坊 · Mosto Works
-联系方式：support@mostoworks.com
+联系方式：[support@mostoworks.com](mailto:support@mostoworks.com)
 官方网站：{{WEBSITE}}
 
 生效日期：2026 年 11 月 27 日

@@ -374,6 +374,7 @@ struct JourneyHubView: View {
     @State private var scope: StationScope = .all
     @State private var quietBeads = false
     @State private var showingStorybook = false
+    @State private var editingProfile = false
     @State private var expandedLandsOverride: Set<Land>? = nil
     @State private var capsules = CapsuleStore.shared
     @State private var photoVersion = FirstPhotoVersion.shared
@@ -431,13 +432,19 @@ struct JourneyHubView: View {
         let _ = photoVersion.tick
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 20) {
+                    FamilyCard { if app.mayKeep() { editingProfile = true } }
+
+                    if app.birth != nil {
+                        unifiedGrowthBookCard
+                    }
+
                     latestMemoryFrontispiece(proxy: proxy)
 
                     VStack(alignment: .leading, spacing: 10) {
                         SectionTitle(
                             title: L10n.t("珍藏与成长档案", "Keepsakes & Growth Archive"),
-                            detail: L10n.t("绘本 · 勋章 · 胶囊 · 曲线", "Archive")
+                            detail: L10n.t("指南 · 勋章 · 胶囊 · 曲线", "Archive")
                         )
                         keepsakeShelf
                     }
@@ -512,6 +519,9 @@ struct JourneyHubView: View {
             }
             .fullScreenCover(isPresented: $showingStorybook) {
                 StorybookView().lampPresented(sheet: false)
+            }
+            .sheet(isPresented: $editingProfile) {
+                ProfileSheet()
             }
             .sheet(isPresented: $showingClinicSnapshot) {
                 ClinicSnapshotSheet().lampPresented()
@@ -1051,32 +1061,98 @@ struct JourneyHubView: View {
 
     // MARK: - Section 2: 2×2 Montessori Keepsake Cabinet (Unified 3D/2D Stickers)
 
+    private var unifiedGrowthBookCard: some View {
+        let shown = Array((max(0, baby - 2)...baby).reversed())
+        let pages = BookPage.all(app, j)
+        let plays = pages.reduce(0) { $0 + $1.plays.reduce(0) { $0 + $1.times } }
+
+        return VStack(alignment: .leading, spacing: 10) {
+            NavigationLink(value: KeepsakesRoute.book) {
+                HStack(spacing: 14) {
+                    ZStack {
+                        ForEach(Array(shown.enumerated().reversed()), id: \.element) { i, m in
+                            let cm = min(m, 36)
+                            LivingMonthCoverStage(
+                                month: cm,
+                                dark: dark,
+                                posterPhase: LivingMonthCoverCatalog.script(for: cm).posterPhase,
+                                interactive: false,
+                                compact: true
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .frame(width: 46).padding(2.5)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
+                            .shadow(color: Color(hex: 0x6B4A2B).opacity(0.18), radius: 3, y: 2)
+                            .rotationEffect(.degrees(Double(i) * 7 - 4))
+                            .offset(x: Double(i) * 7, y: Double(i) * -2)
+                        }
+                    }
+                    .frame(width: 70, height: 50)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.t("成长册与绘本", "Growth Book & Storybook"))
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        Text(
+                            pages.isEmpty
+                                ? L10n.t("每个月一页，支持年鉴 PDF 导出", "One page per month · PDF yearbook export")
+                                : L10n.t("\(pages.count) 页 · 玩过 \(plays) 次 · 支持年鉴 PDF", "\(pages.count) pages · \(plays) plays · PDF yearbook")
+                        )
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .buttonStyle(.toy)
+
+            HStack(spacing: 8) {
+                Button {
+                    TactileEngine.shared.pageTurn()
+                    if let router {
+                        router.openStorybook()
+                    } else {
+                        showingStorybook = true
+                    }
+                } label: {
+                    Label(L10n.t("全屏翻看成长绘本", "Flip Fullscreen Storybook"), systemImage: "book.pages.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Crayon.ink(Crayon.caramel))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(Crayon.caramel.opacity(dark ? 0.22 : 0.14)))
+                }
+                .buttonStyle(.toy)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .background(LinearGradient(colors: [Crayon.caramel.opacity(dark ? 0.18 : 0.14), Crayon.sunflower.opacity(dark ? 0.08 : 0.06)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .printCard(radius: Radius.card)
+    }
+
     private var keepsakeShelf: some View {
         let cols = type.isAccessibilitySize
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: LayoutSpec.gridGap), GridItem(.flexible(), spacing: LayoutSpec.gridGap)]
-        let bookMonths = app.birth != nil ? max(1, min((app.actualAge?.bookMonth ?? app.age?.bookMonth) ?? 0, 36) + 1) : 0
         let capsuleTotal = capsules.items.count
         let capsuleReady = capsules.readyCount(on: app.today)
         let latestWeight = JourneyKeepsakeMetrics.latestWeightText(from: j.measures)
 
         return LazyVGrid(columns: cols, spacing: LayoutSpec.gridGap) {
-            Button {
-                TactileEngine.shared.pageTurn()
-                if let router {
-                    router.openStorybook()
-                } else {
-                    showingStorybook = true
-                }
-            } label: {
+            NavigationLink(value: KeepsakesRoute.month(baby)) {
                 shelfTile(
-                    title: L10n.t("成长绘本", "Storybook"),
+                    title: L10n.t("本月发育指南", "Month Guide"),
                     detail: app.birth != nil
-                        ? L10n.t("已收录 \(bookMonths) 个月", "\(bookMonths) mo collected")
-                        : L10n.t("填生日开启", "Add birthday"),
+                        ? L10n.t("第 \(baby) 月龄 · 观察与儿保", "Month \(baby) · cues & care")
+                        : L10n.t("按月龄看发育要点", "Age-by-age guide"),
                     tint: Crayon.caramel
                 ) {
-                    FannedPicturePlates(primaryMonth: baby, width: 44, height: 34)
+                    IconTile(symbol: "book.closed.fill", color: Crayon.caramel, size: 34, round: true)
                 }
             }
             .buttonStyle(.toy)

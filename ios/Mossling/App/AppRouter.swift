@@ -36,6 +36,7 @@ enum KeepsakesRoute: Hashable, Sendable {
     case firsts
     case growth
     case capsules
+    case book
 }
 
 /// Routes pushed strictly inside Tab 3 (`工坊 / Studio`).

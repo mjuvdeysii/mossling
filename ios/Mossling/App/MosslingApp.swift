@@ -333,30 +333,9 @@ struct RootView: View {
             .preferredColorScheme(effective3AMDark ? .dark : (app.theme == .light ? .light : ((app.theme == .system && app.nightLight && night) ? .dark : app.theme.scheme)))
     }
 
-    /// Above the tab bar, a feed or sleep being timed, on non-Lamp tabs; LampHubView renders its own integrated one-handed bottom dock.
+    /// Tab bar without floating or fixed timer overlays — live care status is shown inline on the Log tab's core cards.
     @ViewBuilder private var tabs: some View {
-        let timerAccessoryActive = app.consented && app.journal && !journal.timers.isEmpty && router.selectedTab != AppTab.lamp.rawValue
-        if #available(iOS 26.1, *) {
-            tabView.tabViewBottomAccessory(isEnabled: timerAccessoryActive) {
-                if let t = journal.timers.first { TimerAccessory(timer: t, also: journal.timers.dropFirst().first) }
-            }
-        } else {
-            tabView.safeAreaInset(edge: .bottom, spacing: 0) {
-                if timerAccessoryActive, let t = journal.timers.first {
-                    TimerAccessory(timer: t, also: journal.timers.dropFirst().first)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(.regularMaterial)
-                                .overlay(Capsule(style: .continuous).strokeBorder(Palette.outline.opacity(0.35), lineWidth: 0.75))
-                                .shadow(color: Color.black.opacity(0.12), radius: 10, y: 4)
-                        )
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 6)
-                }
-            }
-        }
+        tabView
     }
 
     /// Original 3D soft-vinyl / 2D watercolor dual-state mark for the 4-Tab Bar (`摸索 · 台灯 · 留念 · 工坊`),
@@ -992,6 +971,8 @@ private struct KeepsakesRouteDestinationView: View {
             GrowthView()
         case .capsules:
             TimeCapsuleListView()
+        case .book:
+            GrowthBookView()
         }
     }
 }
