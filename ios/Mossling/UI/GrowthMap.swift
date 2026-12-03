@@ -538,12 +538,17 @@ struct GrowthMap: View {
             .animation(.snappy, value: m)
             // the month's own picture beside what it is about: the month at a glance, without opening it
             HStack(alignment: .top, spacing: 12) {
-                if let f = ArtIndex.shared.cover(m) {
-                    ArtView(name: f, label: m == 0 ? "出生" : "满 \(m) 个月", radius: 10)
-                        .frame(width: 92)
-                        .id(f)
-                        .transition(.opacity)
-                }
+                LivingMonthCoverStage(
+                    month: m,
+                    dark: false,
+                    posterPhase: LivingMonthCoverCatalog.script(for: m).posterPhase,
+                    interactive: false,
+                    compact: true
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .frame(width: 92)
+                .id(m)
+                .transition(.opacity)
                 Text(mo.title).font(.headline).lineLimit(4).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

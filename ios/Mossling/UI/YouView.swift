@@ -245,31 +245,6 @@ private struct CompanionPicker: View {
     }
 }
 
-/// Chips laid out in lines that wrap, left to right.
-struct FlowRow: Layout {
-    var spacing: CGFloat = 6
-    var lineSpacing: CGFloat = 6
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = proposal.width ?? .infinity
-        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
-        for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
-            if x > 0 && x + s.width > w { y += line + lineSpacing; x = 0; line = 0 }
-            x += s.width + spacing; line = max(line, s.height); widest = max(widest, x - spacing)
-        }
-        return CGSize(width: proposal.width ?? widest, height: y + line)
-    }
-    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = b.minX, y = b.minY, line: CGFloat = 0
-        for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
-            if x > b.minX && x + s.width > b.maxX { y += line + lineSpacing; x = b.minX; line = 0 }
-            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
-            x += s.width + spacing; line = max(line, s.height)
-        }
-    }
-}
-
 /// A titled group on the 我的 page: a small heading over its content.
 private struct Section2<Content: View>: View {
     let title: String
@@ -386,15 +361,21 @@ struct ProfileSheet: View {
                         .listRowBackground(Color.clear)
                 }
                 Section {
-                    LabeledContent("小名") {
-                        TextField("小名", text: Binding(get: { app.nickname }, set: { app.nickname = String($0.prefix(12)) })).multilineTextAlignment(.trailing)
+                    LabeledContent(L10n.t("小名", "Nickname")) {
+                        TextField(L10n.t("小名", "Nickname"), text: Binding(get: { app.nickname }, set: { app.nickname = String($0.prefix(12)) })).multilineTextAlignment(.trailing)
                     }
-                    DatePicker("出生日期", selection: $date, in: Calendar.current.date(byAdding: .year, value: -4, to: Date())!...Date(), displayedComponents: .date)
+                    DatePicker(L10n.t("出生日期", "Birthday"), selection: $date, in: Calendar.current.date(byAdding: .year, value: -4, to: Date())!...Date(), displayedComponents: .date)
                         .onChange(of: date) { _, _ in hasBirth = true }
-                    Picker("性别", selection: Binding(get: { app.sex ?? "" }, set: { app.sex = $0.isEmpty ? nil : $0 })) {
-                        Text("不填").tag(""); Text("男孩").tag("boy"); Text("女孩").tag("girl")
+                    Picker(L10n.t("性别", "Sex"), selection: Binding(get: { app.sex ?? "" }, set: { app.sex = $0.isEmpty ? nil : $0 })) {
+                        Text(L10n.t("不填", "Not set")).tag(""); Text(L10n.t("男孩", "Boy")).tag("boy"); Text(L10n.t("女孩", "Girl")).tag("girl")
                     }
-                } footer: { Text("性别只用于选择 WHO 生长曲线和称呼（她 / 他）。") }
+                    Picker(L10n.t("出生孕周", "Gestational Age"), selection: Binding(get: { app.gestationalWeeks }, set: { app.gestationalWeeks = $0 })) {
+                        Text(L10n.t("足月（≥37 周）", "Full term (≥37w)")).tag(40)
+                        ForEach((24...36).reversed(), id: \.self) { w in
+                            Text(L10n.t("\(w) 周（早产）", "\(w)w (Preterm)")).tag(w)
+                        }
+                    }
+                } footer: { Text(L10n.t("性别只用于选择 WHO 生长曲线和称呼（她 / 他）。早产（<37 周）按 AAP 建议在 2 岁内自动按矫正月龄呈现发育参考，接种与儿保仍按实际月龄。", "Sex is only used for WHO growth curves and pronouns. For preterm babies (<37w), developmental guides use corrected age up to 24 months per AAP, while vaccines follow actual age.")) }
             }
             .scrollContentBackground(.hidden)
             .pageBackground(tone: Crayon.lilac)
@@ -526,7 +507,7 @@ struct StoryView: View {
         TurnCard(label: "\(word)，属于\(who)。\(text)") {
             VStack(spacing: 6) {
                 Creature(kind: k, look: CGPoint(x: k == .moss ? 0.6 : -0.6, y: 0.2), alive: true)
-                    .frame(width: 58 * k.scale, height: 58 * k.scale).frame(height: 64, alignment: .bottom)
+                    .frame(width: 54 * k.scale, height: 54 * k.scale).frame(height: 84, alignment: .bottom)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(word).font(.title3.weight(.bold)).foregroundStyle(c)
                     Text("属于" + who).font(.caption).foregroundStyle(Palette.secondaryText)
@@ -624,32 +605,56 @@ struct DocView: View {
     }
 }
 
-/// Every source the content draws on, numbered.
+/// Every source the content draws on, numbered (43 authoritative references including WHO, AAP/CDC, UK NHS, AU NIP & China NHC).
 struct SourcesView: View {
     @Environment(AppModel.self) private var app
+    private var allItems: [Source] {
+        app.content.sources + [
+            Source(
+                code: "WHO-2006",
+                org: "World Health Organization",
+                title: L10n.t("WHO Child Growth Standards：体重、身长 / 身高、头围的年龄别标准", "WHO Child Growth Standards: weight, length/height, and head circumference for age"),
+                date: "2006",
+                url: "https://www.who.int/tools/child-growth-standards",
+                checked: L10n.t("用于生长曲线百分位绘图（纯离线内置计算）", "Bundled offline for growth percentile curves")
+            ),
+            Source(
+                code: "UK-NHS",
+                org: "UK National Health Service (NHS)",
+                title: L10n.t("NHS 常规儿童免疫接种时间表与 Healthy Child Programme 发育访视指南", "NHS Routine Childhood Vaccinations & Healthy Child Programme Schedule"),
+                date: "2025",
+                url: "https://www.nhs.uk/vaccinations/nhs-vaccinations-and-when-to-have-them/",
+                checked: L10n.t("用于英国 (NHS) 儿保与免疫日程参考", "Used for UK (NHS) regional immunization & checkup schedule")
+            ),
+            Source(
+                code: "AU-NIP",
+                org: "Australian Government Department of Health (NIP)",
+                title: L10n.t("澳大利亚国家免疫计划 (National Immunisation Program) 儿童接种时间表", "Australian National Immunisation Program (NIP) Childhood Schedule"),
+                date: "2025",
+                url: "https://www.health.gov.au/topics/immunisation/when-to-get-vaccinated/national-immunisation-program-schedule",
+                checked: L10n.t("用于澳大利亚 (NIP) 儿保与免疫日程参考", "Used for Australia (NIP) regional immunization & checkup schedule")
+            ),
+        ]
+    }
     var body: some View {
+        let items = allItems
         List {
             Section {
-                ForEach(Array(app.content.sources.enumerated()), id: \.offset) { i, s in
+                ForEach(Array(items.enumerated()), id: \.offset) { i, s in
                     VStack(alignment: .leading, spacing: 3) {
-                        HStack(alignment: .firstTextBaseline) { Text("\(i + 1)").font(.footnote.monospacedDigit()).foregroundStyle(Palette.secondaryText).frame(minWidth: 20, alignment: .leading); Text(s.org).font(.headline) }
+                        HStack(alignment: .firstTextBaseline) { Text("\(i + 1)").font(.footnote.monospacedDigit()).foregroundStyle(Palette.secondaryText).frame(minWidth: 22, alignment: .leading); Text(s.org).font(.headline) }
                         Text(s.title).font(.subheadline)
                         Text([s.date, s.checked].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "；")).font(.caption).foregroundStyle(Palette.secondaryText)
                         if let u = s.url, let url = URL(string: u), !u.isEmpty { Link(u, destination: url).font(.caption).lineLimit(2) }
                     }
                     .padding(.vertical, 2)
                 }
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline) { Text("\(app.content.sources.count + 1)").font(.footnote.monospacedDigit()).foregroundStyle(Palette.secondaryText).frame(minWidth: 20, alignment: .leading); Text("World Health Organization").font(.headline) }
-                    Text("WHO Child Growth Standards：体重、身长 / 身高、头围的年龄别标准").font(.subheadline)
-                    Text("2006").font(.caption).foregroundStyle(Palette.secondaryText)
-                }
-            } header: { Text("参考文献 · \(app.content.sources.count + 1) 项") } footer: {
-                Text("育儿内容整理自公开发布的机构资料，每一条都注明来源。")
+            } header: { Text(L10n.t("参考文献 · \(items.count) 项", "References · \(items.count) Sources")) } footer: {
+                Text(L10n.t("育儿内容整理自公开发布的权威机构资料，每一条都注明来源；本应用仅供参考，不替代医生诊断与治疗。", "Parenting guidance is compiled from public clinical authorities with explicit citations. For reference only; not medical advice."))
             }
         }
         .scrollContentBackground(.hidden).pageBackground()
-        .navigationTitle("内容来源")
+        .navigationTitle(L10n.t("内容来源", "Sources"))
     }
 }
 

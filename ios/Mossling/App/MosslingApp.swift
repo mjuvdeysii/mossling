@@ -3,7 +3,7 @@ import LocalAuthentication
 import TipKit
 
 enum Route: Hashable {
-    case story, data, play(String, Int), month(Int), observe(Int), areas(Int), care(Int), notes(Int), rhythm(Int), plan, topic(String), search, about, sources, licenses, doc(String), book
+    case story, data, play(String, Int), month(Int), observe(Int), areas(Int), care(Int), notes(Int), rhythm(Int), plan, topic(String), search, about, sources, licenses, doc(String), book, foodAtlas, toybox, timeCapsules
 }
 
 @main
@@ -232,6 +232,9 @@ private struct RouteView: View {
         case .licenses: LicensesView()
         case let .doc(n): DocView(name: n)
         case .book: GrowthBookView()
+        case .foodAtlas: FoodAtlasView()
+        case .toybox: ToyboxView()
+        case .timeCapsules: TimeCapsuleListView()
         }
     }
 }

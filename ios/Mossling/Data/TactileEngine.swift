@@ -31,6 +31,7 @@ final class TactileEngine {
     private var player: AVAudioPlayerNode?
     private var idleTeardownTask: Task<Void, Never>?
     private var backgroundObserver: NSObjectProtocol?
+    private var configChangeObserver: NSObjectProtocol?
     private var buffers: [Cue: AVAudioPCMBuffer] = [:]
     private let sampleRate: Double = 44_100
     private var isTestHost: Bool {
@@ -47,6 +48,22 @@ final class TactileEngine {
                 self?.teardownAudio()
             }
         }
+        configChangeObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: nil,
+            queue: nil
+        ) { [weak self] note in
+            let senderID = note.object.map { ObjectIdentifier($0 as AnyObject) }
+            Task { @MainActor [weak self] in
+                guard let self, let eng = self.audioEngine, senderID == ObjectIdentifier(eng) else { return }
+                self.teardownAudio()
+            }
+        }
+    }
+
+    /// Stops any active ambient tactile audio engine before another engine takes exclusive or recording session ownership.
+    func stopAudioForSessionHandoff() {
+        teardownAudio()
     }
 
     /// Plays the tactile haptic + (when appropriate) wooden micro-acoustic for `cue`.
@@ -61,7 +78,11 @@ final class TactileEngine {
         }
         guard soundEnabled,
               !quietNight,
-              !SoundscapeEngine.shared.ownsPlaybackSession else { return }
+              !SoundscapeEngine.shared.ownsPlaybackSession,
+              !(SpeechReader.activeReader?.isSpeaking ?? false),
+              !ToyboxAudioEngine.shared.ownsPlaybackSession,
+              !FirstVoiceController.shared.isRecording,
+              FirstVoiceController.shared.playingID == nil else { return }
         fireSound(cue)
     }
 
@@ -256,7 +277,11 @@ final class TactileEngine {
     private func ensureAudio() -> AVAudioPlayerNode? {
         guard !isTestHost,
               UIApplication.shared.applicationState == .active,
-              !SoundscapeEngine.shared.ownsPlaybackSession else { return nil }
+              !FirstVoiceController.shared.isRecording,
+              FirstVoiceController.shared.playingID == nil,
+              !SoundscapeEngine.shared.ownsPlaybackSession,
+              !(SpeechReader.activeReader?.isSpeaking ?? false),
+              !ToyboxAudioEngine.shared.ownsPlaybackSession else { return nil }
         if let p = player, let e = audioEngine {
             if !e.isRunning {
                 do { try e.start() } catch { teardownAudio(); return nil }

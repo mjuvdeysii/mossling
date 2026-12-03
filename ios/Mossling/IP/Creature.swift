@@ -180,20 +180,19 @@ struct Creature: View {
     /// Which of the rendered states (tools/ip3d.py sprites) shows this moment: the face first, then the look, quantised
     /// to five directions — a designer toy does not slide its pupils, it turns them.
     static func state(_ kind: Kind, face: Mood, look: CGPoint, lid: Double, hopping: Bool, yawning: Bool) -> String {
+        // Strict AppIcon / Widget pair.png canon: calm round eyes only — no mouths, no squinting glee, no open yawn
         if face == .sleep { return "sleep" }
-        if face == .happy { return kind == .moss && hopping ? "hop" : "glee" }
         if lid >= 0.8 { return "blink" }
-        if kind == .otto && yawning { return "yawn" }
+        if kind == .otto && yawning { return "blink" }
         if face == .wow { return "wide" }
-        if kind == .moss && hopping { return "hop" }
         if abs(look.x) >= 0.45 && abs(look.x) >= abs(look.y) { return look.x < 0 ? "left" : "right" }
         if look.y <= -0.45 { return "up" }
         if look.y >= 0.45 { return "down" }
         return "idle"
     }
     static let states: [Kind: [String]] = [
-        .moss: ["idle", "left", "right", "up", "down", "blink", "wide", "glee", "sleep", "hop"],
-        .otto: ["idle", "left", "right", "up", "down", "blink", "wide", "glee", "sleep", "yawn"],
+        .moss: ["idle", "left", "right", "up", "down", "blink", "wide", "sleep"],
+        .otto: ["idle", "left", "right", "up", "down", "blink", "wide", "sleep"],
     ]
     /// Where Otto's bead sits in each state (fraction of the square, from sprites.json), for the lamp's light.
     static let bead: [String: CGPoint] = Sprites.bead

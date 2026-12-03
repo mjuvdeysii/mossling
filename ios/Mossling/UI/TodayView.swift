@@ -39,6 +39,40 @@ struct TodayView: View {
                 // before the birth date is known too: the same 今天一起玩, from the first month's plays (the week is
                 // chosen anew for the child's month once the date is given)
                 TodayPlayCard(month: baby, story: { path.append(Route.story) }) { arranging = true }
+
+                // Quiet Build 417 secondary entries for 2.0 discovery tools (pure white PrintCard, zero gradients)
+                NavigationLink(value: Route.toybox) {
+                    HStack(spacing: 12) {
+                        IconTile(symbol: "puzzlepiece.fill", color: Crayon.teal, size: 34)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(L10n.t("感官玩具盒", "Sensory Toybox")).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                            Text(L10n.t("纯离线互动声音与视觉小玩具", "Offline tactile sound & visual toys")).font(.caption).foregroundStyle(Palette.secondaryText)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                    }
+                    .padding(12)
+                    .printCard(radius: Radius.card)
+                }
+                .buttonStyle(.toy)
+
+                if baby >= 6 {
+                    NavigationLink(value: Route.foodAtlas) {
+                        HStack(spacing: 12) {
+                            IconTile(symbol: "fork.knife", color: Crayon.tangerine, size: 34)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(L10n.t("百味食盒", "First Foods Atlas")).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                Text(L10n.t("点亮宝宝尝过的每一种食材与月龄切法", "Track tasted foods and age-safe prep")).font(.caption).foregroundStyle(Palette.secondaryText)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                        }
+                        .padding(12)
+                        .printCard(radius: Radius.card)
+                    }
+                    .buttonStyle(.toy)
+                }
+
                 if baby >= 36 { StoryGoesOn(primary: app.companion) }
             }
             .padding(.horizontal, 16)
@@ -73,18 +107,29 @@ private struct DueCard: View {
     @Environment(AppModel.self) private var app
     let month: Int
     var body: some View {
-        let mo = app.content.month(month)
-        let total = mo.vaccines.count + mo.checkups.count
-        let done = app.count(month, TickKind.vaccine) + app.count(month, TickKind.checkup)
-        let earlier = app.duePending(before: month).count
+        let careMonth = app.actualAge?.bookMonth ?? month
+        let region = app.healthRegion
+        let mo = app.content.month(careMonth)
+        let regionalEntries = HealthRegion.schedule(for: region, month: careMonth)
+        let total = region == .cn ? (mo.vaccines.count + mo.checkups.count) : regionalEntries.count
+        let done: Int = {
+            if region == .cn {
+                return app.count(careMonth, TickKind.vaccine) + app.count(careMonth, TickKind.checkup)
+            }
+            return regionalEntries.filter { entry in
+                app.ticked(careMonth, entry.kind == "vaccine" ? TickKind.vaccine : TickKind.checkup, entry.id)
+            }.count
+        }()
+        let earlier = region == .cn ? app.duePending(before: careMonth).count : 0
         if total > done || earlier > 0 {
-            NavigationLink(value: Route.care(month)) {
+            NavigationLink(value: Route.care(careMonth)) {
                 HStack(spacing: 12) {
                     IconTile(symbol: "syringe.fill", color: Crayon.pink, size: 34)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("这个月的接种与儿保").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                        Text("中国大陆程序").font(.caption2).foregroundStyle(Palette.secondaryText)
-                        Text("本月 \(done) / \(total)" + (earlier > 0 ? " · 另有 \(earlier) 项之前没勾" : "")).font(.caption).foregroundStyle(Palette.secondaryText).monospacedDigit()
+                        Text(L10n.t("这个月的接种与儿保", "Care & Vaccines This Month")).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        Text(region.shortLabel).font(.caption2).foregroundStyle(Palette.secondaryText)
+                        Text(L10n.t("本月 \(done) / \(total)", "\(done) / \(total) this month") + (earlier > 0 ? L10n.t(" · 另有 \(earlier) 项之前没勾", " · \(earlier) earlier") : ""))
+                            .font(.caption).foregroundStyle(Palette.secondaryText).monospacedDigit()
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)

@@ -314,16 +314,6 @@ struct GhibliActorRenderer: View {
             ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: max(1.8, ry * 0.34), lineCap: .round))
             return
         }
-        if mood == .happy && lid < 0.05 && rx < 9 {
-            var p = Path()
-            p.move(to: CGPoint(x: cx - rx * 0.9, y: cy))
-            p.addQuadCurve(
-                to: CGPoint(x: cx + rx * 0.9, y: cy),
-                control: CGPoint(x: cx, y: cy - ry * 0.9)
-            )
-            ctx.stroke(p, with: .color(ink), style: StrokeStyle(lineWidth: max(1.8, ry * 0.34), lineCap: .round))
-            return
-        }
         if lid >= 0.95 {
             var p = Path()
             p.move(to: CGPoint(x: cx - rx * 0.85, y: cy))

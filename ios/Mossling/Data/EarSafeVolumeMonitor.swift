@@ -35,6 +35,13 @@ enum SoundGuardContext: Sendable {
 @MainActor
 final class EarSafeVolumeMonitor {
     static let toyboxSeenKey = "mossling.earSafe.toyboxGuideSeen"
+    private static let activeMonitors = NSHashTable<EarSafeVolumeMonitor>.weakObjects()
+
+    static func refreshActiveMonitors() {
+        for monitor in activeMonitors.allObjects {
+            monitor.refreshIfMonitoring()
+        }
+    }
 
     var volume: Float
     var dismissedThisSession: Bool = false
@@ -125,9 +132,17 @@ final class EarSafeVolumeMonitor {
     /// Starts passive KVO on `AVAudioSession.sharedInstance().outputVolume` without disrupting active audio categories.
     func start() {
         guard !previewMode, !Self.isTestHost else { return }
-        guard observation == nil else { return }
+        Self.activeMonitors.add(self)
+        if observation != nil {
+            refreshSessionAndLevel(reactivateIfIdle: true)
+            return
+        }
         let session = AVAudioSession.sharedInstance()
         let activePlaybackOrRecord = SoundscapeEngine.shared.ownsPlaybackSession
+            || ToyboxAudioEngine.shared.ownsPlaybackSession
+            || FirstVoiceController.shared.isRecording
+            || FirstVoiceController.shared.playingID != nil
+            || SpeechReader.activeReader?.isSpeaking == true
         if !activePlaybackOrRecord {
             try? session.setCategory(.ambient, options: .mixWithOthers)
             try? session.setActive(true, options: [])
@@ -178,10 +193,19 @@ final class EarSafeVolumeMonitor {
         }
     }
 
+    func refreshIfMonitoring() {
+        guard observation != nil else { return }
+        refreshSessionAndLevel(reactivateIfIdle: true)
+    }
+
     private func refreshSessionAndLevel(reactivateIfIdle: Bool) {
         let session = AVAudioSession.sharedInstance()
         if reactivateIfIdle && UIApplication.shared.applicationState == .active {
             let busy = SoundscapeEngine.shared.ownsPlaybackSession
+                || ToyboxAudioEngine.shared.ownsPlaybackSession
+                || FirstVoiceController.shared.isRecording
+                || FirstVoiceController.shared.playingID != nil
+                || SpeechReader.activeReader?.isSpeaking == true
             if !busy {
                 try? session.setCategory(.ambient, options: .mixWithOthers)
                 try? session.setActive(true, options: [])
@@ -208,6 +232,7 @@ final class EarSafeVolumeMonitor {
     }
 
     func stop() {
+        Self.activeMonitors.remove(self)
         observation?.invalidate()
         observation = nil
         if let foregroundObserver {
@@ -220,7 +245,12 @@ final class EarSafeVolumeMonitor {
         }
         if activatedAmbientSession {
             activatedAmbientSession = false
-            let busy = SoundscapeEngine.shared.ownsPlaybackSession
+            let busy = !Self.activeMonitors.allObjects.isEmpty
+                || SoundscapeEngine.shared.ownsPlaybackSession
+                || ToyboxAudioEngine.shared.ownsPlaybackSession
+                || FirstVoiceController.shared.isRecording
+                || FirstVoiceController.shared.playingID != nil
+                || SpeechReader.activeReader?.isSpeaking == true
             if !busy {
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             }

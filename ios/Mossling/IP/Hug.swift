@@ -18,10 +18,9 @@ struct HuggedAvatar: View {
         // the companion's box: its body overlaps the frame's right edge
         let box = CGRect(x: size * 0.6, y: size - c * 0.86, width: c, height: c)
         ZStack(alignment: .topLeading) {
-            Figure(name: "child_\(GrowingChild.stage(app.babyMonth ?? 0)).webp")
+            Creature(kind: .moss, mood: .open, look: CGPoint(x: 0.35, y: 0.1), poke: false)
                 .modifier(Lively(giggle: hugs))
-                .scaleEffect(1.3, anchor: .bottom)   // the figures carry a margin; fill the frame with the child
-                .offset(y: size * 0.06)
+                .frame(width: size * 0.86, height: size * 0.86)
                 .frame(width: size, height: size)
                 .background(Crayon.sunflower.opacity(lamp ? 0.32 : 0.2), in: Circle())
                 .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 3))
@@ -29,7 +28,7 @@ struct HuggedAvatar: View {
                 .scaleEffect(hugging ? 0.95 : 1, anchor: .trailing)
                 .rotationEffect(.degrees(hugging ? 5 : 0), anchor: .bottomTrailing)   // the frame leans into the cuddle
 
-            Creature(kind: kind, mood: hugging ? .happy : .open, look: CGPoint(x: -0.9, y: 0.35), lid: hugging ? 1 : nil,
+            Creature(kind: kind, mood: .open, look: CGPoint(x: -0.9, y: 0.35), lid: hugging ? 1 : nil,
                      lean: hugging ? -16 : -6, poke: false, arms: .rest)
                 .frame(width: c, height: c)
                 .offset(x: box.minX, y: box.minY)

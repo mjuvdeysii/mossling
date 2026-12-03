@@ -7,12 +7,14 @@ import SwiftUI
 struct GrowthBookView: View {
     @Environment(AppModel.self) private var app
     @Environment(JournalStore.self) private var j
+    @State private var yearbookShare: YearbookShareURL?
+    @State private var exportingPDF = false
     var body: some View {
         let pages = BookPage.all(app, j)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 if pages.isEmpty {
-                    ContentUnavailableView("填写出生日期后，成长册从出生那个月开始", systemImage: "book.closed")
+                    ContentUnavailableView(L10n.t("填写出生日期后，成长册从出生那个月开始", "Add baby's birthday to start the growth book"), systemImage: "book.closed")
                         .padding(.top, 60)
                 } else {
                     BookTotals(pages: pages)
@@ -32,8 +34,46 @@ struct GrowthBookView: View {
         }
         .calmWhileScrolling()
         .pageBackground(tone: Crayon.caramel)
-        .navigationTitle("成长册")
+        .navigationTitle(L10n.t("成长册", "Growth Book"))
         .navigationSubtitle(subtitle)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                NavigationLink(value: Route.timeCapsules) {
+                    Image(systemName: "envelope.fill")
+                }
+                .accessibilityLabel(L10n.t("时光胶囊", "Time Capsules"))
+
+                if !pages.isEmpty {
+                    Button {
+                        exportYearbook()
+                    } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .disabled(exportingPDF)
+                    .accessibilityLabel(L10n.t("导出成长年鉴 PDF", "Export Growth Yearbook PDF"))
+                }
+            }
+        }
+        .sheet(item: $yearbookShare) { item in
+            YearbookActivitySheet(url: item.url)
+        }
+    }
+
+    private func exportYearbook() {
+        guard app.mayKeep(), !exportingPDF else { return }
+        exportingPDF = true
+        let snapshotApp = app
+        let snapshotJournal = j
+        Task { @MainActor in
+            defer { exportingPDF = false }
+            let data = GrowthYearbookPDF.render(app: snapshotApp, j: snapshotJournal)
+            if !data.isEmpty {
+                let name = L10n.t("摸索台灯-成长年鉴.pdf", "Moss-Otto-Yearbook.pdf")
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+                try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                yearbookShare = YearbookShareURL(url: url)
+            }
+        }
     }
 
     /// The pages in order, with each run of empty months (other than this month) as one group.
@@ -60,28 +100,36 @@ struct GrowthBookView: View {
 private struct QuietMonths: View {
     let pages: [BookPage]
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
     var body: some View {
+        let dark = lamp || scheme == .dark
         // the months are named once, under their pictures (newest first, as the book): the line only says what is so
         VStack(alignment: .leading, spacing: 10) {
-            Text(pages.count == 1 ? "这个月没有留下记录" : "这几个月没有留下记录")
+            Text(pages.count == 1 ? L10n.t("这个月没有留下记录", "No entries this month") : L10n.t("这几个月没有留下记录", "No entries in these months"))
                 .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.secondaryText)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: type.isAccessibilitySize ? 96 : 60), spacing: 8)], alignment: .leading, spacing: 8) {
                 ForEach(pages, id: \.month) { p in
-                    NavigationLink(value: Route.month(min(p.month, 36))) {
+                    let cm = min(p.month, 36)
+                    NavigationLink(value: Route.month(cm)) {
                         VStack(spacing: 3) {
-                            Group {
-                                if let f = ArtIndex.shared.cover(min(p.month, 36)) { ArtView(name: f, label: "满 \(p.month) 个月", radius: 4) }
-                                else { Color.clear.aspectRatio(4 / 3, contentMode: .fit) }
-                            }
+                            LivingMonthCoverStage(
+                                month: cm,
+                                dark: dark,
+                                posterPhase: LivingMonthCoverCatalog.script(for: cm).posterPhase,
+                                interactive: false,
+                                compact: true
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                             .padding(3)
                             .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.white))
                             .shadow(color: Color(hex: 0x6B4A2B).opacity(0.14), radius: 3, y: 2)
-                            Text(p.month == 0 ? "出生" : "\(p.month) 个月").font(Typeface.numerals(12, relativeTo: .caption, weight: .bold)).foregroundStyle(Palette.secondaryText)
+                            Text(p.month == 0 ? L10n.t("出生", "Birth") : L10n.t("\(p.month) 个月", "\(p.month)m")).font(Typeface.numerals(12, relativeTo: .caption, weight: .bold)).foregroundStyle(Palette.secondaryText)
                                 .lineLimit(1).minimumScaleFactor(0.7)
                         }
                     }
                     .buttonStyle(.toy)
-                    .accessibilityLabel((p.month == 0 ? "出生" : "满 \(p.month) 个月") + "，没有记录")
+                    .accessibilityLabel((p.month == 0 ? L10n.t("出生", "Birth") : L10n.t("满 \(p.month) 个月", "Month \(p.month)")) + L10n.t("，没有记录", ", no entries"))
                 }
             }
         }
@@ -264,10 +312,15 @@ private struct BookPageView: View {
 
     /// The month's picture pinned like a photograph: a white border, a slight tilt, a strip of tape.
     private func photo(_ m: Int) -> some View {
-        Group {
-            if let f = ArtIndex.shared.cover(min(m, 36)) { ArtView(name: f, label: "满 \(m) 个月", radius: 6) }
-            else { ZStack { StagePlate(); GrowingChild(month: m).padding(10) }.aspectRatio(4 / 3, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 6)) }
-        }
+        let cm = min(m, 36)
+        return LivingMonthCoverStage(
+            month: cm,
+            dark: false,
+            posterPhase: LivingMonthCoverCatalog.script(for: cm).posterPhase,
+            interactive: false,
+            compact: true
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .frame(width: type.isAccessibilitySize ? 96 : 112)
         .padding(5)
         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white))
@@ -397,9 +450,15 @@ struct GrowthBookCard: View {
             HStack(spacing: 14) {
                 ZStack {
                     ForEach(Array(shown.enumerated().reversed()), id: \.element) { i, m in
-                        Group {
-                            if let f = ArtIndex.shared.cover(min(m, 36)) { ArtView(name: f, radius: 4) } else { Palette.fill }
-                        }
+                        let cm = min(m, 36)
+                        LivingMonthCoverStage(
+                            month: cm,
+                            dark: false,
+                            posterPhase: LivingMonthCoverCatalog.script(for: cm).posterPhase,
+                            interactive: false,
+                            compact: true
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                         .frame(width: 46).padding(2.5)
                         .background(RoundedRectangle(cornerRadius: 6).fill(Color.white))
                         .shadow(color: Color(hex: 0x6B4A2B).opacity(0.18), radius: 3, y: 2)
@@ -409,8 +468,8 @@ struct GrowthBookCard: View {
                 }
                 .frame(width: 70, height: 50)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("成长册").font(.headline).foregroundStyle(.primary)
-                    Text(pages.isEmpty ? "每个月一页，从出生开始" : "\(pages.count) 页 · 玩过 \(plays) 次").font(.subheadline).foregroundStyle(Palette.secondaryText)
+                    Text(L10n.t("成长册", "Growth Book")).font(.headline).foregroundStyle(.primary)
+                    Text(pages.isEmpty ? L10n.t("每个月一页，从出生开始", "One page per month, from birth") : L10n.t("\(pages.count) 页 · 玩过 \(plays) 次", "\(pages.count) pages · \(plays) plays")).font(.subheadline).foregroundStyle(Palette.secondaryText)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
@@ -421,5 +480,43 @@ struct GrowthBookCard: View {
         }
         .buttonStyle(.toy)
         .accessibilityLabel("成长册")
+    }
+}
+
+
+private struct YearbookShareURL: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+private struct YearbookActivitySheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+private struct FirstStamps: View {
+    let firsts: [First]
+    var body: some View {
+        FlowRow(spacing: 6, lineSpacing: 6) {
+            ForEach(firsts) { f in
+                HStack(spacing: 5) {
+                    Image(systemName: Firsts.kind(f.key)?.symbol ?? "sparkle")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Firsts.kind(f.key)?.color ?? Palette.bead)
+                    Text(Firsts.displayTitle(f))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(Day(Date(timeIntervalSince1970: f.at / 1000)).md)
+                        .font(.caption2)
+                        .foregroundStyle(Palette.secondaryText)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(Crayon.sunflower.opacity(0.14)))
+            }
+        }
     }
 }

@@ -755,3 +755,71 @@ extension ButtonStyle where Self == VinylButton {
     static var vinyl: VinylButton { VinylButton() }
     static func vinyl(_ tint: Color, prominent: Bool = false, large: Bool = false) -> VinylButton { VinylButton(tint: tint, prominent: prominent, large: large) }
 }
+
+
+// MARK: - Non-visual compatibility tokens for v2.0 secondary subpages (Build 417 visual primitives above remain untouched)
+
+extension Palette {
+    static let oledBlack = Color(hex: 0x000000)
+    static let oledSurface = Color(hex: 0x0D1326)
+    static func areaShortName(_ key: String) -> String {
+        switch key.prefix(1) {
+        case "A": L10n.t("语言", "Language")
+        case "B": L10n.t("大运动", "Motor")
+        case "C": L10n.t("精细认知", "Fine & Mind")
+        case "D": L10n.t("社交情绪", "Social")
+        case "E": L10n.t("生活自理", "Life")
+        default: L10n.t("照护安全", "Care")
+        }
+    }
+}
+
+extension Typeface {
+    static func label(_ size: CGFloat, relativeTo style: Font.TextStyle = .caption, weight: Font.Weight = .semibold) -> Font {
+        .system(size: max(12, size), weight: weight, design: .rounded)
+    }
+}
+
+enum LayoutSpec {
+    static let pageH: CGFloat = 16
+    static let sheetH: CGFloat = 16
+    static let sectionGap: CGFloat = 20
+    static let cardGap: CGFloat = 14
+    static let gridGap: CGFloat = 12
+    static let cardPad: CGFloat = 16
+    static let cardPadHero: CGFloat = 18
+    static let rowPadH: CGFloat = 14
+    static let rowPadV: CGFloat = 12
+    static let pillPadH: CGFloat = 14
+    static let pillPadV: CGFloat = 8
+    static let hitMin: CGFloat = 44
+    static let ctaPrimaryHeight: CGFloat = 50
+    static let ctaSecondaryHeight: CGFloat = 44
+    static let titleDescGap: CGFloat = 4
+    static let iconTextGap: CGFloat = 12
+    static let sectionHeaderGap: CGFloat = 10
+    static let sectionTracking: CGFloat = -0.3
+    static let titleTracking: CGFloat = -0.2
+}
+
+enum CircadianDutyPhase {
+    static func isLateNight3AM(_ d: Date = Date()) -> Bool {
+        let h = Day.cal.component(.hour, from: d)
+        return h >= 0 && h < 5
+    }
+}
+
+extension View {
+    func hitTarget(_ minSize: CGFloat = LayoutSpec.hitMin) -> some View {
+        frame(minWidth: minSize, minHeight: minSize).contentShape(Rectangle())
+    }
+    func pillHitTarget(_ minHeight: CGFloat = LayoutSpec.hitMin) -> some View {
+        frame(minHeight: minHeight).contentShape(Rectangle())
+    }
+    func calmSensoryFeedback<T: Equatable>(_ feedback: SensoryFeedback, trigger: T) -> some View {
+        sensoryFeedback(feedback, trigger: trigger) { _, _ in !TactileEngine.shared.quietNight }
+    }
+    func lampPresented(sheet: Bool, forceLamp: Bool = false) -> some View {
+        modifier(LampPresented())
+    }
+}

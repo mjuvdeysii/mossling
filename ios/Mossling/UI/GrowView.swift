@@ -48,14 +48,24 @@ struct MonthView: View {
             VStack(alignment: .leading, spacing: 0) {
                 // the month's picture beside its title, as on the month card (not a screen-wide picture above it)
                 HStack(alignment: .center, spacing: 14) {
-                    if let f = ArtIndex.shared.cover(m) {
-                        ArtView(name: f, label: "满 \(m) 个月：\(mo.title)", radius: 18).frame(width: type.isAccessibilitySize ? 112 : 148)
-                    }
+                    LivingMonthCoverStage(
+                        month: m,
+                        dark: false,
+                        posterPhase: LivingMonthCoverCatalog.script(for: m).posterPhase,
+                        interactive: false,
+                        compact: true
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .frame(width: type.isAccessibilitySize ? 112 : 148)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(mo.title).font(.headline).fixedSize(horizontal: false, vertical: true)
                         if let b = app.birth {
-                            Label(b.plus(months: m).md + (app.babyMonth == m ? " · 宝宝在这一站" : ""), systemImage: "calendar")
+                            Label(b.plus(months: m).md + (app.babyMonth == m ? L10n.t(" · 宝宝在这一站", " · Baby is here") : ""), systemImage: "calendar")
                                 .font(.caption).foregroundStyle(Palette.secondaryText)
+                        }
+                        if Age.isPreterm(app.gestationalWeeks) {
+                            Text(L10n.t("按 \(app.gestationalWeeks) 周矫正月龄参考（接种与儿保按实际月龄）", "Corrected for \(app.gestationalWeeks)w gestation (vaccines use actual age)"))
+                                .font(.caption2).foregroundStyle(Palette.secondaryText)
                         }
                     }
                     Spacer(minLength: 0)
@@ -320,43 +330,135 @@ extension AppModel {
 
 struct CareView: View {
     @Environment(AppModel.self) private var app
+    @State private var showingClinicPDF = false
     let month: Int
     var body: some View {
         let mo = app.content.month(month), m = month
+        let region = app.healthRegion
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                // first: what the two months before left unticked (overdue is the most pressing); ticked here,
-                // it is kept under its own month
-                let earlier = app.duePending(before: m)
-                if !earlier.isEmpty {
-                    Box(title: "之前没勾的") {
-                        ForEach(Array(earlier.enumerated()), id: \.offset) { i, d in
-                            CheckRow(text: d.text + " · 满 \(d.month) 个月", on: app.ticked(d.month, d.kind, d.key), last: i == earlier.count - 1) { app.toggle(d.month, d.kind, d.key, d.text) }
+                Box(title: L10n.t("地区儿保程序", "Regional Schedule")) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Picker(L10n.t("地区程序", "Region"), selection: Binding(
+                            get: { app.healthRegion },
+                            set: { app.healthRegion = $0 }
+                        )) {
+                            ForEach(HealthRegion.allCases) { r in
+                                Text(r.shortLabel).tag(r)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(Palette.accent)
+                        Text(region.authorityHeadline)
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+
+                if let cue = HealthRegion.screeningCue(for: region, month: m) {
+                    Card(title: L10n.t("本月儿保筛查重点", "Key Screening Focus"), symbol: "stethoscope", color: Crayon.teal) {
+                        Text(cue)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                if region == .cn {
+                    // first: what the two months before left unticked (overdue is the most pressing); ticked here,
+                    // it is kept under its own month
+                    let earlier = app.duePending(before: m)
+                    if !earlier.isEmpty {
+                        Box(title: L10n.t("之前没勾的", "From Earlier Months")) {
+                            ForEach(Array(earlier.enumerated()), id: \.offset) { i, d in
+                                CheckRow(text: d.text + L10n.t(" · 满 \(d.month) 个月", " · \(d.month) mo"), on: app.ticked(d.month, d.kind, d.key), last: i == earlier.count - 1) { app.toggle(d.month, d.kind, d.key, d.text) }
+                            }
+                        }
+                    }
+                    if !mo.vaccines.isEmpty {
+                        Box(title: L10n.t("接种", "Immunizations")) {
+                            ForEach(Array(mo.vaccines.enumerated()), id: \.offset) { i, t in
+                                CheckRow(text: t, on: app.ticked(m, TickKind.vaccine, "\(i)"), last: i == mo.vaccines.count - 1) { app.toggle(m, TickKind.vaccine, "\(i)", t) }
+                            }
+                        }
+                    }
+                    if !mo.checkups.isEmpty {
+                        Box(title: L10n.t("儿童保健", "Well-Child Checkup")) {
+                            ForEach(Array(mo.checkups.enumerated()), id: \.offset) { i, t in
+                                CheckRow(text: t, on: app.ticked(m, TickKind.checkup, "\(i)"), last: i == mo.checkups.count - 1) { app.toggle(m, TickKind.checkup, "\(i)", t) }
+                            }
+                        }
+                    }
+                } else {
+                    let entries = HealthRegion.schedule(for: region, month: m)
+                    let vaccines = entries.filter { $0.kind == "vaccine" }
+                    let checkups = entries.filter { $0.kind == "checkup" }
+                    if !vaccines.isEmpty {
+                        Box(title: L10n.t("接种参考", "Immunizations")) {
+                            ForEach(Array(vaccines.enumerated()), id: \.element.id) { i, item in
+                                CheckRow(text: item.title, on: app.ticked(m, TickKind.vaccine, item.id), last: i == vaccines.count - 1) {
+                                    app.toggle(m, TickKind.vaccine, item.id, item.title)
+                                }
+                            }
+                        }
+                    }
+                    if !checkups.isEmpty {
+                        Box(title: L10n.t("儿童保健访视", "Well-Child Visits")) {
+                            ForEach(Array(checkups.enumerated()), id: \.element.id) { i, item in
+                                CheckRow(text: item.title, on: app.ticked(m, TickKind.checkup, item.id), last: i == checkups.count - 1) {
+                                    app.toggle(m, TickKind.checkup, item.id, item.title)
+                                }
+                            }
+                        }
+                    }
+                    if entries.isEmpty {
+                        Box(title: L10n.t("本月常规节点", "Routine Schedule")) {
+                            Text(L10n.t("该月龄在此地区无固定常规接种或体检节点，按当地儿科医生随访节奏安排即可。", "No fixed routine visit at this month under this regional schedule — follow your pediatrician's individualized timing."))
+                                .font(.subheadline)
+                                .foregroundStyle(Palette.secondaryText)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
                         }
                     }
                 }
-                if !mo.vaccines.isEmpty {
-                    Box(title: "接种") {
-                        ForEach(Array(mo.vaccines.enumerated()), id: \.offset) { i, t in
-                            CheckRow(text: t, on: app.ticked(m, TickKind.vaccine, "\(i)"), last: i == mo.vaccines.count - 1) { app.toggle(m, TickKind.vaccine, "\(i)", t) }
+
+                Button {
+                    showingClinicPDF = true
+                } label: {
+                    HStack(spacing: 12) {
+                        IconTile(symbol: "doc.text.fill", color: Crayon.teal, size: 32)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.t("生成儿保诊室一页摘要 PDF", "Clinic Visit 1-Page PDF Snapshot"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Text(L10n.t("汇总喂养、睡眠、体格测量与待问医生的问题", "Summarizes feeding, sleep, growth & doctor questions"))
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
                         }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(.tertiary)
                     }
+                    .padding(12)
+                    .printCard(radius: Radius.card)
                 }
-                if !mo.checkups.isEmpty {
-                    Box(title: "儿童保健") {
-                        ForEach(Array(mo.checkups.enumerated()), id: \.offset) { i, t in
-                            CheckRow(text: t, on: app.ticked(m, TickKind.checkup, "\(i)"), last: i == mo.checkups.count - 1) { app.toggle(m, TickKind.checkup, "\(i)", t) }
-                        }
-                    }
-                }
-                // whose schedule this is: China's; elsewhere, the local health authority's (1.4.1 — say where data applies)
-                Text("按《国家免疫规划疫苗儿童免疫程序及说明（2026年版）》（国疾控卫免发〔2026〕16号）与国家基本公共卫生服务规范整理。其他国家和地区以当地卫生部门的程序为准；具体时间以当地接种门诊与儿童保健机构的安排为准。").font(.footnote).foregroundStyle(Palette.secondaryText).padding(.horizontal, 16)
+                .buttonStyle(.toy)
+
+                Text(region.scopeNote)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
             }
             .padding(.horizontal, 16).padding(.bottom, 32)
         }
         .pageBackground()
-        .navigationTitle("接种与儿保")
-        .navigationSubtitle(app.birth.map { "满 \(m) 个月 · \($0.plus(months: m).md)" } ?? "满 \(m) 个月")
+        .navigationTitle(L10n.t("接种与儿保", "Care & Vaccines"))
+        .navigationSubtitle(app.birth.map { L10n.t("满 \(m) 个月 · \($0.plus(months: m).md)", "\(m) mo · \($0.plus(months: m).md)") } ?? L10n.t("满 \(m) 个月", "\(m) mo"))
+        .sheet(isPresented: $showingClinicPDF) { ClinicSnapshotSheet().lampPresented() }
     }
 }
 
@@ -426,7 +528,24 @@ struct PlayTile: View {
                 // in a few lines of the page, not a screen of pictures)
                 HStack(alignment: .top, spacing: 8) {
                     ZStack(alignment: .topTrailing) {
-                        if let pic { ArtFill(name: pic).aspectRatio(1, contentMode: .fill) } else { Palette.fill }
+                        if let livingScript = LivingBookCatalog.script(for: play.code) {
+                            LivingBookStage(
+                                script: livingScript,
+                                stepIndex: 0,
+                                companion: .moss,
+                                dark: false,
+                                accent: Palette.area(key),
+                                posterPhase: livingScript.steps.first?.posterPhase ?? 0.56,
+                                interactive: false,
+                                compact: true,
+                                edgeToEdge: true
+                            )
+                            .aspectRatio(4 / 3, contentMode: .fill)
+                        } else if let pic {
+                            ArtFill(name: pic).aspectRatio(1, contentMode: .fill)
+                        } else {
+                            Palette.fill
+                        }
                     }
                     .frame(width: 58, height: 58)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
@@ -458,8 +577,24 @@ struct PlayTile: View {
             default:
                 VStack(alignment: .leading, spacing: 0) {
                     ZStack(alignment: .topTrailing) {
-                        if let pic { ArtFill(name: pic).aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fit) }
-                        else { Palette.fill.aspectRatio(4 / 3, contentMode: .fit) }
+                        if let livingScript = LivingBookCatalog.script(for: play.code) {
+                            LivingBookStage(
+                                script: livingScript,
+                                stepIndex: 0,
+                                companion: .moss,
+                                dark: false,
+                                accent: Palette.area(key),
+                                posterPhase: livingScript.steps.first?.posterPhase ?? 0.56,
+                                interactive: false,
+                                compact: true,
+                                edgeToEdge: true
+                            )
+                            .aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fit)
+                        } else if let pic {
+                            ArtFill(name: pic).aspectRatio(form == .lead ? 16 / 10 : 4 / 3, contentMode: .fit)
+                        } else {
+                            Palette.fill.aspectRatio(4 / 3, contentMode: .fit)
+                        }
                         badge.padding(8)
                     }
                     words(key, title: form == .lead ? .title3 : .subheadline).padding(form == .lead ? 16 : 12)
@@ -492,31 +627,48 @@ struct PlayTile: View {
     }
 }
 
-/// What to look out for this month, by area: tick what has been seen.
+/// What to look out for this month, by area: gentle three-state observation (no pass/fail scoring).
 struct ObserveView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
     let month: Int
     var body: some View {
         let mo = app.content.month(month)
+        let dark = lamp || scheme == .dark
+        let ageMonths = app.age.map { Double($0.months) + Double($0.days) / 30.4 }
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                // each area a list of ticks, as 接种与儿保: one line each, no tile stretched round a short line
+                WHOMotorSpectrumCard(currentMonth: ageMonths, dark: dark)
                 ForEach(Array(mo.observe.enumerated()), id: \.offset) { gi, g in
                     Box(title: g.area) {
                         ForEach(Array(g.items.enumerated()), id: \.offset) { ii, t in
-                            let on = app.ticked(month, TickKind.observed, "\(gi)-\(ii)")
-                            CheckRow(text: t, on: on, last: ii == g.items.count - 1) { app.toggle(month, TickKind.observed, "\(gi)-\(ii)", t) }
-                                .sensoryFeedback(.selection, trigger: on)
+                            let key = "\(gi)-\(ii)"
+                            ObservationStateRow(
+                                text: t,
+                                state: app.observationState(month, key),
+                                accent: Crayon.teal,
+                                dark: dark,
+                                last: ii == g.items.count - 1
+                            ) { newState in
+                                app.setObservationState(month, key, t, to: newState)
+                            }
                         }
                     }
                 }
-                Text("这些是多数孩子在这个月前后会出现的表现。还没看到的，下次儿保时可以和医生聊一聊；每个孩子有自己的节奏。").font(.footnote).foregroundStyle(Palette.secondaryText).padding(.horizontal, 16)
+                Text(L10n.t(
+                    "这些是多数孩子在这个月前后会出现的表现，仅作日常留意，不打分、不排名。还没看到的，可以点「留给医生看看」，下次儿保时和医生聊一聊；每个孩子有自己的节奏。",
+                    "These are typical cues seen around this age — never a test or score. Mark any item 'Ask Doctor' to bring it up at your next well-child visit; every child follows their own pace."
+                ))
+                .font(.footnote)
+                .foregroundStyle(Palette.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
             }
             .padding(.horizontal, 16).padding(.bottom, 40)
         }
         .pageBackground()
-        .navigationTitle("可以留意")
-        .navigationSubtitle(month == 0 ? "出生" : "满 \(month) 个月")
+        .navigationTitle(L10n.t("可以留意", "What to Notice"))
+        .navigationSubtitle(month == 0 ? L10n.t("出生", "Newborn") : L10n.t("满 \(month) 个月", "\(month) mo"))
     }
 }

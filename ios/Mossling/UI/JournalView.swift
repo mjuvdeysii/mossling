@@ -18,6 +18,7 @@ struct JournalView: View {
     @State private var measuring: Measure?
     @State private var newFirst: First?
     @State private var showingBedsideLamp = false
+    @State private var showingHandover = false
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
@@ -68,12 +69,15 @@ struct JournalView: View {
                     Button(L10n.t("记一个第一次", "Add a First"), systemImage: "star") { newFirst = First(at: ms(Date()), title: "") }
                     Button(L10n.t("记一次测量", "Add Measurement"), systemImage: "ruler") { measuring = Measure(at: Date().timeIntervalSince1970 * 1000) }
                     Divider()
+                    Button(L10n.t("传灯交接卡", "Care Handover"), systemImage: "person.2.fill") { showingHandover = true }
+                    Button(L10n.t("百味食盒", "First Foods Atlas"), systemImage: "fork.knife") { path.append(Route.foodAtlas) }
                     Button(L10n.t("第一次时间线", "Firsts Timeline"), systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path.append(JournalRoute.firsts) }
                 } label: { Image(systemName: "plus") }
-                .accessibilityLabel(L10n.t("补记、第一次、测量", "Add Entry, First, or Measurement"))
+                .accessibilityLabel(L10n.t("补记、第一次、测量与交接", "Add Entry, First, Measurement, or Handover"))
             }
         }
         .fullScreenCover(isPresented: $showingBedsideLamp) { BedsideLampView() }
+        .sheet(isPresented: $showingHandover) { HandoverSheet(day: day).lampPresented() }
         .sheet(item: Binding(get: { j.ask.map { Wrap(id: $0) } }, set: { j.ask = $0?.id })) { w in AskSheet(type: w.id, on: day == app.today ? nil : pastNoon).lampPresented() }
         .sheet(isPresented: $pickingDay) {
             NavigationStack {

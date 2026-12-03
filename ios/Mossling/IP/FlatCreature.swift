@@ -214,11 +214,14 @@ struct FlatCreature: View {
                                      startPoint: CGPoint(x: 0, y: b.maxY - b.height * 0.14), endPoint: CGPoint(x: 0, y: b.maxY)))
     }
     private func eye(_ ctx: inout GraphicsContext, _ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ look: CGPoint, _ lid: Double, _ skin: Color, _ face: Mood) {
-        if face == .sleep || (face == .happy && lid >= 1) {
-            // closed: asleep (a gentle downward curve) or delighted (an upward arch)
+        if face == .sleep {
             var p = Path(); p.move(to: CGPoint(x: cx - rx * 0.9, y: cy))
-            p.addQuadCurve(to: CGPoint(x: cx + rx * 0.9, y: cy), control: CGPoint(x: cx, y: face == .sleep ? cy + ry * 0.9 : cy - ry * 0.9))
+            p.addQuadCurve(to: CGPoint(x: cx + rx * 0.9, y: cy), control: CGPoint(x: cx, y: cy + ry * 0.9))
             ctx.stroke(p, with: .color(Palette.ink), style: StrokeStyle(lineWidth: max(1.8, ry * 0.34), lineCap: .round)); return
+        }
+        if lid >= 0.95 {
+            var p = Path(); p.move(to: CGPoint(x: cx - rx * 0.85, y: cy)); p.addLine(to: CGPoint(x: cx + rx * 0.85, y: cy))
+            ctx.stroke(p, with: .color(Palette.ink), style: StrokeStyle(lineWidth: max(1.8, ry * 0.32), lineCap: .round)); return
         }
         let r = CGRect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2)
         var c = ctx
@@ -228,38 +231,12 @@ struct FlatCreature: View {
         let px = cx + max(-1, min(1, look.x)) * (rx - pr - 0.3), py = cy + max(-1, min(1, look.y)) * (ry - pr - 0.3)
         c.fill(Path(ellipseIn: CGRect(x: px - pr, y: py - pr, width: pr * 2, height: pr * 2)), with: .color(Palette.ink))
         c.fill(Path(ellipseIn: CGRect(x: px - pr * 0.55, y: py - pr * 0.6, width: pr * 0.4, height: pr * 0.4)), with: .color(.white.opacity(0.9)))
-        if face == .happy { c.fill(Path(ellipseIn: CGRect(x: cx - rx * 1.3, y: cy + ry * 0.2, width: rx * 2.6, height: ry * 2)), with: .color(skin)) }
         if lid > 0 { c.fill(Path(CGRect(x: cx - rx - 0.6, y: cy - ry - 0.6, width: rx * 2 + 1.2, height: (ry * 2 + 1.2) * lid)), with: .color(skin)) }
-        // the anti-aliased edge of the white would leave a pale ring under the lid: cover it with the skin
         if lid > 0 { ctx.stroke(Path(ellipseIn: r.insetBy(dx: -0.4, dy: -0.4)), with: .color(skin), lineWidth: 1.2) }
-    }
-    private func cheeks(_ ctx: inout GraphicsContext, _ pts: [CGPoint], _ face: Mood) {
-        guard face == .happy || face == .wow else { return }
-        for p in pts { ctx.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 2.4, width: 8, height: 4.8)), with: .color(Crayon.pink.opacity(0.75))) }
-    }
-    private func mouth(_ ctx: inout GraphicsContext, _ at: CGPoint, _ face: Mood) {
-        switch face {
-        case .wow: ctx.fill(Path(ellipseIn: CGRect(x: at.x - 2.2, y: at.y - 2.6, width: 4.4, height: 5.6)), with: .color(Palette.ink))
-        case .happy:
-            var p = Path(); p.move(to: CGPoint(x: at.x - 4, y: at.y - 1)); p.addQuadCurve(to: CGPoint(x: at.x + 4, y: at.y - 1), control: CGPoint(x: at.x, y: at.y + 4))
-            ctx.stroke(p, with: .color(Palette.ink), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-        default: break
-        }
     }
     /// Moss and Otto have no arms: a wave or a cheer is the hop and the face alone (the cast as themselves).
     private func armsDraw(_ ctx: inout GraphicsContext, _ pose: Arms, left: CGPoint, right: CGPoint, _ c: Color, _ wave: Double) {
         return
-        func arm(_ from: CGPoint, _ deg: Double, _ L: CGFloat = 13) {
-            let r = CGFloat(deg * .pi / 180)
-            var p = Path(); p.move(to: from); p.addLine(to: CGPoint(x: from.x + CGFloat(Foundation.sin(Double(r))) * L, y: from.y - CGFloat(Foundation.cos(Double(r))) * L))
-            ctx.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: 7, lineCap: .round))
-        }
-        switch pose {
-        case .rest: break
-        case .wave: arm(right, 30 + wave)
-        case .cheer: arm(left, -38 - wave * 0.4); arm(right, 38 + wave * 0.4)
-        case .hug: arm(left, -112 + wave * 0.12, 24)
-        }
     }
 
     private func drawMoss(_ ctx: inout GraphicsContext, _ look: CGPoint, _ lid: Double, _ face: Mood, _ pose: Arms, _ wave: Double, sway: Double) {
@@ -272,12 +249,9 @@ struct FlatCreature: View {
         leaves.fill(Shapes.mintD, with: .color(Palette.mintPale))
         leaves.fill(Shapes.mintC, with: .color(Palette.mintPale))
         leg(&ctx, 33); leg(&ctx, 59)
-        armsDraw(&ctx, pose, left: CGPoint(x: 19, y: 62), right: CGPoint(x: 83, y: 60), Palette.mossDeep, wave)
         body(&ctx, Shapes.mossBody, Palette.moss, under: Shapes.mossUnder, Palette.mossDeep)
-        cheeks(&ctx, [CGPoint(x: 35, y: 64), CGPoint(x: 66, y: 64)], face)
         eye(&ctx, 43, 55, 6.4, 7.4, look, lid, Palette.moss, face)
         eye(&ctx, 58, 55, 6.4, 7.4, look, lid, Palette.moss, face)
-        mouth(&ctx, CGPoint(x: 50.5, y: 68), face)
     }
 
     private func drawOtto(_ ctx: inout GraphicsContext, _ look: CGPoint, _ lid: Double, _ face: Mood, _ pose: Arms, _ wave: Double, swing: Double, yawning: Double) {
@@ -294,13 +268,9 @@ struct FlatCreature: View {
         rod.fill(Path(ellipseIn: CGRect(x: 15, y: 6.5, width: 10, height: 10)), with: .color(glow ? Palette.amber : Palette.bead))
         rod.fill(Path(ellipseIn: CGRect(x: 17, y: 8.3, width: 3.2, height: 3.2)), with: .color(Palette.beadLight))
         leg(&ctx, 38); leg(&ctx, 56)
-        armsDraw(&ctx, pose, left: CGPoint(x: 29, y: 60), right: CGPoint(x: 72, y: 58), Palette.rodDeep, wave)
         body(&ctx, Shapes.ottoBody, Palette.rod, under: Shapes.ottoDip, Palette.rodDeep)
-        cheeks(&ctx, [CGPoint(x: 64, y: 58)], face)
-        eye(&ctx, 51, 44, 12.5, 11.5, look, face == .wow ? 0 : lid, Palette.rod, face)
-        if yawning > 0.02 {
-            ctx.fill(Path(ellipseIn: CGRect(x: 51 - 2.6 * yawning, y: 63 - 4 * yawning, width: 5.2 * yawning, height: 9 * yawning)), with: .color(Palette.ink))
-        } else { mouth(&ctx, CGPoint(x: 51, y: 64), face) }
+        let effectiveLid = face == .wow ? 0 : max(lid, yawning * 0.85)
+        eye(&ctx, 51, 44, 12.5, 11.5, look, effectiveLid, Palette.rod, face)
     }
 }
 

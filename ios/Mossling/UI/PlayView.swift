@@ -224,7 +224,22 @@ private struct StepCard: View {
             } else {
                 Button(action: tap) {
                     HStack(spacing: 12) {
-                        if let art {
+                        if let livingScript {
+                            LivingBookStage(
+                                script: livingScript,
+                                stepIndex: max(0, n - 1),
+                                companion: companion,
+                                dark: dark,
+                                accent: accent,
+                                posterPhase: livingScript.steps[min(max(0, n - 1), max(0, livingScript.steps.count - 1))].posterPhase,
+                                interactive: false,
+                                compact: true,
+                                edgeToEdge: true
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .frame(width: 76, height: 57)
+                            .opacity(done ? 0.6 : 1)
+                        } else if let art {
                             ArtView(name: art, radius: 10).frame(width: 76).opacity(done ? 0.6 : 1)
                         }
                         badge

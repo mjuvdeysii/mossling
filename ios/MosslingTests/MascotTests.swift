@@ -123,6 +123,7 @@ final class MascotTests: XCTestCase {
     }
 
     /// The figures are rendered states; the view picks one from the face and the look, and every state has its picture.
+    /// Strict IP canon: calm round eyes only — no mouths, no blush, no glee/yawn/hop expressions.
     func testSpriteStates() {
         let st = Creature.state
         XCTAssertEqual(st(.moss, .open, CGPoint(x: -0.9, y: 0), 0, false, false), "left")
@@ -130,11 +131,15 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(st(.otto, .open, CGPoint(x: 0, y: -0.8), 0, false, false), "up")
         XCTAssertEqual(st(.otto, .open, CGPoint(x: 0.1, y: 1), 0, false, false), "down")
         XCTAssertEqual(st(.moss, .open, .zero, 1, false, false), "blink")
-        XCTAssertEqual(st(.otto, .open, .zero, 0, false, true), "yawn")
-        XCTAssertEqual(st(.moss, .open, .zero, 0, false, true), "idle", "only Otto yawns")
-        XCTAssertEqual(st(.moss, .happy, .zero, 0, true, false), "hop")
+        XCTAssertEqual(st(.otto, .open, .zero, 0, false, true), "blink", "Otto yawn uses calm blink — no mouth")
+        XCTAssertEqual(st(.moss, .open, .zero, 0, false, true), "idle")
+        XCTAssertEqual(st(.moss, .happy, .zero, 0, true, false), "idle", "Moss happy stays calm eyes-only")
+        XCTAssertEqual(st(.otto, .happy, .zero, 0, true, false), "idle", "Otto happy stays calm eyes-only")
         XCTAssertEqual(st(.otto, .sleep, .zero, 0, false, false), "sleep")
         for (kind, names) in Creature.states {
+            XCTAssertFalse(names.contains("glee"), "\(kind) must not include glee")
+            XCTAssertFalse(names.contains("yawn"), "\(kind) must not include yawn")
+            XCTAssertFalse(names.contains("hop"), "\(kind) must not include hop")
             for n in names {
                 let file = "ip_\(kind == .moss ? "moss" : "otto")_\(n).webp"
                 XCTAssertNotNil(ArtCache.shared.image(file, maxPixel: 256), "missing \(file)")

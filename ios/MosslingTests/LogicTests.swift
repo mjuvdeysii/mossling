@@ -504,4 +504,36 @@ final class LogicTests: XCTestCase {
         XCTAssertNil(m.birth); XCTAssertEqual(m.nickname, ""); XCTAssertTrue(m.ticks.isEmpty); XCTAssertEqual(m.consent, "")
         XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path), "exports in the Files app hold the child's records: cleared too")
     }
+
+    func testV2ComplianceRegionalAndPretermBasics() throws {
+        // Brand & Consent version
+        XCTAssertEqual(Owner.email, "hello@mostoworks.com")
+        XCTAssertEqual(Consent.version, "2026-11-27")
+        XCTAssertEqual(HandoverWebCodec.defaultOrigin, "https://mostoworks.com/")
+
+        // 4-region schedules & screening cues
+        XCTAssertEqual(HealthRegion.allCases.count, 4)
+        XCTAssertFalse(HealthRegion.schedule(for: .us, month: 2).isEmpty)
+        XCTAssertFalse(HealthRegion.schedule(for: .uk, month: 2).isEmpty)
+        XCTAssertFalse(HealthRegion.schedule(for: .au, month: 2).isEmpty)
+        XCTAssertNotNil(HealthRegion.screeningCue(for: .cn, month: 18))
+
+        // Preterm corrected age (< 37w) vs full-term (>= 37w)
+        let birth = Day(y: 2026, m: 1, d: 1)
+        let today = Day(y: 2026, m: 5, d: 1)
+        XCTAssertFalse(Age.isPreterm(39))
+        XCTAssertTrue(Age.isPreterm(34))
+        XCTAssertNil(Age.corrected(birth: birth, gestationalWeeks: 39, today: today))
+        let actual = Age.on(birth: birth, today: today)
+        let preterm = try XCTUnwrap(Age.corrected(birth: birth, gestationalWeeks: 34, today: today))
+        XCTAssertLessThan(preterm.months, actual.months)
+
+        // 3-state observation & WHO motor spectrum
+        XCTAssertEqual(ObservationState.allCases.count, 3)
+        XCTAssertEqual(WHOMotorWindow.all.count, 6)
+
+        // Handover offline codec privacy filter
+        XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("发烧 38.5℃ 吃美林"))
+        XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("晚饭后拍嗝，状态很好"))
+    }
 }
