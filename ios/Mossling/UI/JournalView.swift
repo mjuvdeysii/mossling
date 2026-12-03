@@ -1,530 +1,29 @@
 import SwiftUI
-import TipKit
 
-/// The journal (optional): what is running, one-tap buttons, the week, then the day — its totals, its time line and
-/// every entry in order.
-struct JournalView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(JournalStore.self) private var j
-    @Binding var path: NavigationPath
-    /// A kind to show alone when the page opens (screenshots); the page's own chips change it.
-    var only: String? = nil
-    @State private var day: Day = .today
-    @Environment(\.scenePhase) private var phase
-    @State private var leftAt: Date?
-    @State private var pickingDay = false
-    @State private var opened = false
-    @State private var editing: LogEntry?
-    @State private var measuring: Measure?
-    @State private var newFirst: First?
-    @State private var showingBedsideLamp = false
-    @State private var showingHandover = false
-    @Environment(\.dynamicTypeSize) private var size
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                TipView(StickerTip())
-                // what is running comes first on the page, above the stickers — at night it is what is looked for
-                ForEach(j.timers, id: \.type) { t in RunningRow(timer: t) }
-                StickerSheet(timers: j.timers, month: app.babyMonth, last: { j.last($0) }, tap: tap)
-                WeekStrip(today: app.today, day: $day)
-                // any day: tap its date for a calendar, or swipe the page sideways for the day before or after
-                DayPage(day: day, today: app.today, logs: j.logs(on: day), timers: j.timers, edit: { editing = $0 }, delete: { j.delete($0) }, only: only, pick: { pickingDay = true })
-                    .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { v in
-                        let dx = v.translation.width, dy = v.translation.height
-                        guard abs(dx) > 70, abs(dx) > abs(dy) * 2 else { return }
-                        let next = day.plus(days: dx < 0 ? 1 : -1)
-                        guard next.epochDay <= app.today.epochDay, app.birth.map({ next.epochDay >= $0.epochDay }) ?? true else { return }
-                        withAnimation(.snappy) { day = next }
-                    })
-                let pair = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-                pair {
-                    NavigationLink(value: JournalRoute.stats) { tile("最近七天", "chart.bar.fill", Crayon.lilac) { WeekBars(today: app.today, count: { j.logs(on: $0).rows().count }) } }.buttonStyle(.toy)
-                    NavigationLink(value: JournalRoute.growth) { tile("生长曲线", "chart.line.uptrend.xyaxis", Crayon.tangerine) { LastMeasure(m: j.measures.max { $0.at < $1.at }) } }.buttonStyle(.toy)
-                }
-                // the two tiles side by side are one height: top and bottom edges line up
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, 16).padding(.bottom, 32)
-        }
-        .calmWhileScrolling()
-        .pageBackground(tone: Crayon.pink)
-        .navigationTitle(L10n.t("记录", "Log"))
-        .toolbar {
-            if day != app.today {
-                ToolbarItem(placement: .topBarLeading) { Button(L10n.t("今天", "Today")) { withAnimation(.snappy) { day = app.today } } }
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
-                    showingBedsideLamp = true
-                } label: {
-                    Image(systemName: "lamp.desk.fill")
-                }
-                .accessibilityLabel(L10n.t("Otto 床头夜灯", "Otto Bedside Lamp"))
-
-                // the rarer records live behind +, not on the page: an entry after the fact, a first, a measurement
-                Menu {
-                    Button(L10n.t("补记一条记录", "Add Past Entry"), systemImage: "square.and.pencil") { editing = LogEntry(type: LogType.bottle, start: defaultTime(), amount: 120) }
-                    Button(L10n.t("记一个第一次", "Add a First"), systemImage: "star") { newFirst = First(at: ms(Date()), title: "") }
-                    Button(L10n.t("记一次测量", "Add Measurement"), systemImage: "ruler") { measuring = Measure(at: Date().timeIntervalSince1970 * 1000) }
-                    Divider()
-                    Button(L10n.t("传灯交接卡", "Care Handover"), systemImage: "person.2.fill") { showingHandover = true }
-                    Button(L10n.t("百味食盒", "First Foods Atlas"), systemImage: "fork.knife") { path.append(Route.foodAtlas) }
-                    Button(L10n.t("第一次时间线", "Firsts Timeline"), systemImage: "point.topleft.down.to.point.bottomright.curvepath") { path.append(JournalRoute.firsts) }
-                } label: { Image(systemName: "plus") }
-                .accessibilityLabel(L10n.t("补记、第一次、测量与交接", "Add Entry, First, Measurement, or Handover"))
-            }
-        }
-        .fullScreenCover(isPresented: $showingBedsideLamp) { BedsideLampView() }
-        .sheet(isPresented: $showingHandover) { HandoverSheet(day: day).lampPresented() }
-        .sheet(item: Binding(get: { j.ask.map { Wrap(id: $0) } }, set: { j.ask = $0?.id })) { w in AskSheet(type: w.id, on: day == app.today ? nil : pastNoon).lampPresented() }
-        .sheet(isPresented: $pickingDay) {
-            NavigationStack {
-                DatePicker("哪一天", selection: Binding(get: { day.date }, set: { day = Day($0); pickingDay = false }),
-                           in: (app.birth?.date ?? .distantPast)...Date(), displayedComponents: .date)
-                    .datePickerStyle(.graphical).padding(.horizontal, 16)
-                    .navigationTitle("看哪一天").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消", systemImage: "xmark") { pickingDay = false } } }
-            }
-            .presentationDetents([.medium]).lampPresented()
-        }
-        // a side of a two-sided feed opens the whole feed (that side chosen)
-        .sheet(item: $editing) { e in
-            EntrySheet(entry: e, isNew: !j.logs.contains { $0.id == e.id },
-                       feed: j.logs.feeds().first { f in f.entries.contains { $0.id == e.id } }?.entries ?? []).lampPresented()
-        }
-        .sheet(item: $newFirst) { f in FirstSheet(first: f, isNew: true).lampPresented() }
-        .sheet(item: $measuring) { m in MeasureSheet(measure: m, isNew: !j.measures.contains { $0.id == m.id }).lampPresented() }
-        // the day chosen stays chosen across the stats, the growth curve and the other tabs; it goes back to today
-        // when the date turns, or when the app comes back after a while away (half an hour)
-        .onChange(of: app.today) { _, t in day = t }
-        .onAppear { if !opened { day = app.today; opened = true } }   // the first time only
-        .onChange(of: phase) { _, p in
-            if p == .background { leftAt = Date() }
-            if p == .active, let l = leftAt, Date().timeIntervalSince(l) > 1800 { day = app.today; leftAt = nil }
-        }
-    }
-
-    /// A way into a deeper page that already shows a glimpse of it: the week's bars, the last measurement.
-    private func tile<P: View>(_ t: String, _ sym: String, _ c: Color, @ViewBuilder preview: () -> P) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                IconTile(symbol: sym, color: c, size: 34)
-                Text(t).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            preview().frame(maxWidth: .infinity, minHeight: 40, alignment: .bottomLeading)
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .padding(14)
-        .background(LinearGradient(colors: [c.opacity(0.12), .clear], startPoint: .top, endPoint: .bottom))
-        .printCard(radius: Radius.card)
-    }
-
-    private func tap(_ t: String) {
-        if t == LogType.growth { measuring = Measure(at: Date().timeIntervalSince1970 * 1000); return }
-        // a feed or a sleep has its own page: it opens, and starts only from there
-        if LogType.timed.contains(t) { j.focus = t; return }
-        // a bath is one tap: recorded now (or at noon of the past day on the page), said back with 撤销
-        if t == LogType.bath { j.record(LogEntry(type: t, start: day == app.today ? JournalFile.now() : ms(pastNoon))); return }
-        j.ask = t
-    }
-    /// Noon of the day on the page, for a record made while looking at a past day.
-    private var pastNoon: Date { day.date.addingTimeInterval(12 * 3600) }
-    private func defaultTime() -> Double { day == app.today ? JournalFile.now() : day.date.addingTimeInterval(12 * 3600).timeIntervalSince1970 * 1000 }
-}
-
-enum JournalRoute: Hashable { case stats, growth, firsts }
-
-/// Seven small soft bars, one per day ending today: how many things were recorded. Today's bar is the full colour.
-private struct WeekBars: View {
-    let today: Day
-    let count: (Day) -> Int
-    var body: some View {
-        let days = (0...6).reversed().map { today.plus(days: -$0) }
-        let n = days.map(count), top = max(n.max() ?? 0, 1)
-        // the bars compare; one line says the numbers: today against the days before it that have records
-        let before = n.dropLast().filter { $0 > 0 }
-        let mean = before.isEmpty ? nil : Int((Double(before.reduce(0, +)) / Double(before.count)).rounded())
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                    VStack(spacing: 3) {
-                        Capsule().fill(i == 6 ? Crayon.lilac : Crayon.lilac.opacity(0.35))
-                            .frame(height: max(5, 26 * CGFloat(n[i]) / CGFloat(top)))
-                        Text(String(d.weekday.suffix(1))).font(.caption2.weight(.semibold)).foregroundStyle(Palette.secondaryText)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            Text("今天 \(n[6]) 条" + (mean.map { " · 日均 \($0) 条" } ?? ""))
-                .font(.caption2).foregroundStyle(Palette.secondaryText).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .accessibilityElement().accessibilityLabel("最近七天共记录 \(n.reduce(0, +)) 条，今天 \(n[6]) 条" + (mean.map { "，日均 \($0) 条" } ?? ""))
-    }
-}
-
-/// The last measurement, or a line saying there is none yet.
-private struct LastMeasure: View {
-    let m: Measure?
-    var body: some View {
-        if let m, let w = m.weightG {
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(String(format: "%.2f", Double(w) / 1000)).font(Typeface.numerals(22, relativeTo: .title3, weight: .bold)).foregroundStyle(Crayon.ink(Crayon.tangerine))
-                    Text("千克").font(.caption.weight(.semibold))
-                    if let l = m.lengthMm { Text("· " + String(format: "%.1f", Double(l) / 10) + " 厘米").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText).padding(.leading, 2) }
-                }
-                .fixedSize()
-                let d = Date(timeIntervalSince1970: m.at / 1000)
-                Text("最近一次 " + Day(d).md).font(.caption2).foregroundStyle(Palette.secondaryText)
-            }
-        } else {
-            Text("还没有量过，点进去记下第一次").font(.caption).foregroundStyle(Palette.secondaryText).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
 struct Wrap: Identifiable { let id: String }
-
-
-/// The sheet of stickers, in two tiers by how often they are used. Above, the few recorded many times a day — 亲喂,
-/// 瓶喂, 睡觉, 尿布, and 辅食 once the child is eating it (from six months) — as large stickers with how long ago the
-/// last one was. Below a hairline, the rest — a bath, a temperature, a medicine, a measurement, a note — as one row of
-/// small stickers, named but without times: things done once a day or less need finding, not watching.
-private struct StickerSheet: View {
-    let timers: [RunningTimer]
-    let month: Int?
-    let last: (String) -> Date?
-    let tap: (String) -> Void
-    @Environment(\.dynamicTypeSize) private var size
-    /// At the accessibility sizes the stickers wrap three to a row instead of shrinking to fit one.
-    @ViewBuilder private func row<C: View>(_ spacing: CGFloat, @ViewBuilder _ content: () -> C) -> some View {
-        if size.isAccessibilitySize {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 3), spacing: 10, content: content)
-        } else {
-            HStack(alignment: .top, spacing: spacing, content: content)
-        }
-    }
-    var body: some View {
-        let eating = (month ?? 0) >= 6
-        let often = [LogType.nurse, LogType.bottle, LogType.sleep, LogType.diaper] + (eating ? [LogType.solid] : [])
-        let rarely = LogType.buttons.filter { !often.contains($0) }
-        TimelineView(.periodic(from: .now, by: 60)) { tl in
-            VStack(spacing: 10) {
-                row(4) {
-                    ForEach(often, id: \.self) { t in
-                        let run = timers.first { $0.type == t }
-                        Sticker(type: t, running: run != nil, paused: run?.pausedAt != nil,
-                                since: run.map { durationValue($0.total(tl.date.timeIntervalSince1970 * 1000)) } ?? last(t).map { ago($0, now: tl.date) },
-                                size: often.count > 4 ? 50 : 56) { tap(t) }
-                    }
-                }
-                Rectangle().fill(Color.primary.opacity(0.07)).frame(height: 1).padding(.horizontal, 6)
-                row(2) {
-                    ForEach(rarely, id: \.self) { t in SmallSticker(type: t) { tap(t) } }
-                }
-            }
-            .padding(.top, 12).padding(.bottom, 10).padding(.horizontal, 8)
-            .printCard(radius: Radius.card)
-        }
-    }
-}
-
-/// A sticker of the second tier: small, named, no time.
-private struct SmallSticker: View {
-    let type: String
-    let action: () -> Void
-    @State private var pops = 0
-    var body: some View {
-        let c = LogType.color(type)
-        Button { pops += 1; action() } label: {
-            VStack(spacing: 3) {
-                IconTile(symbol: LogType.symbol(type), color: c, size: 30, round: true)
-                    .phaseAnimator([1.0, 0.86, 1.0], trigger: pops) { v, k in v.scaleEffect(k, anchor: .bottom) } animation: { _ in .snappy(duration: 0.14) }
-                Text(LogType.name(type)).font(.caption2.weight(.semibold)).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.toy)
-        .accessibilityLabel(LogType.name(type))
-        .accessibilityHint(type == LogType.bath ? "点按即记下一次" : "")
-        .accessibilityShowsLargeContentViewer { Label(LogType.name(type), systemImage: LogType.symbol(type)) }
-    }
-}
-
-private struct Sticker: View {
-    let type: String, running: Bool
-    var paused = false
-    let since: String?
-    var size: CGFloat = 48
-    let action: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var pops = 0
-    var body: some View {
-        let c = LogType.color(type)
-        let on = !reduce
-        Button { pops += 1; action() } label: {
-            VStack(spacing: 4) {
-                IconTile(symbol: LogType.symbol(type), color: c, size: size, round: true)
-                    .overlay(Circle().stroke(c.opacity(running ? 0.4 : 0), lineWidth: 4).padding(-5))
-                    // 3D: the sticker squashes into the page and springs back up, like a soft toy pressed
-                    .keyframeAnimator(initialValue: CGFloat(1), trigger: pops) { v, k in
-                        v.scaleEffect(x: 2 - k, y: k, anchor: .bottom)
-                    } keyframes: { _ in
-                        CubicKeyframe(on ? 0.84 : 1, duration: 0.08)
-                        SpringKeyframe(on ? 1.08 : 1, duration: 0.16, spring: .snappy)
-                        SpringKeyframe(1, duration: 0.3, spring: .bouncy)
-                    }
-                Text(LogType.name(type)).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
-                Ticking(text: running ? (paused ? "已暂停" : "进行中") : since ?? "未记", tint: Crayon.ink(c)).font(.caption2).foregroundStyle(Palette.secondaryText).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.toy)
-        .sensoryFeedback(.impact(weight: .light), trigger: running)
-        .accessibilityLabel(running ? "\(LogType.name(type))进行中，打开计时" : LogType.name(type))
-        .accessibilityHint(running ? "" : LogType.timed.contains(type) ? "打开计时页" : type == LogType.bath ? "点按即记下一次" : "")
-        .accessibilityValue(running ? (paused ? "已暂停 " : "") + (since ?? "") : since ?? "未记")
-        .accessibilityShowsLargeContentViewer { Label(LogType.name(type), systemImage: LogType.symbol(type)) }
-    }
-}
-
-/// Seven days, as the tabs along a planner's edge.
-private struct WeekStrip: View {
-    @Environment(\.lamp) private var lamp
-    let today: Day
-    @Binding var day: Day
-    var body: some View {
-        let end = min(day.plus(days: 3), today)
-        strip {
-            ForEach((0...6).reversed(), id: \.self) { i in
-                let d = end.plus(days: -i), on = d == day, isToday = d == today
-                Button { withAnimation(.snappy) { day = d } } label: {
-                    VStack(spacing: 2) {
-                        Text(String(d.weekday.suffix(1))).font(.caption2.weight(.semibold))
-                        Text("\(d.d)").font(Typeface.numerals(17, relativeTo: .body, weight: .bold))
-                    }
-                    .foregroundStyle(on ? Color.white : isToday ? Crayon.ink(Crayon.pink) : Color.primary)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background { if !on { RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(lamp ? Palette.lampCard : Palette.card) } }
-                    .vinylSurface(on ? Crayon.fill(Crayon.pink, lamp) : .white, strong: on)
-                }
-                .buttonStyle(.toy)
-                .accessibilityLabel("\(d.md) \(d.weekday)")
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityShowsLargeContentViewer { Text("\(d.md) \(d.weekday)") }
-            }
-        }
-    }
-    @Environment(\.dynamicTypeSize) private var typeSize
-    /// Seven across at the standard sizes; at the accessibility sizes four to a row, so the days keep their size.
-    @ViewBuilder private func strip<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        if typeSize.isAccessibilitySize {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6, content: content)
-        } else {
-            HStack(spacing: 6, content: content)
-        }
-    }
-}
-
-/// A page of the journal: dotted paper, the date written large, the day's three totals as stamps, the day's strip,
-/// and every entry in fixed columns — time, sticker, kind, value — with the details on a second line.
-/// The companion beside the day's date: the chosen one, still. After a record is really saved (the IP event
-/// record.persist.success) it answers once — a happy face and a hop within its own short time; never after a failed
-/// save. Under the lamp it rests (half-closed eyes; Otto's bead glows). Decorative, so hidden from VoiceOver.
-private struct DayCompanion: View {
-    @Environment(AppModel.self) private var app
-    @Environment(MascotDirector.self) private var mascot: MascotDirector?
-    let lamp: Bool
-    let empty: Bool
-    /// The baby is asleep (a sleep is being timed): the companion dozes too, eyes shut, keeping quiet.
-    var hush = false
-    @State private var answering = false
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    var body: some View {
-        let k = app.companion
-        Creature(kind: k, mood: answering ? .happy : hush ? .sleep : .open, look: CGPoint(x: -0.6, y: 0.3),
-                 lid: lamp && !answering && !hush ? 0.5 : nil, alive: answering || lamp || hush, glow: lamp && k == .otto && !hush)
-            .frame(width: 50, height: 50)
-            .accessibilityHidden(true)
-            .onChange(of: mascot?.acknowledgements ?? 0) { _, _ in
-                guard !reduce else { return }
-                answering = true
-                Task { try? await Task.sleep(for: .milliseconds(MascotStyle.of(k).acknowledgeMs)); answering = false }
-            }
-            // the baby wakes: the companion, dozing with him, wakes too — bright for a moment
-            .onChange(of: hush) { was, now in
-                guard was, !now, !reduce else { return }
-                answering = true
-                Task { try? await Task.sleep(for: .milliseconds(900)); answering = false }
-            }
-    }
-}
-
-private struct DayPage: View {
-    @Environment(AppModel.self) private var app
-    @Environment(JournalStore.self) private var j
-    @Environment(\.lamp) private var lamp
-    let day: Day, today: Day
-    let logs: [LogEntry]
-    let timers: [RunningTimer]
-    let edit: (LogEntry) -> Void
-    let delete: (LogEntry) -> Void
-    var pick: () -> Void = {}
-    /// One kind to look at alone ("feed" = breast and bottle together), or nil for the whole day.
-    @State private var only: String?
-    init(day: Day, today: Day, logs: [LogEntry], timers: [RunningTimer], edit: @escaping (LogEntry) -> Void, delete: @escaping (LogEntry) -> Void, only: String? = nil, pick: @escaping () -> Void = {}) {
-        self.day = day; self.today = today; self.logs = logs; self.timers = timers; self.edit = edit; self.delete = delete; self.pick = pick
-        _only = State(initialValue: only)
-    }
-
-    var body: some View {
-        let shown = only.map { k in logs.filter { JournalKinds.matches($0.type, k) } } ?? logs
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
-                Button(action: pick) {
-                    HStack(alignment: .center, spacing: 12) {
-                        Text("\(day.d)").font(Typeface.numerals(36, relativeTo: .largeTitle, weight: .bold))
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 4) {
-                                Text("\(day.m)月 \(day.weekday)").font(.headline)
-                                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
-                            }
-                            Text(day == today ? "今天" : "\(today.epochDay - day.epochDay) 天前").font(.subheadline).foregroundStyle(Palette.secondaryText)
-                        }
-                    }
-                    .foregroundStyle(.primary)
-                }
-                .buttonStyle(.toy)
-                .accessibilityHint("选另一天")
-                Spacer()
-                DayCompanion(lamp: lamp, empty: logs.isEmpty, hush: day == today && timers.contains { $0.type == LogType.sleep && $0.pausedAt == nil })
-            }
-            // every number on the page is a way in: tap a total (or one of the other kinds) to see only that kind
-            Totals(logs: logs, day: day, only: only) { k in withAnimation(.snappy) { only = only == k ? nil : k } }
-            OtherKinds(logs: logs, only: only) { k in withAnimation(.snappy) { only = only == k ? nil : k } }
-            if let k = only { FocusLine(kind: k, logs: shown, all: j.logs, day: day) { withAnimation(.snappy) { only = nil } } }
-            DayRibbon(day: day, logs: logs, timers: timers, only: only)
-            if logs.isEmpty && (day != today || timers.isEmpty) {
-                // an empty day: the two dozing beside one line, not a stage of its own
-                HStack(spacing: 10) {
-                    Duo(primary: app.companion, size: 40, mood: lamp ? .open : .sleep, night: lamp)
-                    Text("这一页还空着，点上面的贴纸就能记下").font(.subheadline).foregroundStyle(Palette.secondaryText)
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 2)
-            } else if !logs.isEmpty {
-                DayTimeline(day: day, today: today, logs: shown, all: j.logs, edit: edit, delete: delete, gaps: only == nil)
-            }
-        }
-        .padding(16)
-        .background { DotPaper() }
-        .printCard(radius: Radius.card)
-        // the chosen kind stays when the day changes: flip through the week and compare feeds day by day
-        .sensoryFeedback(.selection, trigger: only)
-    }
-}
 
 /// The kinds a day can be looked at by: feeds (breast and bottle), sleep, nappies, and each other kind by itself.
 enum JournalKinds {
     static func matches(_ type: String, _ key: String) -> Bool {
         key == "feed" ? (type == LogType.nurse || type == LogType.bottle) : type == key
     }
-    static func name(_ key: String) -> String { key == "feed" ? "喂奶" : LogType.name(key) }
+    static func name(_ key: String) -> String { key == "feed" ? L10n.t("喂奶", "Feeds") : LogType.name(key) }
     static func type(_ key: String) -> String { key == "feed" ? LogType.nurse : key }
 }
 
-/// The other kinds recorded on the day, as small chips with their counts; tap one to see only it.
-private struct OtherKinds: View {
-    let logs: [LogEntry]
-    let only: String?
-    let pick: (String) -> Void
-    var body: some View {
-        let kinds = [LogType.solid, LogType.bath, LogType.temp, LogType.medicine, LogType.play, LogType.note].filter { t in logs.contains { $0.type == t } }
-        if !kinds.isEmpty {
-            WrapLayout(spacing: 8) {
-                ForEach(kinds, id: \.self) { t in
-                    let c = LogType.color(t), on = only == t, n = logs.filter { $0.type == t }.count
-                    Button { pick(t) } label: {
-                        HStack(spacing: 6) {
-                            IconTile(symbol: LogType.symbol(t), color: c, size: 20, round: true)
-                            Text(LogType.name(t)).font(.footnote.weight(.semibold))
-                            Ticking(text: "\(n)").font(Typeface.numerals(13, relativeTo: .footnote, weight: .bold)).foregroundStyle(Crayon.ink(c))
-                        }
-                        .padding(.leading, 6).padding(.trailing, 10).padding(.vertical, 5)
-                        .vinylSurface(c, radius: Radius.tile)
-                        .overlay(Capsule().strokeBorder(on ? Crayon.ink(c) : .clear, lineWidth: 1.5))
-                        .opacity(only == nil || on ? 1 : 0.5)
-                    }
-                    .buttonStyle(.toy)
-                    .accessibilityLabel("\(LogType.name(t)) \(n) 次")
-                    .accessibilityHint(on ? "显示全部" : "只看这一类")
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-        }
-    }
-}
-
-/// While one kind is shown alone: what it adds up to that day, said in one line, and a way back to everything.
-private struct FocusLine: View {
-    let kind: String
-    let logs: [LogEntry]
-    let all: [LogEntry]
-    let day: Day
-    let clear: () -> Void
-    var body: some View {
-        let c = LogType.color(JournalKinds.type(kind))
-        HStack(spacing: 10) {
-            Image(systemName: "line.3.horizontal.decrease.circle.fill").foregroundStyle(Crayon.ink(c))
-            Text(summary).font(.footnote.weight(.semibold)).foregroundStyle(.primary).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.75)
-            Spacer(minLength: 6)
-            Button("全部", action: clear).buttonStyle(.vinyl(c))
-        }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(c.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
-        .transition(.opacity.combined(with: .move(edge: .top)))
-    }
-    /// Facts only, from the day's records: how many, and for feeds the usual gap between them; for sleep how many
-    /// times and how long in all.
-    private var summary: String {
-        let d0 = day.date.timeIntervalSince1970 * 1000
-        switch kind {
-        case "feed":
-            let starts = feedStarts().filter { $0 >= d0 }
-            var s = "只看喂奶 · \(logs.feedCount(from: d0)) 次"
-            if starts.count >= 2 {
-                let gaps = zip(starts.dropFirst(), starts).map { ($0 - $1) / 1000 }
-                s += " · " + labeled("平均间隔", durationValue(gaps.reduce(0, +) / Double(gaps.count)))
-            }
-            return s
-        case LogType.sleep:
-            let total = logs.reduce(0.0) { $0 + $1.seconds(on: day) }
-            return "只看睡眠 · \(logs.count) 段 · 共 " + durationValue(total)
-        case LogType.diaper:
-            let wet = logs.filter { $0.detail == "wet" || $0.detail == "both" }.count, dirty = logs.filter { $0.detail == "dirty" || $0.detail == "both" }.count
-            return "只看尿布 · \(logs.count) 片 · 湿 \(wet) · 便 \(dirty)"
-        default:
-            return "只看" + LogType.name(kind) + " · \(logs.count) 次"
-        }
-    }
-    /// The start of each feed of the day (the second side of a breast feed is the same feed).
-    private func feedStarts() -> [Double] { logs.feeds().map(\.start) }
-}
-
 /// A feed or sleep still running, at the top of today's line: its start, how long so far; a tap opens its timer.
-private struct RunningRow: View {
+struct RunningRow: View {
+    @Environment(AppModel.self) private var app
     @Environment(JournalStore.self) private var j
     let timer: RunningTimer
     var body: some View {
         let c = LogType.color(timer.type)
-        Button { j.focus = timer.type } label: {
+        Button {
+            guard app.mayKeep() else { return }
+            j.focus = timer.type
+        } label: {
             TimelineView(.periodic(from: .now, by: 30)) { tl in
-                let state = (timer.pausedAt != nil ? "已暂停 " : "进行中 ") + durationValue(timer.total(tl.date.timeIntervalSince1970 * 1000))
+                let state = (timer.pausedAt != nil ? L10n.t("已暂停 ", "Paused ") : L10n.t("进行中 ", "Active ")) + durationValue(timer.total(tl.date.timeIntervalSince1970 * 1000))
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {
                         Text(hm(Date(timeIntervalSince1970: timer.start / 1000))).font(Typeface.numerals(16, relativeTo: .body, weight: .semibold))
@@ -552,159 +51,7 @@ private struct RunningRow: View {
             }
         }
         .buttonStyle(.toy)
-        .accessibilityLabel("\(LogType.name(timer.type))进行中，打开计时")
-    }
-}
-
-/// The day from midnight to midnight: feeds and sleeps as bars of their length, everything else as a dot.
-private struct DayRibbon: View {
-    let day: Day, logs: [LogEntry], timers: [RunningTimer]
-    var only: String? = nil
-    @Environment(\.lamp) private var lamp
-    var body: some View {
-        let d0 = day.date.timeIntervalSince1970 * 1000, span = 86_400_000.0
-        TimelineView(.periodic(from: .now, by: 60)) { tl in
-            let now = tl.date.timeIntervalSince1970 * 1000
-            VStack(spacing: 6) {
-                Canvas { ctx, size in paint(&ctx, size, d0: d0, span: span, now: now) }
-                    .frame(height: 30)
-                HStack { ForEach(["00:00", "06:00", "12:00", "18:00"], id: \.self) { Text($0).font(.caption2).foregroundStyle(Palette.secondaryText).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading) } }
-            }
-        }
-        .accessibilityElement().accessibilityLabel("这一天的串珠：\(logs.count) 颗")
-    }
-
-    /// The day as a string of beads, like the Montessori bead chains: a cord from midnight to midnight, a bead for
-    /// each entry in its colour, a long bead for each feed or sleep as long as it lasted, and the golden bead — Otto's —
-    /// where the day has got to.
-    /// The bead's colour: its kind's, or faded back when another kind is being looked at alone.
-    private func shade(_ t: String) -> Color { only.map { JournalKinds.matches(t, $0) } ?? true ? LogType.color(t) : LogType.color(t).opacity(0.16) }
-    private func paint(_ ctx: inout GraphicsContext, _ size: CGSize, d0: Double, span: Double, now: Double) {
-        let w: CGFloat = size.width, mid: CGFloat = size.height / 2
-        func x(_ t: Double) -> CGFloat { CGFloat(max(0, min(1, (t - d0) / span))) * w }
-        var cord = Path(); cord.move(to: CGPoint(x: 0, y: mid)); cord.addLine(to: CGPoint(x: w, y: mid))
-        ctx.stroke(cord, with: .color(Color.secondary.opacity(0.35)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-        for hr in [6.0, 12, 18] {
-            let hx = x(d0 + hr * 3_600_000)
-            ctx.fill(Path(ellipseIn: CGRect(x: hx - 1.5, y: mid - 1.5, width: 3, height: 3)), with: .color(Color.secondary.opacity(0.5)))
-        }
-        func bead(_ r: CGRect, _ c: Color) {
-            let p = Path(roundedRect: r, cornerRadius: r.height / 2)
-            // flat beads, as the month's beads: colour and a soft darker rim, no gloss
-            ctx.fill(p, with: .color(c))
-            ctx.stroke(p, with: .color(c.opacity(0.55)), lineWidth: 1)   // a faded bead fades its rim too
-        }
-        let spans = logs.compactMap { e in e.end.map { (e.type, e.start, $0) } } + timers.map { ($0.type, $0.start, now) }
-        for (t, a, b) in spans where b > d0 && a < d0 + span {
-            let h: CGFloat = t == LogType.sleep ? 18 : 14
-            bead(CGRect(x: x(a), y: mid - h / 2, width: max(h, x(b) - x(a)), height: h), shade(t))
-        }
-        for e in logs where e.end == nil {
-            bead(CGRect(x: x(e.start) - 6, y: mid - 6, width: 12, height: 12), shade(e.type))
-        }
-        if now > d0 && now < d0 + span {
-            let gx = x(now)
-            if lamp { ctx.fill(Path(ellipseIn: CGRect(x: gx - 15, y: mid - 15, width: 30, height: 30)), with: .radialGradient(Gradient(colors: [Palette.amber.opacity(0.6), Palette.amber.opacity(0)]), center: CGPoint(x: gx, y: mid), startRadius: 2, endRadius: 15)) }
-            bead(CGRect(x: gx - 8, y: mid - 8, width: 16, height: 16), lamp ? Palette.amber : Palette.bead)
-        }
-    }
-}
-
-
-/// The paper of the journal: a faint dot grid.
-private struct DotPaper: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let g: CGFloat = 16
-            var y: CGFloat = g
-            while y < size.height {
-                var x: CGFloat = g
-                while x < size.width { ctx.fill(Path(ellipseIn: CGRect(x: x - 0.9, y: y - 0.9, width: 1.8, height: 1.8)), with: .color(Color.primary.opacity(0.1))); x += g }
-                y += g
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// The day's three totals, as stamps of equal width.
-private struct Totals: View {
-    let logs: [LogEntry]
-    let day: Day
-    var only: String? = nil
-    var pick: (String) -> Void = { _ in }
-    @Environment(\.dynamicTypeSize) private var size
-    var body: some View {
-        // counts are of what started on the day; sleep is the part of each sleep that falls on the day
-        let own = logs.filter { !$0.carriedOver(into: day) }
-        let feeds = logs.feedCount(from: day.date.timeIntervalSince1970 * 1000)
-        let ml = own.filter { $0.type == LogType.bottle }.reduce(0) { $0 + ($1.amount ?? 0) }
-        // breastfeeding as time on the breast that day (pauses left out), not only how many times
-        let nursed = logs.filter { $0.type == LogType.nurse && $0.end != nil }.reduce(0.0) { $0 + $1.seconds(on: day) }
-        let feedLine = [nursed >= 60 ? "亲喂 " + durationValue(nursed) : nil, ml > 0 ? "瓶喂 \(ml) 毫升" : nil].compactMap { $0 }
-        let sleep = logs.filter { $0.type == LogType.sleep }.reduce(0.0) { $0 + $1.seconds(on: day) }
-        let nappies = own.filter { $0.type == LogType.diaper }
-        let wet = nappies.filter { $0.detail == "wet" || $0.detail == "both" }.count
-        let dirty = nappies.filter { $0.detail == "dirty" || $0.detail == "both" }.count
-        // the whole sleep, as on its line; when it began the day before, said so (it can be longer than the day's part)
-        let longestSleep: LogEntry? = logs.filter { $0.type == LogType.sleep && $0.end != nil }.max { $0.activeSeconds < $1.activeSeconds }
-        let longest: Double = longestSleep?.activeSeconds ?? 0
-        let longestLine: [String] = longest >= 60 ? ["最长一觉", durationValue(longest)] + ((longestSleep?.carriedOver(into: day) ?? false) ? ["（接昨天）"] : []) : []
-        // three across; at the largest text sizes, one under the other so nothing breaks a word
-        let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
-        layout {
-            tap("feed", stamp(LogType.nurse, "喂奶", [("\(feeds)", "次")], feedLine))
-            tap(LogType.sleep, stamp(LogType.sleep, "睡眠", durationParts(sleep), longestLine, " "))
-            // what a doctor asks: how many wet, how many dirty
-            tap(LogType.diaper, stamp(LogType.diaper, "尿布", [("\(nappies.count)", "片")], nappies.isEmpty ? [] : ["湿 \(wet)", "便 \(dirty)"]))
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-    /// A total as a button: tap to see only that kind on the day's string and line; the chosen one is ringed, the
-    /// others step back.
-    private func tap<V: View>(_ key: String, _ v: V) -> some View {
-        let on = only == key, c = LogType.color(JournalKinds.type(key))
-        return Button { pick(key) } label: {
-            v.overlay(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).strokeBorder(on ? Crayon.ink(c) : .clear, lineWidth: 2))
-                .opacity(only == nil || on ? 1 : 0.45)
-                .scaleEffect(on ? 1.02 : 1)
-        }
-        .buttonStyle(.toy)
-        .accessibilityHint(on ? "显示全部" : "只看这一类")
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-    private func details(_ sub: [String], _ sep: String) -> some View {
-        ViewThatFits(in: .horizontal) {
-            Text(sub.joined(separator: sep)).fixedSize()
-            VStack(alignment: .leading, spacing: 0) { ForEach(sub, id: \.self) { Text($0).lineLimit(1).minimumScaleFactor(0.85) } }
-        }
-    }
-    private func stamp(_ t: String, _ name: String, _ parts: [(String, String)], _ sub: [String], _ sep: String = " · ") -> some View {
-        let c = LogType.color(t)
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 5) {
-                IconTile(symbol: LogType.symbol(t), color: c, size: 18, round: true)
-                Text(name).font(.caption.weight(.semibold)).foregroundStyle(Crayon.ink(c))
-            }
-            // numbers large, units small: "8 小时 5 分" fits a third of the width
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                ForEach(Array(parts.enumerated()), id: \.offset) { _, p in
-                    Ticking(text: p.0, tint: Crayon.ink(c)).font(Typeface.numerals(24, relativeTo: .title2, weight: .bold))
-                    Text(p.1).font(.caption.weight(.semibold)).foregroundStyle(Palette.secondaryText)
-                }
-            }
-            .lineLimit(1).minimumScaleFactor(0.7)
-            // the details in full: on one line when they fit, otherwise one piece per line — never cut off with "…"
-            // nothing to add: an invisible line keeps the three tiles the same height (hidden, so nothing is read or audited)
-            Group {
-                if sub.isEmpty { Text(verbatim: "0").hidden() } else { details(sub, sep) }
-            }
-            .font(.caption2).foregroundStyle(Palette.secondaryText)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(10)
-        .vinylSurface(c)   // a solid chip: dashes mean an empty slot
-        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L10n.t("\(LogType.name(timer.type))进行中，打开计时", "\(LogType.name(timer.type)) active, open timer"))
     }
 }
 
@@ -785,9 +132,12 @@ func unbroken(_ s: String) -> String {
 /// A length of time as number–unit pairs, for a large number with a small unit: [("8", "小时"), ("5", "分")].
 func durationParts(_ seconds: Double) -> [(String, String)] {
     let m = Int((max(0, seconds) / 60).rounded())
-    if m < 60 { return [("\(m)", "分钟")] }
-    if m >= 48 * 60 { let h = m / 60; return h % 24 == 0 ? [("\(h / 24)", "天")] : [("\(h / 24)", "天"), ("\(h % 24)", "小时")] }
-    return m % 60 == 0 ? [("\(m / 60)", "小时")] : [("\(m / 60)", "小时"), ("\(m % 60)", "分")]
+    if m < 60 { return [("\(m)", L10n.t("分钟", "m"))] }
+    if m >= 48 * 60 {
+        let h = m / 60
+        return h % 24 == 0 ? [("\(h / 24)", L10n.t("天", "d"))] : [("\(h / 24)", L10n.t("天", "d")), ("\(h % 24)", L10n.t("时", "h"))]
+    }
+    return m % 60 == 0 ? [("\(m / 60)", L10n.t("小时", "h"))] : [("\(m / 60)", L10n.t("时", "h")), ("\(m % 60)", L10n.t("分", "m"))]
 }
 
 /// A length of time, rounded to the minute, in the one form used everywhere (minutesOf).
@@ -798,10 +148,13 @@ extension LogEntry {
     /// kind of nappy.
     func value(on day: Day) -> String {
         switch type {
-        case LogType.nurse, LogType.sleep: return end == nil ? "进行中" : durationValue(seconds(on: day))
-        case LogType.bottle: return "\(amount ?? 0) 毫升"
-        case LogType.temp: return amount.map { String(format: "%.1f °C", Double($0) / 10) } ?? ""
-        case LogType.diaper: return ["wet": "湿", "dirty": "便", "both": "湿 + 便"][detail ?? ""] ?? ""
+        case LogType.nurse, LogType.sleep: return end == nil ? L10n.t("进行中", "Active") : durationValue(seconds(on: day))
+        case LogType.bottle: return L10n.volume(ml: amount ?? 0)
+        case LogType.temp: return amount.map { L10n.temperature(tenthsC: $0) } ?? ""
+        case LogType.diaper:
+            return L10n.isEnglish
+                ? (["wet": "Wet", "dirty": "Dirty", "both": "Wet + dirty"][detail ?? ""] ?? "")
+                : (["wet": "湿", "dirty": "便", "both": "湿 + 便"][detail ?? ""] ?? "")
         default: return ""
         }
     }
@@ -809,14 +162,19 @@ extension LogEntry {
     /// ended (or began, if the day before), the whole length when it crosses midnight, what was eaten or noted.
     func meta(on day: Day, endShown: Bool = false) -> String {
         var bits: [String] = []
-        if type == LogType.nurse, let s = side { bits.append(s == "l" ? "左侧" : "右侧") }
+        if type == LogType.nurse, let s = side { bits.append(s == "l" ? L10n.t("左侧", "Left") : L10n.t("右侧", "Right")) }
         if let m = milk { bits.append(m) }
         if let e = endDate {
             let endsLater = Day(e) > day
-            if carriedOver(into: day) { bits.append("接昨天 \(hm(startDate)) · 到 \(hm(e))") }
-            else if !endShown || endsLater { bits.append("到 " + (endsLater ? "次日 " : "") + hm(e)) }
-            if carriedOver(into: day) || endsLater { bits.append("共 " + durationValue(activeSeconds)) }
-            if pausedSeconds >= 60 { bits.append("暂停 " + durationValue(pausedSeconds)) }
+            if carriedOver(into: day) {
+                bits.append(L10n.t("接昨天 \(hm(startDate)) · 到 \(hm(e))", "From yesterday \(hm(startDate)) · until \(hm(e))"))
+            } else if !endShown || endsLater {
+                bits.append(L10n.isEnglish
+                    ? "Until " + hm(e) + (endsLater ? " next day" : "")
+                    : "到 " + (endsLater ? "次日 " : "") + hm(e))
+            }
+            if carriedOver(into: day) || endsLater { bits.append(L10n.t("共 ", "Total ") + durationValue(activeSeconds)) }
+            if pausedSeconds >= 60 { bits.append(L10n.t("暂停 ", "Paused ") + durationValue(pausedSeconds)) }
         }
         if [LogType.solid, LogType.medicine, LogType.note, LogType.play].contains(type), let d = detail, !d.isEmpty {
             bits.append(type == LogType.play ? String(d.drop { $0 != " " }.dropFirst()) : d)
@@ -825,72 +183,195 @@ extension LogEntry {
     }
 }
 
-/// The day's entries on a time line, newest at the top: the clock time in the left column with how long ago under it
-/// (today), a rail in the kind's colour — a feed or a sleep drawn as a bar as long as it lasted, everything else as a
-/// bead — and, where the day was quiet for a while, the gap written on the rail.
-private struct DayTimeline: View {
+/// Four-Chapter Collapsible Day Ledger (`夜晚 / 下午 / 上午 / 深夜`) with smart default expansion so high-frequency
+/// newborn days (35+ entries) scan effortlessly on one screen while preserving every entry and full metadata.
+struct DayChapterLedger: View {
     let day: Day, today: Day
     let logs: [LogEntry]
-    /// Every entry, for intervals that reach back to the day before.
-    var all: [LogEntry] = []
+    let only: String?
+    @Binding var expandedPeriods: Set<DayPeriod>
+    @Binding var touchedPeriods: Bool
+    @Binding var expandAll: Bool
     let edit: (LogEntry) -> Void
     let delete: (LogEntry) -> Void
-    /// Quiet stretches are written only on the whole day; one kind alone shows its own intervals instead.
-    var gaps = true
-    @ScaledMetric private var timeWidth: CGFloat = 54
 
+    @ScaledMetric private var timeWidth: CGFloat = 52
     @Environment(JournalStore.self) private var j
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.lamp) private var lamp
 
-    /// A row's face: the entry itself, or for a feed of two sides one entry spanning the whole feed (from its first
-    /// side's start to its last side's end, its pauses together), keyed by the first side.
-    static func face(_ parts: [LogEntry]) -> LogEntry {
-        guard parts.count > 1, let a = parts.first, let z = parts.last else { return parts[0] }
-        let paused = parts.reduce(0) { $0 + $1.pausedSeconds }
-        return LogEntry(id: a.id, type: a.type, start: a.start, end: z.end, detail: paused > 0 ? "paused:\(Int(paused * 1000))" : nil)
+    private func isExpanded(_ chapter: DayChapter, index: Int, chapters: [DayChapter], totalRows: Int) -> Bool {
+        if expandAll || only != nil || chapters.count <= 1 { return true }
+        if !touchedPeriods { return totalRows <= 8 || index == 0 }
+        return expandedPeriods.contains(chapter.period)
     }
 
     var body: some View {
         let d0 = day.date.timeIntervalSince1970 * 1000
-        let rows = logs.rows().sorted { max($0[0].start, d0) > max($1[0].start, d0) }
-        let sorted = rows.map(Self.face)
-        // the latest moment anything older had reached: a quiet stretch is measured from there, not from the entry
-        // just below (a long sleep can outlast a nappy changed during it)
-        let reached: [Double] = {
-            var out = Array(repeating: 0.0, count: sorted.count), m = -Double.infinity
-            for i in sorted.indices.reversed() { m = Swift.max(m, sorted[i].end ?? sorted[i].start); out[i] = m }
-            return out
-        }()
+        let chapters = DayChapter.build(day: day, logs: logs)
+        let totalRows = chapters.reduce(0) { $0 + $1.rowCount }
+        let gaps = (only == nil)
+
         TimelineView(.periodic(from: .now, by: 60)) { tl in
-            VStack(spacing: 0) {
-                ForEach(Array(sorted.enumerated()), id: \.element.id) { i, e in
-                    let parts = rows[i]
-                    if i > 0 {
-                        // a quiet stretch: only when nothing at all happened for a long while (3 hours or more);
-                        // between two feeds the row itself says how long since the last one
-                        let newer = sorted[i - 1]
-                        let gap = (max(newer.start, d0) - reached[i]) / 1000
-                        if gaps && gap >= 3 * 3600 { GapRow(seconds: gap, timeWidth: timeWidth) }
-                    }
-                    TimelineRow(entry: e, parts: parts, day: day, isToday: day == today && i == 0, now: tl.date, timeWidth: timeWidth, since: feedInterval(parts[0]))
-                        .transition(.opacity.combined(with: .move(edge: .leading)))
-                        .contentShape(Rectangle())
-                        .onTapGesture { edit(parts[0]) }
-                        // VoiceOver: the row is a button that opens the editor; deleting is one of its actions
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityHint("修改这条记录")
-                        .accessibilityAction(named: parts.count > 1 ? "删除这一顿" : "删除") { remove(parts) }
-                        .contextMenu {
-                            if parts.count > 1 {
-                                // a feed of two sides: each side can still be changed on its own; deleting takes the feed
-                                ForEach(parts) { p in
-                                    Button("修改" + (p.side == "r" ? "右侧" : "左侧") + " · " + hm(p.startDate), systemImage: "pencil") { edit(p) }
+            VStack(alignment: .leading, spacing: 10) {
+                if chapters.count > 1 && totalRows > 8 && only == nil {
+                    HStack(spacing: 8) {
+                        Text(L10n.isEnglish ? "By time of day · \(totalRows) entries" : "分时段手账 · 共 \(totalRows) 条")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Palette.secondaryText)
+                        Spacer(minLength: 4)
+                        Button {
+                            TactileEngine.shared.beadClick()
+                            withAnimation(reduce ? nil : CalmMotion.accordionSpring) {
+                                expandAll.toggle()
+                                if expandAll {
+                                    touchedPeriods = true
+                                    expandedPeriods = Set(chapters.map(\.period))
+                                } else {
+                                    touchedPeriods = true
+                                    expandedPeriods = Set(chapters.prefix(1).map(\.period))
                                 }
-                                Button("删除这一顿", systemImage: "trash", role: .destructive) { remove(parts) }
-                            } else {
-                                Button("修改", systemImage: "pencil") { edit(e) }
-                                Button("删除", systemImage: "trash", role: .destructive) { delete(e) }
                             }
+                        } label: {
+                            Text(expandAll ? L10n.t("收起早先", "Collapse") : L10n.t("全部展开", "Expand All"))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Palette.accent)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(Palette.accent.opacity(0.12)))
                         }
+                        .buttonStyle(.plain)
+                        .pillHitTarget()
+                    }
+                    .padding(.top, 2)
+                }
+
+                ForEach(Array(chapters.enumerated()), id: \.element.id) { cIndex, chapter in
+                    let expanded = isExpanded(chapter, index: cIndex, chapters: chapters, totalRows: totalRows)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if chapters.count > 1 {
+                            Button {
+                                TactileEngine.shared.beadClick()
+                                withAnimation(reduce ? nil : CalmMotion.accordionSpring) {
+                                    if !touchedPeriods {
+                                        touchedPeriods = true
+                                        if let first = chapters.first {
+                                            expandedPeriods = totalRows <= 8 ? Set(chapters.map(\.period)) : [first.period]
+                                        }
+                                    }
+                                    if expandedPeriods.contains(chapter.period) {
+                                        expandedPeriods.remove(chapter.period)
+                                        expandAll = false
+                                    } else {
+                                        expandedPeriods.insert(chapter.period)
+                                    }
+                                }
+                            } label: {
+                                HStack(alignment: type.isAccessibilitySize ? .top : .center, spacing: 8) {
+                                    Image(systemName: chapter.period.symbol)
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(chapter.period.tint)
+                                        .padding(.top, type.isAccessibilitySize ? 3 : 0)
+                                    if type.isAccessibilitySize {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(chapter.period.title)
+                                                .font(.subheadline.weight(.bold))
+                                                .foregroundStyle(.primary)
+                                            Text(chapter.summaryLine)
+                                                .font(.caption.weight(.medium))
+                                                .foregroundStyle(Palette.secondaryText)
+                                                .fixedSize(horizontal: false, vertical: true)
+                                        }
+                                    } else {
+                                        Text(chapter.period.title)
+                                            .font(.subheadline.weight(.bold))
+                                            .foregroundStyle(.primary)
+                                        Text(chapter.summaryLine)
+                                            .font(.caption.weight(.medium))
+                                            .foregroundStyle(Palette.secondaryText)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.75)
+                                    }
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "chevron.down")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(.tertiary)
+                                        .rotationEffect(.degrees(expanded ? 180 : 0))
+                                        .padding(.top, type.isAccessibilitySize ? 4 : 0)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
+                                .background(
+                                    RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                                        .fill(chapter.period.tint.opacity(lamp ? 0.14 : 0.09))
+                                )
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityValue(expanded ? L10n.t("已展开", "Expanded") : L10n.t("已折叠", "Collapsed"))
+                            .id("chapter-\(chapter.period.rawValue)")
+                        }
+
+                        if expanded {
+                            let rows = chapter.rows
+                            let reached: [Double] = {
+                                var out = Array(repeating: 0.0, count: rows.count), m = -Double.infinity
+                                for i in rows.indices.reversed() {
+                                    m = Swift.max(m, rows[i].face.end ?? rows[i].face.start)
+                                    out[i] = m
+                                }
+                                return out
+                            }()
+
+                            VStack(spacing: 0) {
+                                ForEach(Array(rows.enumerated()), id: \.element.id) { i, group in
+                                    let e = group.face
+                                    let parts = group.parts
+                                    if i > 0 {
+                                        let newer = rows[i - 1].face
+                                        let gap = (max(newer.start, d0) - reached[i]) / 1000
+                                        if gaps && gap >= 3 * 3600 {
+                                            GapRow(seconds: gap, timeWidth: timeWidth)
+                                        }
+                                    }
+                                    CompactEntryRow(
+                                        entry: e,
+                                        parts: parts,
+                                        day: day,
+                                        isToday: day == today && cIndex == 0 && i == 0,
+                                        now: tl.date,
+                                        timeWidth: timeWidth,
+                                        since: feedInterval(parts[0])
+                                    )
+                                    .transition(.opacity)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { edit(parts[0]) }
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityHint(L10n.t("修改这条记录", "Edit this entry"))
+                                    .accessibilityAction(named: parts.count > 1 ? L10n.t("删除这一顿", "Delete feed") : L10n.t("删除", "Delete")) { remove(parts) }
+                                    .contextMenu {
+                                        if parts.count > 1 {
+                                            ForEach(parts) { p in
+                                                Button(L10n.t("修改" + (p.side == "r" ? "右侧" : "左侧"), "Edit " + (p.side == "r" ? "Right" : "Left")) + " · " + hm(p.startDate), systemImage: "pencil") { edit(p) }
+                                            }
+                                            Button(L10n.t("删除这一顿", "Delete feed"), systemImage: "trash", role: .destructive) { remove(parts) }
+                                        } else {
+                                            Button(L10n.t("修改", "Edit"), systemImage: "pencil") { edit(e) }
+                                            Button(L10n.t("删除", "Delete"), systemImage: "trash", role: .destructive) { delete(e) }
+                                        }
+                                    }
+                                    if i < rows.count - 1 {
+                                        Divider().padding(.leading, timeWidth + 32).opacity(0.35)
+                                    }
+                                }
+                            }
+                            .padding(.top, 2)
+                            .transition(reduce ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                        }
+                    }
+                    .clipped()
+                    .animation(reduce ? nil : CalmMotion.accordionSpring, value: expanded)
                 }
             }
         }
@@ -899,17 +380,10 @@ private struct DayTimeline: View {
     private func remove(_ parts: [LogEntry]) {
         if parts.count > 1 { withAnimation(.snappy) { j.delete(parts) } } else { delete(parts[0]) }
     }
-}
 
-extension DayTimeline {
-    /// For a feed (a breast feed's first side, or a bottle): the time since the previous feed began, from all the
-    /// records (the previous feed may be on the day before). The second side of the same feed gets none.
-    func feedInterval(_ e: LogEntry) -> Double? {
+    private func feedInterval(_ e: LogEntry) -> Double? {
         guard e.type == LogType.nurse || e.type == LogType.bottle else { return nil }
-        let feeds = all.feeds()
-        // only a feed's first entry carries the interval; a side that continues the feed gets none
-        guard let i = feeds.firstIndex(where: { $0.first.id == e.id }), i > 0 else { return nil }
-        return (e.start - feeds[i - 1].start) / 1000
+        return j.feedIntervalByID[e.id]
     }
 }
 
@@ -918,11 +392,11 @@ private struct GapRow: View {
     let seconds: Double
     let timeWidth: CGFloat
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Color.clear.frame(width: timeWidth, height: 1)
             Line().stroke(Color.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 5]))
-                .frame(width: 28, height: 28)
-            Text(labeled("相隔", durationValue(seconds))).font(.caption.weight(.medium)).foregroundStyle(Palette.secondaryText).monospacedDigit()
+                .frame(width: 24, height: 22)
+            Text(labeled(L10n.t("相隔", "Quiet"), durationValue(seconds))).font(.caption.weight(.medium)).foregroundStyle(Palette.secondaryText).monospacedDigit()
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
@@ -930,80 +404,136 @@ private struct GapRow: View {
     private struct Line: Shape { func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.midX, y: r.minY)); p.addLine(to: CGPoint(x: r.midX, y: r.maxY)); return p } }
 }
 
-/// One entry on the time line.
-private struct TimelineRow: View {
+/// High-craft compact ledger row preserving every timestamp, duration, pause, feeding side & interval metadata.
+private struct CompactEntryRow: View {
     let entry: LogEntry
-    /// The entries this row stands for: the entry alone, or the sides of one breast feed, oldest first.
     var parts: [LogEntry] = []
     let day: Day
-    /// The newest row of today: only it says how long ago (the rest read by their clock times).
     let isToday: Bool
     let now: Date
     let timeWidth: CGFloat
-    /// For a feed: how long since the feed before it began (start to start, as a feeding interval is counted).
     var since: Double? = nil
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+
+    private var dark: Bool { lamp || scheme == .dark }
+
+    /// Indivisible atomic side badges for nursing entries (never breaks "左/右" away from its duration).
+    private var nursingSidePills: [(id: String, sideLabel: String, durationText: String?)] {
+        guard entry.type == LogType.nurse else { return [] }
+        if parts.count > 1 {
+            return parts.enumerated().map { idx, part in
+                let label = part.side == "r" ? L10n.t("右侧", "Right") : L10n.t("左侧", "Left")
+                let dur = part.end != nil ? durationValue(part.seconds(on: day)) : L10n.t("进行中", "Live")
+                return ("\(part.id.uuidString)-\(idx)", label, dur)
+            }
+        }
+        if let s = entry.side, s == "l" || s == "r" {
+            return [(entry.id.uuidString, s == "r" ? L10n.t("右侧", "Right") : L10n.t("左侧", "Left"), nil)]
+        }
+        return []
+    }
 
     var body: some View {
         let c = LogType.color(entry.type)
-        // a feed of two sides: its length is the sides' together, and the sides come first in the details, in order
         let joined = parts.count > 1
         let value = joined ? durationValue(parts.reduce(0) { $0 + $1.seconds(on: day) }) : entry.value(on: day)
-        let sides = joined ? parts.map { ($0.side == "r" ? "右侧 " : "左侧 ") + durationValue($0.seconds(on: day)) }.joined(separator: " · ") : nil
-        let span = entry.end != nil ? entry.seconds(on: day) : 0
-        // a bar grows with the length: 1 pt for every 3 minutes, between 0 and 90 pt beyond the sticker
-        let bar = entry.end != nil ? CGFloat(min(90, span / 180)) : 0
-        // each short piece ("共 8 小时 30 分") stays whole; a line breaks only between pieces
-        let meta: [String] = [sides, entry.meta(on: day, endShown: bar > 24), since.map { labeled("距上一顿", durationValue($0)) }].compactMap { $0 }.filter { !$0.isEmpty }
-            .joined(separator: " · ").components(separatedBy: " · ").filter { !$0.isEmpty }
-        HStack(alignment: .top, spacing: 12) {
+        let sidePills = nursingSidePills
+        let showEnd = entry.endDate != nil && entry.seconds(on: day) >= 1800
+        let rawMeta = entry.meta(on: day, endShown: showEnd)
+        let sideTokenZh = entry.side == "r" ? "右侧" : "左侧"
+        let sideTokenEn = entry.side == "r" ? "Right" : "Left"
+        let meta: [String] = [rawMeta, since.map { labeled(L10n.t("距上一顿", "Gap"), durationValue($0)) }]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+            .components(separatedBy: " · ")
+            .filter { token in
+                guard !token.isEmpty else { return false }
+                if !sidePills.isEmpty && (token == sideTokenZh || token == sideTokenEn) { return false }
+                return true
+            }
+
+        HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(entry.carriedOver(into: day) ? "00:00" : hm(entry.startDate)).font(Typeface.numerals(16, relativeTo: .body, weight: .semibold))
-                if let e = entry.endDate, bar > 24 {
-                    Spacer(minLength: 0)
-                    Text(Day(e) > day ? "24:00" : hm(e)).font(Typeface.numerals(13, relativeTo: .footnote, weight: .medium)).foregroundStyle(Palette.secondaryText)
+                Text(entry.carriedOver(into: day) ? "00:00" : hm(entry.startDate))
+                    .font(Typeface.numerals(15, relativeTo: .subheadline, weight: .semibold))
+                if let e = entry.endDate, showEnd {
+                    Text(Day(e) > day ? "24:00" : hm(e))
+                        .font(Typeface.numerals(11, relativeTo: .caption2, weight: .medium))
+                        .foregroundStyle(Palette.secondaryText)
                 } else if isToday {
-                    Text(ago(entry.endDate ?? entry.startDate, now: now)).font(.caption2).foregroundStyle(Palette.secondaryText)
+                    let ref = entry.endDate ?? entry.startDate
+                    if abs(now.timeIntervalSince(ref)) < 18 * 3600 {
+                        Text(ago(ref, now: now))
+                            .font(.caption2)
+                            .foregroundStyle(Palette.secondaryText)
+                    }
                 }
             }
-            .frame(width: timeWidth, height: bar > 24 ? 24 + bar : nil, alignment: .topLeading)
-            VStack(spacing: 0) {
-                IconTile(symbol: LogType.symbol(entry.type), color: c, size: 28, round: true)
-                if entry.end != nil {
-                    Capsule().fill(LinearGradient(colors: [c.mix(with: .white, by: 0.3), c], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: 8, height: max(6, bar)).padding(.top, -4)
-                        .overlay(Capsule().fill(.white.opacity(0.45)).frame(width: 2).padding(.vertical, 3).offset(x: -1.5))
-                }
+            .frame(width: timeWidth, alignment: .topLeading)
+
+            HStack(spacing: 4) {
+                Capsule()
+                    .fill(c)
+                    .frame(width: 3, height: entry.end != nil ? 22 : 14)
+                IconTile(symbol: LogType.symbol(entry.type), color: c, size: 22, round: true)
             }
-            .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                // the kind and its value on one line when they fit; at large text, one under the other (never wider than
-                // the screen)
+            .frame(width: 28, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 4) {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(LogType.name(entry.type)).font(.body)
+                        Text(LogType.name(entry.type)).font(.subheadline.weight(.semibold))
                         Spacer(minLength: 8)
-                        Text(value).font(Typeface.numerals(16, relativeTo: .body, weight: .semibold)).fixedSize()
+                        Text(value).font(Typeface.numerals(15, relativeTo: .subheadline, weight: .semibold)).foregroundStyle(Crayon.ink(c)).fixedSize()
                     }
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(LogType.name(entry.type)).font(.body)
-                        Text(value).font(Typeface.numerals(16, relativeTo: .body, weight: .semibold))
+                        Text(LogType.name(entry.type)).font(.subheadline.weight(.semibold))
+                        Text(value).font(Typeface.numerals(15, relativeTo: .subheadline, weight: .semibold)).foregroundStyle(Crayon.ink(c))
                     }
                 }
-                // the details as pieces: a line breaks only between them, and the · only stands between two on a line
+
+                if !sidePills.isEmpty {
+                    FlowRow(spacing: 6, lineSpacing: 4) {
+                        ForEach(sidePills, id: \.id) { pill in
+                            HStack(spacing: 4) {
+                                Text(pill.sideLabel)
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(dark ? c.mix(with: .white, by: 0.25) : Crayon.ink(c))
+                                if let dur = pill.durationText {
+                                    Text("·")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(Palette.secondaryText)
+                                    Text(dur)
+                                        .font(Typeface.numerals(11, relativeTo: .caption2, weight: .semibold))
+                                        .foregroundStyle(.primary)
+                                }
+                            }
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(c.opacity(dark ? 0.20 : 0.11)))
+                        }
+                    }
+                }
+
                 if !meta.isEmpty {
                     DotFlow {
                         ForEach(Array(meta.enumerated()), id: \.offset) { i, piece in
                             if i > 0 { Text("·") }
-                            // a piece already kept by units (距上一顿 3 小时 30 分) may break between them; others stay whole
-                            Text(piece.contains("\u{00A0}") ? piece : unbroken(piece)).fixedSize(horizontal: false, vertical: true)
+                            let atomic = piece.count <= 14
+                            Text(piece.contains("\u{00A0}") ? piece : unbroken(piece))
+                                .lineLimit(atomic ? 1 : nil)
+                                .fixedSize(horizontal: atomic, vertical: true)
                         }
                     }
-                    .font(.footnote).foregroundStyle(Palette.secondaryText).monospacedDigit()
-                    .accessibilityElement(children: .ignore).accessibilityLabel(meta.joined(separator: "，"))
+                    .font(.caption).foregroundStyle(Palette.secondaryText).monospacedDigit()
+                    .accessibilityElement(children: .ignore).accessibilityLabel(meta.joined(separator: L10n.t("，", ", ")))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 6)
@@ -1014,20 +544,47 @@ private struct TimelineRow: View {
 /// The running timer, small, above the tab bar on every tab; tap to open it. Only pause sits here: ending is done on
 /// the timer screen, in its own band, never a few points from pause (a mis-tap would end a feed).
 struct TimerAccessory: View {
+    @Environment(AppModel.self) private var app
     @Environment(JournalStore.self) private var j
+    @Environment(\.accessibilityReduceMotion) private var reduce
     let timer: RunningTimer
     /// A second clock running at once (a feed during a nap): its mark and time beside the first, one tap to open it.
     var also: RunningTimer? = nil
+    @State private var pulse = false
+
     var body: some View {
         let c = LogType.color(timer.type)
+        let isPaused = timer.pausedAt != nil
         HStack(spacing: 12) {
-            Button { j.focus = timer.type } label: {
-                HStack(spacing: 12) {
+            Button {
+                guard app.mayKeep() else { return }
+                TactileEngine.shared.beadClick()
+                j.focus = timer.type
+            } label: {
+                HStack(spacing: 10) {
                     IconTile(symbol: LogType.symbol(timer.type), color: c, size: 30, round: true)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(LogType.name(timer.type) + (timer.side == "l" ? " · 左侧" : timer.side == "r" ? " · 右侧" : "")).font(.footnote.weight(.semibold))
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(isPaused ? Color.clear : c)
+                                .overlay(Circle().strokeBorder(c, lineWidth: isPaused ? 1.5 : 0))
+                                .frame(width: 6.5, height: 6.5)
+                                .scaleEffect(!isPaused && pulse && !reduce && !Perf.still ? 1.28 : 1.0)
+                            Text(LogType.name(timer.type) + (timer.side == "l" ? L10n.t(" · 左侧", " · Left") : timer.side == "r" ? L10n.t(" · 右侧", " · Right") : ""))
+                                .font(.footnote.weight(.semibold))
+                        }
                         TimelineView(.periodic(from: .now, by: 1)) { tl in
-                            Ticking(text: span(timer.total(tl.date.timeIntervalSince1970 * 1000)), tint: Crayon.ink(c)).font(Typeface.numerals(13, relativeTo: .footnote)).foregroundStyle(Palette.secondaryText)
+                            let elapsed = span(timer.total(tl.date.timeIntervalSince1970 * 1000))
+                            HStack(spacing: 4) {
+                                Ticking(text: elapsed, tint: Crayon.ink(c))
+                                    .font(Typeface.numerals(13, relativeTo: .footnote))
+                                    .foregroundStyle(Palette.secondaryText)
+                                if isPaused {
+                                    Text(L10n.t("· 已暂停", "· Paused"))
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(Crayon.ink(c))
+                                }
+                            }
                         }
                     }
                     Spacer(minLength: 0)
@@ -1035,9 +592,13 @@ struct TimerAccessory: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.toy)
-            .accessibilityLabel("打开\(LogType.name(timer.type))计时")
+            .accessibilityLabel(L10n.t("打开\(LogType.name(timer.type))计时", "Open \(LogType.name(timer.type)) timer"))
             if let o = also {
-                Button { j.focus = o.type } label: {
+                Button {
+                    guard app.mayKeep() else { return }
+                    TactileEngine.shared.beadClick()
+                    j.focus = o.type
+                } label: {
                     HStack(spacing: 6) {
                         IconTile(symbol: LogType.symbol(o.type), color: LogType.color(o.type), size: 24, round: true)
                         TimelineView(.periodic(from: .now, by: 1)) { tl in
@@ -1046,21 +607,44 @@ struct TimerAccessory: View {
                     }
                 }
                 .buttonStyle(.toy)
-                .accessibilityLabel("打开\(LogType.name(o.type))计时")
+                .accessibilityLabel(L10n.t("打开\(LogType.name(o.type))计时", "Open \(LogType.name(o.type)) timer"))
             }
-            Button { j.togglePause(timer.type) } label: { Image(systemName: timer.pausedAt == nil ? "pause.fill" : "play.fill") }
-                .accessibilityLabel(timer.pausedAt == nil ? "暂停" : "继续")
+            Button {
+                guard app.mayKeep() else { return }
+                TactileEngine.shared.dimmerTick()
+                j.togglePause(timer.type)
+            } label: {
+                Image(systemName: isPaused ? "play.fill" : "pause.fill")
+                    .hitTarget()
+                    .contentShape(Circle())
+            }
+            .accessibilityLabel(isPaused ? L10n.t("继续", "Resume") : L10n.t("暂停", "Pause"))
         }
         .font(.body)
         .padding(.horizontal, 14)
         .tint(.primary)
+        .onAppear {
+            guard !isPaused, !reduce, !Perf.still else { return }
+            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
+                pulse = true
+            }
+        }
+        .onChange(of: isPaused) { _, paused in
+            if !paused && !reduce && !Perf.still {
+                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
+                    pulse = true
+                }
+            } else {
+                pulse = false
+            }
+        }
     }
 }
 
 /// "今天 14:05" / "昨天 23:40" / "10月20日 08:15" — the whole time, never shortened.
 func whenLabel(_ d: Date) -> String {
     let day = Day(d), today = Day.today
-    let name = day == today ? "今天" : day == today.plus(days: -1) ? "昨天" : day == today.plus(days: -2) ? "前天" : day.md
+    let name = day == today ? L10n.t("今天", "Today") : day == today.plus(days: -1) ? L10n.t("昨天", "Yesterday") : day == today.plus(days: -2) ? L10n.t("前天", "2 days ago") : day.md
     return "\(name) \(hm(d))"
 }
 
@@ -1071,22 +655,71 @@ struct TimeSheet: View {
     var notBefore: Date? = nil
     let pick: (Date) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
     @State private var date = Date()
     var body: some View {
+        let dark = lamp || scheme == .dark
+        let now = Date()
+        let lower = min(notBefore ?? Date.distantPast, now)
         NavigationStack {
-            Form {
-                Section {
-                    DatePicker(title, selection: $date, in: (notBefore ?? Date.distantPast)...Date(), displayedComponents: [.date, .hourAndMinute])
+            ScrollView {
+                VStack(alignment: .leading, spacing: LayoutSpec.cardGap) {
+                    HStack(spacing: 10) {
+                        IconTile(symbol: "clock.fill", color: Palette.amber, size: 30, round: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.t("选定照护时刻", "Selected Time"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Palette.secondaryText)
+                            Text(whenLabel(date))
+                                .font(Typeface.numerals(18, relativeTo: .headline, weight: .bold))
+                                .foregroundStyle(.primary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(LayoutSpec.cardPad)
+                    .printCard(radius: Radius.card)
+
+                    DatePicker(title, selection: $date, in: lower...now, displayedComponents: [.date, .hourAndMinute])
                         .datePickerStyle(.graphical)
-                } footer: { Text(whenLabel(date)).font(.headline).monospacedDigit() }
+                        .padding(12)
+                        .printCard(radius: Radius.card)
+
+                    Button {
+                        TactileEngine.shared.beadClick()
+                        pick(date)
+                        dismiss()
+                    } label: {
+                        Label(L10n.t("确认时刻", "Confirm Time"), systemImage: "checkmark")
+                    }
+                    .buttonStyle(.ds(.primary, fullWidth: true, height: 48))
+                }
+                .padding(.horizontal, LayoutSpec.sheetH)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .pageBackground(tone: Crayon.caramel)
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消", systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("完成", systemImage: "checkmark") { pick(date); dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    DSIconButton(symbol: "xmark", accessibilityLabel: L10n.t("取消", "Cancel"), visualSize: 32, dark: dark) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.t("完成", "Done")) {
+                        TactileEngine.shared.beadClick()
+                        pick(date)
+                        dismiss()
+                    }
+                    .buttonStyle(.ds(.primary, height: 32))
+                }
             }
         }
-        .onAppear { date = initial }
+        .onAppear {
+            let now = Date()
+            let lower = min(notBefore ?? Date.distantPast, now)
+            date = min(max(initial, lower), now)
+        }
         .presentationDetents([.large])
     }
 }

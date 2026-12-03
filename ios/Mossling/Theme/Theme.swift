@@ -822,4 +822,7 @@ extension View {
     func lampPresented(sheet: Bool, forceLamp: Bool = false) -> some View {
         modifier(LampPresented())
     }
+    func lampPresented(forceLamp: Bool) -> some View {
+        modifier(LampPresented())
+    }
 }

@@ -37,7 +37,7 @@ struct YouView: View {
                         SwitchRow(title: L10n.t("晚上自动开夜灯", "Auto Night Lamp"), detail: app.theme == .system ? "19:00–06:00" : L10n.t("外观选「自动」时生效", "Active when Theme is Auto"), symbol: "moon.stars.fill", color: Palette.lampTint, on: $app.nightLight, resting: app.theme != .system)
                             .disabled(app.theme != .system)
                         Divider().padding(.leading, 52)
-                        SwitchRow(title: L10n.t("记录", "Care Log"), detail: L10n.t("显示记录标签页", "Show the Log tab"), symbol: "list.bullet.clipboard.fill", color: Crayon.tangerine, on: Binding(get: { app.journal }, set: { on in if !on || app.mayKeep() { app.journal = on } }))
+                        SwitchRow(title: L10n.t("记录", "Care Log"), detail: L10n.t("在「记录」页开启喂奶与睡眠轻记", "Enable feed & sleep logging under Log"), symbol: "list.bullet.clipboard.fill", color: Crayon.tangerine, on: Binding(get: { app.journal }, set: { on in if !on || app.mayKeep() { app.journal = on } }))
                         if face {
                             Divider().padding(.leading, 52)
                             SwitchRow(title: Biometry.name, detail: L10n.t("打开时解锁", "Unlock when opening"), symbol: Biometry.symbol, color: Crayon.leaf, on: Binding(get: { app.lock }, set: { on in Biometry.turn(on) { app.lock = $0 } }))

@@ -147,4 +147,14 @@ final class MascotTests: XCTestCase {
         }
         XCTAssertNotNil(Sprites.bead["idle"])
     }
+
+    func testStillFlatCreatureNeverEvaluatesAsPattedClosedEyes() {
+        XCTAssertFalse(
+            FlatCreature.isPatted(still: true, now: .distantPast, pattedAt: .distantPast),
+            "still figures pass now == .distantPast; must never evaluate patted == true or shut eyes"
+        )
+        let now = Date(timeIntervalSince1970: 1_760_000_000)
+        XCTAssertTrue(FlatCreature.isPatted(still: false, now: now, pattedAt: now.addingTimeInterval(-0.5)))
+        XCTAssertFalse(FlatCreature.isPatted(still: false, now: now, pattedAt: now.addingTimeInterval(-2.0)))
+    }
 }

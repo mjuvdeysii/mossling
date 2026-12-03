@@ -566,6 +566,7 @@ struct StatsView: View {
             // each chart the page's whole width: a week of days needs the width to name them
             let per = 1
             VStack(spacing: 14) {
+                RhythmDialCard()
                 ForEach(Array(stride(from: 0, to: charts.count, by: per)), id: \.self) { i in
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(i..<min(i + per, charts.count), id: \.self) { k in

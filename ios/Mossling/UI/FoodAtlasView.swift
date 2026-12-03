@@ -1466,28 +1466,6 @@ private struct FoodPassportPoster: View {
     }
 }
 
-/// Lazily renders a high-resolution SwiftUI keepsake view to PNG only when the user taps Share.
-struct RenderedPoster: Transferable {
-    var filename: String = "moss-otto-print"
-    let render: @MainActor @Sendable () -> UIImage?
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .png) { item in
-            guard let data = await MainActor.run(body: { item.render()?.pngData() }), !data.isEmpty else {
-                throw CocoaError(.fileWriteUnknown)
-            }
-            let safeName = item.filename
-                .replacingOccurrences(of: "/", with: "-")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent((safeName.isEmpty ? "moss-otto-print" : safeName) + "-" + UUID().uuidString.prefix(8))
-                .appendingPathExtension("png")
-            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            return SentTransferredFile(url, allowAccessingOriginalFile: false)
-        }
-    }
-}
-
 /// Pure Build 417-styled food category icon tile (no custom cartoon vectors).
 struct FoodGlyphView: View {
     let food: FoodItem

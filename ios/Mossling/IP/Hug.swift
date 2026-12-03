@@ -28,7 +28,7 @@ struct HuggedAvatar: View {
                 .scaleEffect(hugging ? 0.95 : 1, anchor: .trailing)
                 .rotationEffect(.degrees(hugging ? 5 : 0), anchor: .bottomTrailing)   // the frame leans into the cuddle
 
-            Creature(kind: kind, mood: .open, look: CGPoint(x: -0.9, y: 0.35), lid: hugging ? 1 : nil,
+            Creature(kind: kind, mood: .open, look: CGPoint(x: -0.9, y: 0.35), lid: nil,
                      lean: hugging ? -16 : -6, poke: false, arms: .rest)
                 .frame(width: c, height: c)
                 .offset(x: box.minX, y: box.minY)

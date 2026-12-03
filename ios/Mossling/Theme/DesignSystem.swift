@@ -427,3 +427,148 @@ struct DSFilterChip: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
+
+/// Gives journal and keepsake sheets tactile paper depth at zero scrolling CPU cost.
+struct DotGridNotebookSurface: View {
+    var dark: Bool = false
+    var spacing: CGFloat = 18
+
+    private static let lightTile: UIImage = makeTile(dark: false)
+    private static let darkTile: UIImage = makeTile(dark: true)
+
+    private static func makeTile(dark: Bool) -> UIImage {
+        let pt: CGFloat = 18
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2.0
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: pt, height: pt), format: format).image { ctx in
+            let c = dark
+                ? UIColor(white: 1.0, alpha: 0.085)
+                : UIColor(red: 0.56, green: 0.45, blue: 0.33, alpha: 0.145)
+            c.setFill()
+            let r: CGFloat = 2.1
+            ctx.cgContext.fillEllipse(in: CGRect(x: (pt - r) * 0.5, y: (pt - r) * 0.5, width: r, height: r))
+        }
+    }
+
+    var body: some View {
+        Image(uiImage: dark ? Self.darkTile : Self.lightTile)
+            .resizable(resizingMode: .tile)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Hand-torn translucent Japanese masking-tape strip (`和纸胶带`) for pinning Polaroid / postcard art.
+struct WashiTapePin: View {
+    var tint: Color = Color(hex: 0xF5D57A)
+    var width: CGFloat = 44
+    var height: CGFloat = 14
+    var angle: Double = -2.5
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+
+    var body: some View {
+        let dark = lamp || scheme == .dark
+        ZStack {
+            WashiTapeShape()
+                .fill(tint.opacity(dark ? 0.52 : 0.76))
+            WashiTapeShape()
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(dark ? 0.16 : 0.42), .clear, Color.black.opacity(0.04)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+            WashiTapeShape()
+                .stroke(Color.white.opacity(dark ? 0.18 : 0.55), lineWidth: 0.6)
+        }
+        .frame(width: width, height: height)
+        .shadow(color: Color(hex: 0x5C4328).opacity(dark ? 0.25 : 0.10), radius: 2, y: 1)
+        .rotationEffect(.degrees(angle))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct WashiTapeShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let jag: CGFloat = 2.2
+        let steps = 4
+        p.move(to: CGPoint(x: jag, y: 0))
+        p.addLine(to: CGPoint(x: rect.width - jag, y: 0))
+        for i in 0..<steps {
+            let y0 = rect.height * CGFloat(i) / CGFloat(steps)
+            let yMid = rect.height * (CGFloat(i) + 0.5) / CGFloat(steps)
+            let y1 = rect.height * CGFloat(i + 1) / CGFloat(steps)
+            p.addLine(to: CGPoint(x: rect.width, y: y0 + (yMid - y0) * 0.4))
+            p.addLine(to: CGPoint(x: rect.width - jag, y: yMid))
+            p.addLine(to: CGPoint(x: rect.width, y: y1))
+        }
+        p.addLine(to: CGPoint(x: jag, y: rect.height))
+        for i in (0..<steps).reversed() {
+            let y1 = rect.height * CGFloat(i + 1) / CGFloat(steps)
+            let yMid = rect.height * (CGFloat(i) + 0.5) / CGFloat(steps)
+            let y0 = rect.height * CGFloat(i) / CGFloat(steps)
+            p.addLine(to: CGPoint(x: 0, y: y1 - (y1 - yMid) * 0.4))
+            p.addLine(to: CGPoint(x: jag, y: yMid))
+            p.addLine(to: CGPoint(x: 0, y: y0))
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Fanned 3-layer picture-book Polaroid plates (`扇形三叠绘本相纸`).
+struct FannedPicturePlates: View {
+    var primaryMonth: Int = 4
+    var width: CGFloat = 68
+    var height: CGFloat = 54
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lamp) private var lamp
+
+    var body: some View {
+        let dark = lamp || scheme == .dark
+        let clamped = max(0, min(36, primaryMonth))
+        let m1 = max(0, clamped - 2)
+        let m2 = min(36, clamped + 2)
+        ZStack {
+            plate(month: m2, dark: dark)
+                .rotationEffect(.degrees(7.5))
+                .offset(x: 7, y: 1.5)
+            plate(month: m1, dark: dark)
+                .rotationEffect(.degrees(-6.5))
+                .offset(x: -6, y: 1.0)
+            plate(month: clamped, dark: dark)
+                .rotationEffect(.degrees(-1.2))
+        }
+        .frame(width: width + 18, height: height + 10)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func plate(month: Int, dark: Bool) -> some View {
+        let clamped = max(0, min(36, month))
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let inner = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        return ZStack {
+            shape.fill(dark ? Color(hex: 0x243056) : Color(hex: 0xFFFDF9))
+                .shadow(color: Color(hex: 0x5C4328).opacity(dark ? 0.35 : 0.14), radius: 4, y: 2)
+            LivingMonthCoverStage(
+                month: clamped,
+                dark: dark,
+                festive: false,
+                posterPhase: LivingMonthCoverCatalog.script(for: clamped).posterPhase,
+                interactive: false,
+                compact: true
+            )
+            .frame(width: max(12, width - 6), height: max(12, height - 6))
+            .clipShape(inner)
+            shape.strokeBorder(dark ? Color.white.opacity(0.18) : Color.white, lineWidth: 2.2)
+            shape.strokeBorder(Color(hex: 0xD9CCB8).opacity(dark ? 0.20 : 0.45), lineWidth: 0.6)
+        }
+        .frame(width: width, height: height)
+    }
+}

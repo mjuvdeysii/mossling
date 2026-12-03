@@ -535,5 +535,29 @@ final class LogicTests: XCTestCase {
         // Handover offline codec privacy filter
         XCTAssertTrue(HandoverWebCodec.containsSensitiveMedicalTerms("发烧 38.5℃ 吃美林"))
         XCTAssertFalse(HandoverWebCodec.containsSensitiveMedicalTerms("晚饭后拍嗝，状态很好"))
+
+        // NursingDayBreakdown left/right counts, durations, lastSide & bottle totals
+        let d = Day(y: 2026, m: 10, d: 19)
+        let sampleLogs: [LogEntry] = [
+            LogEntry(type: LogType.nurse, start: t(19, 8, 0), end: t(19, 8, 10), side: "l"),
+            LogEntry(type: LogType.nurse, start: t(19, 8, 10), end: t(19, 8, 16), side: "r"),
+            LogEntry(type: LogType.nurse, start: t(19, 11, 0), end: t(19, 11, 12), side: "l"),
+            LogEntry(type: LogType.bottle, start: t(19, 14, 0), amount: 120),
+            LogEntry(type: LogType.sleep, start: t(19, 15, 0), end: t(19, 16, 30))
+        ]
+        let breakdown = NursingDayBreakdown.compute(logs: sampleLogs, on: d)
+        XCTAssertEqual(breakdown.leftCount, 2)
+        XCTAssertEqual(breakdown.leftSeconds, 22 * 60, accuracy: 1.0)
+        XCTAssertEqual(breakdown.rightCount, 1)
+        XCTAssertEqual(breakdown.rightSeconds, 6 * 60, accuracy: 1.0)
+        XCTAssertEqual(breakdown.bottleCount, 1)
+        XCTAssertEqual(breakdown.bottleMl, 120)
+        XCTAssertEqual(breakdown.lastSide, "l")
+
+        // DayChapter 4-period categorization & LampHubFilter
+        let chapters = DayChapter.build(day: d, logs: sampleLogs)
+        XCTAssertEqual(chapters.count, 2) // morning + afternoon
+        XCTAssertEqual(LampHubFilter.filter(sampleLogs, by: LampHubFilter.feedKey).count, 4)
+        XCTAssertEqual(LampHubFilter.filter(sampleLogs, by: LogType.sleep).count, 1)
     }
 }

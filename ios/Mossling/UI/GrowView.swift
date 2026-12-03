@@ -487,31 +487,6 @@ struct NotesView: View {
     }
 }
 
-/// The day's rhythm: sleep, activity and screens, as the WHO guideline puts it for this age.
-struct RhythmView: View {
-    @Environment(AppModel.self) private var app
-    let month: Int
-    var body: some View {
-        let mo = app.content.month(month)
-        let parts = mo.who.replacingOccurrences(of: "WHO", with: "").split(whereSeparator: { $0 == "；" || $0 == ";" })
-            .map { $0.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "。")) }.filter { !$0.isEmpty }
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(Array(parts.enumerated()), id: \.offset) { _, t in
-                    let (sym, col, name): (String, Color, String) = t.contains("睡") ? ("moon.zzz.fill", Crayon.lilac, "睡眠") : t.contains("屏幕") ? ("iphone", Crayon.pebble, "屏幕")
-                        : (t.contains("活动") || t.contains("趴") || t.contains("坐") || t.contains("久")) ? ("figure.walk", Crayon.tangerine, "活动") : ("clock.fill", Crayon.aqua, "节奏")
-                    Card(title: name, symbol: sym, color: col) { Text(t).font(.body).fixedSize(horizontal: false, vertical: true) }
-                }
-                Text("依据世界卫生组织《5 岁以下儿童身体活动、久坐行为和睡眠指南》（2019）。").font(.footnote).foregroundStyle(Palette.secondaryText).padding(.horizontal, 16)
-            }
-            .padding(.horizontal, 16).padding(.bottom, 32)
-        }
-        .pageBackground()
-        .navigationTitle("一天的节奏")
-        .navigationSubtitle(month == 0 ? "出生" : "满 \(month) 个月")
-    }
-}
-
 /// A play in the month's grid: its first picture, its name, its age.
 struct PlayTile: View {
     enum Form { case lead, cell, row, mini }

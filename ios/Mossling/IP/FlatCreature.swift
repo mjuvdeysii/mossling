@@ -132,6 +132,13 @@ struct FlatCreature: View {
         return CGPoint(x: lookFrom.x + (look.x - lookFrom.x) * k, y: lookFrom.y + (look.y - lookFrom.y) * k)
     }
 
+    /// Guard against `Date.distantPast.timeIntervalSince(Date.distantPast) == 0 < 1.6` making still figures appear patted.
+    static func isPatted(still: Bool, now: Date, pattedAt: Date) -> Bool {
+        guard !still else { return false }
+        let dt = now.timeIntervalSince(pattedAt)
+        return dt >= 0 && dt < 1.6
+    }
+
     // MARK: drawing
 
     private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ now: Date) {
@@ -152,7 +159,7 @@ struct FlatCreature: View {
         let sy: Double = (1 + b * amp) * (1 - 0.2 * stone)
         ctx.translateBy(x: 50, y: 88); ctx.scaleBy(x: sx, y: sy); ctx.rotate(by: .degrees(leanNow)); ctx.translateBy(x: -50, y: -88)
 
-        let patted = now.timeIntervalSince(pattedAt) < 1.6
+        let patted = Self.isPatted(still: still, now: now, pattedAt: pattedAt)
         let rest = lid ?? (kind == .otto ? 0.34 : 0)
         // Otto's yawn: slow, the mouth opening tall while the heavy lid comes down, then both back (two seconds)
         let yt = now.timeIntervalSince(yawnAt)
@@ -166,11 +173,11 @@ struct FlatCreature: View {
         let squeeze: Double = patted && !still ? 0.04 * sin(min(1.0, now.timeIntervalSince(pattedAt) / 0.3) * Double.pi) : 0
         if squeeze > 0 { ctx.translateBy(x: 50, y: 88); ctx.scaleBy(x: 1 + squeeze, y: 1 - squeeze); ctx.translateBy(x: -50, y: -88) }
         let pose: Arms = patted ? .rest : arms
-        if kind == .moss { drawMoss(&ctx, e, patted ? 1 : l, face, pose, wave, sway: (b - 0.5) * 6 + leaf) }
-        else { drawOtto(&ctx, e, patted ? 1 : l, face, pose, wave, swing: (b - 0.5) * 5 + leaf * 0.4 + swingK, yawning: yawn) }
+        if kind == .moss { drawMoss(&ctx, e, l, face, pose, wave, sway: (b - 0.5) * 6 + leaf) }
+        else { drawOtto(&ctx, e, l, face, pose, wave, swing: (b - 0.5) * 5 + leaf * 0.4 + swingK, yawning: yawn) }
 
         // the mint leaves drifting up
-        let f = now.timeIntervalSince(fleckAt) / 1.6
+        let f = still ? -1 : now.timeIntervalSince(fleckAt) / 1.6
         if f > 0 && f < 1 {
             let a = f < 0.2 ? f / 0.2 : 1 - (f - 0.2) / 0.8
             for (x, dx, d) in [(36.0, -8.0, 0.0), (58, 6, 0.12), (47, -2, 0.24)] {

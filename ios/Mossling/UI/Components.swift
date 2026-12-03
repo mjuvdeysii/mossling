@@ -954,19 +954,3 @@ struct ArtView: View {
         .accessibilityAddTraits(.isImage)
     }
 }
-
-enum SmartBottleVolumes {
-    static func suggestions(lastMl: Int?) -> [Int] {
-        guard let last = lastMl, last > 0 else { return [60, 90, 120, 150] }
-        let raw: [Int]
-        if last <= 50 {
-            raw = [max(10, last - 10), last, last + 15, last + 30]
-        } else if last <= 110 {
-            raw = [max(20, last - 20), last, last + 20, last + 40]
-        } else {
-            raw = [max(30, last - 30), last, min(260, last + 30), min(300, last + 60)]
-        }
-        var seen = Set<Int>()
-        return raw.map { min(300, max(10, $0)) }.filter { seen.insert($0).inserted }.sorted()
-    }
-}
