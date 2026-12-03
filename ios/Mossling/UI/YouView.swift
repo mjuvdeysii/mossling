@@ -109,13 +109,7 @@ struct YouView: View {
                                 title: L10n.t("磨石工坊 · Mosto Works", "Mosto Works Studio"),
                                 detail: L10n.t("独立离线软件工坊 · 版本 \(v)（\(b)）", "Independent offline studio · v\(v) (\(b))")
                             ) {
-                                Image("CanonicalMosto25D")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 38, height: 38)
-                                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                                    .shadow(color: Color.black.opacity(0.10), radius: 3, y: 1.5)
-                                    .accessibilityHidden(true)
+                                MostoBrandMarkBadge(size: 38)
                             }
                         }
                         .buttonStyle(.toy)
@@ -502,34 +496,18 @@ private struct WarmCeramicIcon: View {
     }
 }
 
-/// Official Mosto Works SVG mark seated on the same warm porcelain medallion so it harmonizes with the 3D sticker family.
+/// Official Mosto Works SVG mark rendered crisply without a double frame.
 private struct MostoBrandMarkBadge: View {
-    var size: CGFloat = 34
-    @Environment(\.lamp) private var lamp
-    @Environment(\.colorScheme) private var scheme
+    var size: CGFloat = 36
 
     var body: some View {
-        let dark = lamp || scheme == .dark
-        let top = dark ? Color(hex: 0x2A3558) : Color(hex: 0xFCF8F0)
-        let bottom = dark ? Color(hex: 0x1B2340) : Color(hex: 0xEFE6D8)
-        let rim = dark ? Color.white.opacity(0.16) : Color.white.opacity(0.95)
-
-        ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(rim, lineWidth: 1.1)
-                )
-                .shadow(color: Color(hex: 0x6B4A2B).opacity(dark ? 0.32 : 0.14), radius: 4, y: 2)
-
-            Image("MostoWorksMark")
-                .resizable()
-                .scaledToFit()
-                .frame(width: size * 0.64, height: size * 0.64)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        Image("MostoWorksMark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+            .shadow(color: Color(hex: 0x6B4A2B).opacity(0.14), radius: 3, y: 1.5)
+            .accessibilityHidden(true)
     }
 }
 
@@ -662,12 +640,7 @@ struct AboutView: View {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center, spacing: 14) {
-                        Image("CanonicalMosto25D")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 56, height: 56)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .shadow(color: Color.black.opacity(0.12), radius: 5, y: 2)
+                        MostoBrandMarkBadge(size: 56)
                             .storyKnock(hops: $hops, lamp: $lamp) { story = true }
                         VStack(alignment: .leading, spacing: 4) {
                             Image("MostoWorksLockup")
