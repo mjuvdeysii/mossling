@@ -10,73 +10,65 @@ struct YouView: View {
     @Environment(\.openURL) private var openURL
     @State private var message: String?
 
+    /// Shared 8pt layout metrics locking every row in `YouView` onto one crisp 74pt left text spine (`16 + 44 + 14`).
+    private enum MeMetrics {
+        static let cardPadH: CGFloat = 16
+        static let iconSlot: CGFloat = 44
+        static let iconTextGap: CGFloat = 14
+        static let dividerLead: CGFloat = cardPadH + iconSlot + iconTextGap // 74pt
+        static let sectionGap: CGFloat = 24
+    }
+
     var body: some View {
         @Bindable var app = app
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: MeMetrics.sectionGap) {
                 // 1. Settings & local data
                 let face = LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) || app.lock
                 Section2(title: L10n.t("应用设置", "Settings")) {
                     VStack(spacing: 0) {
                         AppearanceRow()
-                        .padding(.horizontal, 14).padding(.vertical, 10)
-                        Divider().padding(.leading, 52)
+                            .padding(.horizontal, MeMetrics.cardPadH).padding(.vertical, 10)
+                        Divider().padding(.leading, MeMetrics.dividerLead)
                         LanguageRow()
-                        .padding(.horizontal, 14).padding(.vertical, 10)
-                        Divider().padding(.leading, 52)
-                        SwitchRow(title: L10n.t("晚上自动开夜灯", "Auto Night Lamp"), detail: app.theme == .system ? "19:00–06:00" : L10n.t("外观选「自动」时生效", "Active when Theme is Auto"), symbol: "moon.stars.fill", color: Palette.lampTint, on: $app.nightLight, resting: app.theme != .system)
-                            .disabled(app.theme != .system)
-                        Divider().padding(.leading, 52)
-                        SwitchRow(title: L10n.t("记录", "Care Log"), detail: L10n.t("在「记录」页开启喂奶与睡眠轻记", "Enable feed & sleep logging under Log"), symbol: "list.bullet.clipboard.fill", color: Crayon.tangerine, on: Binding(get: { app.journal }, set: { on in if !on || app.mayKeep() { app.journal = on } }))
+                            .padding(.horizontal, MeMetrics.cardPadH).padding(.vertical, 10)
+                        Divider().padding(.leading, MeMetrics.dividerLead)
+                        SwitchRow(
+                            title: L10n.t("晚上自动开夜灯", "Auto Night Lamp"),
+                            detail: app.theme == .system ? "19:00–06:00" : L10n.t("外观选「自动」时生效", "Active when Theme is Auto"),
+                            symbol: "lamp.desk.fill",
+                            color: Palette.lampTint,
+                            on: $app.nightLight,
+                            resting: app.theme != .system
+                        )
+                        .disabled(app.theme != .system)
+                        Divider().padding(.leading, MeMetrics.dividerLead)
+                        SwitchRow(
+                            title: L10n.t("记录", "Care Log"),
+                            detail: L10n.t("在「记录」页开启喂奶与睡眠轻记", "Enable feed & sleep logging under Log"),
+                            symbol: "list.bullet.clipboard.fill",
+                            color: Crayon.tangerine,
+                            on: Binding(get: { app.journal }, set: { on in if !on || app.mayKeep() { app.journal = on } })
+                        )
                         if face {
-                            Divider().padding(.leading, 52)
-                            SwitchRow(title: Biometry.name, detail: L10n.t("打开时解锁", "Unlock when opening"), symbol: Biometry.symbol, color: Crayon.leaf, on: Binding(get: { app.lock }, set: { on in Biometry.turn(on) { app.lock = $0 } }))
+                            Divider().padding(.leading, MeMetrics.dividerLead)
+                            SwitchRow(
+                                title: Biometry.name,
+                                detail: L10n.t("打开时解锁", "Unlock when opening"),
+                                symbol: Biometry.symbol,
+                                color: Crayon.leaf,
+                                on: Binding(get: { app.lock }, set: { on in Biometry.turn(on) { app.lock = $0 } })
+                            )
                         }
-                        Divider().padding(.leading, 52)
+                        Divider().padding(.leading, MeMetrics.dividerLead)
                         NavigationLink(value: Route.data) {
-                            DataRow(title: L10n.t("数据与离线备份", "Data & Local Backup"), detail: L10n.t("导出 · 导入 · 清除；记录只存在这台手机上", "Export · Import · Clear; stored strictly on this iPhone"), symbol: "square.and.arrow.up.on.square", color: Crayon.sky)
-                        }
-                        .buttonStyle(.toy)
-                    }
-                    .printCard(radius: Radius.card)
-                }
-
-                // 2. Story & Mosto Works brand
-                Section2(title: L10n.t("创作故事与品牌", "Story & Studio")) {
-                    VStack(spacing: 0) {
-                        NavigationLink(value: Route.story) {
-                            HStack(alignment: .center, spacing: 14) {
-                                Duo(primary: app.companion, size: 52, mood: .open, look: CGPoint(x: 0.2, y: 0.1), poke: false)
-                                    .frame(width: 68, height: 54, alignment: .bottom)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(L10n.t("摸索台灯的故事", "Moss & Otto's Story"))
-                                        .font(.headline.weight(.bold))
-                                        .foregroundStyle(.primary)
-                                    Text(L10n.t("孩子摸索，大人点灯 · 了解名字与理念", "They explore. You hold the light. Read our story"))
-                                        .font(.caption)
-                                        .foregroundStyle(Palette.secondaryText)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.right")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .padding(.horizontal, 16).padding(.vertical, 14)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.toy)
-
-                        Divider().padding(.leading, 58)
-
-                        NavigationLink(value: Route.about) {
                             DataRow(
-                                title: L10n.t("磨石工坊 · Mosto Works", "Mosto Works Studio"),
-                                detail: L10n.t("独立离线软件工坊 · 版本 \(v)（\(b)）", "Independent offline studio · v\(v) (\(b))"),
-                                symbol: "sparkles",
-                                color: Crayon.caramel
+                                title: L10n.t("数据与离线备份", "Data & Local Backup"),
+                                detail: L10n.t("导出 · 导入 · 清除；记录只存在这台手机上", "Export · Import · Clear; stored strictly on this iPhone"),
+                                symbol: "square.and.arrow.up.on.square",
+                                color: Crayon.sky
                             )
                         }
                         .buttonStyle(.toy)
@@ -84,44 +76,138 @@ struct YouView: View {
                     .printCard(radius: Radius.card)
                 }
 
+                // 2. Story & Mosto Works brand (independent featured Story card + aligned Mosto 2.5D studio card)
+                Section2(title: L10n.t("创作故事与品牌", "Story & Studio")) {
+                    VStack(spacing: 12) {
+                        NavigationLink(value: Route.story) {
+                            HStack(alignment: .center, spacing: 12) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(L10n.t("摸索台灯的故事", "Moss & Otto's Story"))
+                                        .font(.headline.weight(.bold))
+                                        .foregroundStyle(.primary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text(L10n.t("孩子摸索，大人点灯 · 了解名字与理念", "They explore. You hold the light. Read our story"))
+                                        .font(.caption)
+                                        .foregroundStyle(Palette.secondaryText)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 4)
+                                Duo(primary: app.companion, size: 48, mood: .open, look: CGPoint(x: -0.25, y: 0.1), poke: false)
+                                    .frame(width: 66, height: 50, alignment: .bottom)
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                            .padding(.horizontal, MeMetrics.cardPadH).padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.toy)
+                        .printCard(radius: Radius.card)
+
+                        NavigationLink(value: Route.about) {
+                            DataRow(
+                                title: L10n.t("磨石工坊 · Mosto Works", "Mosto Works Studio"),
+                                detail: L10n.t("独立离线软件工坊 · 版本 \(v)（\(b)）", "Independent offline studio · v\(v) (\(b))")
+                            ) {
+                                Image("CanonicalMosto25D")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 38, height: 38)
+                                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                    .shadow(color: Color.black.opacity(0.10), radius: 3, y: 1.5)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .buttonStyle(.toy)
+                        .printCard(radius: Radius.card)
+                    }
+                }
+
                 // 3. Legal, compliance, authoritative sources & direct contact
                 Section2(title: L10n.t("法规合规与来源", "Legal, Privacy & Sources")) {
                     VStack(spacing: 0) {
                         NavigationLink(value: Route.sources) {
-                            DataRow(title: L10n.t("内容来源（43 项权威参考）", "Sources (43 Clinical References)"), detail: L10n.t("WHO · AAP · CDC · NHS · 国家卫健委", "WHO · AAP · CDC · NHS · NHC"), symbol: "books.vertical.fill", color: Crayon.caramel)
+                            DataRow(
+                                title: L10n.t("内容来源（43 项权威参考）", "Sources (43 Clinical References)"),
+                                detail: L10n.t("WHO · AAP · CDC · NHS · 国家卫健委", "WHO · AAP · CDC · NHS · NHC"),
+                                symbol: "books.vertical.fill",
+                                color: Crayon.caramel
+                            )
                         }
-                        Divider().padding(.leading, 58)
+                        Divider().padding(.leading, MeMetrics.dividerLead)
                         NavigationLink(value: Route.doc("PRIVACY")) {
-                            DataRow(title: L10n.t("隐私政策", "Privacy Policy"), detail: L10n.t("纯本机离线 · 零追踪零上传", "100% offline · zero tracking"), symbol: "hand.raised.fill", color: Crayon.sky)
+                            DataRow(
+                                title: L10n.t("隐私政策", "Privacy Policy"),
+                                detail: L10n.t("纯本机离线 · 零追踪零上传", "100% offline · zero tracking"),
+                                symbol: "hand.raised.fill",
+                                color: Crayon.sky
+                            )
                         }
-                        Divider().padding(.leading, 58)
+                        Divider().padding(.leading, MeMetrics.dividerLead)
                         NavigationLink(value: Route.doc("DISCLAIMER")) {
-                            DataRow(title: L10n.t("免责声明", "Disclaimer"), detail: L10n.t("育儿参考说明 · 不替代医生诊断", "Parenting reference · not medical advice"), symbol: "exclamationmark.shield.fill", color: Crayon.tangerine)
+                            DataRow(
+                                title: L10n.t("免责声明", "Disclaimer"),
+                                detail: L10n.t("育儿参考说明 · 不替代医生诊断", "Parenting reference · not medical advice"),
+                                symbol: "exclamationmark.shield.fill",
+                                color: Crayon.tangerine
+                            )
                         }
-                        Divider().padding(.leading, 58)
+                        Divider().padding(.leading, MeMetrics.dividerLead)
                         NavigationLink(value: Route.doc("TERMS")) {
-                            DataRow(title: L10n.t("使用条款与许可", "Terms of Use"), detail: L10n.t("服务协议与开源许可", "Terms & open-source credits"), symbol: "doc.text.fill", color: Crayon.pebble)
+                            DataRow(
+                                title: L10n.t("使用条款与许可", "Terms of Use"),
+                                detail: L10n.t("服务协议与开源许可", "Terms & open-source credits"),
+                                symbol: "doc.text.fill",
+                                color: Crayon.pebble
+                            )
                         }
                         if let web = Owner.websiteURL {
-                            Divider().padding(.leading, 58)
+                            Divider().padding(.leading, MeMetrics.dividerLead)
                             Link(destination: web) {
-                                DataRow(title: L10n.t("磨石工坊官网", "Official Website"), detail: Owner.websiteDisplay, symbol: "globe", color: Crayon.aqua)
+                                DataRow(
+                                    title: L10n.t("磨石工坊官网", "Official Website"),
+                                    detail: Owner.websiteDisplay
+                                ) {
+                                    MostoBrandMarkBadge()
+                                }
                             }
                         }
                         if !Owner.email.isEmpty {
-                            Divider().padding(.leading, 58)
+                            Divider().padding(.leading, MeMetrics.dividerLead)
                             Button {
                                 Owner.openSupportEmail(openURL: openURL, journal: j)
                             } label: {
-                                DataRow(title: L10n.t("联系与反馈邮箱", "Support Email"), detail: Owner.email, symbol: "envelope.fill", color: Crayon.leaf)
+                                DataRow(
+                                    title: L10n.t("联系与反馈邮箱", "Support Email"),
+                                    detail: Owner.email,
+                                    symbol: "envelope.fill",
+                                    color: Crayon.leaf
+                                )
                             }
                         }
                     }
                     .buttonStyle(.toy)
                     .printCard(radius: Radius.card)
                 }
+
+                // 4. Restrained Mosto Works publication colophon
+                VStack(spacing: 8) {
+                    Image("MostoWorksLockup")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 26)
+                        .opacity(0.88)
+                        .accessibilityLabel(L10n.t("磨石工坊 Mosto Works", "Mosto Works"))
+                    Text(L10n.t("纯本机离线 · 零追踪 · 版本 \(v)（\(b)）", "100% Offline · Zero Tracking · v\(v) (\(b))"))
+                        .font(.caption2)
+                        .foregroundStyle(Palette.secondaryText.opacity(0.85))
+                        .monospacedDigit()
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
             }
-            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 32)
+            .padding(.horizontal, MeMetrics.cardPadH).padding(.top, 8).padding(.bottom, 32)
         }
         .calmWhileScrolling()
         .pageBackground(tone: Crayon.lilac)
@@ -378,7 +464,76 @@ private struct Swatch: View {
     }
 }
 
-/// One settings row with a switch: its sticker, what it is, a word on it, the switch.
+/// Warm porcelain/ceramic icon tile matching the 3D soft-clay stickers' gentle volume, highlight rim & shadow —
+/// eliminating harsh flat black SF Symbols on saturated circles.
+private struct WarmCeramicIcon: View {
+    let symbol: String
+    let tint: Color
+    var size: CGFloat = 34
+    @Environment(\.lamp) private var lamp
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let dark = lamp || scheme == .dark
+        let top = dark ? Color(hex: 0x2A3558) : Color(hex: 0xFCF8F0)
+        let bottom = dark ? Color(hex: 0x1B2340) : Color(hex: 0xEFE6D8)
+        let rim = dark ? Color.white.opacity(0.16) : Color.white.opacity(0.95)
+        let glyphColor = dark ? tint.mix(with: .white, by: 0.35) : Crayon.ink(tint)
+
+        ZStack {
+            Circle()
+                .fill(LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(
+                    Circle()
+                        .fill(RadialGradient(colors: [tint.opacity(dark ? 0.22 : 0.16), .clear], center: .topLeading, startRadius: 2, endRadius: size * 0.72))
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(rim, lineWidth: 1.1)
+                )
+                .shadow(color: Color(hex: 0x6B4A2B).opacity(dark ? 0.32 : 0.14), radius: 4, y: 2)
+
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.44, weight: .semibold))
+                .foregroundStyle(glyphColor)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Official Mosto Works SVG mark seated on the same warm porcelain medallion so it harmonizes with the 3D sticker family.
+private struct MostoBrandMarkBadge: View {
+    var size: CGFloat = 34
+    @Environment(\.lamp) private var lamp
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let dark = lamp || scheme == .dark
+        let top = dark ? Color(hex: 0x2A3558) : Color(hex: 0xFCF8F0)
+        let bottom = dark ? Color(hex: 0x1B2340) : Color(hex: 0xEFE6D8)
+        let rim = dark ? Color.white.opacity(0.16) : Color.white.opacity(0.95)
+
+        ZStack {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(LinearGradient(colors: [top, bottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(rim, lineWidth: 1.1)
+                )
+                .shadow(color: Color(hex: 0x6B4A2B).opacity(dark ? 0.32 : 0.14), radius: 4, y: 2)
+
+            Image("MostoWorksMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: size * 0.64, height: size * 0.64)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One settings row with a switch: fixed 44×44 icon slot + 14pt gap so every title shares the exact 74pt left spine.
 private struct SwitchRow: View {
     let title: String, detail: String, symbol: String, color: Color
     @Binding var on: Bool
@@ -386,33 +541,62 @@ private struct SwitchRow: View {
     var resting = false
     var body: some View {
         Toggle(isOn: $on) {
-            HStack(spacing: 10) {
-                IconTile(symbol: symbol, color: color, size: 28, round: true).opacity(resting ? 0.45 : 1)
-                VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 14) {
+                IconTile(symbol: symbol, color: color, size: 30, round: true)
+                    .opacity(resting ? 0.45 : 1)
+                    .frame(width: 44, height: 44, alignment: .center)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.subheadline.weight(.semibold))
                     Text(detail).font(.caption).foregroundStyle(Palette.secondaryText).monospacedDigit()
                 }
             }
         }
         .tint(Palette.accent)
-        .padding(.horizontal, 14).padding(.vertical, 9)
+        .padding(.horizontal, 16).padding(.vertical, 8)
     }
 }
 
-/// One row of the data card: its sticker, what it does, a word on what it takes.
-private struct DataRow: View {
-    let title: String, detail: String, symbol: String, color: Color
+/// One row of a settings/compliance card: fixed 44×44 icon slot + 14pt gap locking onto the exact 74pt left spine.
+private struct DataRow<Icon: View>: View {
+    let title: String
+    let detail: String
+    @ViewBuilder let icon: () -> Icon
+
+    init(title: String, detail: String, @ViewBuilder icon: @escaping () -> Icon) {
+        self.title = title
+        self.detail = detail
+        self.icon = icon
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
-            IconTile(symbol: symbol, color: color, size: 30, round: true)
+        HStack(spacing: 14) {
+            icon()
+                .frame(width: 44, height: 44, alignment: .center)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text(detail).font(.caption).foregroundStyle(Palette.secondaryText)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
         }
-        .padding(.horizontal, 16).padding(.vertical, 11).contentShape(Rectangle())
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+}
+
+private extension DataRow where Icon == IconTile {
+    init(title: String, detail: String, symbol: String, color: Color) {
+        self.title = title
+        self.detail = detail
+        self.icon = { IconTile(symbol: symbol, color: color, size: 30, round: true) }
     }
 }
 
@@ -476,21 +660,34 @@ struct AboutView: View {
             // the two and the name in one row, the line about the app under them; tap the two and they hop, and on
             // the third tap they take you into their story (the page names no way in)
             Section {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .bottom, spacing: 14) {
-                        Duo(primary: app.companion, size: 64, cheer: hops, lit: lamp)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .center, spacing: 14) {
+                        Image("CanonicalMosto25D")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 56, height: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .shadow(color: Color.black.opacity(0.12), radius: 5, y: 2)
                             .storyKnock(hops: $hops, lamp: $lamp) { story = true }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.t("摸索台灯", "Moss & Otto")).font(.title2.weight(.bold))
-                            Text(L10n.t("孩子摸索，大人点灯", "They explore. You hold the light.")).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent)
-                            Text(L10n.t("磨石工坊 · Mosto Works · 版本 \(v)（\(b)）", "Mosto Works · v\(v) (\(b))")).font(.caption).foregroundStyle(Palette.secondaryText).monospacedDigit()
+                        VStack(alignment: .leading, spacing: 4) {
+                            Image("MostoWorksLockup")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 22)
+                                .accessibilityLabel(L10n.t("磨石工坊 Mosto Works", "Mosto Works"))
+                            Text(L10n.t("摸索台灯 · 孩子摸索，大人点灯", "Moss & Otto · They explore. You hold the light."))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Palette.accent)
+                            Text(L10n.t("版本 \(v)（\(b)）· 纯本机离线", "v\(v) (\(b)) · 100% Offline"))
+                                .font(.caption)
+                                .foregroundStyle(Palette.secondaryText)
+                                .monospacedDigit()
                         }
-                        .padding(.bottom, 4)
                         Spacer(minLength: 0)
                     }
                 }
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 0, trailing: 4))
+                .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 2, trailing: 4))
             }
             Section {
                 row(Route.sources, L10n.t("内容来源", "Sources"), "books.vertical.fill", Crayon.caramel)
@@ -503,8 +700,14 @@ struct AboutView: View {
             }
             Section {
                 if let web = Owner.websiteURL {
-                    Link(destination: web) { Label { Text(L10n.t("磨石工坊官网", "Mosto Works Website")) } icon: { IconTile(symbol: "globe", color: Crayon.sky) } }
-                        .tint(.primary)
+                    Link(destination: web) {
+                        Label {
+                            Text(L10n.t("磨石工坊官网", "Mosto Works Website"))
+                        } icon: {
+                            MostoBrandMarkBadge(size: 30)
+                        }
+                    }
+                    .tint(.primary)
                 }
                 if !Owner.email.isEmpty {
                     Button {
@@ -868,27 +1071,37 @@ enum Owner {
 
 private struct LanguageRow: View {
     @Environment(AppModel.self) private var app
-    var body: some View {
-        HStack(spacing: 10) {
-            IconTile(symbol: "globe", color: Crayon.sky, size: 28, round: true)
+    @Environment(\.dynamicTypeSize) private var type
+    private var label: some View {
+        HStack(spacing: 14) {
+            WarmCeramicIcon(symbol: "globe", tint: Crayon.sky, size: 34)
+                .frame(width: 44, height: 44, alignment: .center)
             Text(L10n.t("语言", "Language")).font(.subheadline.weight(.semibold))
-            Spacer(minLength: 4)
-            HStack(spacing: 4) {
-                ForEach([(AppLanguage.system, L10n.t("自动", "Auto")), (.zh, "中文"), (.en, "EN")], id: \.0) { lang, title in
-                    let on = app.language == lang
-                    Button {
-                        withAnimation(.snappy) { app.language = lang }
-                    } label: {
-                        Text(title)
-                            .font(.caption.weight(on ? .bold : .semibold))
-                            .foregroundStyle(on ? .white : .primary)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(Capsule().fill(on ? Palette.accentFill : Palette.fill))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+        }
+    }
+    private var pills: some View {
+        HStack(spacing: 4) {
+            ForEach([(AppLanguage.system, L10n.t("自动", "Auto")), (.zh, "中文"), (.en, "EN")], id: \.0) { lang, title in
+                let on = app.language == lang
+                Button {
+                    withAnimation(.snappy) { app.language = lang }
+                } label: {
+                    Text(title)
+                        .font(.caption.weight(on ? .bold : .semibold))
+                        .foregroundStyle(on ? .white : .primary)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Capsule().fill(on ? Palette.accentFill : Palette.fill))
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
+        }
+    }
+    var body: some View {
+        if type.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) { label; pills }
+        } else {
+            HStack(spacing: 10) { label; Spacer(minLength: 4); pills }
         }
     }
 }
@@ -908,8 +1121,9 @@ private struct AppearanceRow: View {
         }
     }
     private var label: some View {
-        HStack(spacing: 10) {
-            IconTile(symbol: "paintpalette.fill", color: Crayon.lilac, size: 28, round: true)
+        HStack(spacing: 14) {
+            IconTile(symbol: "circle.lefthalf.filled", color: Crayon.lilac, size: 30, round: true)
+                .frame(width: 44, height: 44, alignment: .center)
             Text(L10n.t("外观", "Theme")).font(.subheadline.weight(.semibold))
         }
     }
