@@ -98,7 +98,7 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(box.events, [.recordPersistFailure])
         XCTAssertEqual(j.toast?.failed, true)
         XCTAssertNil(j.toast?.restore, "no undo for something that did not happen")
-        XCTAssertTrue(j.toast?.text.hasPrefix("没有保存成功") ?? false)
+        XCTAssertTrue(j.toast?.text.hasPrefix(L10n.t("没有保存成功", "Couldn't save")) ?? false)
     }
 
     func testATimerStartsOnlyWhenItIsInTheFile() {

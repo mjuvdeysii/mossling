@@ -283,14 +283,14 @@ final class LogicTests: XCTestCase {
 
     func testHowLongAgoIsSaidOneWay() {
         let now = Date(timeIntervalSince1970: 1_760_990_000)
-        XCTAssertEqual(ago(now.addingTimeInterval(-30), now: now), "刚刚")
-        XCTAssertEqual(ago(now.addingTimeInterval(-25 * 60), now: now), "25 分前")
-        XCTAssertEqual(ago(now.addingTimeInterval(-(3 * 60 + 20) * 60), now: now), "3 小时前")
-        XCTAssertEqual(ago(now.addingTimeInterval(-23 * 3600), now: now), "23 小时前", "earlier today is never 天前")
-        XCTAssertEqual(ago(now.addingTimeInterval(-50 * 3600), now: now), "2 天前")
+        XCTAssertEqual(ago(now.addingTimeInterval(-30), now: now), L10n.t("刚刚", "just now"))
+        XCTAssertEqual(ago(now.addingTimeInterval(-25 * 60), now: now), L10n.t("25 分前", "25 min ago"))
+        XCTAssertEqual(ago(now.addingTimeInterval(-(3 * 60 + 20) * 60), now: now), L10n.t("3 小时前", "3 hr ago"))
+        XCTAssertEqual(ago(now.addingTimeInterval(-23 * 3600), now: now), L10n.t("23 小时前", "23 hr ago"), "earlier today is never 天前")
+        XCTAssertEqual(ago(now.addingTimeInterval(-50 * 3600), now: now), L10n.t("2 天前", "2 days ago"))
         // the last-time sentence names what was done, the same on the stage, the timer and the night card
         let logs = [LogEntry(type: LogType.diaper, start: (now.timeIntervalSince1970 - 600) * 1000, detail: "wet")]
-        XCTAssertEqual(LastLine.phrase(LogType.diaper, in: logs, now: now), "上次换尿布 10 分前")
+        XCTAssertEqual(LastLine.phrase(LogType.diaper, in: logs, now: now), L10n.t("上次换尿布 10 分前", "Last change 10 min ago"))
         XCTAssertNil(LastLine.phrase(LogType.sleep, in: logs, now: now))
     }
 
@@ -314,9 +314,9 @@ final class LogicTests: XCTestCase {
         // the last breast feed began with its first side, and says its sides in order
         let early = [l, r]
         XCTAssertEqual(LastFact.of(LogType.nurse, in: early)?.at, l.startDate)
-        XCTAssertEqual(LastFact.of(LogType.nurse, in: early)?.note, "亲喂 · 左侧 → 右侧")
+        XCTAssertEqual(LastFact.of(LogType.nurse, in: early)?.note, L10n.t("亲喂 · 左侧 → 右侧", "Nursing · Left → Right"))
         XCTAssertEqual(early.feedSides(before: t(19, 16, 41))["r"] ?? 0, 12 * 60, accuracy: 0.5)
-        XCTAssertEqual(ago(Date(timeIntervalSince1970: t(19, 16, 10) / 1000), now: Date(timeIntervalSince1970: t(19, 18, 40) / 1000), precise: true), "2 小时 30 分前")
+        XCTAssertEqual(ago(Date(timeIntervalSince1970: t(19, 16, 10) / 1000), now: Date(timeIntervalSince1970: t(19, 18, 40) / 1000), precise: true), L10n.t("2 小时 30 分前", "2 hr 30 min ago"))
     }
 
     func testTheWeekTurnsByItselfAndSpreadsItsAreas() throws {
@@ -507,7 +507,7 @@ final class LogicTests: XCTestCase {
 
     func testV2ComplianceRegionalAndPretermBasics() throws {
         // Brand & Consent version
-        XCTAssertEqual(Owner.email, "hello@mostoworks.com")
+        XCTAssertEqual(Owner.email, "support@mostoworks.com")
         XCTAssertEqual(Consent.version, "2026-11-27")
         XCTAssertEqual(HandoverWebCodec.defaultOrigin, "https://mostoworks.com/")
 

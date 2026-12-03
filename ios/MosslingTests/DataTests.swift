@@ -43,7 +43,21 @@ final class DataTests: XCTestCase {
 
     func testReadableRecordForDoctorOrAI() throws {
         let text = try XCTUnwrap(String(data: RecordFile.summary(model(), body()), encoding: .utf8))
-        for part in ["# 摸索台灯 · 成长与照护记录", "小满", "2026-04-02", "## 生长测量", "7.40", "百分位", "## 每天汇总", "125 毫升", "## 每个月记下的事", "会翻身", "脊灰疫苗", "## 全部记录", "左侧", "正在计时"] {
+        let expected: [String] = [
+            L10n.t("# 摸索台灯 · 成长与照护记录", "# Moss & Otto · Growth & care record"),
+            "小满", "2026-04-02",
+            L10n.t("## 生长测量", "## Measurements"),
+            "7.40",
+            L10n.t("百分位", "percentile"),
+            L10n.t("## 每天汇总", "## Daily totals"),
+            L10n.volume(ml: 125),
+            L10n.t("## 每个月记下的事", "## Monthly notes"),
+            "会翻身", "脊灰疫苗",
+            L10n.t("## 全部记录", "## All entries"),
+            L10n.t("左侧", "Left"),
+            L10n.t("正在计时", "Active timers")
+        ]
+        for part in expected {
             XCTAssertTrue(text.contains(part), "missing: \(part)")
         }
         XCTAssertFalse(text.contains("诊断为"), "the record makes no assessment")
