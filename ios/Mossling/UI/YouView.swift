@@ -149,8 +149,8 @@ struct YouView: View {
                         Divider().padding(.leading, MeMetrics.dividerLead)
                         NavigationLink(value: Route.doc("TERMS")) {
                             DataRow(
-                                title: L10n.t("使用条款与许可", "Terms of Use"),
-                                detail: L10n.t("服务协议与开源许可", "Terms & open-source credits"),
+                                title: L10n.t("使用条款", "Terms of Use"),
+                                detail: L10n.t("服务协议与使用说明", "Terms of service & usage"),
                                 symbol: "doc.text.fill",
                                 color: Crayon.pebble
                             )
@@ -663,38 +663,27 @@ struct AboutView: View {
                 .listRowInsets(EdgeInsets(top: 6, leading: 4, bottom: 2, trailing: 4))
             }
             Section {
-                row(Route.sources, L10n.t("内容来源", "Sources"), "books.vertical.fill", Crayon.caramel)
-                row(Route.licenses, L10n.t("许可与致谢", "Licenses & Credits"), "checkmark.seal.fill", Crayon.aqua)
-            } header: { Text(L10n.t("制作", "Craft")) }
-            Section(L10n.t("条款与法规", "Legal & Privacy")) {
-                row(Route.doc("TERMS"), L10n.t("使用条款", "Terms of Use"), "doc.text.fill", Crayon.pebble)
-                row(Route.doc("PRIVACY"), L10n.t("隐私政策", "Privacy Policy"), "hand.raised.fill", Crayon.sky)
-                row(Route.doc("DISCLAIMER"), L10n.t("免责声明", "Disclaimer"), "exclamationmark.shield.fill", Crayon.tangerine)
-            }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L10n.t("关于磨石工坊", "About Mosto Works"))
+                        .font(.subheadline.weight(.semibold))
+                    Text(L10n.t(
+                        "磨石工坊（Mosto Works）是一家独立软件工坊，专注制作安静、离线、零追踪的日常工具。摸索台灯不设账号、不上传任何宝宝数据，只把内容与记录安放在你的这台手机上。",
+                        "Mosto Works is an independent studio crafting calm, offline, zero-tracking everyday tools. Moss & Otto requires no account and uploads nothing — every note and keepsake stays strictly on your iPhone."
+                    ))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 4)
+            } header: { Text(L10n.t("工坊理念", "Studio")) }
+
             Section {
-                if let web = Owner.websiteURL {
-                    Link(destination: web) {
-                        Label {
-                            Text(L10n.t("磨石工坊官网", "Mosto Works Website"))
-                        } icon: {
-                            MostoBrandMarkBadge(size: 30)
-                        }
-                    }
-                    .tint(.primary)
-                }
-                if !Owner.email.isEmpty {
-                    Button {
-                        Owner.openSupportEmail(openURL: openURL, journal: j)
-                    } label: {
-                        Label { Text(L10n.t("反馈与联系邮箱", "Support Email")) } icon: { IconTile(symbol: "envelope.fill", color: Crayon.leaf) }
-                    }
-                    .tint(.primary)
-                }
+                row(Route.licenses, L10n.t("许可与致谢", "Licenses & Credits"), "checkmark.seal.fill", Crayon.aqua)
                 Button { Guide.replayNextLaunch(); replay = true } label: {
                     Label { Text(L10n.t("重新显示使用提示", "Reset Tips")) } icon: { IconTile(symbol: "lightbulb.fill", color: Crayon.sunflower) }
                 }
                 .tint(.primary).disabled(replay)
-            } header: { Text(L10n.t("帮助与联系", "Support")) } footer: {
+            } header: { Text(L10n.t("致谢与偏好", "Credits & Tips")) } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if replay { Text(L10n.t("下次打开应用时，使用提示会重新出现。", "Tips will appear again next time you open the app.")) }
                     Text(L10n.t("磨石工坊 · Mosto Works · \(Owner.email)", "Mosto Works · \(Owner.email)")).font(.caption).foregroundStyle(Palette.secondaryText)
