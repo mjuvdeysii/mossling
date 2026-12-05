@@ -25,6 +25,33 @@
   var readBar = document.getElementById("studioReadBar");
   var kbRescueCount = 1;
 
+  /* Mobile 4-Tab Workbench Switcher (<= 767px) */
+  function setHomeMobileTab(tabId) {
+    if (!tabId) return;
+    document.querySelectorAll("[data-hometab]").forEach(function (b) {
+      var on = b.getAttribute("data-hometab") === tabId;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll("section.home-m-panel").forEach(function (sec) {
+      sec.classList.toggle("is-m-active", sec.id === tabId);
+    });
+    if (tabId === "miemou") {
+      requestAnimationFrame(drawMm);
+    }
+  }
+  document.querySelectorAll("[data-hometab]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setHomeMobileTab(btn.getAttribute("data-hometab"));
+    });
+  });
+  document.querySelectorAll(".plinth-viz[href^='#'], .plinth-play-link[href^='#']").forEach(function (lnk) {
+    lnk.addEventListener("click", function () {
+      var id = (lnk.getAttribute("href") || "").replace(/^#/, "");
+      if (id) setHomeMobileTab(id);
+    });
+  });
+
   /* Hero Plinth Reactive Aura */
   document.querySelectorAll("[data-aura-pick]").forEach(function (card) {
     var pick = card.getAttribute("data-aura-pick");
@@ -43,7 +70,9 @@
       el.classList.toggle("active", el.getAttribute("data-mscr") === mossScr);
     });
     if (mossImg) {
-      var nextSrc = "assets/screens/scr-" + mossScr + "-" + (lang === "en" ? "en" : "zh") + ".jpg";
+      var map = { lamp: "lamp", today: "today", rhythm: "rhythm", foods: "foods", journal: "rhythm", home: "today", storybook: "foods" };
+      var key = map[mossScr] || "lamp";
+      var nextSrc = "assets/showcase/mossotto/mo-v2-" + key + "-" + (lang === "en" ? "en" : "zh") + ".webp?v=20261203s2";
       if (mossImg.getAttribute("src") !== nextSrc) {
         mossImg.style.opacity = "0.52";
         mossImg.src = nextSrc;
@@ -91,6 +120,7 @@
     "woxiangg": ["我想", "我想说", "我想去", "多按尾键 g 自动去抖", "Trailing g debounced"],
     "woxiang": ["我想", "我想说", "我想去", "高频联想", "Local prediction"],
     "bzd": ["不知道", "不知情", "标志着", "三键简拼直出", "3-key acronym"],
+    "jintina": ["今天", "今天天气", "今晚", "相邻换位自动扶正", "Adjacent swap fixed"],
     "mingtian": ["明天见", "明天", "明天去", "断网整句联想", "Offline phrase"],
     "xiexie": ["谢谢", "谢谢你", "谢谢啦", "全拼匹配", "Instant match"],
     "wanan": ["晚安", "晚安啦", "晚安好梦", "睡前问候", "Evening greeting"]
@@ -170,8 +200,8 @@
   function syncMmEndow() {
     if (!homeMmEndowTxt) return;
     homeMmEndowTxt.textContent = lang === "en"
-      ? ("Tuned to " + curHz + " Hz · 28 offline chamber pieces")
-      : ("当前共鸣 " + curHz + " Hz · 28 首室内乐零内购");
+      ? ("Mix: " + curSceneEn + " " + curBeat + " · 6 nature & 28 works")
+      : ("当前配方：" + curSceneZh + " " + curBeat + " · 6 种自然声与 28 首室乐");
   }
   [kbC1, kbC2, kbC3].forEach(function (b) {
     if (!b) return;
@@ -195,13 +225,24 @@
     });
   });
 
+  var homeKbDeck = document.getElementById("homeKbDeck");
+  document.querySelectorAll("[data-kbskin]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var sk = btn.getAttribute("data-kbskin") || "charcoal";
+      if (homeKbDeck) homeKbDeck.setAttribute("data-skin", sk);
+      document.querySelectorAll("[data-kbskin]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+      var icon = document.getElementById("kbMostoIcon");
+      if (icon) icon.src = sk === "ceramic" ? "assets/ip/mosto_day.png?v=20261130i2" : "assets/ip/mosto_night.png?v=20261130i2";
+    });
+  });
+
   /* Mie & Mou Multi-Harmonic Standing-Wave + Concentric Ring Canvas */
   var mmCanvas = document.getElementById("mmCanvas");
   var mmCtx = mmCanvas ? mmCanvas.getContext("2d") : null;
   var mmBox = document.getElementById("mmBox");
   var mmHzEl = document.getElementById("mmHz");
   var mmAmberBtn = document.getElementById("mmAmberBtn");
-  var curHz = 432, phase = 0, amp = 0.56, waveRaf = null;
+  var curHz = 165, curBeat = "8.5 Hz", curSceneZh = "溪流心流", curSceneEn = "Stream Flow", phase = 0, amp = 0.56, waveRaf = null;
 
   function drawMm() {
     if (!mmCtx || !mmCanvas) return;
@@ -210,7 +251,7 @@
     var amber = mmBox && mmBox.classList.contains("amber-night");
     var baseCol = amber ? "242, 201, 125" : (isDark ? "114, 214, 207" : "28, 98, 97");
     var secCol = amber ? "245, 137, 99" : (isDark ? "179, 152, 255" : "198, 80, 46");
-    var cyc = curHz === 174 ? 2.2 : (curHz === 432 ? 3.8 : 5.4);
+    var cyc = curBeat === "2.2 Hz" ? 2.2 : (curBeat === "8.5 Hz" ? 3.8 : 5.4);
 
     /* Subtle concentric harmonic rings behind waveform */
     var cx = w * 0.5, cy = h * 0.5;
@@ -241,22 +282,26 @@
     });
   }
 
-  function playChime(freq) {
-    curHz = freq; amp = 0.96;
-    if (mmHzEl) mmHzEl.textContent = freq + " Hz";
+  function playChime(freq, beatLabel, sZh, sEn) {
+    curHz = freq;
+    if (beatLabel) curBeat = beatLabel;
+    if (sZh) curSceneZh = sZh;
+    if (sEn) curSceneEn = sEn;
+    amp = 0.96;
+    if (mmHzEl) mmHzEl.textContent = curBeat;
     syncMmEndow();
     try {
       var ctx = getAudio();
       if (ctx) {
         var now = ctx.currentTime;
-        [1, 1.5].forEach(function (mult, idx) {
+        [1, 1.5, 2].forEach(function (mult, idx) {
           var o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = "sine"; o.frequency.value = freq * mult;
-          g.gain.setValueAtTime(0.0001, now + idx * 0.04);
-          g.gain.exponentialRampToValueAtTime(idx === 0 ? 0.095 : 0.045, now + idx * 0.04 + 0.06);
+          o.type = idx === 0 ? "triangle" : "sine"; o.frequency.value = freq * mult;
+          g.gain.setValueAtTime(0.0001, now + idx * 0.045);
+          g.gain.exponentialRampToValueAtTime(idx === 0 ? 0.085 : 0.04 / idx, now + idx * 0.045 + 0.06);
           g.gain.exponentialRampToValueAtTime(0.0001, now + 1.55);
           o.connect(g).connect(ctx.destination);
-          o.start(now + idx * 0.04); o.stop(now + 1.62);
+          o.start(now + idx * 0.045); o.stop(now + 1.62);
         });
       }
     } catch (_) {}
@@ -275,7 +320,12 @@
   document.querySelectorAll(".mm-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       document.querySelectorAll(".mm-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
-      playChime(parseInt(btn.getAttribute("data-hz") || "432", 10));
+      playChime(
+        parseInt(btn.getAttribute("data-hz") || "165", 10),
+        btn.getAttribute("data-beat") || "8.5 Hz",
+        btn.getAttribute("data-scene-zh") || "溪流心流",
+        btn.getAttribute("data-scene-en") || "Stream Flow"
+      );
     });
   });
 
@@ -312,8 +362,70 @@
     });
   });
 
+  var worldNoteIcon = document.getElementById("worldNoteIcon");
+  var worldNoteTitle = document.getElementById("worldNoteTitle");
+  var worldNoteDesc = document.getElementById("worldNoteDesc");
+  var worldNoteGo = document.getElementById("worldNoteGo");
+  var actorData = {
+    moss: {
+      day: "assets/apps/mossotto-day.png?v=20261130i2",
+      dark: "assets/apps/mossotto-dark.png?v=20261130i2",
+      tZh: "Moss · 摸索台灯",
+      tEn: "Moss · Moss & Otto",
+      dZh: "0–3 岁离线蒙氏共玩 · 37 站 46 共玩",
+      dEn: "Offline Montessori play for ages 0–3 · 37 stations",
+      href: "mossotto.html",
+      btnClass: "btn-moss"
+    },
+    otto: {
+      day: "assets/apps/mossotto-day.png?v=20261130i2",
+      dark: "assets/apps/mossotto-dark.png?v=20261130i2",
+      tZh: "Otto · 3AM 纯黑夜灯",
+      tEn: "Otto · 3AM Black Night Lamp",
+      dZh: "OLED 纯黑 · 三档暖光 · 一次买断",
+      dEn: "OLED black · 3 warm levels · Buy once",
+      href: "mossotto.html#lamp-lab",
+      btnClass: "btn-moss"
+    },
+    mosto: {
+      day: "assets/apps/keyboard-day.png?v=20261130i2",
+      dark: "assets/apps/keyboard-dark.png?v=20261130i2",
+      tZh: "Mosto · Mosto键盘",
+      tEn: "Mosto · Mosto Keyboard",
+      dZh: "国标 8,105 字 · 29.6 万+ 词典 · 免开完全访问",
+      dEn: "8,105 std chars · 296k+ words · No Full Access",
+      href: "keyboard/",
+      btnClass: "btn-kb"
+    }
+  };
+  var curActor = "moss";
+
+  function syncWorldNote() {
+    var a = actorData[curActor] || actorData.moss;
+    if (worldNoteIcon) {
+      worldNoteIcon.setAttribute("data-day", a.day);
+      worldNoteIcon.setAttribute("data-dark", a.dark);
+      worldNoteIcon.src = isDark ? a.dark : a.day;
+    }
+    if (worldNoteTitle) worldNoteTitle.textContent = lang === "en" ? a.tEn : a.tZh;
+    if (worldNoteDesc) worldNoteDesc.textContent = lang === "en" ? a.dEn : a.dZh;
+    if (worldNoteGo) {
+      worldNoteGo.setAttribute("href", a.href);
+      worldNoteGo.className = "btn " + a.btnClass + " world-note-go";
+      worldNoteGo.textContent = lang === "en" ? "Open site →" : "进入官网 →";
+    }
+    document.querySelectorAll(".diorama-actor").forEach(function (el) {
+      el.classList.toggle("is-picked", el.getAttribute("data-actor") === curActor);
+    });
+  }
+
   document.querySelectorAll(".diorama-actor").forEach(function (actor) {
     actor.addEventListener("click", function () {
+      var id = actor.getAttribute("data-actor");
+      if (id && actorData[id]) {
+        curActor = id;
+        syncWorldNote();
+      }
       if (reducedMotion) return;
       actor.classList.remove("boing");
       void actor.offsetWidth;
@@ -342,7 +454,11 @@
       var t = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
       if (t !== null) el.textContent = t;
     });
-    syncMoss(); syncKb(); syncSoundLabel(); syncRescueLabel(); syncMmEndow();
+    document.querySelectorAll("[data-href-zh][data-href-en]").forEach(function (el) {
+      var h = el.getAttribute(lang === "en" ? "data-href-en" : "data-href-zh");
+      if (h) el.setAttribute("href", h);
+    });
+    syncMoss(); syncKb(); syncSoundLabel(); syncRescueLabel(); syncMmEndow(); syncWorldNote();
     if (mmAmberBtn && mmBox) {
       var on = mmBox.classList.contains("amber-night");
       mmAmberBtn.textContent = lang === "en" ? (on ? "Day Porcelain" : "Amber Night") : (on ? "恢复昼瓷" : "切换琥珀暗屏");
@@ -363,6 +479,42 @@
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+
+  /* Mobile Hero Plinth Pagination Dots */
+  var plinthEl = document.querySelector(".studio-plinth");
+  var plinthDotsWrap = document.getElementById("plinthDots");
+  if (plinthEl && plinthDotsWrap) {
+    var plinthCards = Array.prototype.slice.call(plinthEl.querySelectorAll(".plinth-card"));
+    var plinthDots = Array.prototype.slice.call(plinthDotsWrap.querySelectorAll("button"));
+    var plinthRaf = 0;
+    function syncPlinthDots() {
+      plinthRaf = 0;
+      if (!plinthCards.length) return;
+      var box = plinthEl.getBoundingClientRect();
+      var mid = box.left + box.width / 2;
+      var bestIdx = 0, bestDist = Infinity;
+      for (var i = 0; i < plinthCards.length; i++) {
+        var r = plinthCards[i].getBoundingClientRect();
+        var d = Math.abs((r.left + r.width / 2) - mid);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      }
+      plinthDots.forEach(function (dot, idx) { dot.classList.toggle("active", idx === bestIdx); });
+    }
+    plinthEl.addEventListener("scroll", function () {
+      if (!plinthRaf) plinthRaf = window.requestAnimationFrame(syncPlinthDots);
+    }, { passive: true });
+    plinthDots.forEach(function (dot, idx) {
+      dot.addEventListener("click", function () {
+        var card = plinthCards[idx];
+        if (!card) return;
+        var box = plinthEl.getBoundingClientRect();
+        var r = card.getBoundingClientRect();
+        var delta = (r.left + r.width / 2) - (box.left + box.width / 2);
+        plinthEl.scrollBy({ left: delta, behavior: reducedMotion ? "auto" : "smooth" });
+        plinthDots.forEach(function (d, j) { d.classList.toggle("active", j === idx); });
+      });
+    });
+  }
 
   applyTheme(isDark);
   applyLang(lang);
