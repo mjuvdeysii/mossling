@@ -281,8 +281,9 @@ struct FamilyCard: View {
     private var facts: some View {
         let birth = app.birth.map { b in L10n.t("\(b.y)年\(b.md)出生", "Born \(b.ymd)") }
         let lived = app.age.map { L10n.t("第 \($0.lived) 天", "Day \($0.lived)") }
-        let pretermNote: String? = app.correctedAge.map { ca in
-            L10n.t("矫正 \(ca.months) 月 \(ca.days) 天（\(app.gestationalWeeks)周）", "Corrected \(ca.months)m \(ca.days)d (\(app.gestationalWeeks)w)")
+        let pretermNote: String? = app.correctedAge.flatMap { ca in
+            guard let gw = app.gestationalWeeks else { return nil }
+            return L10n.t("矫正 \(ca.months) 月 \(ca.days) 天（\(gw)周）", "Corrected \(ca.months)m \(ca.days)d (\(gw)w)")
         }
         let sex = app.sex == "boy" ? L10n.t("男孩", "Boy") : app.sex == "girl" ? L10n.t("女孩", "Girl") : nil
         let idx = GrowingChild.stage(app.babyMonth ?? 0)
@@ -601,9 +602,18 @@ struct ProfileSheet: View {
                     Picker(L10n.t("性别", "Sex"), selection: Binding(get: { app.sex ?? "" }, set: { app.sex = $0.isEmpty ? nil : $0 })) {
                         Text(L10n.t("不填", "Not set")).tag(""); Text(L10n.t("男孩", "Boy")).tag("boy"); Text(L10n.t("女孩", "Girl")).tag("girl")
                     }
-                    Picker(L10n.t("出生孕周", "Gestational Age"), selection: Binding(get: { app.gestationalWeeks }, set: { app.gestationalWeeks = $0 })) {
+                    Picker(
+                        L10n.t("出生孕周", "Gestational Age"),
+                        selection: Binding<Int>(
+                            get: {
+                                if let gw = app.gestationalWeeks, Age.isPreterm(gw) { return gw }
+                                return 40
+                            },
+                            set: { app.gestationalWeeks = ($0 >= 37) ? nil : $0 }
+                        )
+                    ) {
                         Text(L10n.t("足月（≥37 周）", "Full term (≥37w)")).tag(40)
-                        ForEach((24...36).reversed(), id: \.self) { w in
+                        ForEach((22...36).reversed(), id: \.self) { w in
                             Text(L10n.t("\(w) 周（早产）", "\(w)w (Preterm)")).tag(w)
                         }
                     }
@@ -612,7 +622,7 @@ struct ProfileSheet: View {
             .scrollContentBackground(.hidden)
             .pageBackground(tone: Crayon.lilac)
             .navigationTitle(L10n.t("宝宝", "Baby")).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.t("完成", "Done"), systemImage: "checkmark") { if hasBirth { app.birth = Day(date) }; dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.t("完成", "Done"), systemImage: "checkmark") { if hasBirth || app.birth == nil { app.birth = Day(date) }; dismiss() } } }
             .onAppear { if let b = app.birth { date = b.date } }
         }
         .presentationDetents([.large])

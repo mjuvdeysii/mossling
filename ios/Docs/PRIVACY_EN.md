@@ -8,7 +8,7 @@ Contact: email [support@mostoworks.com](mailto:support@mostoworks.com) (also the
 Official Website: {{WEBSITE}}
 
 Effective date: November 27, 2026
-Last updated: December 1, 2026 (v2.0 compliance alignment)
+Last updated: December 5, 2026 (v2.0 4-tab navigation path sync; no change to data handling)
 
 ## 1. Overview
 
@@ -23,23 +23,23 @@ Last updated: December 1, 2026 (v2.0 compliance alignment)
 | --- | --- | --- |
 | Baby profile | Date of birth, gestational weeks (optional for preterm); nickname and sex (optional) | Calculate actual & corrected age in months; sex is used only to select WHO growth curves |
 | Monthly checklists | Observed milestones, vaccinations, and well-child visits | Track monthly progress |
-| This week's play | Weekly recommended activities and the activity chosen for today | Display "Today's Play" on the Home screen |
+| This week's play | Weekly recommended activities and the activity chosen for today | Display "Today's Play" on the Month tab |
 | Play history | Activities completed and timestamps | Play counts, Growth Book, and exports |
-| Firsts (optional) | Milestone title, date, notes, any photo you choose from Photos, and short on-device `.m4a` baby voice stickers you explicitly record | Kept strictly on-device for Keepsakes › Firsts & Storybook |
-| First Foods & Capsules (optional) | Solid-food tasting entries, optional food sticker photos you pick, and offline Time Capsule letters | Explore › First Foods and Keepsakes › Time Capsules |
-| Care logs (optional) | Feeds, sleep, diapers, solids, baths, temperature, medication, notes, and active timers | Shown under Lamp › Rhythm & Entries and widgets |
+| Firsts (optional) | Milestone title, date, notes, any photo you choose from Photos, and short on-device `.m4a` baby voice stickers you explicitly record | Kept strictly on-device for Growth › Firsts Wall & Storybook |
+| First Foods & Capsules (optional) | Solid-food tasting entries, optional food sticker photos you pick, and offline Time Capsule letters | Log › Solids (First Foods) and Growth › Time Capsules |
+| Care logs (optional) | Feeds, sleep, diapers, solids, baths, temperature, medication, notes, and active timers | Shown under Log › Today's Rhythm & Entries and widgets |
 | Growth measurements (optional) | Weight, length / height, and head circumference | WHO growth curves |
 | App settings | Appearance, 3D/2D style, chosen companion (Moss or Otto), lamp brightness/warmth preset, App Lock, and tips state | Display and tactile features |
 | Widget & bedside display copy | Date of birth, gestational weeks, nickname, companion, today's activity, Care Log/Gear/Care-Mode flags, App Lock state, consent version | Home Screen, Lock Screen, bedside display & Control Center widgets (hidden when locked or unconsented, privacy-redacted on Lock Screen, never exposing temperature or medication) |
 
-The information above is stored in this app's private storage (care logs, growth measurements, "Firsts," and the widget copy are stored in a shared container accessible only to this app and its widgets). Other apps cannot read it, and it is encrypted by iOS Data Protection so it cannot be read before the first unlock after your device restarts. The app never exposes an unencrypted public folder in the Files app; exported files are generated on demand when you share or save through the system sheet, and any temporary export cache is deleted with Clear All Data. All stored information remains on your device until you delete it in the app, clear all data, withdraw consent, or uninstall the app.
+The information above is stored in this app's private storage (care logs, growth measurements, "Firsts," and the widget copy are stored in a shared container accessible only to this app and its widgets). Other apps cannot read it, and it is encrypted by iOS Data Protection so it cannot be read before the first unlock after your device restarts. The app never exposes an unencrypted public folder in the Files app; exported files are generated on demand when you share or save through the system sheet, and any temporary export cache is deleted with Clear all data. All stored information remains on your device until you delete it in the app, clear all data, withdraw consent, or uninstall the app.
 
 ## 3. System Permissions
 
 | Permission | Purpose |
 | --- | --- |
 | Face ID / Touch ID | Verified when enabling App Lock, on app launch afterward, and when disabling App Lock (when a device passcode is set); authentication is handled by iOS with zero biometric access by the app |
-| Photo Library (Add-Only) | Requested solely when you save an exported wallpaper, growth print, or handover card to Photos; picking a photo for Firsts or First Foods uses the out-of-process system PhotosPicker, so full Photo Library read access is never requested |
+| Photo Library (Add-Only) | Requested solely when you save a growth print, keepsake poster, or handover card to Photos; picking a photo for Firsts or First Foods uses the out-of-process system PhotosPicker, so full Photo Library read access is never requested |
 | Microphone (optional) | Used solely when you explicitly tap Record inside Firsts to capture up to 30 seconds of local `.m4a` audio; stored strictly in this device's sandbox with zero network transmission or background listening |
 | Device Tilt Sensors (No System Permission Required) | Uses standard accelerometer/gyroscope solely in memory during Bedside Lamp and Rainstick sessions for tilt lighting and bead physics (does not request Motion & Fitness permission); never logged or stored |
 | Background Audio | Used only to softly sustain synthesized offline nursery soundscapes under the Bedside Lamp; zero network streaming and no background recording |
@@ -55,14 +55,14 @@ This app does not request Location, Contacts, Camera, Apple Health, or Push Noti
 4. Storage location and retention period: stored solely on your device (see Section 2 for locations; if iCloud Backup is enabled, app data is included in your device backup as described in Section 6) until the guardian deletes it, clears all data, withdraws consent, or uninstalls the app. The developer operates no servers, does not obtain this information, and does not transfer it to any third party or outside your jurisdiction.
 5. Security measures: data is isolated in the system app sandbox and encrypted with iOS Data Protection; Lock Screen Live Activities never display a child's nickname, temperature, or medication; you can enable "App Lock" protected by Face ID, Touch ID, or your device passcode. Exported files remain protected by iOS Data Protection while on your device, but the files themselves are not separately encrypted and are no longer protected by this app once sent or copied off your device—please keep them safe. To protect against device loss, we recommend keeping a Lock Screen passcode enabled.
 6. Consequences of refusal: if you do not agree to these rules, you can still browse all activities and monthly guides, but you cannot enter a child's profile or care logs. You may choose to consent at any later time.
-7. Access, copy, correction, deletion, and withdrawal of consent: tap the top baby profile pill in "Studio" to view or update your child's profile; under "Lamp," tap an entry to edit or delete it; in "Studio › Offline Backup & Export," you can export a full backup (to view, copy, or transfer your data), tap "Clear All Data" to delete all information, or tap "Withdraw Consent" to withdraw consent and delete all information at the same time. All of these actions happen immediately on your device without needing to contact the developer.
+7. Access, copy, correction, deletion, and withdrawal of consent: tap "Edit" on the top baby card in "Growth" to view or update your child's profile; under "Log," tap an entry to edit or delete it; in "Me › Data & Local Backup," you can export a full backup (to view, copy, or transfer your data), tap "Clear all data" to delete all information, or tap "Withdraw consent" to withdraw consent and delete all information at the same time. All of these actions happen immediately on your device without needing to contact the developer.
 8. Responsible person and complaints: the developer, {{DEVELOPER}}, is responsible for children's personal information protection and can be reached at email [support@mostoworks.com](mailto:support@mostoworks.com). See Section 10 for complaint channels.
 9. If there are material changes to these rules, we will notify you prominently in the app and request guardian consent again.
 10. This app processes the information above in accordance with the Personal Information Protection Law of the People's Republic of China, the Regulations on the Protection of Minors Online, and the Provisions on the Cyber Protection of Children's Personal Information.
 
 ## 5. Third-Party Sharing, Entrusted Processing, and Cross-Border Transfers
 
-This app does not share, transfer, entrust for processing, or publicly disclose personal information to any third party, contains no third-party SDKs, and does not transfer personal information across borders. When you tap an external link in "Studio › Legal & About" or "Pediatric Sources," the corresponding website opens in the system browser and handles your visit under its own privacy rules.
+This app does not share, transfer, entrust for processing, or publicly disclose personal information to any third party, contains no third-party SDKs, and does not transfer personal information across borders. When you tap an external link in "Me › Official Website" or "Me › Sources (43 Clinical References)," the corresponding website opens in the system browser and handles your visit under its own privacy rules.
 
 ## 6. System Backups
 
@@ -74,15 +74,15 @@ If iCloud Backup is turned on for your device, iOS automatically encrypts and ba
 - **Importing a backup file**: the app reads only the single backup file you select in the system file picker (previously exported by this app), writes it locally, and keeps no extra copy of the file.
 - **Sharing an activity or web handover/family card**: only when you tap "Share" or generate a no-download web beacon or family card is the activity text or `#d=` URL-fragment link handed to the app you select. Family exploration cards omit your child's name by default and share only stage/activity highlights; Handover Beacons include basic nickname, age, and care summary (with fever and medication details masked). Payloads use unencrypted base64url encoding strictly inside the `#d=` URL fragment with zero server upload, though opening the link visits the static site host, messaging apps may fetch link previews, and anyone possessing the URL can decode the fragment. Share only with trusted family members.
 - **Home Screen widgets & Live Activities**: display your child's age, active timers, and recent logs using data stored locally on your device, without passing through any server.
-- **Clearing all data**: in "Studio › Offline Backup & Export," tapping "Clear All Data" and confirming deletes your child's profile, all care logs, settings, the widget copy, and private temporary/export caches (`Application Support/Exports` and temp files) on this device, and immediately ends any active timer on the Lock Screen. Files already sent elsewhere are not affected.
+- **Clearing all data**: in "Me › Data & Local Backup," tapping "Clear all data" and confirming deletes your child's profile, all care logs, settings, the widget copy, and private temporary/export caches (`Application Support/Exports` and temp files) on this device, and immediately ends any active timer on the Lock Screen. Files already sent elsewhere are not affected.
 
 ## 8. Deleting Your Data
 
-You can tap "Clear All Data" or "Withdraw Consent" in "Studio › Offline Backup & Export," or delete the app from your device. Deleted data cannot be recovered.
+You can tap "Clear all data" or "Withdraw consent" in "Me › Data & Local Backup," or delete the app from your device. Deleted data cannot be recovered.
 
 ## 9. Changes to This Policy
 
-If this policy is updated, the new version will be released with an app update, made available in "Studio › Legal & About › Privacy Policy," and given an updated effective date. If a change involves collecting or transmitting personal information, or makes material changes to this policy or the children's personal information protection rules, we will notify you prominently with a confirmation card on first launch of the new version and request your consent again.
+If this policy is updated, the new version will be released with an app update, made available in "Me › Privacy Policy," and given an updated effective date. If a change involves collecting or transmitting personal information, or makes material changes to this policy or the children's personal information protection rules, we will notify you prominently with a confirmation card on first launch of the new version and request your consent again.
 
 ## 10. Contact and Complaints
 

@@ -8,7 +8,7 @@ Contact: {{CONTACT}}
 Official Website: {{WEBSITE}}
 
 Effective date: November 27, 2026
-Last updated: December 1, 2026 (v2.0 alignment)
+Last updated: December 5, 2026 (v2.0 4-tab alignment)
 
 ## 1. Scope and Acceptance
 
@@ -19,7 +19,7 @@ Last updated: December 1, 2026 (v2.0 alignment)
 ## 2. Services Provided
 
 1. The App accompanies caregivers and children aged 0–36 months as they play, grow, and record everyday moments together. It provides month-by-month developmental highlights, home activities with step-by-step illustrations, a daily suggested activity, care and health reference guides, growth curves, and optional care logs, Lock Screen Live Activities, and Home Screen widgets.
-2. The App is offered on the App Store as a one-time paid download, with no ads, in-app purchases, or subscriptions. The developer sets a base price and Apple converts it to local pricing by region; the actual amount charged is the price shown on the App Store product page at checkout. Purchases and refunds are handled by Apple under its policies.
+2. The App is distributed through the App Store with no ads, in-app purchases, or paid subscriptions. Where a paid download price applies, the actual amount charged is the price displayed on the App Store product page at checkout, and purchases and refunds are handled by Apple under its policies.
 3. All features of the App run locally on your device, with no account registration and no network access. Updates are delivered through the App Store.
 
 ## 3. Conditions of Use
@@ -30,16 +30,16 @@ Last updated: December 1, 2026 (v2.0 alignment)
 
 ## 4. Nature of Content
 
-1. The App's content is compiled from publicly available guidelines and materials published by organizations such as the World Health Organization, UNICEF, the National Health Commission of China, the U.S. Centers for Disease Control and Prevention, the American Academy of Pediatrics, the UK National Health Service (NHS), and Australian national child health authorities, together with curated home-play practices. Full citations are available in "Pediatric Sources" inside the App.
+1. The App's content is compiled from publicly available guidelines and materials published by organizations such as the World Health Organization, UNICEF, the National Health Commission of China, the U.S. Centers for Disease Control and Prevention, the American Academy of Pediatrics, the UK National Health Service (NHS), and Australian national child health authorities, together with curated home-play practices. Full citations are available in "Me › Sources (43 Clinical References)" inside the App.
 2. The App provides general parenting reference information only. It does not constitute medical diagnosis, treatment advice, developmental assessment, or professional advice of any kind. Please see the Disclaimer for details.
 3. The App does not provide online medical consultations, diagnoses, prescriptions, medication dosage calculations, or pharmaceutical sales, and no healthcare provider–patient relationship is formed between you and the developer.
 
 ## 5. Intellectual Property
 
 1. Rights to the App's software code, interface design, illustrations, character designs (Moss and Otto), text arrangement, and the names "Moss & Otto" and "摸索台灯" belong to the developer of the App, except as otherwise provided by law or stated in the App.
-2. Open-source software, fonts, and datasets used in the App are used under their respective licenses, listed in "Licenses" inside the App.
+2. Open-source software, fonts, and datasets used in the App are used under their respective licenses, listed in "Me › Mosto Works Studio › Licenses & Credits" inside the App.
 3. Rights to referenced institutional guidelines, standards, and data remain with their respective organizations. References in the App are for informational citation only and do not imply endorsement or approval by those organizations.
-4. The App is independently conceived and maintained by its creator; part of the engineering, localization, and illustration preparation used AI-assisted tools during production, with zero runtime AI generation inside the App. Parenting reference content is compiled from publicly available authoritative institutional materials, with each source credited in "Studio › Pediatric Sources."
+4. The App is independently conceived and maintained by its creator; part of the engineering, localization, and illustration preparation used AI-assisted tools during production, with zero runtime AI generation inside the App. Parenting reference content is compiled from publicly available authoritative institutional materials, with each source credited in "Me › Sources (43 Clinical References)."
 
 ## 6. Data and Privacy
 
@@ -48,12 +48,12 @@ Information you enter is processed solely on your device. The developer does not
 ## 7. Limitation of Liability
 
 1. The App is provided "as is." While the developer makes reasonable efforts to keep the content accurate and the App working reliably, the developer does not warrant that the content is error-free, continuously updated, or suitable for every child.
-2. The developer is not liable for loss of local records caused by device failure, system limitations, clearing data, or uninstalling the App. You can export a "Full Backup" anytime in "Studio › Offline Backup & Export" to keep your own copy.
+2. The developer is not liable for loss of local records caused by device failure, system limitations, clearing data, or uninstalling the App. You can export a "Full backup" anytime in "Me › Data & Local Backup" to keep your own copy.
 3. To the maximum extent permitted by law, the developer is not liable for any indirect, incidental, or consequential damages arising from your use of, or inability to use, the App.
 
 ## 8. Changes to These Terms
 
-If these Terms are updated, the revised version will be published with an app update, made available in "Studio › Legal & About," and given an updated effective date. Continuing to use the App after an update constitutes acceptance of the revised Terms.
+If these Terms are updated, the revised version will be published with an app update, made available in "Me › Terms of Use," and given an updated effective date. Continuing to use the App after an update constitutes acceptance of the revised Terms.
 
 ## 9. Governing Law and Contact
 

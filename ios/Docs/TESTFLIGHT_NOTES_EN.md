@@ -1,16 +1,16 @@
 # TestFlight Release Notes
 
 ## 2.0
-Welcome to the TestFlight beta of Moss & Otto v2.0 — a calm, 100% offline companion for families with children aged 0–3, available in English and Simplified Chinese.
+Welcome to the TestFlight Release Candidate of Moss & Otto v2.0 - a calm, 100% offline companion for parents and caregivers of children aged 0 to 36 months, available in English and Simplified Chinese.
 
-- **Four-Tab Spatial Home & Golden Bulb**: Explore focuses on daily play, Sensory Toybox, and First Foods; Lamp centers Otto's bedside light, 6 soundscapes, and 24-hour rhythm; Keepsakes gathers the 37-station trail, Firsts keepsake prints, Time Capsules, and WHO growth curves; Studio holds preferences, Atelier wallpapers, and privacy controls. Pull or tap Otto's golden bulb to toggle the lamp or watercolor morph between 3D soft-vinyl and 2D paper-cut art.
-- **46 Bespoke Co-Play Mini-Stages (0–36m)**: Step-by-step illustrated play guides with hands-free playback, smooth wooden spine scrubbing, collector wallpaper export, and a dim Screen-Calm mode.
-- **Sensory Toybox & Ear-Safe Check**: Rosewood Xylophone (3 timbres, 6 melodies), Golden Bead Rainstick, Firefly Lantern Jar, 12 Contrast Cards, and Otto's Optical Shadow Wall with passive ear-safe volume guidance.
-- **Bedside Lamp & 3AM One-Hand Sanctuary**: 6 offline soothing soundscapes (with dual-layer mixing & timer fade), 3 warm color temperatures, silent CoreHaptics palm-pat pacing, and an auto 00:00–04:59 zero-glare night logging mode.
-- **Preterm Dual-Track & On-Device Privacy**: Gestational age (22–36 wks) corrected-age support, CN/US/UK/AU well-child guides, App Lock protection extending across Home Screen widgets, Control Center, Live Activities, and Siri, plus local PDF yearbook, Clinic Snapshot, and JSON/CSV exports.
+- **Streamlined 4-Tab Architecture (Month / Log / Growth / Me)**: Month focuses on daily age-matched play and the Sensory Toybox; Log centers 1-tap care logging, the 60-food tasting cabinet, 24-hour rhythm swimlanes, and Otto's bedside lamp; Growth gathers your baby profile, Growth Storybook, Firsts Wall, Time Capsules, WHO growth curves, and regional checkup schedules; Me houses appearance, App Lock, local backups, and 43 clinical sources.
+- **46 Dual-Style Co-Play Guides (0-36m)**: Step-by-step illustrated play guides across 3D soft-clay and 2D watercolor styles with hands-free playback, smooth wooden spine scrubbing, and a dim Screen-Calm mode.
+- **Sensory Toybox & Ear-Safe Check**: Wooden Xylophone, Otto's Optical Shadow Wall, Golden Bead Rainstick, Firefly Jar, and High-Contrast Cards with passive ear-safe volume guidance.
+- **Bedside Lamp & 3AM One-Hand Mode**: 6 offline synthesized sleep soundscapes (with dual-layer mixing & gentle fade-out), 3 warm color temperatures, silent CoreHaptics palm-pat pacing, and an auto 00:00-04:59 zero-glare OLED mode.
+- **Preterm Dual-Track & On-Device Privacy**: Gestational age (22-36 wks) corrected-age support, US/UK/AU/CN well-child schedules, Face ID App Lock shielding across Home Screen widgets, Control Center, Live Activities, and Siri, plus local 3-Year Yearbook PDF, Clinic Snapshot PDF, and JSON/CSV exports.
 
 ### What to Test on Real Devices
-- Bedside lamp vertical dimmer drag, auto-fade countdown into ember rest, and Lock Screen play/pause Live Activity sync.
-- App Lock shielding across foreground/app-switcher/background transitions, Home Screen widgets, Control Center toggles, and Siri queries.
+- Bedside lamp brightness dimmer, auto-fade countdown into ember rest, and Lock Screen Live Activity sync.
+- App Lock privacy shielding across app-switcher transitions, Home Screen widgets, Control Center toggles, and Siri queries.
 - Unplugging headphones during soundscape or toybox playback (verifying immediate quiet stop instead of speaker burst).
-- Multi-side nursing undo, Care Mode, serverless web handover/card links, and atomic Firsts/Foods/Time Capsule saves.
+- Multi-side nursing undo, serverless web handover links, and full local backup/restore flows.

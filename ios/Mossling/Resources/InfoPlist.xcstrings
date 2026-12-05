@@ -75,13 +75,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Save collector wallpapers, growth prints, and handover cards to your Photo Library."
+            "value" : "Save growth prints, keepsake posters, and handover cards to your Photo Library."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存藏画壁纸、成长印画与照护交接卡片到系统相册。"
+            "value" : "保存成长印画、纪念小报与照护交接卡片到系统相册。"
           }
         }
       }

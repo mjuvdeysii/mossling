@@ -151,6 +151,16 @@ final class LogicTests: XCTestCase {
         // App Store: a privacy manifest in the app; the legal documents shown in the app; export compliance declared
         XCTAssertNotNil(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"), "PrivacyInfo.xcprivacy is not in the app bundle")
         for d in ["PRIVACY", "TERMS", "DISCLAIMER"] { XCTAssertNotNil(Bundle.main.url(forResource: d, withExtension: "md"), d) }
+        if let privURL = Bundle.main.url(forResource: "PRIVACY", withExtension: "md"),
+           let privText = try? String(contentsOf: privURL, encoding: .utf8) {
+            XCTAssertTrue(privText.contains("我的 › 数据与离线备份"))
+            XCTAssertFalse(privText.contains("工坊 ›"))
+        }
+        if let privEnURL = Bundle.main.url(forResource: "PRIVACY_EN", withExtension: "md"),
+           let privEnText = try? String(contentsOf: privEnURL, encoding: .utf8) {
+            XCTAssertTrue(privEnText.contains("Me › Data & Local Backup"))
+            XCTAssertFalse(privEnText.contains("Studio ›"))
+        }
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool, false)
         XCTAssertNotNil(Bundle.main.object(forInfoDictionaryKey: "NSFaceIDUsageDescription"))
     }
